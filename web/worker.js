@@ -6,7 +6,9 @@ onmessage=({data:d})=>{
  try{
   if(d.kind==='build'&&d.revision>revision){
    revision=d.revision;job?.free();job=null;
-   job=new Job(d.model,d.gap,revision);
+   const design={format_version:1,model:'nuc-gauge',model_version:1,
+                 parameters:{device:d.model,clearance:d.gap===''?null:Number(d.gap)}};
+   job=new Job(JSON.stringify(design),revision);
    send('preview',{manifest:JSON.parse(job.manifest())},job.packet());
   }else if(d.kind==='export'&&job&&d.revision===revision){
    const t=performance.now(),bytes=job.export(d.ext);

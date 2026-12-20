@@ -11,7 +11,7 @@ use web_sys::{
 #[derive(Clone, Copy, PartialEq)]
 pub struct CadEngine {
     driver: Signal<Driver>,
-    geometry: Signal<Option<Arc<Packet>>>,
+    geometry: Signal<Option<Rc<Scene>>>,
 }
 
 /// Call once per component instance. The worker starts on the first valid
@@ -24,8 +24,8 @@ pub fn use_cad_engine() -> CadEngine {
 }
 
 impl CadEngine {
-    pub fn generate(&self, model: &str, gap: &str) {
-        self.update(|d| d.scheduler.generate(model, gap, now()));
+    pub fn generate(&self, design: Option<Design>) {
+        self.update(|d| d.scheduler.generate(design, now()));
     }
 
     pub fn restart(&self) {
@@ -35,14 +35,18 @@ impl CadEngine {
         });
     }
 
-    pub fn export(&self, ext: ExportFormat) {
+    pub fn export(&self, ext: ExportFormat, part: Option<String>) {
         self.update(|d| {
-            d.scheduler.export(ext);
+            d.scheduler.export(ext, part);
         });
     }
 
-    pub fn preview(&self) -> Option<Arc<Packet>> {
+    pub fn preview(&self) -> Option<Rc<Scene>> {
         self.geometry.read().clone()
+    }
+
+    pub fn manifest(&self) -> Value {
+        self.driver.read().scheduler.manifest().clone()
     }
 
     pub fn status(&self) -> String {
@@ -63,7 +67,7 @@ impl CadEngine {
         let m = &d.metrics;
         json!({
             "epoch": s.epoch(), "revision": s.revision(), "failure":s.failure(),
-            "accepted": s.preview.as_ref().map(|p| p.revision),
+            "accepted": s.accepted(), "diagnostics": s.diagnostics(),
             "active": s.active(), "status": s.status(), "can_export": s.can_export(),
             "manifest": s.manifest(), "timings": s.manifest().get("timings_ms"),
             "capacity": m.capacity, "initialCapacity": m.initial_capacity,
@@ -80,11 +84,11 @@ impl CadEngine {
         let Ok(mut d) = self.driver.try_write() else {
             return;
         };
-        let before = d.scheduler.preview.as_ref().map(|p| p.revision);
+        let before = d.scheduler.accepted();
         action(&mut d);
         // Keep geometry subscribers (in particular, BVH construction) asleep
         // across edits, timers, errors, exports and worker restarts.
-        if before != d.scheduler.preview.as_ref().map(|p| p.revision) {
+        if before != d.scheduler.accepted() {
             self.geometry.set(d.scheduler.preview());
         }
         if let Err(error) = d.drive(handle) {
@@ -145,7 +149,12 @@ impl Driver {
                 self.worker = Some(Session::new(handle, command.ticket.epoch)?);
             }
             self.metrics.start = Some(clock().now());
-            let request = js_sys::JSON::parse(&json!(command).to_string())?;
+            // Keep design numbers (including large integers) out of JS Number.
+            let mut fields = json!(command);
+            if let Some(design) = fields.get_mut("design") {
+                *design = Value::String(design.to_string());
+            }
+            let request = js_sys::JSON::parse(&fields.to_string())?;
             self.worker
                 .as_ref()
                 .ok_or("Worker unavailable")?
@@ -221,24 +230,24 @@ impl Driver {
                     let buffer = bytes()?;
                     let manifest = serde_json::from_str(&manifest).map_err(|e| e.to_string())?;
                     let t = p.now();
-                    let packet = Arc::new(Packet::decode(&buffer.to_vec())?);
+                    let scene = Scene::decode(&buffer.to_vec())?;
                     metrics.decode = Some(p.now() - t);
                     metrics.received = Some(received);
                     metrics.build = metrics.start.map(|t| received - t);
                     metrics.bytes = Some(buffer.length());
                     metrics.transfer = Some(transfer);
                     metrics.encoding = Some(encoding);
-                    Ok(Output::Preview { packet, manifest })
+                    Ok(Output::Preview { scene, manifest })
                 }
-                Body::Artifact { ext, ms } => {
+                Body::Artifact { ext, part, ms } => {
                     let bytes = bytes()?;
                     metrics.artifact = json!({
-                        "ext": ext, "ms": ms, "bytes": bytes.length(),
+                        "ext": ext, "part": part, "ms": ms, "bytes": bytes.length(),
                         "revision": ticket.revision, "transfer": transfer,
                     });
-                    Ok(Output::Artifact { ext, bytes })
+                    Ok(Output::Artifact { ext, part, bytes })
                 }
-                Body::Modeling { message } => Ok(Output::ModelingError(message)),
+                Body::Modeling { diagnostics } => Ok(Output::ModelingError(diagnostics)),
                 Body::Error { message } => Err(message),
             }
         });
@@ -261,11 +270,24 @@ struct Response {
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 enum Body {
-    Ready { coupon: u32 },
-    Preview { manifest: String, encoding: f64 },
-    Artifact { ext: ExportFormat, ms: f64 },
-    Error { message: String },
-    Modeling { message: String },
+    Ready {
+        coupon: u32,
+    },
+    Preview {
+        manifest: String,
+        encoding: f64,
+    },
+    Artifact {
+        ext: ExportFormat,
+        part: Option<String>,
+        ms: f64,
+    },
+    Error {
+        message: String,
+    },
+    Modeling {
+        diagnostics: Vec<Diagnostic>,
+    },
 }
 
 fn get(data: &JsValue, field: &str) -> JsValue {

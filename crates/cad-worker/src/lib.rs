@@ -52,22 +52,33 @@ impl Workload {
 }
 
 #[wasm_bindgen]
-pub struct Job(model::Gauge);
+pub struct Job(cad_kit::Job);
 #[wasm_bindgen]
 impl Job {
     #[wasm_bindgen(constructor)]
-    pub fn new(name: &str, gap: &str, rev: u32) -> Result<Job, String> {
-        model::generate(name, gap, rev, now)
+    pub fn new(design: &str, rev: u32) -> Result<Job, JsValue> {
+        let design = serde_json::from_str(design)
+            .map_err(|e| JsError::new(&format!("Invalid design document: {e}")))?;
+        generators::generate(&design, rev, cad_kit::Quality::Preview, now)
             .map(Job)
-            .map_err(|e| e.to_string())
+            .map_err(|errors| serde_json::json!(errors).to_string().into())
     }
-    pub fn packet(&self) -> Vec<u8> {
-        self.0.packet.encode()
+    pub fn scene(&self) -> Vec<u8> {
+        self.0.scene.encode()
+    }
+    /// Legacy single-mesh measurement pages only.
+    pub fn packet(&self) -> Result<Vec<u8>, String> {
+        let [body] = self.0.scene.bodies() else {
+            return Err("Expected one preview body".into());
+        };
+        Ok(body.mesh.encode())
     }
     pub fn manifest(&self) -> String {
         self.0.manifest.to_string()
     }
-    pub fn export(&self, ext: &str) -> Result<Vec<u8>, String> {
-        self.0.export(ext).map_err(|e| e.to_string())
+    pub fn export(&self, ext: &str, part: Option<String>) -> Result<Vec<u8>, String> {
+        self.0
+            .export(ext, part.as_deref())
+            .map_err(|e| e.to_string())
     }
 }

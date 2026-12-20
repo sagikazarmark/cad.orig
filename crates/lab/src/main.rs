@@ -112,6 +112,18 @@ fn Multi() -> Element {
     }
 }
 
+fn gauge(device: &str, gap: &str) -> Option<parameters::Design> {
+    let clearance = gap.parse::<f64>().ok()?;
+    (matches!(device, "nuc7" | "nuc8") && (0.0..=1.0).contains(&clearance)).then(|| {
+        parameters::Design {
+            format_version: 1,
+            model: "nuc-gauge".into(),
+            model_version: 1,
+            parameters: json!({ "device": device, "clearance": clearance }),
+        }
+    })
+}
+
 #[component]
 fn Generator() -> Element {
     let engine = use_cad_engine();
@@ -119,20 +131,16 @@ fn Generator() -> Element {
     let mut gap = use_signal(|| "0.30".to_string());
     let selection = use_signal(|| None);
     let mut shown = use_signal(|| true);
-    use_effect(move || engine.generate(&model(), &gap()));
-    let mesh = use_memo(move || {
-        engine
-            .preview()
-            .map(|p| Geometry::from(Scene::new(vec![scenes::body(p, 0, [0.; 3])]).unwrap()))
-    });
+    use_effect(move || engine.generate(gauge(&model(), &gap())));
+    let mesh = use_memo(move || engine.preview().map(Geometry));
     let trace = engine.diagnostics();
     let dimensions = engine
         .preview()
         .map(|p| {
-            let [a, b] = p.bounds;
+            let [a, b] = p.bounds();
             format!(
                 "r{} · {:.2} × {:.2} × {:.2} mm",
-                p.revision,
+                p.bodies()[0].mesh.revision,
                 b[0] - a[0],
                 b[1] - a[1],
                 b[2] - a[2]
@@ -160,7 +168,7 @@ fn Generator() -> Element {
                 output {class:"dimensions", "{dimensions}"}
                 h3 {"Download"}
                 for (format,label) in [(ExportFormat::Step,"STEP"),(ExportFormat::Stl,"STL"),(ExportFormat::Glb,"GLB")] {
-                    button {disabled:!engine.can_export(), onclick:move |_| engine.export(format), "{label}"}
+                    button {disabled:!engine.can_export(), onclick:move |_| engine.export(format, None), "{label}"}
                 }
                 p {"STEP and STL in mm · GLB in metres"}
                 button { onclick:move |_| shown.toggle(), if shown() {"Unmount"} else {"Mount"} }
@@ -173,11 +181,11 @@ fn Generator() -> Element {
 #[component]
 fn RepeatedGauges() -> Element {
     let engine = use_cad_engine();
-    use_effect(move || engine.generate("nuc7", "0.15"));
+    use_effect(move || engine.generate(gauge("nuc7", "0.15")));
     let scene = use_memo(move || {
         engine
             .preview()
-            .map(|p| Geometry::from(Scene::single(p.stress())))
+            .map(|p| Geometry::from(Scene::single(p.bodies()[0].mesh.stress())))
     });
     let selection = use_signal(|| None);
     rsx! {

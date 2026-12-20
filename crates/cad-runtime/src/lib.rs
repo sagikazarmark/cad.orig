@@ -1,9 +1,10 @@
 //! One CAD session. The host supplies a monotonic millisecond clock and executes
 //! scheduler commands. No threads, DOM or CAD kernel needed for the state machine.
-use preview::Packet;
+use parameters::{Design, Diagnostic};
+use preview::{Packet, Scene};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::sync::Arc;
+use std::rc::Rc;
 
 #[cfg(feature = "web")]
 mod web;
@@ -22,6 +23,10 @@ pub enum ExportFormat {
     Step,
     Stl,
     Glb,
+    #[serde(rename = "3mf")]
+    ThreeMf,
+    Zip,
+    Manifest,
 }
 
 impl ExportFormat {
@@ -30,6 +35,9 @@ impl ExportFormat {
             Self::Step => "step",
             Self::Stl => "stl",
             Self::Glb => "glb",
+            Self::ThreeMf => "3mf",
+            Self::Zip => "zip",
+            Self::Manifest => "manifest",
         }
     }
 }
@@ -47,8 +55,13 @@ pub struct Ticket {
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Operation {
     Start,
-    Build { model: String, gap: String },
-    Export { ext: ExportFormat },
+    Build {
+        design: Design,
+    },
+    Export {
+        ext: ExportFormat,
+        part: Option<String>,
+    },
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
@@ -61,19 +74,19 @@ pub struct Command {
 
 /// The byte container is host-specific: a browser artifact never needs to
 /// enter UI WASM memory.
-#[derive(Debug)]
 pub enum Output<B> {
     Ready,
     Preview {
-        packet: Arc<Packet>,
+        scene: Scene,
         manifest: Value,
     },
     Artifact {
         ext: ExportFormat,
+        part: Option<String>,
         bytes: B,
     },
     /// The kernel rejected this input but remains usable for a different build.
-    ModelingError(String),
+    ModelingError(Vec<Diagnostic>),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
@@ -96,8 +109,7 @@ pub struct Artifact<B> {
 
 #[derive(Debug)]
 struct Inputs {
-    model: String,
-    gap: String,
+    design: Design,
     due: u64,
 }
 
@@ -107,7 +119,7 @@ enum State {
     Dormant,
     Starting,
     Running,
-    Rejected(String),
+    Rejected(Vec<Diagnostic>),
     Failed(FailureKind, String),
 }
 
@@ -117,7 +129,7 @@ struct Flight {
     deadline: u64,
 }
 
-#[derive(Debug, Default)]
+#[derive(Default)]
 pub struct Scheduler {
     epoch: u32,
     revision: u32,
@@ -125,8 +137,8 @@ pub struct Scheduler {
     state: State,
     latest: Option<Inputs>,
     active: Option<Flight>,
-    export: Option<ExportFormat>,
-    preview: Option<Arc<Packet>>,
+    export: Option<(ExportFormat, Option<String>)>,
+    preview: Option<Rc<Scene>>,
     manifest: Value,
 }
 
@@ -139,8 +151,19 @@ impl Scheduler {
         self.revision
     }
 
-    pub fn preview(&self) -> Option<Arc<Packet>> {
+    pub fn preview(&self) -> Option<Rc<Scene>> {
         self.preview.clone()
+    }
+
+    pub fn accepted(&self) -> Option<u32> {
+        self.preview.as_ref().map(|s| s.bodies()[0].mesh.revision)
+    }
+
+    pub fn diagnostics(&self) -> &[Diagnostic] {
+        match &self.state {
+            State::Rejected(errors) => errors,
+            _ => &[],
+        }
     }
 
     pub fn manifest(&self) -> &Value {
@@ -167,9 +190,7 @@ impl Scheduler {
     }
 
     fn current(&self) -> bool {
-        self.preview
-            .as_ref()
-            .is_some_and(|p| p.revision == self.revision)
+        self.accepted() == Some(self.revision)
     }
 
     pub fn can_export(&self) -> bool {
@@ -183,12 +204,16 @@ impl Scheduler {
         let rev = self.revision;
         let mut text = match &self.state {
             State::Failed(_, error) => format!("{error} · Restart CAD to retry r{rev}"),
-            State::Rejected(error) => {
+            State::Rejected(errors) => {
+                let error = errors
+                    .iter()
+                    .find(|e| !e.warning)
+                    .map_or("Build rejected", |e| e.message.as_str());
                 format!("Modeling error r{rev}: {error} · Edit inputs or restart CAD")
             }
             State::Dormant if rev == 0 => "CAD idle".into(),
             _ if self.latest.is_none() => {
-                format!("Invalid r{rev} · Choose NUC7 or NUC8 and a gap from 0 to 1 mm")
+                format!("Invalid r{rev} · Check design parameters")
             }
             State::Starting => format!("Starting CAD for r{rev}"),
             _ if !self.current() => format!("Building r{rev}"),
@@ -196,31 +221,26 @@ impl Scheduler {
             _ => format!("Ready · r{rev}"),
         };
         if (!self.current() || self.failed())
-            && let Some(p) = &self.preview
+            && let Some(previous) = self.accepted()
         {
-            text.push_str(&format!(" · last valid r{}", p.revision));
+            text.push_str(&format!(" · last valid r{previous}"));
         }
         text
     }
 
     /// Even an incomplete edit invalidates all prior work and pending exports.
     /// Keep the previous preview available until a replacement is validated.
-    pub fn generate(&mut self, model: &str, gap: &str, now: u64) {
+    pub fn generate(&mut self, design: Option<Design>, now: u64) {
         self.revision += 1;
         self.export = None;
         self.latest = None;
         if matches!(self.state, State::Rejected(_)) {
             self.state = State::Running;
         }
-        if !matches!(model, "nuc7" | "nuc8")
-            || !gap.parse::<f64>().is_ok_and(|v| (0.0..=1.0).contains(&v))
-        {
-            return;
-        }
+        let Some(design) = design else { return };
         let first = matches!(self.state, State::Dormant);
         self.latest = Some(Inputs {
-            model: model.into(),
-            gap: gap.into(),
+            design,
             due: if first { now } else { now + DEBOUNCE_MS },
         });
         if first {
@@ -242,11 +262,20 @@ impl Scheduler {
         }
     }
 
-    pub fn export(&mut self, ext: ExportFormat) -> bool {
+    pub fn export(&mut self, ext: ExportFormat, part: Option<String>) -> bool {
         if !self.can_export() {
             return false;
         }
-        self.export = Some(ext);
+        if let Some(id) = &part
+            && !self.manifest["parts"].as_array().is_some_and(|parts| {
+                parts
+                    .iter()
+                    .any(|p| p["id"] == *id && p["reference"] == false)
+            })
+        {
+            return false;
+        }
+        self.export = Some((ext, part));
         true
     }
 
@@ -276,14 +305,14 @@ impl Scheduler {
         let operation = match self.state {
             State::Dormant | State::Failed(..) | State::Rejected(_) => return None,
             State::Starting => Operation::Start,
-            State::Running if self.current() => Operation::Export {
-                ext: self.export.take()?,
-            },
+            State::Running if self.current() => {
+                let (ext, part) = self.export.take()?;
+                Operation::Export { ext, part }
+            }
             State::Running => {
                 let i = self.latest.as_ref().filter(|i| now >= i.due)?;
                 Operation::Build {
-                    model: i.model.clone(),
-                    gap: i.gap.clone(),
+                    design: i.design.clone(),
                 }
             }
         };
@@ -331,28 +360,35 @@ impl Scheduler {
         }
         match (operation, payload()) {
             (Operation::Start, Ok(Output::Ready)) => self.state = State::Running,
-            (Operation::Build { .. }, Ok(Output::Preview { packet, manifest }))
-                if packet.revision == ticket.revision && manifest.is_object() =>
+            (Operation::Build { design }, Ok(Output::Preview { scene, manifest }))
+                if matches_build(&scene, &manifest, &design, ticket.revision) =>
             {
-                if let Err(error) = packet.validate() {
-                    self.fault(ticket.epoch, FailureKind::Serialization, error);
-                    return None;
-                }
-                self.preview = Some(packet);
+                // Scene::new/decode validated the packets and instance transforms.
+                self.preview = Some(Rc::new(scene));
                 self.manifest = manifest;
             }
-            (Operation::Export { ext }, Ok(Output::Artifact { ext: actual, bytes }))
-                if ext == actual && self.current() =>
-            {
-                let model = &self.latest.as_ref()?.model;
+            (
+                Operation::Export { ext, part },
+                Ok(Output::Artifact {
+                    ext: actual,
+                    part: target,
+                    bytes,
+                }),
+            ) if ext == actual && part == target && self.current() => {
+                let model = &self.latest.as_ref()?.design.model;
+                let part = part.map_or_else(String::new, |p| format!("-{p}"));
+                let suffix = match ext {
+                    ExportFormat::Manifest => "manifest.json",
+                    _ => ext.extension(),
+                };
                 return Some(Artifact {
                     ticket,
-                    filename: format!("{model}-r{}.{}", ticket.revision, ext.extension()),
+                    filename: format!("{model}{part}-r{}.{suffix}", ticket.revision),
                     bytes,
                 });
             }
-            (Operation::Build { .. }, Ok(Output::ModelingError(message))) => {
-                self.state = State::Rejected(message);
+            (Operation::Build { .. }, Ok(Output::ModelingError(errors))) => {
+                self.state = State::Rejected(errors);
             }
             (_, Err(error)) => self.fault(ticket.epoch, FailureKind::Serialization, error),
             _ => self.fault(
@@ -363,6 +399,23 @@ impl Scheduler {
         }
         None
     }
+}
+
+// Scene validates its own mesh data, but the manifest travels separately.
+// In particular, picking an instance must identify the same exportable part.
+fn matches_build(scene: &Scene, manifest: &Value, design: &Design, revision: u32) -> bool {
+    let Some(instances) = manifest["instances"].as_array() else {
+        return false;
+    };
+    !scene.bodies().is_empty()
+        && manifest["revision"] == revision
+        && manifest["configuration"] == serde_json::json!(design)
+        && scene.bodies().len() == instances.len()
+        && scene.bodies().iter().all(|b| {
+            b.mesh.revision == revision
+                && manifest["instances"][b.instance.0 as usize]["part"] == b.part.0
+                && manifest["parts"][b.part.0 as usize]["id"].is_string()
+        })
 }
 
 /// Synchronous backend boundary. Keep each backend on one owner thread.
@@ -384,18 +437,23 @@ impl Backend for Mock {
                 self.job = None;
                 Ok(Output::Ready)
             }
-            Operation::Build { model, gap } => {
+            Operation::Build { design } => {
                 self.job = Some((t.epoch, t.revision));
                 let mut packet = Packet::fixed();
                 packet.revision = t.revision;
                 Ok(Output::Preview {
-                    packet: Arc::new(packet),
-                    manifest: serde_json::json!({"inputs":{"model": model, "gap_mm": gap.parse::<f64>().ok()}}),
+                    scene: Scene::single(packet),
+                    manifest: serde_json::json!({
+                        "revision": t.revision, "configuration": design,
+                        "parts": [{"id": "wedge", "reference": false}],
+                        "instances": [{"part": 0}],
+                    }),
                 })
             }
-            Operation::Export { ext } if self.job == Some((t.epoch, t.revision)) => {
+            Operation::Export { ext, part } if self.job == Some((t.epoch, t.revision)) => {
                 Ok(Output::Artifact {
                     ext,
+                    part,
                     bytes: ext.extension().as_bytes().into(),
                 })
             }

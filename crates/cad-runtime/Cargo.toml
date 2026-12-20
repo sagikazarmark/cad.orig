@@ -5,12 +5,13 @@ edition = "2024"
 
 [features]
 web = ["dep:dioxus", "dep:wasm-bindgen", "dep:js-sys", "dep:web-sys"]
-native = ["dep:model"]
+native = ["dep:cad-kit", "dep:generators", "dep:model"]
 
 [dependencies]
 preview.workspace = true
+parameters.workspace = true
 serde.workspace = true
-serde_json.workspace = true
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 dioxus = { workspace = true, optional = true }
 wasm-bindgen = { workspace = true, optional = true }
 js-sys = { version = "0.3", optional = true }
@@ -20,4 +21,6 @@ web-sys = { version = "0.3", optional = true, features = [
 ] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+cad-kit = { workspace = true, optional = true }
+generators = { workspace = true, features = ["kernel"], optional = true }
 model = { path = "../model", optional = true }

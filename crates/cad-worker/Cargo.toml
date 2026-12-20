@@ -8,5 +8,8 @@ crate-type=["cdylib"]
 
 [dependencies]
 model={path="../model"}
-cadrum={version="=0.9.3",default-features=false}
+cad-kit.workspace=true
+cadrum.workspace=true
+generators={workspace=true,features=["kernel"]}
+serde_json={workspace=true,features=["float_roundtrip"]}
 wasm-bindgen.workspace=true

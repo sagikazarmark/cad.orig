@@ -12,7 +12,9 @@ try {
         if(d.kind==='build'&&window.fault){
           const fault=window.fault; window.fault=null;
           if(fault==='delay-invalid'){
-            setTimeout(()=>super.postMessage({...d,gap:'NaN'},...args),600);
+            const design=JSON.parse(d.design);
+            design.parameters.clearance='NaN';
+            setTimeout(()=>super.postMessage({...d,design:JSON.stringify(design)},...args),600);
           }else if(fault==='worker'){
             setTimeout(()=>this.dispatchEvent(new ErrorEvent('error',{message:'injected worker failure',cancelable:true})),10);
           }else if(fault==='malformed'){

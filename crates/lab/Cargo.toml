@@ -10,6 +10,7 @@ webgl = ["dioxus-viewport/webgl"]
 
 [dependencies]
 preview.workspace = true
+parameters.workspace = true
 dioxus = { workspace = true, features = ["web", "mounted"] }
 dioxus-viewport = { path = "../dioxus-viewport", default-features = false }
 cad-runtime = { path = "../cad-runtime", features = ["web"] }

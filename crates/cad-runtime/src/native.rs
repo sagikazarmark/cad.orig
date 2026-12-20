@@ -1,4 +1,4 @@
-//! Native adapter. Only owned packets, manifest data and export bytes cross
+//! Native adapter. Only preview scenes, manifest data and export bytes cross
 //! the thread boundary; all kernel objects are created and dropped on it.
 use super::*;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -6,7 +6,7 @@ use std::time::Instant;
 
 #[derive(Default)]
 pub struct Native {
-    job: Option<(Ticket, model::Gauge)>,
+    job: Option<(Ticket, cad_kit::Job)>,
 }
 
 impl Backend for Native {
@@ -18,30 +18,36 @@ impl Backend for Native {
                 model::coupon().map_err(|e| e.to_string())?;
                 Ok(Output::Ready)
             }
-            Operation::Build { model, gap } => {
+            Operation::Build { design } => {
                 self.job = None;
                 let start = Instant::now();
-                let gauge = match model::generate(&model, &gap, t.revision, || {
-                    start.elapsed().as_secs_f64() * 1000.
-                }) {
-                    Ok(gauge) => gauge,
-                    Err(error) => return Ok(Output::ModelingError(error.to_string())),
+                let job = match generators::generate(
+                    &design,
+                    t.revision,
+                    cad_kit::Quality::Preview,
+                    || start.elapsed().as_secs_f64() * 1000.,
+                ) {
+                    Ok(job) => job,
+                    Err(errors) => return Ok(Output::ModelingError(errors)),
                 };
                 let output = Output::Preview {
-                    packet: Arc::new(gauge.packet.clone()),
-                    manifest: gauge.manifest.clone(),
+                    // Retain the job for exports; bodies share immutable mesh data.
+                    scene: Scene::new(job.scene.bodies().to_vec())?,
+                    manifest: job.manifest.clone(),
                 };
-                self.job = Some((t, gauge));
+                self.job = Some((t, job));
                 Ok(output)
             }
-            Operation::Export { ext } => {
-                let (_, gauge) = self
+            Operation::Export { ext, part } => {
+                let (_, job) = self
                     .job
                     .as_ref()
                     .filter(|(id, _)| (id.epoch, id.revision) == (t.epoch, t.revision))
                     .ok_or("Missing native job")?;
-                let bytes = gauge.export(ext.extension()).map_err(|e| e.to_string())?;
-                Ok(Output::Artifact { ext, bytes })
+                let bytes = job
+                    .export(ext.extension(), part.as_deref())
+                    .map_err(|e| e.to_string())?;
+                Ok(Output::Artifact { ext, part, bytes })
             }
         }
     }
