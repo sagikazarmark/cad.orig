@@ -3,9 +3,56 @@
 [Runner](../../scripts/bench2.mjs) · [M1 release identity](baseline.md) ·
 [Earlier M1 workload](../m1/benchmarks.md)
 
+## Final result (`7fdb9fd`)
+
+**One-bay p95 was 847.50 ms** on the RTX 3060 WebGL2 run. All 40 edits
+finished under one second. The first M2 run missed the target. For the
+follow-up, Studio dispatched committed choices immediately and the host
+had fewer competing tasks. [Measurement details](#measurement-change-after-the-first-run)
+explain the selected event and differences in load. These measurements
+end at CPU frame submission.
+
+[Raw M1](evidence/perf/m1.json) · [Final M2](evidence/perf/final.json) ·
+[Paired samples, phases, memory and per-file sizes](evidence/perf/final.md)
+
+| Median / p95 in ms | n each | M1 | Final M2 |
+|---|---:|---:|---:|
+| Cold gauge startup | 20 | 738.70 / 1,052.30 | 892.95 / 1,430.50 |
+| Warm gauge startup | 20 | 617.00 / 1,016.80 | 698.85 / 741.10 |
+| Left NUC7 → NUC8 | 20 | 1,654.65 / 2,116.20 | 814.25 / 835.50 |
+| Left NUC8 → NUC7 | 20 | 1,513.90 / 1,577.90 | 815.05 / 847.50 |
+| One bay, pooled | 40 | 1,549.55 / 2,109.60 | 814.55 / 847.50 |
+| Shared clearance | 40 | 1,543.15 / 1,936.90 | 1,611.55 / 1,708.80 |
+| Return to A | 40 | 1,533.30 / 1,964.00 | 131.75 / 135.30 |
+| Selection, last of three views | 20 | 15.20 / 15.60 | 11.20 / 11.90 |
+| STEP, worker | 40 | 141.40 / 217.50 | 158.85 / 183.20 |
+| STEP, click to download anchor | 40 | 143.55 / 220.10 | 161.00 / 185.50 |
+| STEP, through local file availability | 40 | 201.07 / 389.46 | 214.45 / 268.12 |
+
+For each one-bay change the worker reused the right holder and its mesh.
+Median savings per paired input were **738.50 ms overall**, 506.95 ms
+in solid construction and 92.75 ms in tessellation. Dispatch took
+2.10 / 2.50 ms; solids 641.85 / 670.40 ms; mesh 94.50 / 99.00 ms; packet
+56.10 / 57.70 ms. The median upload was still 1,178,120 bytes. Each
+return to A built zero solids. Shared edits built both, with 28 of 40
+slower than M1. All 283 matched previews agreed on ordered part IDs,
+triangle counts and volumes. See the [independent readers](geometry.md)
+for export checks.
+
+Combined WASM capacity **increased 25.13 MiB** (75.19 → 100.31 MiB,
+delta computed before rounding). It stayed flat through 100 mixed edits
+and 60 switches. The worker retained up to 16 definitions and 16,014,272
+mesh bytes. The counter excludes OCCT allocations.
+
+Gzip-9 grew from **8,577,985 to 11,612,480 bytes (+35.4%)**. UI WASM
+rose from 1,551,378 to 4,480,158 bytes. UI JS rose from 28,973 to 31,304,
+external CSS from zero to 44,103, and worker WASM from 6,990,941 to
+7,052,067. Worker JS remained 4,504. All sizes below for the **first**
+M2 build also apply to the final one except UI WASM and its totals.
+
 ## First release comparison (`65b9454`)
 
-**M2 missed the one-bay target: 990.00 ms median, 1,294.10 ms p95.**
+**First run: 990.00 ms median, 1,294.10 ms p95.**
 Every one of the 40 matched changes was faster in M2, with a median
 saving of 542.65 ms per pair. Still, 18 took at least a second: 4 of 20
 NUC7 → NUC8 changes and 14 of 20 in the reverse direction. Both directions
@@ -77,8 +124,8 @@ holder. The median time saving per matched input was 465.35 ms for solids
 and 89.70 ms for tessellation. The p95 event-to-submit sample (revision
 117, 0.253 mm clearance) took 155.10 ms to dispatch, 945.60 ms for solids,
 112.00 ms for mesh and 59.50 ms for packet preparation. The worker alone
-exceeded one second. Profile the changed holder's solid operations and
-the cost of copying cached solids before adjusting the debounce.
+exceeded one second. Shortening the debounce alone could not have brought
+this sample under the target.
 
 Each return to A hit both solids and meshes with zero solid builds. Its
 median solid phase still took 56.10 ms, including copying and assembling
@@ -256,4 +303,8 @@ devenv shell -- node scripts/bench2.mjs summary \
   docs/m2/evidence/perf/m1.json docs/m2/evidence/perf/m2.json \
   >out/bench2-comparison.md
 cmp docs/m2/evidence/perf/comparison.md out/bench2-comparison.md
+devenv shell -- node scripts/bench2.mjs summary \
+  docs/m2/evidence/perf/m1.json docs/m2/evidence/perf/final.json \
+  >out/bench2-final.md
+cmp docs/m2/evidence/perf/final.md out/bench2-final.md
 ```
