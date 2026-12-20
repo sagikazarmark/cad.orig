@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAD experiments · M0.5</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1800px;font:15px/1.5 system-ui;color:#172734;background:#eff3f5}
+header,nav,.toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+header{justify-content:space-between;padding:18px 3%;background:white;border-bottom:1px solid #d5dfe6}
+strong{letter-spacing:.16em}a{color:#0a626e}nav a{padding:4px 10px}
+main,.multiple,.pair{display:grid;gap:18px;min-width:0}
+main{grid-template-columns:minmax(0,1fr) 300px;padding:2.5%}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stage,.empty{height:68vh;position:relative;background:#0e1724;border-radius:10px;overflow:hidden;color:#e3f7ff}
+.empty{display:grid;place-items:center}
+.multiple .stage{height:33vh}.pair .stage{height:26vh}
+aside{background:white;border-radius:10px;padding:22px;align-self:start}
+button,input,select{font:inherit;border:1px solid #bfd0d9;background:#fff;color:inherit;padding:5px 9px;border-radius:6px}
+button{cursor:pointer}button:enabled:hover{background:#d6f4f3}button:disabled{opacity:.45}
+aside button{margin:0 6px 6px 0}
+input,select{display:block;width:100%;margin:4px 0 14px}
+.toolbar{margin:9px 0;font-size:13px}
+small,output,p{color:#426073;overflow-wrap:anywhere}
+output{display:block;margin-top:8px;font-variant-numeric:tabular-nums}
+h1{margin-top:0;font-size:22px}h3{font-size:13px;text-transform:uppercase;letter-spacing:.1em;margin:20px 0 4px}
+[role=status]{color:#126166}
+@media(max-width:850px){main,.pair{grid-template-columns:minmax(0,1fr)}.stage{height:45vh}}
+</style>
+</head><body><div id="main"></div>
+<script type="module">import init from './lab.js'; await init();</script>
+</body></html>

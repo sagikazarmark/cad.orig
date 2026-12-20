@@ -7,7 +7,8 @@ release or M1 work. Record exact limitations alongside each measured run.
 ## Order, dependencies and ownership
 
 1. [x] Inspect M0 sources, docs, scripts, local fixtures and environment.
-   Six checksums pass. Baseline test reproduction started. Check toolchain
+   Six checksums and eight Rust tests pass. M0 startup and recovery passed
+   in Chromium, including 20 remounts per renderer. Found toolchain
    mismatch (plain devenv selects rustc 1.99.1; repository pins 1.100.1).
 2. [ ] P0/01,04 + P1/05: renderer workstream owns `view-wgpu`, WGSL,
    renderer notes and CPU/upload accounting. Compare original A with forced
@@ -57,3 +58,13 @@ protocol bootstrapping independently testable. Use separate commits and
 evidence filenames for each workstream. No global renderer entry points in
 the new host. Acceptance is based on executed tests; mark inspection,
 software-only results, failed runs and untested platforms separately.
+
+## Integration checkpoint
+
+The lab and viewport type-checked on wasm32 with both backend features.
+The host uses mounted elements, scoped effects, gloo callbacks and signal
+props. The four demo routes, browser regression harness and cold/warm runner
+are in place. First release build raced a renderer manifest update; repeat
+against the integrated lock. M0 probes show ANGLE/NVIDIA and Dawn/SwiftShader
+can occur together, so label each measurement individually. WebKit WPE and
+Firefox are locally available in addition to Chromium.

@@ -1,0 +1,20 @@
+[package]
+name = "lab"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+default = ["webgpu", "webgl"]
+webgpu = ["dioxus-viewport/webgpu"]
+webgl = ["dioxus-viewport/webgl"]
+
+[dependencies]
+preview.workspace = true
+dioxus = { workspace = true, features = ["web", "mounted"] }
+dioxus-viewport = { path = "../dioxus-viewport", default-features = false }
+cad-runtime = { path = "../cad-runtime", features = ["web"] }
+wasm-bindgen.workspace = true
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["Location", "UrlSearchParams", "FileList", "File", "HtmlInputElement", "console"] }
+serde_json.workspace = true
