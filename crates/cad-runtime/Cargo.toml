@@ -1,0 +1,23 @@
+[package]
+name = "cad-runtime"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+web = ["dep:dioxus", "dep:wasm-bindgen", "dep:js-sys", "dep:web-sys"]
+native = ["dep:model"]
+
+[dependencies]
+preview.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+dioxus = { workspace = true, optional = true }
+wasm-bindgen = { workspace = true, optional = true }
+js-sys = { version = "0.3", optional = true }
+web-sys = { version = "0.3", optional = true, features = [
+    "Blob", "Document", "ErrorEvent", "HtmlAnchorElement", "MessageEvent",
+    "Performance", "Url", "Window", "Worker", "WorkerOptions", "WorkerType"
+] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+model = { path = "../model", optional = true }

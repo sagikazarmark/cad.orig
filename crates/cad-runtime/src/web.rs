@@ -1,0 +1,378 @@
+use super::*;
+use dioxus::prelude::*;
+use js_sys::{Array, Reflect, Uint8Array};
+use serde_json::json;
+use wasm_bindgen::prelude::*;
+use web_sys::{
+    Blob, ErrorEvent, HtmlAnchorElement, MessageEvent, Url, Worker, WorkerOptions, WorkerType,
+};
+
+/// Scope-owned, reactive handle. Copies refer to the same worker and scheduler.
+#[derive(Clone, Copy, PartialEq)]
+pub struct CadEngine {
+    driver: Signal<Driver>,
+    geometry: Signal<Option<Arc<Packet>>>,
+}
+
+/// Call once per component instance. The worker starts on the first valid
+/// `generate`. Dropping the component disconnects the worker and timers.
+pub fn use_cad_engine() -> CadEngine {
+    CadEngine {
+        driver: use_signal(Driver::default),
+        geometry: use_signal(|| None),
+    }
+}
+
+impl CadEngine {
+    pub fn generate(&self, model: &str, gap: &str) {
+        self.update(|d| d.scheduler.generate(model, gap, now()));
+    }
+
+    pub fn restart(&self) {
+        self.update(|d| {
+            d.worker = None;
+            d.scheduler.restart(now());
+        });
+    }
+
+    pub fn export(&self, ext: ExportFormat) {
+        self.update(|d| {
+            d.scheduler.export(ext);
+        });
+    }
+
+    pub fn preview(&self) -> Option<Arc<Packet>> {
+        self.geometry.read().clone()
+    }
+
+    pub fn status(&self) -> String {
+        self.driver.read().scheduler.status()
+    }
+
+    pub fn can_export(&self) -> bool {
+        self.driver.read().scheduler.can_export()
+    }
+
+    pub fn diagnostics(&self) -> String {
+        let d = self.driver.read();
+        let s = &d.scheduler;
+        let m = &d.metrics;
+        json!({
+            "epoch": s.epoch(), "revision": s.revision(),
+            "accepted": s.preview.as_ref().map(|p| p.revision),
+            "active": s.active(), "status": s.status(), "can_export": s.can_export(),
+            "manifest": s.manifest(), "timings": s.manifest().get("timings_ms"),
+            "capacity": m.capacity, "initialCapacity": m.initial_capacity,
+            "ready": m.ready, "worker": m.worker, "coupon": m.coupon,
+            "transfer": m.transfer, "encoding": m.encoding, "decode": m.decode,
+            "bytes": m.bytes, "artifact": m.artifact, "start": m.start,
+            "received": m.received, "build": m.build,
+        })
+        .to_string()
+    }
+
+    fn update(mut self, action: impl FnOnce(&mut Driver)) {
+        let handle = self;
+        let Ok(mut d) = self.driver.try_write() else {
+            return;
+        };
+        let before = d.scheduler.preview.as_ref().map(|p| p.revision);
+        action(&mut d);
+        // Keep geometry subscribers (in particular, BVH construction) asleep
+        // across edits, timers, errors, exports and worker restarts.
+        if before != d.scheduler.preview.as_ref().map(|p| p.revision) {
+            self.geometry.set(d.scheduler.preview());
+        }
+        if let Err(error) = d.drive(handle) {
+            d.fail(format!("CAD worker: {error:?}"));
+            d.urls.clear();
+        }
+    }
+}
+
+fn clock() -> web_sys::Performance {
+    web_sys::window().unwrap().performance().unwrap()
+}
+
+fn now() -> u64 {
+    clock().now() as u64
+}
+
+#[derive(Default)]
+struct Metrics {
+    ready: Option<f64>,
+    worker: Option<f64>,
+    coupon: Option<u32>,
+    capacity: Option<u64>,
+    initial_capacity: Option<u64>,
+    transfer: Option<f64>,
+    encoding: Option<f64>,
+    decode: Option<f64>,
+    bytes: Option<u32>,
+    start: Option<f64>,
+    received: Option<f64>,
+    build: Option<f64>,
+    artifact: Value,
+}
+
+#[derive(Default)]
+struct Driver {
+    scheduler: Scheduler,
+    worker: Option<Session>,
+    timer: Option<Timer>,
+    metrics: Metrics,
+    urls: Vec<Download>,
+}
+
+impl Driver {
+    fn fail(&mut self, message: String) {
+        self.scheduler.fault(self.scheduler.epoch(), message);
+        self.worker = None;
+        self.timer = None;
+    }
+
+    fn drive(&mut self, handle: CadEngine) -> Result<(), JsValue> {
+        self.timer = None;
+        let time = now();
+        self.urls.retain(|url| url.expires > time);
+        if let Some(command) = self.scheduler.poll(time) {
+            if command.operation == Operation::Start {
+                self.metrics = Metrics::default();
+                self.worker = Some(Session::new(handle, command.ticket.epoch)?);
+            }
+            self.metrics.start = Some(clock().now());
+            let request = js_sys::JSON::parse(&json!(command).to_string())?;
+            self.worker
+                .as_ref()
+                .ok_or("Worker unavailable")?
+                .worker
+                .post_message(&request)?;
+        }
+        if self.scheduler.failed() {
+            self.worker = None;
+        }
+        let deadline = self
+            .scheduler
+            .wake_at()
+            .into_iter()
+            .chain(self.urls.iter().map(|d| d.expires))
+            .min();
+        if let Some(due) = deadline {
+            self.timer = Some(Timer::new(handle, due)?);
+        }
+        Ok(())
+    }
+
+    fn message(&mut self, data: JsValue) {
+        let p = clock();
+        let received = p.now();
+        // Uncorrelated replies cannot clear the watchdog or abort a new job.
+        let Some(ticket) = ticket(&data) else { return };
+        // The timer task and the message task may both be waiting for the UI.
+        if self
+            .scheduler
+            .wake_at()
+            .is_some_and(|deadline| received as u64 >= deadline)
+            && self.scheduler.active().is_some()
+        {
+            self.scheduler.poll(received as u64);
+            return;
+        }
+        let metrics = &mut self.metrics;
+        let artifact = self.scheduler.receive(ticket, || {
+            let meta = get(&data, "meta")
+                .as_string()
+                .ok_or("Missing reply metadata")?;
+            let response: Response = serde_json::from_str(&meta).map_err(|e| e.to_string())?;
+            let sent = get(&data, "sent")
+                .as_f64()
+                .ok_or("Missing worker timestamp")?;
+            let transfer = (p.time_origin() + received - sent).max(0.);
+            metrics.capacity = Some(response.capacity);
+            let bytes = || {
+                get(&data, "bytes")
+                    .dyn_into::<Uint8Array>()
+                    .ok()
+                    .filter(|b| b.length() > 0)
+                    .ok_or("Invalid worker buffer")
+            };
+            match response.body {
+                Body::Ready { coupon } => {
+                    metrics.coupon = Some(coupon);
+                    metrics.worker = Some(received);
+                    metrics.ready = metrics.start.map(|t| received - t);
+                    metrics.initial_capacity = metrics.capacity;
+                    Ok(Output::Ready)
+                }
+                Body::Preview { manifest, encoding } => {
+                    let buffer = bytes()?;
+                    let manifest = serde_json::from_str(&manifest).map_err(|e| e.to_string())?;
+                    let t = p.now();
+                    let packet = Arc::new(Packet::decode(&buffer.to_vec())?);
+                    metrics.decode = Some(p.now() - t);
+                    metrics.received = Some(received);
+                    metrics.build = metrics.start.map(|t| received - t);
+                    metrics.bytes = Some(buffer.length());
+                    metrics.transfer = Some(transfer);
+                    metrics.encoding = Some(encoding);
+                    Ok(Output::Preview { packet, manifest })
+                }
+                Body::Artifact { ext, ms } => {
+                    let bytes = bytes()?;
+                    metrics.artifact = json!({
+                        "ext": ext, "ms": ms, "bytes": bytes.length(),
+                        "revision": ticket.revision, "transfer": transfer,
+                    });
+                    Ok(Output::Artifact { ext, bytes })
+                }
+                Body::Error { message } => Err(message),
+            }
+        });
+        if let Some(a) = artifact {
+            match Download::new(a) {
+                Ok(url) => self.urls.push(url),
+                Err(e) => self.fail(format!("Download failed: {e:?}")),
+            }
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct Response {
+    capacity: u64,
+    #[serde(flatten)]
+    body: Body,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+enum Body {
+    Ready { coupon: u32 },
+    Preview { manifest: String, encoding: f64 },
+    Artifact { ext: ExportFormat, ms: f64 },
+    Error { message: String },
+}
+
+fn get(data: &JsValue, field: &str) -> JsValue {
+    Reflect::get(data, &field.into()).unwrap_or_default()
+}
+
+fn ticket(data: &JsValue) -> Option<Ticket> {
+    let number = |name| {
+        let n = get(data, name).as_f64()?;
+        (n == n as u32 as f64).then_some(n as u32)
+    };
+    Some(Ticket {
+        epoch: number("epoch")?,
+        revision: number("revision")?,
+        request: number("request")?,
+    })
+}
+
+struct Session {
+    worker: Worker,
+    _message: Closure<dyn FnMut(MessageEvent)>,
+    _error: Closure<dyn FnMut(ErrorEvent)>,
+    _invalid: Closure<dyn FnMut()>,
+}
+
+impl Session {
+    fn new(handle: CadEngine, epoch: u32) -> Result<Self, JsValue> {
+        let options = WorkerOptions::new();
+        options.set_type(WorkerType::Module);
+        let worker = Worker::new_with_options("./engine-worker.js", &options)?;
+        let message = Closure::new(move |e: MessageEvent| {
+            handle.update(|d| {
+                if d.scheduler.epoch() == epoch {
+                    d.message(e.data());
+                }
+            });
+        });
+        let error = Closure::new(move |e: ErrorEvent| {
+            e.prevent_default();
+            let description = e.message();
+            handle.update(|d| {
+                d.scheduler
+                    .fault(epoch, format!("Worker failed: {description}"))
+            });
+        });
+        let invalid = Closure::new(move || {
+            handle.update(|d| d.scheduler.fault(epoch, "Worker message error".into()));
+        });
+        worker.set_onmessage(Some(message.as_ref().unchecked_ref()));
+        worker.set_onerror(Some(error.as_ref().unchecked_ref()));
+        worker.set_onmessageerror(Some(invalid.as_ref().unchecked_ref()));
+        Ok(Self {
+            worker,
+            _message: message,
+            _error: error,
+            _invalid: invalid,
+        })
+    }
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.worker.set_onmessage(None);
+        self.worker.set_onerror(None);
+        self.worker.set_onmessageerror(None);
+        self.worker.terminate();
+    }
+}
+
+struct Timer {
+    id: i32,
+    _callback: Closure<dyn FnMut()>,
+}
+
+impl Timer {
+    fn new(handle: CadEngine, due: u64) -> Result<Self, JsValue> {
+        let callback = Closure::new(move || handle.update(|_| {}));
+        let id = web_sys::window()
+            .unwrap()
+            .set_timeout_with_callback_and_timeout_and_arguments_0(
+                callback.as_ref().unchecked_ref(),
+                due.saturating_sub(now()) as i32,
+            )?;
+        Ok(Self {
+            id,
+            _callback: callback,
+        })
+    }
+}
+
+impl Drop for Timer {
+    fn drop(&mut self) {
+        web_sys::window()
+            .unwrap()
+            .clear_timeout_with_handle(self.id);
+    }
+}
+
+struct Download {
+    url: String,
+    expires: u64,
+}
+
+impl Download {
+    fn new(artifact: Artifact<Uint8Array>) -> Result<Self, JsValue> {
+        let document = web_sys::window().unwrap().document().ok_or("No document")?;
+        let link: HtmlAnchorElement = document.create_element("a")?.dyn_into()?;
+        let parts = Array::of1(&artifact.bytes);
+        let blob = Blob::new_with_u8_array_sequence(&parts)?;
+        let url = Url::create_object_url_with_blob(&blob)?;
+        link.set_href(&url);
+        link.set_download(&artifact.filename);
+        link.click();
+        Ok(Self {
+            url,
+            expires: now() + 1000,
+        })
+    }
+}
+
+impl Drop for Download {
+    fn drop(&mut self) {
+        let _ = Url::revoke_object_url(&self.url);
+    }
+}

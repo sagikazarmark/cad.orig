@@ -1,0 +1,42 @@
+// Dedicated module worker. Rust schedules commands; only this realm owns Job.
+import init, {Job, smoke} from '../cad/cad_worker.js';
+
+let wasm, job, built;
+self.onmessage = async ({data}) => {
+    const {epoch, revision, request, kind, model, gap, ext} = data;
+    const send = (fields, bytes) => {
+        const capacity = wasm?.memory.buffer.byteLength ?? 0;
+        const meta = JSON.stringify({...fields, capacity});
+        const sent = performance.timeOrigin + performance.now();
+        self.postMessage({epoch, revision, request, meta, sent, bytes},
+                         bytes ? [bytes.buffer] : []);
+    };
+    try {
+        if (kind === 'start' && !wasm) {
+            wasm = await init();
+            send({kind: 'ready', coupon: smoke().length});
+        } else if (kind === 'build') {
+            job?.free();
+            job = null;
+            job = new Job(model, gap, revision);
+            built = {epoch, revision};
+            const manifest = job.manifest();
+            const start = performance.now();
+            const bytes = job.packet();
+            send({kind: 'preview', manifest, encoding: performance.now() - start}, bytes);
+        } else if (kind === 'export' && job && built.epoch === epoch && built.revision === revision) {
+            const start = performance.now();
+            const bytes = job.export(ext);
+            send({kind: 'artifact', ext, ms: performance.now() - start}, bytes);
+        } else {
+            throw Error('Invalid CAD request');
+        }
+    } catch (error) {
+        // A trapped WASM instance must not be used for subsequent jobs.
+        if (error instanceof WebAssembly.RuntimeError) {
+            self.reportError(error);
+        } else {
+            send({kind: 'error', message: String(error)});
+        }
+    }
+};
