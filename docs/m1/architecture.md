@@ -22,7 +22,7 @@ dimensions, model IDs or device-specific widget rules.
  │     parts      downloads    │ <────────────┘
  │     dioxus-viewport × 1–3   │   Scene + manifest / bytes
  └─────────┬───────────┬───────┘
-         preview    view-wgpu 26.0.1
+         preview    view-wgpu (wgpu 26.0.1)
          CPU BVH    WebGPU → WebGL2
 ```
 

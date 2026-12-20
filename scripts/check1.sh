@@ -17,5 +17,6 @@ sh scripts/ui.sh forms studio auto webgpu webgl
 sh scripts/worker.sh
 ACTION=clippy sh scripts/worker.sh
 node scripts/forms1.mjs
+node scripts/routes1.mjs
 node scripts/test1.mjs
 node scripts/recovery05.mjs

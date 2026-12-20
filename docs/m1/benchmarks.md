@@ -13,6 +13,8 @@ These are local observations, with no WAN transfer or physical display.
 Ryzen 5 5500, Linux x86-64, RTX 3060, Chromium 157.0.8103.78, Node
 24.22.2. Browser binaries from the Studio and worker implementation at
 `b8ca1f2`. Worktree also held evidence, documentation and rustfmt changes.
+These series predate the final conditional form controls, empty visibility
+message and removal of redundant rack range checks in `8babf16`.
 Each run used a new Chromium process for each of four cold/warm pairs.
 The last warm page performed the edits, switching, picks, drags and 24
 downloads. Both suites passed all functional checks. Results include

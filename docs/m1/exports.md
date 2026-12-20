@@ -60,3 +60,24 @@ shell for the export tests. They cover STEP reimport with repeated and
 rotated parts, GLB units and axes, coarse-to-fine meshing, print placement,
 resource reuse, bundle contents and invalid requests. See the [CLI](cli.md)
 for producing files from catalog models.
+
+## Technical preview experiment
+
+The native [projection example](../../crates/cad-cli/examples/projection.rs)
+reads an exported STEP assembly and uses cadrum 0.9.3
+[`Mesh::scene`](https://docs.rs/crate/cadrum/0.9.3/source/src/common/mesh.rs)
+to classify silhouette edges and occlusion once per invocation. Both outputs
+use a fixed isometric view. Use trusted inputs and new paths:
+
+```sh
+scripts/verified.sh cargo build --locked --release -p cad-cli --example projection
+target/release/examples/projection svg <out/box/assembly.step >out/box-view.svg
+target/release/examples/projection png <out/box/assembly.step >out/box-view.png
+```
+
+These are illustrations for design review. The contours depend on preview
+tessellation. They have no dimension annotations or guaranteed print scale.
+The native CLI package already enables cadrum's `png` feature (tiny-skia)
+for the legacy gauge. Leave this dependency out of the browser kernel until
+there is a need for downloadable illustrations. For a picture of the live
+selection and camera, use a browser screenshot as in `scripts/test1.mjs`.

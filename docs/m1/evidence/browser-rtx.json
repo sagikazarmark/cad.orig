@@ -18,52 +18,52 @@
     {
       "file": "rack.zip",
       "name": "nuc-rackmount-r1.zip",
-      "bytes": 9209254
+      "bytes": 9209245
     },
     {
       "file": "enclosure.zip",
-      "name": "enclosure-r5.zip",
-      "bytes": 648725
+      "name": "enclosure-r7.zip",
+      "bytes": 648714
     },
     {
       "file": "lid.step",
-      "name": "enclosure-lid-r6.step",
+      "name": "enclosure-lid-r8.step",
       "bytes": 261745
     },
     {
       "file": "lid.stl",
-      "name": "enclosure-lid-r6.stl",
+      "name": "enclosure-lid-r8.stl",
       "bytes": 348084
     },
     {
       "file": "lid.glb",
-      "name": "enclosure-lid-r6.glb",
+      "name": "enclosure-lid-r8.glb",
       "bytes": 211724
     },
     {
       "file": "lid.3mf",
-      "name": "enclosure-lid-r6.3mf",
+      "name": "enclosure-lid-r8.3mf",
       "bytes": 71382
     },
     {
       "file": "lid.manifest",
-      "name": "enclosure-lid-r6.manifest.json",
-      "bytes": 3734
+      "name": "enclosure-lid-r8.manifest.json",
+      "bytes": 3736
     },
     {
       "file": "nuc-gauge.zip",
-      "name": "nuc-gauge-r7.zip",
-      "bytes": 101027
+      "name": "nuc-gauge-r9.zip",
+      "bytes": 101029
     },
     {
       "file": "nuc8.zip",
-      "name": "nuc-gauge-r8.zip",
-      "bytes": 101402
+      "name": "nuc-gauge-r10.zip",
+      "bytes": 101418
     },
     {
       "file": "washer.zip",
-      "name": "washer-r9.zip",
-      "bytes": 49591
+      "name": "washer-r11.zip",
+      "bytes": 49598
     }
   ],
   "device": {
