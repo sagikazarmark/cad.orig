@@ -228,18 +228,23 @@ fn timeout_during_start_build_or_export_requires_explicit_retry() {
             assert!(s.export(ExportFormat::Glb, None));
         }
         let old = s.poll(0).unwrap();
+        let timeout = if count == 2 {
+            EXPORT_TIMEOUT_MS
+        } else {
+            TIMEOUT_MS
+        };
         s.generate(design("bracket", 0.5), 1);
-        assert!(s.poll(TIMEOUT_MS - 1).is_none());
+        assert!(s.poll(timeout - 1).is_none());
         assert!(!s.failed());
-        assert!(s.poll(TIMEOUT_MS).is_none());
+        assert!(s.poll(timeout).is_none());
         assert!(s.status().contains("timeout"));
         assert!(!s.can_export());
         assert_eq!(s.wake_at(), None);
-        s.generate(design("bracket", 0.6), TIMEOUT_MS);
-        assert!(s.poll(2 * TIMEOUT_MS).is_none());
+        s.generate(design("bracket", 0.6), timeout);
+        assert!(s.poll(2 * timeout).is_none());
         assert_eq!(s.preview().is_some(), count == 2);
-        s.restart(2 * TIMEOUT_MS);
-        let new = s.poll(2 * TIMEOUT_MS).unwrap();
+        s.restart(2 * timeout);
+        let new = s.poll(2 * timeout).unwrap();
         assert!(new.ticket.epoch > old.ticket.epoch);
         s.fault(
             old.ticket.epoch,
@@ -249,7 +254,7 @@ fn timeout_during_start_build_or_export_requires_explicit_retry() {
         s.receive::<()>(old.ticket, || panic!("late completion"));
         assert_eq!(s.active(), Some(&new));
         s.receive(new.ticket, || mock.execute(new));
-        run(&mut s, &mut mock, 2 * TIMEOUT_MS);
+        run(&mut s, &mut mock, 2 * timeout);
         assert_eq!(s.manifest()["configuration"], json!(design("bracket", 0.6)));
         assert!(s.can_export());
     }

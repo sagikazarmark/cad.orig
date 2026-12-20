@@ -16,6 +16,7 @@ pub mod native;
 
 pub const DEBOUNCE_MS: u64 = 150;
 pub const TIMEOUT_MS: u64 = 15_000;
+pub const EXPORT_TIMEOUT_MS: u64 = 90_000;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -297,7 +298,7 @@ impl Scheduler {
                 self.fault(
                     self.epoch,
                     FailureKind::Timeout,
-                    "CAD timeout (15 s)".into(),
+                    "CAD timeout: the worker did not finish in time".into(),
                 );
             }
             return None;
@@ -327,7 +328,12 @@ impl Scheduler {
         };
         self.active = Some(Flight {
             command: command.clone(),
-            deadline: now + TIMEOUT_MS,
+            deadline: now
+                + if matches!(command.operation, Operation::Export { .. }) {
+                    EXPORT_TIMEOUT_MS
+                } else {
+                    TIMEOUT_MS
+                },
         });
         Some(command)
     }

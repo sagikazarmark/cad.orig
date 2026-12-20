@@ -57,7 +57,9 @@ same scene protocol as the studio.
    may finish.
 2. `poll(now_ms)` admits one command at a time. After each input, reply or
    timer event, poll and arm the next `wake_at()` using the same monotonic
-   clock. The watchdog is 15 s per command, including startup and export.
+   clock. Allow 15 s for startup or a preview and 90 s for an export.
+   A bundle can include fine tessellation, several exact STEP writes and
+   compression; keep the shorter interactive recovery bound for edits.
    Check for expiry before handling a late reply. On a worker fault, call
    `fault` with the worker's epoch. A trap invalidates that worker even if
    the triggering edit was superseded.
