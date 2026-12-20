@@ -1,0 +1,42 @@
+"""Summarize one browser bundle, retaining individual backend and size groups."""
+import json
+import math
+from pathlib import Path
+from statistics import median
+import sys
+
+data = json.loads(Path(sys.argv[1]).read_text())
+
+
+def stats(values):
+    a = sorted(v for v in values if v is not None)
+    if not a:
+        return "—"
+    return f"{median(a):.2f} / {a[math.ceil(.95*len(a))-1]:.2f}"
+
+
+print("Median / nearest-rank p95, milliseconds. See benchmarks.md for sample sizes and caveats.")
+print("\n|Build|Bytes|Gzip-9|Cold submit|Warm submit|Cold pixel check|Edit incl. input|")
+print("|---|---:|---:|---:|---:|---:|---:|")
+for build, payload in data["payload"].items():
+    raw, compressed = map(sum, zip(*payload.values()))
+    runs = [r for r in data["runs"] if r["build"] == build]
+    samples = [stats(r[k][field] for r in runs if k in r)
+               for k, field in [('cold','submitted'), ('warm','submitted'), ('cold','visibleCheckMs')]]
+    samples.append(stats(e['msIncludingInput'] for r in runs for e in r.get('edits',[]) if not e['warmup']))
+    print('|', build, raw, compressed, *samples, '', sep='|')
+
+print("\n|Build|Scene|Triangles|Orbit (n)|Intervals|Submit|Pick only|Click to submit|Idle draws/500 ms|Replacement upload|Bytes|")
+print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+for r in data["runs"]:
+    for s in r.get("scenes", []):
+        if "intervals" not in s:
+            continue
+        repl = s.get("replacement",s["initial"])
+        hit = [c for c in s["clicks"] if c['select']]
+        print('|', r['build'],s['mode'],repl.get('triangles',s['target']),len(s['intervals']),
+              stats(s['intervals']),stats(s['submissions']),stats(c.get('pick') for c in hit),
+              stats(c['ms'] for c in hit),s['idleDraws'],repl.get('uploadMs','—'),repl.get('bytes','—'),'',sep='|')
+for r in data["runs"]:
+    if r.get("failure"):
+        print(f"\n* {r['build']} trial {r['trial']}: {r['failure']}")
