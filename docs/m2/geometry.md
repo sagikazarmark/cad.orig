@@ -133,3 +133,10 @@ source archive, the five original M1 JSON inputs and a fresh CLI process
 per ZIP. All measurements again matched M1, and both slices passed
 ([replay log](evidence/tests/geometry.log)). The browser's edited JSON
 was byte-identical across the two runs.
+
+After the scheduling change I repeated the seven checks using new Studio
+downloads on SwiftShader WebGPU. The parsed reports matched the linked
+reports above after excluding the input ZIP hashes. The [final hashes](evidence/tests/final-zips.json)
+are in CLI, browser order. PrusaSlicer again produced the same layer and
+extrusion-move counts for [the mount](evidence/tests/assembly-slicer.json)
+and [the enclosure](evidence/tests/enclosure-slicer.json).

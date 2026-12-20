@@ -1,0 +1,24 @@
+127.0.0.1 - - [20/Dec/2026 14:20:44] "GET /parts/forms/app.css HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 14:20:44] "GET /parts/forms/forms_bg.wasm HTTP/1.1" 200 -
+PASS /forms/
+127.0.0.1 - - [20/Dec/2026 14:20:44] "GET /parts/studio/app.css HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 14:20:44] "GET /parts/studio/studio_bg.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 14:20:45] "GET /parts/cad/cad_worker_bg.wasm HTTP/1.1" 200 -
+PASS /studio/?model=nuc-rackmount
+127.0.0.1 - - [20/Dec/2026 14:20:48] "GET /parts/studio/studio_bg.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 14:20:48] "GET /parts/cad/cad_worker_bg.wasm HTTP/1.1" 200 -
+PASS /studio/?model=enclosure
+127.0.0.1 - - [20/Dec/2026 14:20:50] "GET /parts/studio/studio_bg.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 14:20:50] "GET /parts/cad/cad_worker_bg.wasm HTTP/1.1" 200 -
+PASS /studio/?model=enclosure&multi
+127.0.0.1 - - [20/Dec/2026 14:20:52] "GET /parts/studio/studio_bg.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 14:20:52] "GET /parts/cad/cad_worker_bg.wasm HTTP/1.1" 200 -
+PASS /studio/?model=washer
+127.0.0.1 - - [20/Dec/2026 14:20:53] "GET /parts/studio/studio_bg.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 14:20:53] "GET /parts/cad/cad_worker_bg.wasm HTTP/1.1" 200 -
+PASS /studio/?model=nuc-gauge
+127.0.0.1 - - [20/Dec/2026 14:20:54] "GET /parts/studio/studio_bg.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 14:20:54] "GET /parts/cad/cad_worker_bg.wasm HTTP/1.1" 200 -
+PASS /studio/?model=assembly&multi
+127.0.0.1 - - [20/Dec/2026 14:20:55] "GET /parts/auto/lab_bg.wasm HTTP/1.1" 200 -
+PASS /auto/?bench

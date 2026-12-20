@@ -33,7 +33,7 @@ if (fs.existsSync('.git')) {
 for (const name of ['studio', 'cad']) {
   const dir = `dist/${name}`;
   for (const f of fs.readdirSync(dir, {recursive:true}).sort()) {
-    if (!/\.(html|js|wasm)$/.test(f)) continue;
+    if (!/\.(html|css|js|wasm)$/.test(f)) continue;
     const b = fs.readFileSync(`${dir}/${f}`);
     data.payload[`${name}/${f}`] = [b.length, gzipSync(b, {level:9}).length];
   }

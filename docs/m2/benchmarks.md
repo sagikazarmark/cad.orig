@@ -50,6 +50,26 @@ external CSS from zero to 44,103, and worker WASM from 6,990,941 to
 7,052,067. Worker JS remained 4,504. All sizes below for the **first**
 M2 build also apply to the final one except UI WASM and its totals.
 
+### Placement-only edits
+
+[The assembly test](../../scripts/assembly2.mjs) measures Apply to the
+latest submission in three linked views. Start from the warm mount,
+rename and rotate the plate +17° on the first edit and increase X by
+0.1 mm on each successive Apply. Every edit hit **all three meshes and
+built zero solids**. Restarting CAD then built all three definitions.
+Timing includes view updates and can include scheduling delays. Other
+browser checks ran concurrently. These are functional samples, separate
+from the single-view rack benchmark.
+
+| Median / p95 in ms, 20 each | First editor | Final editor | Final worker generation |
+|---|---:|---:|---:|
+| RTX 3060 WebGL2 | [168.80 / 179.40](evidence/assembly/webgl.json) | [47.70 / 80.40](evidence/assembly/final-webgl.json) | 3.00 / 6.10 |
+| SwiftShader WebGPU | [192.10 / 421.40](evidence/assembly/assembly.json) | [52.20 / 60.90](evidence/assembly/final-webgpu.json) | 4.25 / 9.20 |
+
+`uploadTotals` records cumulative bytes per viewport. The worker's
+mesh time was zero at the median and p95. The views still upload
+geometry when the revision changes.
+
 ## First release comparison (`65b9454`)
 
 **First run: 990.00 ms median, 1,294.10 ms p95.**
