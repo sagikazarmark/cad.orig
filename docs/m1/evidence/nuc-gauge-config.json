@@ -1,0 +1,9 @@
+{
+  "format_version": 1,
+  "model": "nuc-gauge",
+  "model_version": 1,
+  "parameters": {
+    "device": "nuc7",
+    "clearance": 0.3
+  }
+}

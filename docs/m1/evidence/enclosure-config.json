@@ -1,0 +1,23 @@
+{
+  "format_version": 1,
+  "model": "enclosure",
+  "model_version": 1,
+  "parameters": {
+    "width": 96.0,
+    "depth": 64.0,
+    "height": 32.0,
+    "wall": 2.4,
+    "corner_radius": 7.0,
+    "clearance": 0.25,
+    "lip_depth": 3.0,
+    "boss_pattern": "four_corners",
+    "ventilation": true,
+    "vent_count": 9,
+    "vent_width": 3.0,
+    "vent_length": 32.0,
+    "cutout": false,
+    "cutout_width": 16.0,
+    "cutout_height": 9.0,
+    "cutout_offset": 0.0
+  }
+}

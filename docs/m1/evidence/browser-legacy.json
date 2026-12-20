@@ -1,0 +1,736 @@
+[
+  {
+    "build": "webgl",
+    "opts": {
+      "noGpu": true
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 8192",
+      "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": false
+    },
+    "resized": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 8192",
+      "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "dpr": 1.5,
+      "pixels": [
+        920,
+        673
+      ],
+      "css": [
+        613,
+        449
+      ],
+      "navigatorGPU": false
+    },
+    "stl": true,
+    "pass": true
+  },
+  {
+    "build": "webgpu",
+    "opts": {
+      "noGpu": false
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "id": "",
+        "description": ""
+      },
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": true
+    },
+    "resized": {
+      "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "id": "",
+        "description": ""
+      },
+      "dpr": 1.5,
+      "pixels": [
+        920,
+        673
+      ],
+      "css": [
+        613,
+        449
+      ],
+      "navigatorGPU": true
+    },
+    "stl": true,
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {
+      "noGpu": false
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "id": "",
+        "description": ""
+      },
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": true
+    },
+    "resized": {
+      "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "id": "",
+        "description": ""
+      },
+      "dpr": 1.5,
+      "pixels": [
+        920,
+        673
+      ],
+      "css": [
+        613,
+        449
+      ],
+      "navigatorGPU": true
+    },
+    "stl": true,
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {
+      "noGpu": true
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 8192; fallback after WebGPU: navigator.gpu missing",
+      "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": false
+    },
+    "resized": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 8192; fallback after WebGPU: navigator.gpu missing",
+      "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "dpr": 1.5,
+      "pixels": [
+        920,
+        673
+      ],
+      "css": [
+        613,
+        449
+      ],
+      "navigatorGPU": false
+    },
+    "stl": true,
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {
+      "nullAdapter": true
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 8192; fallback after WebGPU: adapter: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl not requested, webgpu found no adapters",
+      "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": true
+    },
+    "resized": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 8192; fallback after WebGPU: adapter: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl not requested, webgpu found no adapters",
+      "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "dpr": 1.5,
+      "pixels": [
+        920,
+        673
+      ],
+      "css": [
+        613,
+        449
+      ],
+      "navigatorGPU": true
+    },
+    "stl": true,
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {
+      "rejectDevice": true
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 8192; fallback after WebGPU: device: JsValue(Error: injected device failure Error: injected device failure at GPUAdapter.requestDevice (<anonymous>:3:58) at __wbg_requestDevice_1b8f321791aa8b00 (http://127.0.0.1:44065/auto/lab.js:1878:30) at lab.wasm.<wgpu[51fee446c69a731f]::backend::webgpu::webgpu_sys::gen_GpuAdapter::GpuAdapter>::request_device_with_descriptor::__wbg_requestDevice_1b8f321791aa8b00 externref shim (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[7430]:0x33cb25) at lab.wasm.<wgpu[51fee446c69a731f]::backend::webgpu::WebAdapter as wgpu[51fee446c69a731f]::dispatch::AdapterInterface>::request_device (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[885]:0xdc252) at lab.wasm.<wgpu[51fee446c69a731f]::api::adapter::Adapter>::request_device (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[5944]:0x329d87) at lab.wasm.<view_wgpu[554af0c98508edf3]::web::Web>::connect::{closure#0} (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[898]:0xe8047) at lab.wasm.dioxus_viewport[6410f1ba81380ed9]::Viewport::{closure#15}::{closure#0} (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[978]:0x12416d) at lab.wasm.<dioxus_viewport[6410f1ba81380ed9]::Viewport::{closure#15}::{closure#0} as dioxus_core[d4c0f62716c718f2]::events::SpawnIfAsync<dioxus_core[d4c0f62716c718f2]::events::AsyncMarker>>::spawn::{closure#0} (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[5561]:0x321ad2) at lab.wasm.<dioxus_core[d4c0f62716c718f2]::runtime::Runtime>::handle_task_wakeup (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[1887]:0x21ff27) at lab.wasm.<dioxus_core[d4c0f62716c718f2]::virtual_dom::VirtualDom>::poll_tasks (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[836]:0xa8138))",
+      "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": true
+    },
+    "resized": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 8192; fallback after WebGPU: device: JsValue(Error: injected device failure Error: injected device failure at GPUAdapter.requestDevice (<anonymous>:3:58) at __wbg_requestDevice_1b8f321791aa8b00 (http://127.0.0.1:44065/auto/lab.js:1878:30) at lab.wasm.<wgpu[51fee446c69a731f]::backend::webgpu::webgpu_sys::gen_GpuAdapter::GpuAdapter>::request_device_with_descriptor::__wbg_requestDevice_1b8f321791aa8b00 externref shim (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[7430]:0x33cb25) at lab.wasm.<wgpu[51fee446c69a731f]::backend::webgpu::WebAdapter as wgpu[51fee446c69a731f]::dispatch::AdapterInterface>::request_device (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[885]:0xdc252) at lab.wasm.<wgpu[51fee446c69a731f]::api::adapter::Adapter>::request_device (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[5944]:0x329d87) at lab.wasm.<view_wgpu[554af0c98508edf3]::web::Web>::connect::{closure#0} (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[898]:0xe8047) at lab.wasm.dioxus_viewport[6410f1ba81380ed9]::Viewport::{closure#15}::{closure#0} (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[978]:0x12416d) at lab.wasm.<dioxus_viewport[6410f1ba81380ed9]::Viewport::{closure#15}::{closure#0} as dioxus_core[d4c0f62716c718f2]::events::SpawnIfAsync<dioxus_core[d4c0f62716c718f2]::events::AsyncMarker>>::spawn::{closure#0} (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[5561]:0x321ad2) at lab.wasm.<dioxus_core[d4c0f62716c718f2]::runtime::Runtime>::handle_task_wakeup (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[1887]:0x21ff27) at lab.wasm.<dioxus_core[d4c0f62716c718f2]::virtual_dom::VirtualDom>::poll_tasks (http://127.0.0.1:44065/auto/lab_bg.wasm:wasm-function[836]:0xa8138))",
+      "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "dpr": 1.5,
+      "pixels": [
+        920,
+        673
+      ],
+      "css": [
+        613,
+        449
+      ],
+      "navigatorGPU": true
+    },
+    "stl": true,
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {
+      "noGpu": true,
+      "noGl": true
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "alert": "WebGL2 unavailable: canvas: Failed to create surface for any enabled backend: {Gl: InstanceError { message: \"canvas.getContext() returned null; webgl2 not available or canvas already in use\", source: None }}; fallback after WebGPU: navigator.gpu missing; check browser graphics support",
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {},
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "id": "",
+        "description": ""
+      },
+      "dpr": 1,
+      "pixels": [
+        898,
+        264
+      ],
+      "css": [
+        898,
+        264
+      ],
+      "navigatorGPU": true
+    },
+    "cycles": 20,
+    "frames": [
+      {
+        "frames": 16,
+        "uploads": 4,
+        "totalBytes": 4668,
+        "submitted": 1337,
+        "submitMs": 0.20000004768371582,
+        "uploadMs": 0,
+        "bytes": 0,
+        "pickMs": null,
+        "hit": null,
+        "pose": "Pose { yaw: 1.3660043, pitch: -0.73452044, pan: [0.0, 0.0], zoom: 0.0 }",
+        "triangles": 24,
+        "revision": 2
+      },
+      {
+        "frames": 8,
+        "uploads": 4,
+        "totalBytes": 4668,
+        "submitted": 1336.5,
+        "submitMs": 0.10000014305114746,
+        "uploadMs": 0,
+        "bytes": 0,
+        "pickMs": null,
+        "hit": [
+          0,
+          0,
+          2
+        ],
+        "pose": "Pose { yaw: -0.48, pitch: -0.85, pan: [0.0, 0.0], zoom: 0.0 }",
+        "triangles": 24,
+        "revision": 2
+      },
+      {
+        "frames": 1,
+        "uploads": 1,
+        "totalBytes": 1176,
+        "submitted": 3736.7999999523163,
+        "submitMs": 0.20000004768371582,
+        "uploadMs": 0.09999990463256836,
+        "bytes": 1176,
+        "pickMs": null,
+        "hit": null,
+        "pose": "Pose { yaw: -0.48, pitch: 0.72079635, pan: [0.0, 0.0], zoom: 0.0 }",
+        "triangles": 24,
+        "revision": 2
+      }
+    ],
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {},
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "id": "",
+        "description": ""
+      },
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": true
+    },
+    "exports": 6,
+    "engine": {
+      "epoch": 2,
+      "revision": 7,
+      "failure": null,
+      "accepted": 7,
+      "diagnostics": [],
+      "active": null,
+      "status": "Ready · r7",
+      "can_export": true,
+      "manifest": {
+        "configuration": {
+          "format_version": 1,
+          "model": "nuc-gauge",
+          "model_version": 1,
+          "parameters": {
+            "device": "nuc8",
+            "clearance": 0.3
+          }
+        },
+        "diagnostics": [],
+        "parts": [
+          {
+            "id": "gauge",
+            "name": "Fit gauge",
+            "reference": false,
+            "print": {
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ]
+            },
+            "color": [
+              0.09000000357627869,
+              0.5699999928474426,
+              0.5799999833106995
+            ],
+            "bounds": [
+              [
+                -62.800000149999995,
+                -1.5e-7,
+                -1.5e-7
+              ],
+              [
+                62.800000149999995,
+                118.00000015,
+                10.00000015
+              ]
+            ],
+            "volume_mm3": 33539.77237423866,
+            "triangles": 1744
+          }
+        ],
+        "instances": [
+          {
+            "part": 0,
+            "pose": {
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        ],
+        "units": "mm",
+        "angles": "XYZ degrees",
+        "revision": 7,
+        "bounds": [
+          [
+            -62.79999923706055,
+            0,
+            0
+          ],
+          [
+            62.79999923706055,
+            118,
+            10
+          ]
+        ],
+        "versions": {
+          "generator": "0.1.0",
+          "cadrum": "0.9.3",
+          "OCCT": "8.0.2 rev0"
+        },
+        "tessellation": {
+          "quality": "manufacturing",
+          "linear_mm": 0.025,
+          "angular_rad": 0.12
+        },
+        "manufacturing": {
+          "quality": "manufacturing",
+          "linear_mm": 0.025,
+          "angular_rad": 0.12
+        },
+        "formats": [
+          "step",
+          "stl",
+          "glb",
+          "3mf",
+          "json",
+          "manifest",
+          "zip"
+        ],
+        "triangles": 1744,
+        "timings_ms": {
+          "validation": 1,
+          "solid": 192.20000004768372,
+          "mesh": 77.40000009536743,
+          "packet": 5.299999952316284,
+          "total": 275.90000009536743
+        },
+        "inputs": {
+          "model": "nuc8",
+          "gap_mm": 0.3
+        },
+        "volume_mm3": 33539.77237423866,
+        "dimensions": [
+          125.60000029999999,
+          118.00000030000001,
+          10.0000003
+        ]
+      },
+      "timings": {
+        "validation": 1,
+        "solid": 192.20000004768372,
+        "mesh": 77.40000009536743,
+        "packet": 5.299999952316284,
+        "total": 275.90000009536743
+      },
+      "capacity": 11468800,
+      "initialCapacity": 4653056,
+      "ready": 312.59999990463257,
+      "worker": 3286.399999856949,
+      "coupon": 25967,
+      "transfer": 0.39990234375,
+      "encoding": 0.6000001430511475,
+      "decode": 0.5999999046325684,
+      "bytes": 81418,
+      "artifact": null,
+      "start": 3286.5999999046326,
+      "received": 3575.899999856949,
+      "build": 289.2999999523163
+    },
+    "pass": true
+  },
+  {
+    "build": "webgpu",
+    "opts": {
+      "noGpu": true
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "gpuError": "WebGPU unavailable: navigator.gpu missing; use HTTPS/localhost or a WebGL2 build",
+    "exports": 6,
+    "engine": {
+      "epoch": 2,
+      "revision": 7,
+      "failure": null,
+      "accepted": 7,
+      "diagnostics": [],
+      "active": null,
+      "status": "Ready · r7",
+      "can_export": true,
+      "manifest": {
+        "configuration": {
+          "format_version": 1,
+          "model": "nuc-gauge",
+          "model_version": 1,
+          "parameters": {
+            "device": "nuc8",
+            "clearance": 0.3
+          }
+        },
+        "diagnostics": [],
+        "parts": [
+          {
+            "id": "gauge",
+            "name": "Fit gauge",
+            "reference": false,
+            "print": {
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ]
+            },
+            "color": [
+              0.09000000357627869,
+              0.5699999928474426,
+              0.5799999833106995
+            ],
+            "bounds": [
+              [
+                -62.800000149999995,
+                -1.5e-7,
+                -1.5e-7
+              ],
+              [
+                62.800000149999995,
+                118.00000015,
+                10.00000015
+              ]
+            ],
+            "volume_mm3": 33539.77237423866,
+            "triangles": 1744
+          }
+        ],
+        "instances": [
+          {
+            "part": 0,
+            "pose": {
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        ],
+        "units": "mm",
+        "angles": "XYZ degrees",
+        "revision": 7,
+        "bounds": [
+          [
+            -62.79999923706055,
+            0,
+            0
+          ],
+          [
+            62.79999923706055,
+            118,
+            10
+          ]
+        ],
+        "versions": {
+          "generator": "0.1.0",
+          "cadrum": "0.9.3",
+          "OCCT": "8.0.2 rev0"
+        },
+        "tessellation": {
+          "quality": "manufacturing",
+          "linear_mm": 0.025,
+          "angular_rad": 0.12
+        },
+        "manufacturing": {
+          "quality": "manufacturing",
+          "linear_mm": 0.025,
+          "angular_rad": 0.12
+        },
+        "formats": [
+          "step",
+          "stl",
+          "glb",
+          "3mf",
+          "json",
+          "manifest",
+          "zip"
+        ],
+        "triangles": 1744,
+        "timings_ms": {
+          "validation": 1.1000001430511475,
+          "solid": 177.29999995231628,
+          "mesh": 69.29999995231628,
+          "packet": 6.200000047683716,
+          "total": 253.90000009536743
+        },
+        "inputs": {
+          "model": "nuc8",
+          "gap_mm": 0.3
+        },
+        "volume_mm3": 33539.77237423866,
+        "dimensions": [
+          125.60000029999999,
+          118.00000030000001,
+          10.0000003
+        ]
+      },
+      "timings": {
+        "validation": 1.1000001430511475,
+        "solid": 177.29999995231628,
+        "mesh": 69.29999995231628,
+        "packet": 6.200000047683716,
+        "total": 253.90000009536743
+      },
+      "capacity": 11468800,
+      "initialCapacity": 4653056,
+      "ready": 334.39999985694885,
+      "worker": 3420.2000000476837,
+      "coupon": 25967,
+      "transfer": 0.300048828125,
+      "encoding": 0.5999999046325684,
+      "decode": 0.39999985694885254,
+      "bytes": 81418,
+      "artifact": null,
+      "start": 3420.4000000953674,
+      "received": 3685.9000000953674,
+      "build": 265.5
+    },
+    "pass": true
+  },
+  {
+    "build": "webgpu",
+    "opts": {},
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "id": "",
+        "description": ""
+      },
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": true
+    },
+    "deviceLoss": "WebGPU device lost: Device was destroyed.; remount viewport",
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {
+      "noGpu": true
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "sample": {
+      "frame": {
+        "frames": 2,
+        "uploads": 1,
+        "totalBytes": 60996,
+        "submitted": 546.1999998092651,
+        "submitMs": 0.5,
+        "uploadMs": 0,
+        "bytes": 0,
+        "pickMs": null,
+        "hit": null,
+        "pose": "Pose { yaw: 0.3053982, pitch: -0.23452032, pan: [0.0, 0.0], zoom: 0.0 }",
+        "triangles": 2048,
+        "revision": 1
+      },
+      "adapter": "WebGL2 (Gl); adapter: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 8192; fallback after WebGPU: navigator.gpu missing",
+      "dpr": 1
+    },
+    "pass": true
+  }
+]

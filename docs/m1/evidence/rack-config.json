@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "model": "nuc-rackmount",
+  "model_version": 1,
+  "parameters": {
+    "layout": "paired",
+    "device": "nuc7",
+    "right_device": "nuc8",
+    "side_clearance": 0.2,
+    "end_clearance": 0.3,
+    "foot_clearance": 0.4,
+    "ventilation": true,
+    "hold_downs": true,
+    "spacers": false,
+    "show_devices": false,
+    "post_height": 28.0,
+    "recess_diameter": 6.5,
+    "recess_depth": 2.0
+  }
+}
