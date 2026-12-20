@@ -103,3 +103,20 @@ routes. Keep A, B and WebView for regression checks. Exclude old global JS
 APIs, the test worker bindings, stress meshes and browser instrumentation
 from a future product build. No API stability promise, persistent document
 schema, undo history, topological naming or product editor in this milestone.
+
+## Independent review map
+
+Start with `git diff ca9c001..HEAD` and compare the [plan](plan.md) and
+[decision](decision.md) with the observed results. Paths below are relative
+to the repository root.
+
+|Check|Implementation|Independent evidence or countercheck|
+|---|---|---|
+|Backend claim, loss, depth, line bias, cache lifetime|`crates/view-wgpu/src/{web.rs,lib.rs,geometry.rs,mesh.wgsl}`|`crates/view-wgpu/src/tests.rs`, `scripts/test05.mjs`, `scripts/browser05.mjs`, `docs/m0.5/evidence/renderer-rtx.log`|
+|Reactive state and cleanup|`crates/dioxus-viewport/src/lib.rs`, `crates/lab/src/{main.rs,scenes.rs}`, `web/lab.html`|`scripts/test05.mjs`, `scripts/interaction05.mjs`, `docs/m0.5/evidence/browser.json`|
+|Job exclusivity, obsolete errors, downloads, timeout and teardown|`crates/cad-runtime/src/{lib.rs,web.rs,native.rs}`, `web/engine-worker.js`, `crates/cad-worker/src/lib.rs`|`crates/cad-runtime/tests/scheduler.rs`, `scripts/recovery05.mjs`, `scripts/verify.py`|
+|Wire validity, camera, edge extraction, BVH result and memory|`crates/preview/src/{lib.rs,scene.rs}`|`crates/preview/tests/geometry.rs`, `crates/preview/examples/picking.rs`, `docs/m0.5/evidence/picking*.csv`|
+|Dimensions, boolean order and precision|`crates/model/src/{lib.rs,workloads.rs,workloads/parts.rs}`, `crates/model/examples/workloads.rs`|`scripts/workloads{.mjs,-worker.mjs,.py}`, `docs/m0.5/evidence/workloads*.json`|
+|Native events, texture persistence and idling|`crates/native/src/{host.rs,main.rs,paint.rs}`|`scripts/native.py`, `docs/m0.5/evidence/native*.log`|
+|Timing and comparison fairness|`scripts/{bench.sh,bench.mjs,summary05.py}`, `crates/demo/src/{view.rs,three.rs}`, `web/{canvas.js,controls.js,worker.js}`|`docs/m0.5/evidence/{rtx,rtx-headed,swiftshader,interaction}.json`, [method](benchmarks.md)|
+|Toolchain trust and license scope|`Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `devenv.{nix,lock,yaml}`, `scripts/{occt.sh,occt.sha256,verified.sh,worker.sh,ui.sh,inventory.py}`|[Distribution](distribution.md), `docs/m0.5/evidence/{distribution.txt,licenses.tsv,archive.log,archive-hashes.txt}`|

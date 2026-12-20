@@ -1,4 +1,37 @@
-# M0 · Fit Lab
+# Rust CAD experiments · M0.5
+
+[Decision](docs/m0.5/decision.md) · [Architecture](docs/m0.5/architecture.md) ·
+[Compatibility and verification](docs/m0.5/compatibility.md) · [Benchmarks](docs/m0.5/benchmarks.md) ·
+[Distribution review](docs/m0.5/distribution.md). Private research only.
+
+Run `devenv shell` in this directory, or install the Rust and bindgen versions
+below. A static server is sufficient. The UI and worker are separate WASM
+modules. Commands assume Docker; set `export ENGINE=podman` for rootless Podman.
+
+```sh
+sh scripts/ui.sh auto
+sh scripts/worker.sh    # needed for ?cad and ?bench&gauges
+python3 -m http.server 8785 --bind 127.0.0.1 --directory dist
+```
+
+* [Standalone viewer](http://127.0.0.1:8785/auto/?mesh): inspect the wedge or open a local binary STL. No worker starts.
+* [Three views](http://127.0.0.1:8785/auto/?multi): change spacing, hide a body, link selection and remount Top.
+* [CAD generator](http://127.0.0.1:8785/auto/?cad): edit the gauge, inspect edges, download STEP/STL/GLB.
+* [Rendering benchmark](http://127.0.0.1:8785/auto/?bench): choose complexity and organization, or open [64 real gauges](http://127.0.0.1:8785/auto/?bench&gauges) with the worker. `sh scripts/ui.sh a shell webgpu webgl auto` builds all comparison routes. With Node 24, Chromium and the build prerequisites, `HEADED=1 sh scripts/bench.sh` builds and runs the suite and saves `out/bench05/results.json` and `summary.md`. See [local hardware instructions](docs/m0.5/benchmarks.md).
+* **Dioxus Native:** `scripts/verified.sh cargo run --locked --release -p native` in a graphical session. [Requirements](docs/m0.5/native.md).
+* **CLI:** `scripts/verified.sh cargo run --locked --release -p cad-cli -- generate --model nuc7 --gap-mm 0.30 --out out/nuc7`.
+
+Use the verified wrapper for native kernel commands. Plain Cargo permits
+cadrum's unverified download path. See [provisioning](docs/m0.5/distribution.md).
+Fixtures are optional for these demos; keep models, derivatives and screenshots private.
+
+## M0 · Fit Lab (historical reproduction)
+
+For the [original assignment](M0-rust-cad-dioxus/M0.md) and the commands
+below, use revision `ca9c001` for the exact old implementation.
+On this branch A retains three-d, B uses the new wgpu renderer, and Native
+uses live CAD in two panels. The legacy measurement scripts below **write
+into docs/m0**; use an isolated copy for those runs.
 
 Two Dioxus Web viewports, an OCCT worker, a native generator and two desktop experiments. See the [decision](docs/m0/decision.md), [A–F matrix and integration notes](docs/m0/integrations.md), [measurements](docs/m0/evidence/summary.md) and [assignment](M0-rust-cad-dioxus/M0.md). Private feasibility experiment; keep the fixtures and derivatives local.
 
