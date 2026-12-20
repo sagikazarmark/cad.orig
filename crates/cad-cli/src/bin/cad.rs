@@ -27,6 +27,8 @@ enum Command {
     /// List registered models.
     #[command(alias = "models")]
     List,
+    /// Show a model's identity, defaults and presets. JSON includes its schema.
+    Describe(Model),
     /// Print a model's parameter schema as JSON.
     Schema(Model),
     /// Print named preset configurations as JSON.
@@ -47,7 +49,9 @@ enum Command {
     },
     /// Build a design from a config file or a model's defaults.
     Generate {
-        #[arg(long, required_unless_present = "model", conflicts_with = "model")]
+        #[arg(required_unless_present_any=["model","config"], conflicts_with_all=["model","config"])]
+        file: Option<PathBuf>,
+        #[arg(long, conflicts_with = "model")]
         config: Option<PathBuf>,
         #[arg(long)]
         model: Option<String>,
@@ -128,6 +132,24 @@ fn run(cli: Cli) -> Checked<()> {
                 }
             }
         }
+        Command::Describe(model) => {
+            let spec = model.spec()?;
+            if cli.json {
+                println!("{}", json!(spec));
+            } else {
+                println!(
+                    "{} · {} v{}\n{}\n\nDefaults:\n{:#}",
+                    spec.name,
+                    spec.id,
+                    spec.version,
+                    spec.description,
+                    json!(spec.defaults)
+                );
+                for (name, _) in spec.presets {
+                    println!("Preset: {name}");
+                }
+            }
+        }
         Command::Schema(model) => println!("{:#}", model.spec()?.schema),
         Command::Presets(model) => println!("{:#}", json!(model.spec()?.presets)),
         Command::Defaults { model, preset } => {
@@ -155,12 +177,13 @@ fn run(cli: Cli) -> Checked<()> {
             }
         }
         Command::Generate {
+            file,
             config,
             model,
             out,
             format,
         } => {
-            let design = match config {
+            let design = match file.or(config) {
                 Some(path) => load(&path)?,
                 None => find(&model.expect("clap requires a model or config"))?.defaults,
             };

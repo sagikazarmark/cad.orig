@@ -35,6 +35,7 @@ for model in models:
     config = run("defaults", name)
     assert config["model"] == name and config["model_version"] == model["version"]
     assert run("schema", "--model", name)["default"] == config["parameters"]
+    assert run("describe", name)["defaults"] == config
     path = root / f"{name}.json"
     for preset, document in run("presets", name):
         assert run("defaults", name, "--preset", preset) == document

@@ -8,11 +8,12 @@ Use `--bin cad` for the shared model catalog:
 scripts/verified.sh cargo build --locked --release -p cad-cli --bin cad
 cad=target/release/cad
 "$cad" list --json
+"$cad" describe enclosure --json
 mkdir -p out
 "$cad" schema enclosure
 "$cad" defaults enclosure >out/enclosure.json
 "$cad" validate out/enclosure.json --json
-"$cad" generate --config out/enclosure.json --out out/enclosure
+"$cad" generate out/enclosure.json --out out/enclosure
 "$cad" inspect out/enclosure/assembly.step --json
 ```
 
