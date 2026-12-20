@@ -1,4 +1,4 @@
-// Linux Studio checks. See docs/m1/compatibility.md for browser setup.
+// Linux Studio checks. See docs/m2/baseline.md for browser setup.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
@@ -55,12 +55,11 @@ async function firefox(run) {
       browserName:'firefox', 'moz:firefoxOptions':{binary:process.env.FIREFOX,prefs},
     }}});
     url += '/'+session.sessionId;
-    async function click(selector) {
-      const el = await request('/element', {using:'css selector', value:selector});
+    async function click(selector, using='css selector') {
+      const el = await request('/element', {using, value:selector});
       await request(`/element/${el['element-6066-11e4-a52e-4f735466cecf']}/click`, {});
     }
     try {
-      await request('/window/rect', {width:1280,height:960});
       await run({
         version:session.capabilities.browserVersion,
         geckodriver:session.capabilities['moz:geckodriverVersion'],
@@ -69,6 +68,8 @@ async function firefox(run) {
         evaluate:fn => request('/execute/sync', {script:`return (${fn})()`,args:[]}),
         screenshot:async () => Buffer.from(await request('/screenshot', undefined, 'GET'), 'base64'),
         click,
+        clear:() => click('//button[normalize-space(.)="Clear selection"]', 'xpath'),
+        resize:(width=1280,height=960) => request('/window/rect', {width,height}),
         async download(selector, name) {
           await click(selector);
           const file = `${dir}/${name}`;
@@ -94,6 +95,8 @@ async function wpe(run) {
       evaluate:fn => page.evaluate(fn),
       screenshot:() => page.screenshot(),
       click:selector => page.locator(selector).click(),
+      clear:() => page.getByRole('button',{name:'Clear selection',exact:true}).click(),
+      resize:(width=1280,height=800) => page.setViewportSize({width,height}),
       readback:(url,part) => readback(browser,url,part),
       async download(selector, name) {
         const [file] = await Promise.all([page.waitForEvent('download'),page.locator(selector).click()]);
@@ -131,10 +134,10 @@ async function readback(browser, url, part) {
       });
     });
     await page.goto(url);
-    await page.waitForFunction(() => document.querySelector('section')?.dataset.frame);
+    await page.waitForFunction(() => document.querySelector('[data-frame]')?.dataset.frame);
     await page.evaluate(() => { window.inspectSelection = true; });
     await page.locator(`[data-part="${part}"]`).click();
-    await page.waitForFunction(() => JSON.parse(document.querySelector('section').dataset.frame).hit);
+    await page.waitForFunction(() => JSON.parse(document.querySelector('[data-frame]').dataset.frame).hit);
     return await page.evaluate(() => {
       window.inspectSelection = false;
       return window.maxOrange;
@@ -145,24 +148,40 @@ async function readback(browser, url, part) {
 // Runs in the page. A completed worker build alone does not establish a draw.
 function state() {
   const find = s => document.querySelector(s);
-  const engine = JSON.parse(find('main')?.dataset.engine || 'null');
-  const frame = JSON.parse(find('section')?.dataset.frame || 'null');
-  const canvas = find('canvas');
+  const engine = JSON.parse(find('[data-engine]')?.dataset.engine || 'null');
+  const views = [...document.querySelectorAll('[data-frame]')].map(panel => {
+    const canvas = panel.querySelector('canvas');
+    const rect = canvas?.getBoundingClientRect();
+    const frame = JSON.parse(panel.dataset.frame || 'null');
+    const sized = rect?.width > 0 && rect.height > 0 &&
+      Math.abs(canvas.width - rect.width * devicePixelRatio) <= 1 &&
+      Math.abs(canvas.height - rect.height * devicePixelRatio) <= 1;
+    return {frame, sized, rect:rect?.toJSON(), pixels:canvas && [canvas.width,canvas.height]};
+  });
+  const {frame,pixels} = views[0] || {};
+  const field = find('input[type="checkbox"]:is([name="/ventilation"],[name="ventilation"])');
+  const styles = [...document.querySelectorAll('link[rel~="stylesheet"]')];
+  const missing = styles.filter(link => !link.sheet || link.sheet.disabled || !link.sheet.cssRules.length);
+  const adapter = find('[data-frame] [data-adapter], [data-frame] .adapter');
+  const exportEnabled = find('#export')?.disabled === false;
   return {
     failure:engine?.failure, status:engine?.status, model:find('#model')?.value,
+    revision:engine?.revision, accepted:engine?.accepted, exportEnabled,
     ready:engine?.can_export && engine.accepted === engine.revision &&
-      frame?.revision === engine.accepted && !find('#export').disabled,
+      exportEnabled && !missing.length && views.length > 0 &&
+      views.every(v => v.sized && v.frame?.revision === engine.accepted),
+    styles:styles.map(link => link.getAttribute('href')),
+    missing:missing.map(link => link.getAttribute('href')),
+    ventilation:field && {name:field.name, checked:field.checked, disabled:field.disabled},
     config:engine?.manifest?.configuration, artifact:engine?.artifact, frame,
     selected:find('[data-part][aria-pressed=true]')?.dataset.part,
-    adapter:find('.adapter')?.textContent, navigatorGPU:!!navigator.gpu,
-    pixels:canvas && [canvas.width,canvas.height], dpr:devicePixelRatio,
-    rect:canvas?.getBoundingClientRect().toJSON(), viewport:[innerWidth,innerHeight],
+    adapter:frame?.adapter || adapter?.dataset.adapter || adapter?.textContent, navigatorGPU:!!navigator.gpu,
+    pixels, views, dpr:devicePixelRatio, viewport:[innerWidth,innerHeight],
   };
 }
 
 // Sample only the canvas interior in the browser's composited screenshot.
-function count(image, {rect,viewport}) {
-  const {data,width,height} = PNG.sync.read(image);
+function count({data,width,height}, rect, viewport) {
   const sx = width/viewport[0], sy = height/viewport[1];
   let blue = 0, orange = 0;
   for (let y=Math.ceil(rect.top*sy)+10; y<rect.bottom*sy-10; y++) {
@@ -179,15 +198,34 @@ function count(image, {rect,viewport}) {
 
 async function check(p, root, model, part, result, filename) {
   const url = `${root}/studio/?model=${model}&debug`;
+  await p.resize();
   await p.goto(url);
   const wait = (label, test) => until(label, async () => {
     const s = await p.evaluate(state);
+    if (!s.failure && s.ready && test(s)) {
+      delete result.waitingFor;
+      return s;
+    }
+    result.waitingFor = {label,status:s.status,revision:s.revision,accepted:s.accepted,
+      drawn:s.frame?.revision,exportEnabled:s.exportEnabled,field:s.ventilation,
+      pixels:s.pixels,adapter:s.adapter,missingCSS:s.missing};
     if (s.failure) throw Error(s.status);
-    if (s.ready && test(s)) return s;
   });
-  const first = await wait('first frame', s => s.adapter && s.frame.totalBytes > 0);
-  const {adapter,navigatorGPU,pixels,dpr,frame} = first;
-  Object.assign(result, {adapter,navigatorGPU,pixels,dpr});
+  const first = await wait('first frame and form', s =>
+    s.adapter && s.frame.totalBytes > 0 && s.ventilation && !s.ventilation.disabled);
+  const {adapter,navigatorGPU,pixels,dpr,frame,styles,ventilation} = first;
+  Object.assign(result, {adapter,navigatorGPU,pixels,dpr,styles,field:ventilation.name});
+  // Inspect the existing context only after a submitted GL frame. An early
+  // getContext would lock the canvas to a backend and override its options.
+  if (adapter.startsWith('WebGL2')) {
+    result.gl = await p.evaluate(() => {
+      const gl = document.querySelector('[data-frame] canvas').getContext('webgl2');
+      const {antialias,preserveDrawingBuffer} = gl.getContextAttributes();
+      return {antialias,preserveDrawingBuffer,platform:navigator.platform,vendor:navigator.vendor};
+    });
+  }
+  if (ventilation.name === '/ventilation') assert(styles.length, 'Missing Studio stylesheet link');
+  assert.equal(ventilation.checked, true);
   assert.equal(first.model, model);
   assert.equal(first.config.model, model);
   assert.equal(first.config.parameters.ventilation, true);
@@ -197,8 +235,9 @@ async function check(p, root, model, part, result, filename) {
     const deadline = Date.now() + 3000;
     return until('screenshot', async () => {
       const image = await p.screenshot();
-      const colors = count(image,s);
-      if (test(colors) || Date.now() >= deadline) return {image,colors};
+      const png = PNG.sync.read(image);
+      const views = s.views.map(v => count(png,v.rect,s.viewport));
+      if (views.every(test) || Date.now() >= deadline) return {image,colors:views[0],views};
     });
   };
   const initial = await capture(first, c => c.blue > 1000);
@@ -222,9 +261,9 @@ async function check(p, root, model, part, result, filename) {
     fs.writeFileSync(`${filename}-edges.png`, extra.image);
   }
 
-  await p.click('input[name="ventilation"]');
+  await p.click(`input[type="checkbox"][name="${ventilation.name}"]`);
   const edited = await wait('ventilation off', s => s.frame.revision > frame.revision &&
-    s.config.parameters.ventilation === false);
+    s.config.parameters.ventilation === false && s.ventilation?.checked === false);
   assert(!edited.frame.hit);
   assert(edited.frame.triangles > 0 && edited.frame.triangles !== frame.triangles);
   const after = await capture(edited, c => c.blue > 1000 && c.orange === initial.colors.orange);
@@ -243,6 +282,54 @@ async function check(p, root, model, part, result, filename) {
   assert.match(step.toString('ascii'), /^ISO-10303-21;[\s\S]*MANIFOLD_SOLID_BREP[\s\S]*END-ISO-10303-21;\s*$/);
   result.stepBytes = step.length;
   if (result.error && p.readback) result.separateWebGLReadbackOrange = await p.readback(url,part);
+  if (model === 'enclosure' && !result.error) {
+    await checkResize(p, wait, capture, revision, result, filename);
+  }
+}
+
+// Exercise all three mounted canvases after the edit, without another build.
+async function checkResize(p, wait, capture, revision, result, filename) {
+  const samples = result.threeViews = {};
+  async function sample(label, selected, before) {
+    const s = await wait(label, s => s.views.length === 3 &&
+      (selected ? s.selected === 'lid' : !s.selected) &&
+      s.views.every(({frame,pixels},i) =>
+        (selected ? frame.hit?.part === 1 : !frame.hit) &&
+        (!before || (frame.draws > before.views[i].frame.draws &&
+          pixels.every((value,j) => value !== before.views[i].pixels[j])))));
+    assert.equal(s.revision,revision);
+    const visible = selected ? c => c.orange > 500 : c => c.orange === 0 && c.blue > 1000;
+    const shot = await capture(s,visible);
+    samples[label] = {viewport:s.viewport,revision:s.revision,views:s.views.map(({pixels,frame},i) =>
+      ({pixels,draws:frame.draws,hit:frame.hit,uploaded:frame.uploaded,...shot.views[i]}))};
+    if (label === 'resized' || !shot.views.every(visible)) {
+      fs.writeFileSync(`${filename}-${label}.png`, shot.image);
+    }
+    assert(shot.views.every(visible), `${label}: unexpected highlight in three views`);
+    for (const {frame} of s.views) {
+      assert.deepEqual(frame.hit,s.frame.hit);
+      if (label !== 'mounted') assert.equal(frame.uploaded,0);
+    }
+    return s;
+  }
+  await p.click('#multi');
+  await sample('mounted',false);
+  await p.click('[data-part="lid"]');
+  const selected = await sample('selected',true);
+  await p.resize(1500,1024);
+  await sample('resized',true,selected);
+  await p.clear();
+  await sample('cleared',false);
+  await p.click('[data-frame]:nth-of-type(2) canvas');
+  const picked = await wait('top view pick', s => s.views.length === 3 &&
+    s.views[1].frame.pickMs != null && s.views.every(v => v.frame.hit));
+  assert.equal(picked.revision,revision);
+  assert.equal(picked.selected,'lid');
+  for (const {frame} of picked.views) {
+    assert.deepEqual(frame.hit,picked.frame.hit);
+    assert.equal(frame.uploaded,0);
+  }
+  samples.topPick = picked.views.map(({frame}) => ({hit:frame.hit,uploaded:frame.uploaded}));
 }
 
 fs.mkdirSync(out, {recursive:true});

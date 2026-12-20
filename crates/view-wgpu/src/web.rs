@@ -38,6 +38,31 @@ fn call(obj: &JsValue, name: &str) -> Option<JsValue> {
     get(obj, name).dyn_into::<Function>().ok()?.call0(obj).ok()
 }
 
+// Linux WPE can present the previous frame on an idle, single-sample canvas
+// (docs/m2/baseline.md). Its UA claims macOS Safari. Restrict buffer retention
+// to the observed Linux WebKit signature; the first getContext fixes the flags.
+fn prepare_linux_webkit_gl(canvas: &HtmlCanvasElement) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let nav = window.navigator();
+    if !nav.platform().is_ok_and(|s| s.starts_with("Linux"))
+        || get(&nav, "vendor").as_string().as_deref() != Some("Apple Computer, Inc.")
+    {
+        return;
+    }
+
+    let options = js_sys::Object::new();
+    for (name, value) in [("antialias", false), ("preserveDrawingBuffer", true)] {
+        if !Reflect::set(&options, &name.into(), &value.into()).unwrap_or(false) {
+            return;
+        }
+    }
+    // wgpu reuses this context. If creation fails or returns null, let wgpu
+    // try its usual options and report any failure through the normal path.
+    let _ = canvas.get_context_with_context_options("webgl2", &options);
+}
+
 impl Drop for Context {
     fn drop(&mut self) {
         match self {
@@ -144,7 +169,12 @@ impl Web {
         };
         // Only WebGL requires a surface to find an adapter. Defer WebGPU
         // getContext until both asynchronous requests have succeeded.
-        let compatible = if gl { Some(surface()?) } else { None };
+        let compatible = if gl {
+            prepare_linux_webkit_gl(canvas);
+            Some(surface()?)
+        } else {
+            None
+        };
         let adapter = instance
             .request_adapter(&RequestAdapterOptions {
                 compatible_surface: compatible.as_ref(),

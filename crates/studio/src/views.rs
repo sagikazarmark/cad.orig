@@ -1,6 +1,87 @@
+use cad_runtime::{CadEngine, ExportFormat};
+use daisy::components::{
+    button::{Button, ButtonColor, ButtonSize},
+    checkbox::{Checkbox, CheckboxColor, CheckboxSize, CheckboxState},
+    join::Join,
+    label::{Label, LabelAppearance},
+    native_select::{NativeSelect, NativeSelectOption, NativeSelectSize},
+    toggle::{Toggle, ToggleSize},
+};
 use dioxus::prelude::*;
 use dioxus_viewport::*;
 use serde_json::{Value, json};
+
+#[component]
+pub fn Controls(
+    mut camera: Signal<Pose>,
+    mut generation: Signal<u32>,
+    mut edges: Signal<bool>,
+    mut perspective: Signal<bool>,
+    mut multi: Signal<bool>,
+) -> Element {
+    // View is a command: after orbiting, picking the same orientation again
+    // must work. Restore the placeholder without remounting a focused select.
+    let mut standard = use_signal(|| None::<Orientation>);
+    use_effect(move || {
+        if let Some(view) = standard() {
+            camera.set(Pose::oriented(view));
+            standard.set(None);
+        }
+    });
+    let choices = [
+        (Orientation::Isometric, "Isometric"),
+        (Orientation::Front, "Front"),
+        (Orientation::Side, "Side"),
+        (Orientation::Top, "Top"),
+    ]
+    .map(|(view, label)| NativeSelectOption::new(view, label).form_value(label));
+    rsx! {
+        nav {
+            aria_label: "Viewport",
+            class: "flex flex-wrap items-center justify-center gap-2 px-2 py-[9px]",
+            Join {
+                NativeSelect {
+                    id: "orientation", class: "join-item w-28", aria_label: "Standard view",
+                    placeholder: "View", size: NativeSelectSize::Sm, options: choices.to_vec(),
+                    value: ReadSignal::from(standard), on_change: move |next| standard.set(next),
+                }
+                Button {
+                    id: "fit", class: "join-item", size: ButtonSize::Sm,
+                    onclick: move |_| camera.write().fit(),
+                    "Fit"
+                }
+                Button {
+                    id: "reset-view", class: "join-item", size: ButtonSize::Sm,
+                    onclick: move |_| {
+                        camera.set(Pose::oriented(Orientation::Isometric));
+                        generation += 1;
+                    },
+                    "Reset"
+                }
+            }
+            Join {
+                Toggle {
+                    id: "projection", size: ToggleSize::Sm,
+                    class: "join-item aria-pressed:bg-primary aria-pressed:text-primary-content",
+                    pressed: Some(perspective()), on_pressed_change: move |on| perspective.set(on),
+                    "Perspective"
+                }
+                Toggle {
+                    id: "edges", size: ToggleSize::Sm,
+                    class: "join-item aria-pressed:bg-primary aria-pressed:text-primary-content",
+                    pressed: Some(edges()), on_pressed_change: move |on| edges.set(on),
+                    "Edges"
+                }
+                Toggle {
+                    id: "multi", size: ToggleSize::Sm,
+                    class: "join-item aria-pressed:bg-primary aria-pressed:text-primary-content",
+                    pressed: Some(multi()), on_pressed_change: move |on| multi.set(on),
+                    "3 views"
+                }
+            }
+        }
+    }
+}
 
 #[component]
 pub fn Panel(
@@ -32,22 +113,31 @@ pub fn Panel(
         Projection::Orthographic
     };
     rsx! {
-        section {"data-frame":"{data}",
-            if orientation!=Orientation::Isometric{span{class:"caption","{orientation:?}"}}
-            if debug {span {hidden:true,class:"adapter","{adapter}"}}
-            Viewport{mesh,selection,camera,orientation,projection,whole_part:whole,show_edges:edges,
-                onselect:onpick,
-                onready:move |s|adapter.set(s),
-                onframe:move |frame:Frame|{
-                    if debug{
-                        draws+=1;
-                        bytes+=frame.uploaded;
-                        data.set(json!({"revision":revision,"draws":draws(),"submitted":frame.submitted,"uploadMs":frame.upload_ms,
-                            "uploaded":frame.uploaded,"totalBytes":bytes(),"submitMs":frame.submit_ms,"pickMs":frame.pick_ms,
-                            "hit":frame.selected.map(|h|json!({"part":h.part.0,"instance":h.instance.0,"face":h.face.0})),
-                            "triangles":triangles}).to_string());
-                    }
+        section {
+            class: "relative min-h-0 min-w-0", "data-frame": "{data}",
+            aria_label: if camera.is_some() { "Main view".to_owned() } else { format!("{orientation:?} view") },
+            if orientation != Orientation::Isometric {
+                span { class: "caption pointer-events-none absolute top-2 left-3 z-1 text-[11px] tracking-widest uppercase",
+                    "{orientation:?}"
                 }
+            }
+            if debug { span { hidden: true, class: "adapter", "{adapter}" } }
+            Viewport {
+                mesh, selection, camera, orientation, projection, whole_part: whole, show_edges: edges,
+                onselect: onpick, onready: move |s| adapter.set(s),
+                onframe: move |frame: Frame| {
+                    if debug {
+                        draws += 1;
+                        bytes += frame.uploaded;
+                        data.set(json!({
+                            "revision":revision, "draws":draws(), "submitted":frame.submitted,
+                            "uploadMs":frame.upload_ms, "uploaded":frame.uploaded, "totalBytes":bytes(),
+                            "submitMs":frame.submit_ms, "pickMs":frame.pick_ms,
+                            "hit":frame.selected.map(|h|json!({"part":h.part.0,"instance":h.instance.0,"face":h.face.0})),
+                            "triangles":triangles
+                        }).to_string());
+                    }
+                },
             }
         }
     }
@@ -69,37 +159,123 @@ pub fn Parts(
         b[2] - a[2]
     );
     rsx! {
-        p {class:"measure", if mesh.0.bodies().iter().any(|b|b.visible) {"{size}"} else {"All parts hidden"}}
-        for (i,p) in parts.iter().enumerate() {
+        p { class: "measure mb-1 text-xs text-base-content/75 tabular-nums",
+            if mesh.0.bodies().iter().any(|b| b.visible) { "{size}" } else { "All parts hidden" }
+        }
+        for (i, p) in parts.iter().enumerate() {
             {
-                let id=p["id"].as_str().unwrap_or_default();
-                let name=p["name"].as_str().unwrap_or_default();
-                let n=mesh.0.bodies().iter().filter(|b|b.part.0 as usize==i).count();
-                let visible=!hidden.read().contains(&i);
-                let selected=selection().is_some_and(|h|h.part.0 as usize==i);
-                let body=mesh.0.bodies().iter().find(|b|b.part.0 as usize==i).unwrap();
-                let hit=Hit{revision:body.mesh.revision,part:body.part,instance:body.instance,
-                    face:preview::FaceId(body.mesh.faces[0]),triangle:0,distance:0.,position:[0.;3]};
-                let [r,g,b]=body.color.map(|v|(255.*v)as u8);
-                let dimensions=(0..3).map(|j|format!("{:.1}",p["bounds"][1][j].as_f64().unwrap()-p["bounds"][0][j].as_f64().unwrap())).collect::<Vec<_>>().join(" × ");
-                rsx!{
-                    div {class:"part",
-                        input {r#type:"checkbox",title:"Show {name}",aria_label:"Show {name}",checked:visible,
-                            onchange:move |_|{
-                                if visible {hidden.write().push(i);if selected{selection.set(None);}}
-                                else {hidden.write().retain(|v|*v!=i);}
-                            }
+                let id = p["id"].as_str().unwrap_or_default();
+                let name = p["name"].as_str().unwrap_or_default();
+                let n = mesh.0.bodies().iter().filter(|b| b.part.0 as usize == i).count();
+                let visible = !hidden.read().contains(&i);
+                let selected = selection().is_some_and(|h| h.part.0 as usize == i);
+                let body = mesh.0.bodies().iter().find(|b| b.part.0 as usize == i).unwrap();
+                let hit = Hit {
+                    revision: body.mesh.revision, part: body.part, instance: body.instance,
+                    face: preview::FaceId(body.mesh.faces[0]), triangle: 0, distance: 0., position: [0.; 3],
+                };
+                let [r, g, b] = body.color.map(|v| (255. * v) as u8);
+                let dimensions = (0..3)
+                    .map(|j| format!("{:.1}", p["bounds"][1][j].as_f64().unwrap() - p["bounds"][0][j].as_f64().unwrap()))
+                    .collect::<Vec<_>>().join(" × ");
+                rsx! {
+                    div { class: "part flex min-w-0 items-center gap-2",
+                        Checkbox {
+                            size: CheckboxSize::Sm, color: CheckboxColor::Primary,
+                            title: "Show {name}", aria_label: "Show {name}",
+                            value: Some(if visible { CheckboxState::Checked } else { CheckboxState::Unchecked }),
+                            on_change: move |state| {
+                                if state == CheckboxState::Unchecked {
+                                    hidden.write().push(i);
+                                    if selected { selection.set(None); }
+                                } else {
+                                    hidden.write().retain(|v| *v != i);
+                                }
+                            },
                         }
-                        button {"data-part":"{id}", value:"{id}",aria_pressed:"{selected}",disabled:!visible,
-                            onclick:move |_|{whole.set(true);selection.set(Some(hit));},
-                            span {class:"chip",style:"background:rgb({r},{g},{b})"}
-                            "{name}"
-                            if n>1 {" ×{n}"}
-                            if p["reference"]==true {" · reference"}
-                            small {"{dimensions} mm"}
+                        Button {
+                            "data-part": "{id}", value: "{id}", aria_pressed: "{selected}", disabled: !visible,
+                            size: ButtonSize::Sm, color: if selected { ButtonColor::Primary } else { ButtonColor::Default },
+                            class: "h-auto min-w-0 flex-1 flex-col items-start gap-1 px-2 py-2 text-left whitespace-normal wrap-anywhere",
+                            onclick: move |_| { whole.set(true); selection.set(Some(hit)); },
+                            span {
+                                span {
+                                    class: "chip mr-1.5 inline-block size-2.5 rounded-xs ring-1 ring-current/20",
+                                    style: "background:rgb({r},{g},{b})", aria_hidden: "true",
+                                }
+                                "{name}"
+                                if n > 1 { " ×{n}" }
+                                if p["reference"] == true { " · reference" }
+                            }
+                            small { class: "text-[11px] font-normal tabular-nums", "{dimensions} mm" }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn ExportPanel(
+    engine: CadEngine,
+    ready: bool,
+    parts: Vec<Value>,
+    mut target: Signal<Option<String>>,
+) -> Element {
+    let mut format = use_signal(|| ExportFormat::Step);
+    // NativeSelect reserves "" for its placeholder. "*" cannot be a part ID.
+    let mut targets = vec![NativeSelectOption::new(String::new(), "Full assembly").form_value("*")];
+    for p in parts.iter().filter(|p| p["reference"] == false) {
+        let id = p["id"].as_str().unwrap_or_default();
+        let name = p["name"].as_str().unwrap_or_default();
+        targets.push(NativeSelectOption::new(id.to_owned(), name).form_value(id));
+    }
+    let formats = [
+        (ExportFormat::Step, "STEP · exact"),
+        (ExportFormat::Stl, "STL · print mesh"),
+        (ExportFormat::ThreeMf, "3MF · print layout"),
+        (ExportFormat::Glb, "GLB · display"),
+        (ExportFormat::Manifest, "Manifest · JSON"),
+    ]
+    .map(|(ext, label)| NativeSelectOption::new(ext, label).form_value(ext.extension()));
+    rsx! {
+        div { class: "manufacture mt-5 grid min-w-0 content-start gap-2.5 border-t border-base-300 pt-4",
+            h2 { class: "text-base font-semibold tracking-tight", "Export" }
+            div { class: "grid min-w-0 gap-1",
+                Label { html_for: "target", appearance: LabelAppearance::None, class: "text-xs font-medium", "Geometry" }
+                NativeSelect {
+                    id: "target", class: "w-full min-w-0", size: NativeSelectSize::Sm,
+                    options: targets, value: ReadSignal::from(target), disabled: !ready,
+                    on_change: move |next| target.set(next),
+                }
+            }
+            div { class: "grid min-w-0 gap-1",
+                Label { html_for: "format", appearance: LabelAppearance::None, class: "text-xs font-medium", "Format" }
+                NativeSelect {
+                    id: "format", class: "w-full min-w-0", size: NativeSelectSize::Sm,
+                    options: formats.to_vec(), default_value: ExportFormat::Step,
+                    on_change: move |next| {
+                        if let Some(ext) = next { format.set(ext); }
+                    },
+                }
+            }
+            Button {
+                id: "export", class: "primary", color: ButtonColor::Primary, disabled: !ready,
+                onclick: move |_| engine.export(format(), target().filter(|id| !id.is_empty())),
+                svg { class: "size-4", "aria-hidden": "true", view_box: "0 0 24 24", fill: "none",
+                    stroke: "currentColor", stroke_width: 2, stroke_linecap: "round", stroke_linejoin: "round",
+                    path { d: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" }
+                }
+                "Download"
+            }
+            Button {
+                id: "bundle", size: ButtonSize::Sm, disabled: !ready,
+                onclick: move |_| engine.export(ExportFormat::Zip, None),
+                "All files · ZIP"
+            }
+            p { class: "text-xs leading-relaxed text-base-content/75",
+                "Exports use full quality. Hiding a part only changes the preview."
             }
         }
     }

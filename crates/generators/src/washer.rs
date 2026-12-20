@@ -26,7 +26,9 @@ impl Parameters for Washer {
     const NAME: &str = "Flat washer";
     const DESCRIPTION: &str = "A simple spacing ring. Enter diameters, not radii.";
     fn validate(&self) -> Vec<Diagnostic> {
-        if self.outside_diameter - self.bore < 2. {
+        // Compare diameters directly. Subtracting two rounded inputs can
+        // move an inclusive decimal boundary down by one representable step.
+        if self.outside_diameter < self.bore + 2. {
             return vec![Diagnostic::error(
                 "/bore",
                 "washer.wall",
@@ -34,6 +36,25 @@ impl Parameters for Washer {
             )];
         }
         vec![]
+    }
+}
+#[test]
+fn inclusive_radial_wall() {
+    let limit = 4.1_f64;
+    for (outside_diameter, valid) in [
+        (3.9, false),
+        (4.099999, false),
+        (limit.next_down(), false),
+        (limit, true),
+        (limit.next_up(), true),
+        (4.100001, true),
+    ] {
+        let w = Washer {
+            outside_diameter,
+            bore: 2.1,
+            ..Default::default()
+        };
+        assert_eq!(w.validate().is_empty(), valid);
     }
 }
 #[cfg(feature = "kernel")]

@@ -85,7 +85,7 @@ function observe() {
 const frames = p => p.evaluate(() => bench.frames());
 const memory = p => p.evaluate(() => bench.memory());
 const canvas = p => p.locator('section[data-frame] canvas').first();
-const field = name => `.parameter-form input[name="${name}"]`;
+const field = name => `.parameter-form input[name="/${name}"]`;
 async function preview(p, previous = 0, event = null) {
   await p.waitForFunction(prev => {
     const e = bench.engine();

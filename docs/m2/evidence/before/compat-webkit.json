@@ -1,0 +1,87 @@
+{
+  "version": "27.2",
+  "enclosure": {
+    "adapter": "WebGL2 (Gl); adapter: Apple GPU WebGL 2.0; Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: navigator.gpu missing",
+    "navigatorGPU": false,
+    "pixels": [
+      742,
+      589
+    ],
+    "dpr": 1,
+    "initial": {
+      "revision": 1,
+      "triangles": 4604,
+      "blue": 121046,
+      "orange": 0
+    },
+    "selection": {
+      "part": "lid",
+      "hit": {
+        "part": 1,
+        "instance": 1,
+        "face": 0
+      },
+      "draws": 3,
+      "blue": 121046,
+      "orange": 0
+    },
+    "error": "No visible highlight after selection",
+    "afterEdgesClick": {
+      "draws": 4,
+      "blue": 54737,
+      "orange": 72262
+    },
+    "ventilationOff": {
+      "revision": 2,
+      "draws": 6,
+      "triangles": 2984,
+      "blue": 124033,
+      "orange": 0
+    },
+    "jsonBytes": 469,
+    "stepBytes": 207307,
+    "separateWebGLReadbackOrange": 73747
+  },
+  "nuc-rackmount": {
+    "adapter": "WebGL2 (Gl); adapter: Apple GPU WebGL 2.0; Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: navigator.gpu missing",
+    "navigatorGPU": false,
+    "pixels": [
+      742,
+      589
+    ],
+    "dpr": 1,
+    "initial": {
+      "revision": 1,
+      "triangles": 30832,
+      "blue": 23689,
+      "orange": 0
+    },
+    "selection": {
+      "part": "left",
+      "hit": {
+        "part": 0,
+        "instance": 0,
+        "face": 0
+      },
+      "draws": 3,
+      "blue": 23689,
+      "orange": 0
+    },
+    "error": "No visible highlight after selection",
+    "afterEdgesClick": {
+      "draws": 4,
+      "blue": 11917,
+      "orange": 10639
+    },
+    "ventilationOff": {
+      "revision": 2,
+      "draws": 6,
+      "triangles": 27696,
+      "blue": 29563,
+      "orange": 0
+    },
+    "jsonBytes": 428,
+    "stepBytes": 1633717,
+    "separateWebGLReadbackOrange": 11650
+  }
+}

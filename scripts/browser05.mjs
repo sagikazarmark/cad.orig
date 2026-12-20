@@ -12,7 +12,7 @@ export async function serve() {
     try {
       const url = new URL(req.url,'http://localhost');
       const file = resolve(root,'.'+url.pathname+(url.pathname.endsWith('/')?'index.html':''));
-      const type = {'.js':'text/javascript','.wasm':'application/wasm','.html':'text/html'}[extname(file)];
+      const type = {'.css':'text/css','.js':'text/javascript','.wasm':'application/wasm','.html':'text/html'}[extname(file)];
       if (!file.startsWith(root+sep) || !type) throw Error();
       const bytes = await readFile(file);
       res.writeHead(200,{'Content-Type':type, 'Cache-Control':'max-age=600'});

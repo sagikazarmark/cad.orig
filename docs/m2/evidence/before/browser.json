@@ -1,0 +1,89 @@
+{
+  "browser": "157.0.8103.78",
+  "errors": [],
+  "checks": [
+    "rack, invalid draft, edit, config round trip, future version rejected",
+    "model switch suppressed pending export",
+    "three live cameras, synchronized hits, visibility, display-only edits, replacement and remount",
+    "individual exports, current manifest, phone and tablet layout",
+    "nuc-gauge discovery, build and ZIP download",
+    "washer discovery, build and ZIP download"
+  ],
+  "artifacts": [
+    {
+      "file": "rack.json",
+      "name": "nuc-rackmount.json",
+      "bytes": 427
+    },
+    {
+      "file": "rack.zip",
+      "name": "nuc-rackmount-r1.zip",
+      "bytes": 9209245
+    },
+    {
+      "file": "enclosure.zip",
+      "name": "enclosure-r7.zip",
+      "bytes": 648713
+    },
+    {
+      "file": "lid.step",
+      "name": "enclosure-lid-r8.step",
+      "bytes": 261745
+    },
+    {
+      "file": "lid.stl",
+      "name": "enclosure-lid-r8.stl",
+      "bytes": 348084
+    },
+    {
+      "file": "lid.glb",
+      "name": "enclosure-lid-r8.glb",
+      "bytes": 211724
+    },
+    {
+      "file": "lid.3mf",
+      "name": "enclosure-lid-r8.3mf",
+      "bytes": 71382
+    },
+    {
+      "file": "lid.manifest",
+      "name": "enclosure-lid-r8.manifest.json",
+      "bytes": 3735
+    },
+    {
+      "file": "nuc-gauge.zip",
+      "name": "nuc-gauge-r9.zip",
+      "bytes": 101013
+    },
+    {
+      "file": "nuc8.zip",
+      "name": "nuc-gauge-r10.zip",
+      "bytes": 101425
+    },
+    {
+      "file": "washer.zip",
+      "name": "washer-r11.zip",
+      "bytes": 49586
+    }
+  ],
+  "device": {
+    "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+    "adapter": {
+      "vendor": "google",
+      "architecture": "swiftshader",
+      "id": "",
+      "description": ""
+    },
+    "dpr": 1,
+    "pixels": [
+      742,
+      604
+    ],
+    "css": [
+      742,
+      604
+    ],
+    "navigatorGPU": true
+  },
+  "pass": true
+}

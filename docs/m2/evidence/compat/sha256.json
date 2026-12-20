@@ -1,0 +1,16 @@
+{
+  "dist/cad/cad_worker.js": "5720e9a46892d04e1df3e388fa7d7899857899bc863bab0fac24675179c6ac24",
+  "dist/cad/cad_worker_bg.wasm": "2d375ee48f2ed6bcf9587c322ffb767fbbbf553dad49e4034a8b5063d5ecfa16",
+  "dist/studio/app.css": "9242deca5dc76968104e0e5aeacfcd260ca60fc1de8e6cb31911b90634e12b1f",
+  "dist/studio/engine-worker.js": "1bdda93edf2dab9cec6269c5bb9f73a35be4816a96345c4b6aaac8b62f0b9ab7",
+  "dist/studio/index.html": "5a479a0864f4e04c07a0175bc2d06f08586a98aee2644f27d71c9c74359efdd1",
+  "dist/studio/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b",
+  "dist/studio/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf",
+  "dist/studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833",
+  "dist/studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83",
+  "dist/studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df",
+  "dist/studio/snippets/dioxus-web-eae67878b22d6805/inline0.js": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5",
+  "dist/studio/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6",
+  "dist/studio/studio.js": "d51fc9ec49de594214d0014b2caef440e80640efc7b3bd88c723110d2463c1fd",
+  "dist/studio/studio_bg.wasm": "638f26c2dc7b7e5d24363557a33717ed36d9df3b2d0cdff5f1887abaf0aa9aad"
+}

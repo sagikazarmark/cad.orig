@@ -21,6 +21,7 @@ host. The private design ZIP and historical fixtures are unnecessary for M1.
 
 ```sh
 export ENGINE=podman             # omit for Docker
+npm ci                           # locked Tailwind + daisyUI
 sh scripts/ui.sh studio forms auto
 sh scripts/worker.sh
 python3 -m http.server 8785 --bind 127.0.0.1 --directory dist
@@ -32,6 +33,7 @@ and `dist/cad/` adjacent. The forms demo needs only `sh scripts/ui.sh forms`.
 |Open on localhost|Try|
 |---|---|
 |[Forms](http://127.0.0.1:8785/forms/)|Edit a nested practice plan without loading OCCT or the renderer.|
+|[Washer and placement](http://127.0.0.1:8785/forms/?washer)|Compare a live Schemaform editor with the typed Dioform placement editor. [Migration](docs/m2/migration.md).|
 |[Rack](http://127.0.0.1:8785/studio/?model=nuc-rackmount)|Choose a fit tray, change the side clearance, then choose a pair.|
 |[Enclosure](http://127.0.0.1:8785/studio/?model=enclosure)|Explode the assembly, hide the lid, change wall thickness, download the base.|
 |[Three live views](http://127.0.0.1:8785/studio/?model=enclosure&multi)|Click a face, orbit just one camera, then change the width.|

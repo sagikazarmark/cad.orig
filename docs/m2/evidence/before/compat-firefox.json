@@ -1,0 +1,74 @@
+{
+  "version": "160.0.1",
+  "geckodriver": "0.37.1",
+  "enclosure": {
+    "adapter": "WebGL2 (Gl); adapter: llvmpipe, or similar WebGL 2.0; Rgba8UnormSrgb; max 2D 16384; fallback after WebGPU: navigator.gpu missing",
+    "navigatorGPU": false,
+    "pixels": [
+      768,
+      703
+    ],
+    "dpr": 1.0344827586206895,
+    "initial": {
+      "revision": 1,
+      "triangles": 4604,
+      "blue": 172911,
+      "orange": 0
+    },
+    "selection": {
+      "part": "lid",
+      "hit": {
+        "face": 0,
+        "instance": 1,
+        "part": 1
+      },
+      "draws": 3,
+      "blue": 77994,
+      "orange": 102235
+    },
+    "ventilationOff": {
+      "revision": 2,
+      "draws": 5,
+      "triangles": 2984,
+      "blue": 185355,
+      "orange": 0
+    },
+    "jsonBytes": 469,
+    "stepBytes": 207307
+  },
+  "nuc-rackmount": {
+    "adapter": "WebGL2 (Gl); adapter: llvmpipe, or similar WebGL 2.0; Rgba8UnormSrgb; max 2D 16384; fallback after WebGPU: navigator.gpu missing",
+    "navigatorGPU": false,
+    "pixels": [
+      768,
+      703
+    ],
+    "dpr": 1.0344827586206895,
+    "initial": {
+      "revision": 1,
+      "triangles": 30832,
+      "blue": 34922,
+      "orange": 0
+    },
+    "selection": {
+      "part": "left",
+      "hit": {
+        "face": 0,
+        "instance": 0,
+        "part": 0
+      },
+      "draws": 3,
+      "blue": 17409,
+      "orange": 15138
+    },
+    "ventilationOff": {
+      "revision": 2,
+      "draws": 5,
+      "triangles": 27696,
+      "blue": 41148,
+      "orange": 0
+    },
+    "jsonBytes": 428,
+    "stepBytes": 1633717
+  }
+}

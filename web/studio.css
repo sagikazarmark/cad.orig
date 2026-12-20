@@ -1,0 +1,94 @@
+/* Keep the canvas tracks independent of their backing-store dimensions.
+   The viewport observer updates those dimensions on resize and DPR changes. */
+.studio {
+  display: grid;
+  grid-template-columns: clamp(298px, 24vw, 365px) minmax(0, 1fr) clamp(226px, 18vw, 290px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  min-height: 32rem;
+}
+
+.studio > aside {
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.studio .stage {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.studio .three {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.studio .three > section:first-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 1050px) {
+  .studio {
+    grid-template-columns: 310px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
+
+  .studio .inputs {
+    grid-row: 2 / 4;
+  }
+
+  .studio .output {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    max-height: min(220px, 30dvh);
+    border-top: 1px solid var(--color-base-300);
+  }
+
+  .studio .manufacture {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+
+@media (max-width: 740px) {
+  .studio {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100dvh;
+    reading-flow: flex-visual;
+  }
+
+  .studio > article {
+    order: 1;
+    height: max(370px, 54svh);
+  }
+
+  .studio > footer {
+    order: 2;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+
+  .studio > aside {
+    order: 3;
+    overflow: visible;
+  }
+
+  .studio .output {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: none;
+  }
+
+  .studio :focus-visible {
+    scroll-margin-top: 8rem;
+  }
+}

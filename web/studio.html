@@ -1,87 +1,19 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Part Studio · Parametric CAD</title><link rel="icon" href="data:,">
-<style>
-*{box-sizing:border-box}
-body{margin:0;font:14px/1.45 system-ui,sans-serif;color:#142e38;background:#f3f6f7}
-main{--line:#d7e1e4;--muted:#526874;--paper:white;--tint:#edf5f5;--teal:#00746d;
- background:var(--paper);height:100dvh;display:grid;grid-template-columns:clamp(298px,24vw,365px) minmax(0,1fr) clamp(226px,18vw,290px);grid-template-rows:auto minmax(0,1fr) auto}
-header,footer,.actions,nav,.brand,.part{display:flex;gap:8px;align-items:center}
-header,footer{grid-column:1/-1;padding:12px 20px;gap:20px}
-header{border-bottom:1px solid var(--line);flex-wrap:wrap}
-.brand{font-weight:680;letter-spacing:-.7px;font-size:20px}
-.brand svg{color:var(--teal)}
-button,select,.file{font:inherit;color:inherit;cursor:pointer;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:7px 11px;font-weight:550;font-size:13px}
-button:hover:enabled,.file:hover,button[aria-pressed=true]{background:var(--tint);color:var(--teal);border-color:var(--teal)}
-:focus-visible,.file:focus-within{outline:3px solid #e99928;outline-offset:2px}
-button:disabled{opacity:.55;cursor:default}
-#model{font-size:15px;min-width:195px;background:var(--tint)}
-.actions{margin-left:auto}
-.file{position:relative;overflow:hidden}
-.file input{opacity:0;position:absolute;inset:0;width:100%;cursor:pointer}
-#theme{font-size:19px;padding:3px 11px}
-aside{padding:21px 19px;overflow:auto;scrollbar-width:thin}
-h1,h2{font-size:16px;letter-spacing:-.35px;margin:0 0 8px}
-p,small{color:var(--muted);font-size:12px;margin:0 0 16px}
-.inputs [role=alert]{color:#a13812;background:#ffefe8;padding:8px;margin-bottom:10px}
-article{display:flex;flex-direction:column;background:#101d2c;color:#eef8fc;min-width:0}
-nav,.hint{justify-content:center;padding:11px 6px;gap:5px;flex-wrap:wrap}
-nav button,nav select{background:#1d3043;border-color:#435363;padding:5px 9px;font-size:12px}
-nav button:hover:enabled,nav button[aria-pressed=true]{color:#acfff1;border-color:#449f99;background:#1a464c}
-.hint{text-align:center;color:#b1bfce;font-size:12px;padding:12px}
-.stage,.waiting{flex:1;min-height:0;display:grid;background:#09121b;gap:2px}
-.waiting{place-items:center}
-.three{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:3fr 2fr}
-.three section:first-child{grid-column:1/-1}
-section{min-width:0;min-height:0;position:relative}
-.caption{position:absolute;left:12px;top:10px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;z-index:2;pointer-events:none}
-.measure,small{font-variant-numeric:tabular-nums}
-#explode{margin:2px 0 12px}
-.part{margin:6px 0}
-.part button{flex:1;text-align:left;background:var(--tint);padding:9px}
-.part small{display:block;margin:4px 0 0 0;font-size:11px;font-weight:400}
-.chip{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}
-.part input{accent-color:var(--teal);height:16px;width:16px;margin:0}
-.manufacture{margin-top:24px;padding-top:20px;border-top:1px solid var(--line);display:grid;gap:10px}
-.manufacture label{font-size:12px;color:var(--muted)}
-.manufacture select{margin-top:4px;width:100%}
-.manufacture p{margin:0;line-height:1.6}
-.primary,.primary:hover:enabled{color:white;background:#00746d;border-color:#00746d}
-.primary:hover:enabled{background:#005e59}
-footer{gap:9px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;max-height:115px;overflow:auto;padding:9px 20px}
-footer output{overflow-wrap:anywhere}
-footer button{padding:2px 6px;font-size:12px}
-.dot{width:8px;height:8px;border-radius:50%;background:#df923c;flex-shrink:0}
-.ready{background:#129582}
-.units{margin-left:auto}
-.debug{position:fixed;right:8px;bottom:2px;max-width:85vw;max-height:60vh;overflow:auto;background:var(--paper);padding:6px;z-index:5}
-.debug summary{cursor:pointer}
-main.dark{color:#e3edf2;--paper:#162432;--line:#405261;--muted:#b5c5ce;--tint:#213745;--teal:#83e5db;color-scheme:dark}
-.dark .parameter-form{filter:invert(1) hue-rotate(180deg);background:white;padding:10px;border-radius:8px}
-@media(min-width:741px){body{overflow:hidden}}
-@media(max-width:1050px){
- main{grid-template-columns:310px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}
- .inputs{grid-row:2/4}
- .output{max-height:220px;border-top:1px solid var(--line);padding:14px 18px;position:relative;padding-right:53%}
- .manufacture{position:absolute;top:12px;right:16px;width:45%;margin:0;padding:0;border:0;gap:6px}
-}
-@media(max-width:740px){
- main{display:flex;flex-direction:column;height:auto}
- header{padding:10px 14px;gap:8px}
- .brand{font-size:16px}
- .brand svg{width:24px}
- #model{min-width:0;flex:1;font-size:14px}
- .actions{margin:0}
- article{order:1;height:max(370px,54svh)}
- footer{order:2;position:sticky;top:0;background:var(--paper);z-index:3}
- .inputs{order:3}
- .output{order:4;max-height:none;padding:18px}
- .manufacture{position:static;width:auto;margin-top:18px}
- .debug{position:static;order:5}
- aside{overflow:visible}
-}
-</style></head>
-<body><div id="main"></div>
-<script type="module">import init from './studio.js';init().catch(e=>{document.getElementById('main').textContent='Studio failed to start: '+e;});</script>
-</body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Part Studio · Parametric CAD</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div id="main"></div>
+  <script type="module">
+    import init from './studio.js';
+    init().catch(error => {
+      document.getElementById('main').textContent = 'Studio failed to start: ' + error;
+    });
+  </script>
+</body>
+</html>

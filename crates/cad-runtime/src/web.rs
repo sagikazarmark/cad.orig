@@ -267,6 +267,15 @@ struct Response {
     body: Body,
 }
 
+// Serde buffers flattened, internally tagged fields through deserialize_any.
+// With serde_json/arbitrary_precision (Studio) a decimal is then a private
+// number map; Number can read both that representation and a normal float.
+fn millis<'de, D: serde::Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
+    serde_json::Number::deserialize(d)?
+        .as_f64()
+        .ok_or_else(|| serde::de::Error::custom("invalid worker duration"))
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 enum Body {
@@ -275,11 +284,13 @@ enum Body {
     },
     Preview {
         manifest: String,
+        #[serde(deserialize_with = "millis")]
         encoding: f64,
     },
     Artifact {
         ext: ExportFormat,
         part: Option<String>,
+        #[serde(deserialize_with = "millis")]
         ms: f64,
     },
     Error {

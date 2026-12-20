@@ -28,7 +28,7 @@ try{
   }
   log.isolated=[];
   for(const name of ['base','lid']){
-    const hide=p.locator('.part input').nth(name==='base'?1:0);
+    const hide=p.locator('.part').getByRole('checkbox').nth(name==='base'?1:0);
     const prev=await frames(p);
     await hide.uncheck();
     await p.waitForFunction(ns=>[...document.querySelectorAll('section')].every((s,i)=>JSON.parse(s.dataset.frame).triangles<ns[i]),prev.map(f=>f.triangles));

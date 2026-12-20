@@ -1,6 +1,7 @@
 //! A practice timer configuration with no geometry, worker or graphics backend.
+use daisy::components::button::Button;
 use dioxus::prelude::*;
-use dioxus_parameters::{CSS, Field, ParameterForm};
+use dioxus_parameters::{ParameterForm, placement::PlacementDemo};
 use parameters::{Design, Diagnostic, Parameters, Spec};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -42,10 +43,11 @@ struct Practice {
     metronome: bool,
     #[schemars(extend("x-visible-if"={"metronome":true}))]
     sound: Sound,
+    #[schemars(extend("default"={"beats":1,"accent":false}))]
     count_in: Option<CountIn>,
     #[schemars(length(min = 1, max = 6))]
     exercises: Vec<Exercise>,
-    #[schemars(extend("x-advanced"=true))]
+    #[schemars(extend("x-advanced"=true,"format"="color"))]
     color: String,
 }
 
@@ -111,57 +113,71 @@ impl Parameters for Practice {
 }
 
 fn main() {
-    dioxus::launch(app);
+    dioxus::launch(demo);
 }
 
-fn color_picker(field: Field) -> Option<Element> {
-    if field.path != "/color" {
-        return None;
-    }
-    let color = field.value.as_str().unwrap_or_default().to_owned();
-    Some(rsx! {
-        input {
-            r#type: "color", id: "{field.id}", name: "color", value: "{color}",
-            aria_describedby: "{field.described_by}", aria_invalid: field.invalid,
-            oninput: move |event| field.set(event.value().into())
+fn demo() -> Element {
+    let washer = use_hook(washer_route);
+    let spec = use_hook(|| {
+        if washer {
+            generators::catalog()
+                .into_iter()
+                .find(|s| s.id == "washer")
+                .unwrap()
+        } else {
+            Spec::of::<Practice>()
         }
-    })
-}
-
-fn app() -> Element {
-    let spec = use_hook(Spec::of::<Practice>);
+    });
+    let mut revision = use_signal(|| 0usize);
     let mut design = use_signal(|| spec.defaults.clone());
-    let value = design();
-    let valid = !spec.validate(&value).iter().any(|d| !d.warning);
-    let json = serde_json::to_string_pretty(&value).unwrap();
+    let mut dark = use_signal(|| false);
+    let theme = if dark() { "dark" } else { "light" };
+    let valid = spec.validate(&design()).iter().all(|d| d.warning);
     rsx! {
-        style { "{CSS}" }
-        header {
-            h1 { "{Practice::NAME}" }
-            p { "{Practice::DESCRIPTION}" }
-        }
-        main {
-            article {
-                ParameterForm {
-                    spec, value, onchange: move |draft| design.set(draft), custom: color_picker
+        main { "data-theme":theme, class:"bg-base-200 text-base-content min-h-screen p-4",
+            div { class:"mx-auto max-w-5xl",
+                header {class:"flex flex-wrap gap-3 justify-between items-center py-4",
+                    h1 {class:"w-full sm:w-auto text-2xl font-bold", "Part Studio · Forms" }
+                    a {class:"link", href:if washer {"./"}else{"?washer"}, if washer {"Planner"} else {"Washer"} }
+                    Button { onclick:move |_|dark.toggle(), "Switch theme" }
                 }
-            }
-            aside {
-                div { class: "toolbar",
-                    output { "data-valid": "{valid}", if valid { "Valid configuration" } else { "Check inputs" } }
-                    button {
-                        r#type: "button",
-                        onclick: move |_| design.set(Design::new(&Practice {
-                            title: "Evening practice".into(),
-                            tempo: 112.5,
-                            metronome: false,
-                            ..Practice::default()
-                        })),
-                        "Load example"
+                div { class:"grid gap-6 md:grid-cols-2 items-start",
+                    article { class:"card bg-base-100 p-5 gap-3 min-w-0",
+                        h2 {class:"font-bold", "{spec.name}"}
+                        ParameterForm {reset_id:revision(),spec,value:design(),onchange:move |next|design.set(next)}
+                        if !washer {
+                            Button {
+                                onclick: move |_| {
+                                    revision+=1;
+                                    design.set(Design::new(&Practice {
+                                        title: "Evening practice".into(),
+                                        tempo: 112.5,
+                                        metronome: false,
+                                        ..Practice::default()
+                                    }));
+                                },
+                                "Load example"
+                            }
+                        }
+                        output { "data-valid":"{valid}", if valid {"Valid configuration"} else {"Check inputs"} }
+                        pre {class:"text-xs whitespace-pre-wrap break-all", {serde_json::to_string_pretty(&design()).unwrap()} }
                     }
+                    aside { class:"card bg-base-100 p-5 min-w-0", PlacementDemo {} }
                 }
-                pre { "{json}" }
             }
         }
     }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn washer_route() -> bool {
+    let search = web_sys::window().unwrap().location().search().unwrap();
+    web_sys::UrlSearchParams::new_with_str(&search)
+        .unwrap()
+        .has("washer")
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn washer_route() -> bool {
+    false
 }

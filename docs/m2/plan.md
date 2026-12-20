@@ -12,8 +12,10 @@ wall roundoff, two-bay latency, Xvfb WebGPU pacing, Linux WPE selection.
 
 - [x] Inventory contracts, tests, lockfiles, scripts and upstream APIs. No
   sibling checkouts; inspect shallow clones in ignored `out/upstream/`.
-- [ ] Prove washer + placement, numeric drafts, keyboard and themes on release.
-- [ ] Migrate planner and all four Studio routes. Retain headless validation,
+- [x] Prove washer + placement, numeric drafts, keyboard and themes on release.
+  `scripts/slices2.mjs` passed in Chromium 157; `cad validate` accepted the
+  [browser document](evidence/slices/design.json).
+- [x] Migrate planner and all four Studio routes. Retain headless validation,
   M1 file/worker boundaries, hints, list identity, stale-job protection.
   Run browser regressions and checkpoint before modeling.
 - [ ] Add bounded definitions and occurrences, interactive editing, history,

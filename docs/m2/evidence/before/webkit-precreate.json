@@ -1,0 +1,494 @@
+{
+  "version": "27.2",
+  "samples": [
+    {
+      "action": "initial",
+      "views": [
+        {
+          "width": 835.21875,
+          "height": 689.21875,
+          "draws": 2,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        }
+      ]
+    },
+    {
+      "action": "multi",
+      "views": [
+        {
+          "width": 835.21875,
+          "height": 412.328125,
+          "draws": 3,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        },
+        {
+          "width": 416.609375,
+          "height": 274.875,
+          "draws": 2,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        },
+        {
+          "width": 416.609375,
+          "height": 274.875,
+          "draws": 2,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        }
+      ]
+    },
+    {
+      "action": "select",
+      "views": [
+        {
+          "width": 835.21875,
+          "height": 412.328125,
+          "draws": 4,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 35389
+        },
+        {
+          "width": 416.609375,
+          "height": 274.875,
+          "draws": 3,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 22226
+        },
+        {
+          "width": 416.609375,
+          "height": 274.875,
+          "draws": 3,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 815
+        }
+      ]
+    },
+    {
+      "action": "clear",
+      "views": [
+        {
+          "width": 835.21875,
+          "height": 412.328125,
+          "draws": 5,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        },
+        {
+          "width": 416.609375,
+          "height": 274.875,
+          "draws": 4,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        },
+        {
+          "width": 416.609375,
+          "height": 274.875,
+          "draws": 4,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        }
+      ]
+    },
+    {
+      "action": "select",
+      "views": [
+        {
+          "width": 835.21875,
+          "height": 412.328125,
+          "draws": 6,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 35389
+        },
+        {
+          "width": 416.609375,
+          "height": 274.875,
+          "draws": 5,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 22226
+        },
+        {
+          "width": 416.609375,
+          "height": 274.875,
+          "draws": 5,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 815
+        }
+      ]
+    },
+    {
+      "action": "clear",
+      "views": [
+        {
+          "width": 835.21875,
+          "height": 412.328125,
+          "draws": 7,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        },
+        {
+          "width": 416.609375,
+          "height": 274.875,
+          "draws": 6,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        },
+        {
+          "width": 416.609375,
+          "height": 274.875,
+          "draws": 6,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        }
+      ]
+    },
+    {
+      "action": "select",
+      "views": [
+        {
+          "width": 835.21875,
+          "height": 412.328125,
+          "draws": 8,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 35389
+        },
+        {
+          "width": 416.609375,
+          "height": 274.875,
+          "draws": 7,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 22226
+        },
+        {
+          "width": 416.609375,
+          "height": 274.875,
+          "draws": 7,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 815
+        }
+      ]
+    },
+    {
+      "action": "resize",
+      "views": [
+        {
+          "width": 906,
+          "height": 486.71875,
+          "draws": 9,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 49943
+        },
+        {
+          "width": 452,
+          "height": 324.5,
+          "draws": 8,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 31760
+        },
+        {
+          "width": 452,
+          "height": 324.5,
+          "draws": 8,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 964
+        }
+      ]
+    },
+    {
+      "action": "clear",
+      "views": [
+        {
+          "width": 906,
+          "height": 486.71875,
+          "draws": 10,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        },
+        {
+          "width": 452,
+          "height": 324.5,
+          "draws": 9,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        },
+        {
+          "width": 452,
+          "height": 324.5,
+          "draws": 9,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        }
+      ]
+    },
+    {
+      "action": "select",
+      "views": [
+        {
+          "width": 906,
+          "height": 486.71875,
+          "draws": 11,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 49943
+        },
+        {
+          "width": 452,
+          "height": 324.5,
+          "draws": 10,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 31760
+        },
+        {
+          "width": 452,
+          "height": 324.5,
+          "draws": 10,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 964
+        }
+      ]
+    },
+    {
+      "action": "clear",
+      "views": [
+        {
+          "width": 906,
+          "height": 486.71875,
+          "draws": 12,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        },
+        {
+          "width": 452,
+          "height": 324.5,
+          "draws": 11,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        },
+        {
+          "width": 452,
+          "height": 324.5,
+          "draws": 11,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        }
+      ]
+    },
+    {
+      "action": "select",
+      "views": [
+        {
+          "width": 906,
+          "height": 486.71875,
+          "draws": 13,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 49943
+        },
+        {
+          "width": 452,
+          "height": 324.5,
+          "draws": 12,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 31760
+        },
+        {
+          "width": 452,
+          "height": 324.5,
+          "draws": 12,
+          "hit": {
+            "part": 1,
+            "instance": 1,
+            "face": 0
+          },
+          "uploaded": 0,
+          "orange": 964
+        }
+      ]
+    },
+    {
+      "action": "clear",
+      "views": [
+        {
+          "width": 906,
+          "height": 486.71875,
+          "draws": 14,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        },
+        {
+          "width": 452,
+          "height": 324.5,
+          "draws": 13,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        },
+        {
+          "width": 452,
+          "height": 324.5,
+          "draws": 13,
+          "hit": null,
+          "uploaded": 0,
+          "orange": 0
+        }
+      ]
+    }
+  ],
+  "navigator": {
+    "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+    "vendor": "Apple Computer, Inc.",
+    "platform": "Linux x86_64"
+  },
+  "calls": [
+    {
+      "attrs": {
+        "antialias": false
+      },
+      "actual": {
+        "alpha": true,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": true,
+        "stencil": false
+      },
+      "same": true
+    },
+    {
+      "attrs": {
+        "antialias": false
+      },
+      "actual": {
+        "alpha": true,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": true,
+        "stencil": false
+      },
+      "same": true
+    },
+    {
+      "attrs": {
+        "antialias": false
+      },
+      "actual": {
+        "alpha": true,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": true,
+        "stencil": false
+      },
+      "same": true
+    }
+  ],
+  "pass": true
+}

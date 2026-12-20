@@ -1,0 +1,846 @@
+{
+  "version": "27.2",
+  "colors": [
+    [
+      255,
+      0,
+      0
+    ],
+    [
+      0,
+      255,
+      0
+    ],
+    [
+      0,
+      0,
+      255
+    ],
+    [
+      255,
+      255,
+      0
+    ]
+  ],
+  "variants": {
+    "base": {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": false,
+        "stencil": false
+      },
+      "samples": [
+        {
+          "gl": [
+            255,
+            255,
+            255
+          ],
+          "css": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "gl": [
+            255,
+            0,
+            0
+          ],
+          "css": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            255,
+            0
+          ],
+          "css": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "gl": [
+            0,
+            0,
+            255
+          ],
+          "css": [
+            255,
+            255,
+            0
+          ]
+        }
+      ]
+    },
+    "flush": {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": false,
+        "stencil": false
+      },
+      "samples": [
+        {
+          "gl": [
+            255,
+            255,
+            255
+          ],
+          "css": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "gl": [
+            255,
+            0,
+            0
+          ],
+          "css": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            255,
+            0
+          ],
+          "css": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "gl": [
+            0,
+            0,
+            255
+          ],
+          "css": [
+            255,
+            255,
+            0
+          ]
+        }
+      ]
+    },
+    "finish": {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": false,
+        "stencil": false
+      },
+      "samples": [
+        {
+          "gl": [
+            255,
+            255,
+            255
+          ],
+          "css": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "gl": [
+            255,
+            0,
+            0
+          ],
+          "css": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            255,
+            0
+          ],
+          "css": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "gl": [
+            0,
+            0,
+            255
+          ],
+          "css": [
+            255,
+            255,
+            0
+          ]
+        }
+      ]
+    },
+    "preserve": {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": true,
+        "stencil": false
+      },
+      "samples": [
+        {
+          "gl": [
+            255,
+            0,
+            0
+          ],
+          "css": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            255,
+            0
+          ],
+          "css": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            0,
+            255
+          ],
+          "css": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "gl": [
+            255,
+            255,
+            0
+          ],
+          "css": [
+            255,
+            255,
+            0
+          ]
+        }
+      ]
+    },
+    "opaque": {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "attributes": {
+        "alpha": false,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": false,
+        "stencil": false
+      },
+      "samples": [
+        {
+          "gl": [
+            0,
+            0,
+            0
+          ],
+          "css": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "gl": [
+            255,
+            0,
+            0
+          ],
+          "css": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            255,
+            0
+          ],
+          "css": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "gl": [
+            0,
+            0,
+            255
+          ],
+          "css": [
+            255,
+            255,
+            0
+          ]
+        }
+      ]
+    },
+    "aa": {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "attributes": {
+        "alpha": true,
+        "antialias": true,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": false,
+        "stencil": false
+      },
+      "samples": [
+        {
+          "gl": [
+            255,
+            0,
+            0
+          ],
+          "css": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            255,
+            0
+          ],
+          "css": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            0,
+            255
+          ],
+          "css": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "gl": [
+            255,
+            255,
+            0
+          ],
+          "css": [
+            255,
+            255,
+            0
+          ]
+        }
+      ]
+    },
+    "read": {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": false,
+        "stencil": false
+      },
+      "samples": [
+        {
+          "gl": [
+            255,
+            255,
+            255
+          ],
+          "css": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "gl": [
+            255,
+            0,
+            0
+          ],
+          "css": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            255,
+            0
+          ],
+          "css": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "gl": [
+            0,
+            0,
+            255
+          ],
+          "css": [
+            255,
+            255,
+            0
+          ]
+        }
+      ]
+    },
+    "translate": {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": false,
+        "stencil": false
+      },
+      "samples": [
+        {
+          "gl": [
+            255,
+            255,
+            255
+          ],
+          "css": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "gl": [
+            255,
+            0,
+            0
+          ],
+          "css": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            255,
+            0
+          ],
+          "css": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "gl": [
+            0,
+            0,
+            255
+          ],
+          "css": [
+            255,
+            255,
+            0
+          ]
+        }
+      ]
+    },
+    "dirty": {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": false,
+        "stencil": false
+      },
+      "samples": [
+        {
+          "gl": [
+            255,
+            255,
+            255
+          ],
+          "css": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "gl": [
+            255,
+            0,
+            0
+          ],
+          "css": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            255,
+            0
+          ],
+          "css": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "gl": [
+            0,
+            0,
+            255
+          ],
+          "css": [
+            255,
+            255,
+            0
+          ]
+        }
+      ]
+    },
+    "outline": {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": false,
+        "stencil": false
+      },
+      "samples": [
+        {
+          "gl": [
+            255,
+            255,
+            255
+          ],
+          "css": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "gl": [
+            255,
+            0,
+            0
+          ],
+          "css": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            255,
+            0
+          ],
+          "css": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "gl": [
+            0,
+            0,
+            255
+          ],
+          "css": [
+            255,
+            255,
+            0
+          ]
+        }
+      ]
+    },
+    "extra": {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": false,
+        "stencil": false
+      },
+      "samples": [
+        {
+          "gl": [
+            255,
+            255,
+            255
+          ],
+          "css": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "gl": [
+            255,
+            0,
+            0
+          ],
+          "css": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            255,
+            0
+          ],
+          "css": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "gl": [
+            0,
+            0,
+            255
+          ],
+          "css": [
+            255,
+            255,
+            0
+          ]
+        }
+      ]
+    },
+    "raf": {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": false,
+        "stencil": false
+      },
+      "samples": [
+        {
+          "gl": [
+            255,
+            255,
+            255
+          ],
+          "css": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "gl": [
+            255,
+            0,
+            0
+          ],
+          "css": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            255,
+            0
+          ],
+          "css": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "gl": [
+            0,
+            0,
+            255
+          ],
+          "css": [
+            255,
+            255,
+            0
+          ]
+        }
+      ]
+    },
+    "redraw": {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": true,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": false,
+        "stencil": false
+      },
+      "samples": [
+        {
+          "gl": [
+            255,
+            0,
+            0
+          ],
+          "css": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            255,
+            0
+          ],
+          "css": [
+            0,
+            255,
+            0
+          ]
+        },
+        {
+          "gl": [
+            0,
+            0,
+            255
+          ],
+          "css": [
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "gl": [
+            255,
+            255,
+            0
+          ],
+          "css": [
+            255,
+            255,
+            0
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "format_version": 1,
+  "model": "washer",
+  "model_version": 1,
+  "parameters": {
+    "outside_diameter": 12,
+    "bore": 4.1,
+    "thickness": 2
+  }
+}
