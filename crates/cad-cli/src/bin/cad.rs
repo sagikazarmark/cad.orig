@@ -1,0 +1,353 @@
+use anyhow::{Context, Result, ensure};
+use cad_kit::{Job, Quality};
+use cadrum::Solid;
+use clap::{Args, Parser, Subcommand};
+use parameters::{Design, Diagnostic, Spec};
+use serde_json::{Value, json};
+use std::{
+    fs,
+    io::Write,
+    path::{Component, Path, PathBuf},
+    process::ExitCode,
+    time::Instant,
+};
+
+#[derive(Parser)]
+#[command(about = "Discover, validate and build parametric CAD designs", version)]
+struct Cli {
+    /// Print machine-readable results.
+    #[arg(long, global = true)]
+    json: bool,
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// List registered models.
+    #[command(alias = "models")]
+    List,
+    /// Print a model's parameter schema as JSON.
+    Schema(Model),
+    /// Print named preset configurations as JSON.
+    Presets(Model),
+    /// Print a complete design as JSON.
+    Defaults {
+        #[command(flatten)]
+        model: Model,
+        #[arg(long)]
+        preset: Option<String>,
+    },
+    /// Check a design document without generating geometry.
+    Validate {
+        #[arg(required_unless_present = "config", conflicts_with = "config")]
+        file: Option<PathBuf>,
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
+    /// Build a design from a config file or a model's defaults.
+    Generate {
+        #[arg(long, required_unless_present = "model", conflicts_with = "model")]
+        config: Option<PathBuf>,
+        #[arg(long)]
+        model: Option<String>,
+        /// A new or empty directory.
+        #[arg(long)]
+        out: PathBuf,
+        /// Geometry formats and/or bundle. Config and manifest are always written.
+        #[arg(long, value_delimiter = ',', default_value = "step,stl,glb,3mf,zip",
+              value_parser = ["step", "stl", "glb", "3mf", "zip"])]
+        format: Vec<String>,
+    },
+    /// Measure the solids in a STEP file.
+    Inspect { path: PathBuf },
+}
+
+#[derive(Args)]
+#[group(required = true, multiple = false)]
+struct Model {
+    id: Option<String>,
+    #[arg(long)]
+    model: Option<String>,
+}
+
+impl Model {
+    fn spec(self) -> Checked<Spec> {
+        find(&self.id.or(self.model).expect("clap requires a model"))
+    }
+}
+
+type Checked<T> = Result<T, Vec<Diagnostic>>;
+
+fn error(code: &str, message: impl Into<String>) -> Vec<Diagnostic> {
+    vec![Diagnostic::error("", code, message)]
+}
+
+fn find(id: &str) -> Checked<Spec> {
+    generators::catalog()
+        .into_iter()
+        .find(|s| s.id == id)
+        .ok_or_else(|| error("unknown_model", format!("Unknown model: {id}")))
+}
+
+fn load(path: &Path) -> Checked<Design> {
+    let bytes =
+        fs::read(path).map_err(|e| error("read_config", format!("{}: {e}", path.display())))?;
+    serde_json::from_slice::<Design>(&bytes)
+        .map_err(|e| error("invalid_json", format!("{}: {e}", path.display())))
+}
+
+fn validate(design: &Design) -> Checked<Vec<Diagnostic>> {
+    let diagnostics = generators::validate(design);
+    if diagnostics.iter().any(|d| !d.warning) {
+        Err(diagnostics)
+    } else {
+        Ok(diagnostics)
+    }
+}
+
+fn print_diagnostics(diagnostics: &[Diagnostic]) {
+    for d in diagnostics {
+        let level = if d.warning { "warning" } else { "error" };
+        eprintln!("{level} [{}] {}: {}", d.code, d.path, d.message);
+    }
+}
+
+fn run(cli: Cli) -> Checked<()> {
+    match cli.command {
+        Command::List => {
+            let catalog = generators::catalog();
+            if cli.json {
+                let models: Vec<_> = catalog.iter().map(|s| json!({
+                    "id":s.id, "version":s.version, "name":s.name, "description":s.description
+                })).collect();
+                println!("{}", json!(models));
+            } else {
+                for s in catalog {
+                    println!("{}\tv{}\t{}\t{}", s.id, s.version, s.name, s.description);
+                }
+            }
+        }
+        Command::Schema(model) => println!("{:#}", model.spec()?.schema),
+        Command::Presets(model) => println!("{:#}", json!(model.spec()?.presets)),
+        Command::Defaults { model, preset } => {
+            let spec = model.spec()?;
+            let design = match preset {
+                None => spec.defaults,
+                Some(name) => {
+                    spec.presets
+                        .into_iter()
+                        .find(|(n, _)| *n == name)
+                        .ok_or_else(|| error("unknown_preset", format!("Unknown preset: {name}")))?
+                        .1
+                }
+            };
+            println!("{:#}", json!(design));
+        }
+        Command::Validate { file, config } => {
+            let path = file.or(config).expect("clap requires a design");
+            let diagnostics = validate(&load(&path)?)?;
+            if cli.json {
+                println!("{}", json!({"valid":true,"diagnostics":diagnostics}));
+            } else {
+                print_diagnostics(&diagnostics);
+                println!("Valid: {}", path.display());
+            }
+        }
+        Command::Generate {
+            config,
+            model,
+            out,
+            format,
+        } => {
+            let design = match config {
+                Some(path) => load(&path)?,
+                None => find(&model.expect("clap requires a model or config"))?.defaults,
+            };
+            let diagnostics = validate(&design)?;
+            if !cli.json {
+                print_diagnostics(&diagnostics);
+            }
+            let out = output_dir(&out).map_err(|e| error("output_dir", format!("{e:#}")))?;
+            let start = Instant::now();
+            let job = generators::generate(&design, 1, Quality::Manufacturing, || {
+                start.elapsed().as_secs_f64() * 1000.
+            })?;
+            let manifest =
+                export(&job, &out, &format).map_err(|e| error("export", format!("{e:#}")))?;
+            if cli.json {
+                println!("{manifest}");
+            } else {
+                println!("Wrote {}", out.display());
+            }
+        }
+        Command::Inspect { path } => {
+            let info = fs::File::open(&path)
+                .map_err(anyhow::Error::from)
+                .and_then(inspect)
+                .map_err(|e| error("inspect", format!("{}: {e:#}", path.display())))?;
+            if cli.json {
+                println!("{info}");
+            } else {
+                println!(
+                    "{} solids, {} faces, dimensions {} mm, volume {} mm³",
+                    info["solids"], info["faces"], info["dimensions"], info["volume_mm3"]
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    let json = cli.json;
+    match run(cli) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(diagnostics) => {
+            if json {
+                eprintln!("{}", json!({"valid":false,"diagnostics":diagnostics}));
+            } else {
+                print_diagnostics(&diagnostics);
+            }
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn output_dir(out: &Path) -> Result<PathBuf> {
+    let dir = std::path::absolute(out)?;
+    let mut prefix = PathBuf::new();
+    for component in dir.components() {
+        ensure!(
+            component != Component::ParentDir && component.as_os_str() != "fixtures",
+            "refusing unsafe output directory {}",
+            dir.display()
+        );
+        prefix.push(component);
+        ensure!(
+            !prefix.is_symlink(),
+            "refusing symlink {}",
+            prefix.display()
+        );
+    }
+    fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+    ensure!(
+        fs::read_dir(&dir)?.next().is_none(),
+        "output directory must be empty: {}",
+        dir.display()
+    );
+    Ok(dir)
+}
+
+fn export(job: &Job, out: &Path, formats: &[String]) -> Result<String> {
+    let save = |path: PathBuf, ext: &str, part: Option<&str>| -> Result<Vec<u8>> {
+        let bytes = job
+            .export(ext, part)
+            .with_context(|| format!("exporting {}", path.display()))?;
+        fs::File::create_new(&path)
+            .and_then(|mut f| f.write_all(&bytes))
+            .with_context(|| format!("writing {}", path.display()))?;
+        Ok(bytes)
+    };
+    let parts = out.join("parts");
+    if formats.iter().any(|f| f != "zip") {
+        fs::create_dir(&parts).with_context(|| format!("creating {}", parts.display()))?;
+    }
+    for ext in ["step", "stl", "glb", "3mf", "zip"] {
+        if !formats.iter().any(|f| f == ext) {
+            continue;
+        }
+        if ext == "zip" {
+            save(out.join("bundle.zip"), ext, None)?;
+            continue;
+        }
+        save(out.join(format!("assembly.{ext}")), ext, None)?;
+        for part in job.assembly.parts.iter().filter(|p| !p.reference) {
+            let id = part.id.as_str();
+            ensure!(
+                !id.is_empty()
+                    && id
+                        .bytes()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-'),
+                "unsafe part ID: {id}"
+            );
+            save(parts.join(format!("{id}.{ext}")), ext, Some(id))?;
+        }
+    }
+    save(out.join("config.json"), "json", None)?;
+    let manifest = save(out.join("manifest.json"), "manifest", None)?;
+    Ok(String::from_utf8(manifest)?)
+}
+
+fn inspect(mut input: impl std::io::Read) -> Result<Value> {
+    let solids = Solid::read_step(&mut input, Default::default())?;
+    ensure!(!solids.is_empty(), "STEP file contains no solids");
+    let [mut lo, mut hi] = solids[0].bounding_box();
+    let mut volume = 0.;
+    let mut faces = 0;
+    let mut measurements = Vec::with_capacity(solids.len());
+    for solid in &solids {
+        let [a, b] = solid.bounding_box();
+        let v = solid.volume();
+        let n = solid.iter_face().count();
+        ensure!(
+            a.is_finite() && b.is_finite() && v.is_finite(),
+            "invalid STEP geometry"
+        );
+        lo = lo.min(a);
+        hi = hi.max(b);
+        volume += v;
+        faces += n;
+        measurements.push(json!({"bounds":[a.to_array(),b.to_array()],
+            "dimensions":(b-a).to_array(), "volume_mm3":v, "faces":n}));
+    }
+    Ok(
+        json!({"units":"mm","solids":solids.len(),"bounds":[lo.to_array(),hi.to_array()],
+        "dimensions":(hi-lo).to_array(), "volume_mm3":volume,"faces":faces,
+        "measurements":measurements}),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cadrum::DVec3;
+    use clap::CommandFactory;
+
+    #[test]
+    fn grammar_requires_a_source_and_destination() {
+        Cli::command().debug_assert();
+        for args in [
+            "cad defaults",
+            "cad defaults --preset foo",
+            "cad validate",
+            "cad generate --out out",
+            "cad generate --model example",
+            "cad generate --config design.json --model example --out out",
+            "cad generate --config design.json --out out --format step,other",
+        ] {
+            assert!(
+                Cli::try_parse_from(args.split_whitespace()).is_err(),
+                "{args}"
+            );
+        }
+    }
+
+    #[test]
+    fn inspect_all_solids_in_world_coordinates() -> Result<()> {
+        let a = Solid::cube(DVec3::ZERO, DVec3::ONE);
+        let b = Solid::cube(DVec3::splat(2.), DVec3::splat(4.));
+        let mut step = Vec::new();
+        Solid::write_step([&a, &b], &mut step, Default::default())?;
+        let info = inspect(step.as_slice())?;
+        assert_eq!(info["solids"], 2);
+        assert_eq!(info["faces"], 12);
+        assert_eq!(info["measurements"].as_array().unwrap().len(), 2);
+        assert!((info["volume_mm3"].as_f64().unwrap() - 9.).abs() < 1e-5);
+        for axis in info["dimensions"].as_array().unwrap() {
+            assert!((axis.as_f64().unwrap() - 4.).abs() < 1e-5);
+        }
+        Ok(())
+    }
+}

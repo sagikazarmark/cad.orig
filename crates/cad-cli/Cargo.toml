@@ -2,8 +2,12 @@
 name="cad-cli"
 version="0.1.0"
 edition="2024"
+default-run="cad-cli"
 
 [dependencies]
+parameters.workspace=true
+generators={workspace=true,features=["kernel"]}
+cad-kit.workspace=true
 model={path="../model"}
 cadrum="=0.9.3"
 serde_json.workspace=true
