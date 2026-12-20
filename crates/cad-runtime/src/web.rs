@@ -24,6 +24,10 @@ pub fn use_cad_engine() -> CadEngine {
 }
 
 impl CadEngine {
+    pub fn set_draft(&self, editing: bool) {
+        self.update(|d| d.scheduler.set_draft(editing));
+    }
+
     pub fn generate(&self, design: Option<Design>) {
         self.update(|d| d.scheduler.generate(design, now()));
     }

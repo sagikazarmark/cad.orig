@@ -32,6 +32,24 @@ fn ready() -> (Scheduler, Mock) {
 }
 
 #[test]
+fn cancel_draft_never_revives_an_interrupted_download_or_rebuilds() {
+    let (mut scheduler, _) = ready();
+    assert!(scheduler.export(ExportFormat::Step, None));
+    let stale = scheduler.poll(50).unwrap();
+    scheduler.set_draft(true);
+    assert!(!scheduler.can_export());
+    scheduler.set_draft(false);
+    assert!(
+        scheduler
+            .receive::<()>(stale.ticket, || panic!("stale export"))
+            .is_none()
+    );
+    assert!(scheduler.can_export());
+    assert!(scheduler.poll(500).is_none());
+    assert_eq!(scheduler.accepted(), Some(1));
+}
+
+#[test]
 fn edits_while_starting_only_send_the_latest_after_debounce() {
     let mut s = Scheduler::default();
     s.generate(design("box", 0.3), 0);

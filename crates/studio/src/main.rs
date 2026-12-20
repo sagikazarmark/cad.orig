@@ -1,3 +1,4 @@
+mod assembly;
 mod files;
 mod views;
 
@@ -51,12 +52,23 @@ fn app() -> Element {
     let mut exploded = use_signal(|| false);
     let mut camera = use_signal(|| Pose::oriented(Orientation::Isometric));
     let mut selection = use_signal(|| None::<Hit>);
-    let mut whole = use_signal(|| false);
+    let whole = use_signal(|| false);
     let mut hidden = use_signal(Vec::<usize>::new);
     let generation = use_signal(|| 0u32);
     let mut target = use_signal(|| Some(String::new()));
     let mut dark = use_signal(|| query().get("theme").as_deref() == Some("dark"));
     let mut revision_key = use_signal(|| 0usize);
+    let editor = assembly::Editor {
+        design,
+        session: use_signal(assembly::Session::default),
+        hidden: use_signal(Vec::new),
+        selection,
+        whole,
+        engine,
+        target,
+        message,
+        import_id,
+    };
     let mut edit = move |next: Design| {
         import_id += 1;
         message.set(String::new());
@@ -75,25 +87,30 @@ fn app() -> Element {
         design.set(next);
     };
     let current = design();
+    let assembling = current.model == "assembly";
     let spec = catalog
         .iter()
         .find(|s| s.id == current.model)
         .unwrap()
         .clone();
-    let valid = !spec.validate(&current).iter().any(|d| !d.warning);
+    let valid = !editor.pending() && !spec.validate(&current).iter().any(|d| !d.warning);
     let manifest = engine.manifest();
     let mesh = use_memo(move || {
         let scene = engine.preview()?;
         let hidden = hidden.read();
+        let suppressed = editor.hidden.read();
         let spread = exploded() && scene.bodies().len() > 1;
-        if hidden.is_empty() && !spread {
+        if hidden.is_empty() && suppressed.is_empty() && !spread {
             return Some(Geometry(scene));
         }
+        let source = engine.manifest();
         let mut bodies = scene.bodies().to_vec();
         let [lo, hi] = scene.bounds();
         let offset = (hi[2] - lo[2]).max(10.) * 0.75;
         for b in &mut bodies {
-            b.visible = !hidden.contains(&(b.part.0 as usize));
+            let id = &source["instances"][b.instance.0 as usize]["id"];
+            b.visible =
+                !hidden.contains(&(b.part.0 as usize)) && !suppressed.iter().any(|v| id == v);
             if spread {
                 b.translation[2] += offset * b.part.0 as f32;
             }
@@ -145,6 +162,7 @@ fn app() -> Element {
                     options: models, value: ReadSignal::from(model),
                     on_change: move |next: Option<String>| {
                         if let Some(s) = catalog.iter().find(|s| Some(s.id) == next.as_deref()) {
+                            editor.reset();
                             edit(s.defaults.clone());
                         }
                     },
@@ -172,7 +190,7 @@ fn app() -> Element {
                                     let result = files::load(file).await;
                                     if import_id() != id { return; }
                                     match result {
-                                        Ok(d) => { revision_key += 1; edit(d); }
+                                        Ok(d) => { editor.reset(); revision_key += 1; edit(d); }
                                         Err(m) => message.set(m),
                                     }
                                 });
@@ -212,9 +230,13 @@ fn app() -> Element {
                         "{message}"
                     }
                 }
-                ParameterForm {
-                    reset_id: revision_key(), spec: spec.clone(), value: current,
-                    onchange: edit, external,
+                if assembling {
+                    assembly::Inspector { editor }
+                } else {
+                    ParameterForm {
+                        reset_id: revision_key(), spec: spec.clone(), value: current,
+                        onchange: edit, external,
+                    }
                 }
             }
             article { class: "flex min-h-0 min-w-0 flex-col bg-base-200", aria_label: "Model preview",
@@ -228,13 +250,13 @@ fn app() -> Element {
                             class: "stage bg-base-300 text-base-content", class: if multi() { "three" },
                             views::Panel {
                                 mesh: g.clone(), camera, selection, whole: whole(), edges: edges(),
-                                perspective: perspective(), debug, onpick: move |_| whole.set(false),
+                                perspective: perspective(), debug, onpick: move |h| editor.pick(h),
                             }
                             if multi() {
                                 for orientation in [Orientation::Top, Orientation::Front] {
                                     views::Panel {
                                         key: "{orientation:?}", mesh: g.clone(), orientation, selection,
-                                        whole: whole(), edges: edges(), debug, onpick: move |_| whole.set(false),
+                                        whole: whole(), edges: edges(), debug, onpick: move |h| editor.pick(h),
                                     }
                                 }
                             }
@@ -268,7 +290,9 @@ fn app() -> Element {
                             }
                         }
                     }
-                    if let Some(g) = mesh() {
+                    if assembling {
+                        assembly::Instances { editor, mesh:mesh() }
+                    } else if let Some(g) = mesh() {
                         views::Parts { mesh: g, parts: parts.clone(), selection, whole, hidden }
                     }
                     if let Some(h) = selection() {

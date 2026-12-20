@@ -1,0 +1,429 @@
+//! A flat editor for the approved component registry. Only accepted document
+//! snapshots enter history; selections never retain topology across revisions.
+use cad_runtime::CadEngine;
+use daisy::components::{
+    button::{Button, ButtonSize},
+    checkbox::{Checkbox, CheckboxSize, CheckboxState},
+};
+use dioxus::prelude::*;
+use dioxus_parameters::{
+    ParameterForm,
+    placement::{Placement, PlacementForm},
+};
+use dioxus_viewport::{Geometry, Hit};
+use generators::assembly::{Definition, Document, Occurrence, components};
+use parameters::{Design, Parameters};
+
+type Snapshot = (Design, String);
+
+#[derive(Default)]
+pub struct Session {
+    selected: String,
+    undo: Vec<Snapshot>,
+    redo: Vec<Snapshot>,
+    gesture: Option<String>,
+    serial: usize,
+    epoch: usize,
+    placing: bool,
+    invalid: bool,
+}
+
+impl Session {
+    fn snapshot(&mut self, before: Snapshot, gesture: Option<String>) {
+        if gesture.is_none() || gesture != self.gesture {
+            if self.undo.len() == 64 {
+                self.undo.remove(0);
+            }
+            self.undo.push(before);
+        }
+        self.gesture = gesture;
+        self.redo.clear();
+    }
+
+    fn fresh(&mut self, doc: &Document) -> String {
+        loop {
+            self.serial += 1;
+            let id = format!("item-{}", self.serial);
+            if !doc.instances.iter().any(|i| i.id == id)
+                && !doc.definitions.iter().any(|d| d.id == id)
+            {
+                return id;
+            }
+        }
+    }
+}
+
+#[derive(Copy, Clone, PartialEq)]
+pub struct Editor {
+    pub design: Signal<Design>,
+    pub session: Signal<Session>,
+    pub hidden: Signal<Vec<String>>,
+    pub selection: Signal<Option<Hit>>,
+    pub whole: Signal<bool>,
+    pub engine: CadEngine,
+    pub target: Signal<Option<String>>,
+    pub message: Signal<String>,
+    pub import_id: Signal<u64>,
+}
+
+impl Editor {
+    pub fn reset(mut self) {
+        let epoch = self.session.peek().epoch + 1;
+        self.session.set(Session {
+            epoch,
+            ..Default::default()
+        });
+        self.hidden.set(vec![]);
+        self.engine.set_draft(false);
+        self.selection.set(None);
+    }
+
+    pub fn pending(self) -> bool {
+        let state = self.session.read();
+        state.invalid || state.placing
+    }
+
+    fn doc(self) -> Document {
+        parameters::decode(&self.design.peek().parameters).expect("accepted assembly")
+    }
+
+    fn select(mut self, id: String) {
+        let mut state = self.session.write();
+        if state.selected == id {
+            return;
+        }
+        state.selected = id;
+        state.epoch += 1;
+        state.gesture = None;
+        if state.placing || state.invalid {
+            self.message
+                .set("Unapplied edits discarded when selection changed.".into());
+        }
+        state.placing = false;
+        state.invalid = false;
+        drop(state);
+        self.engine.set_draft(false);
+    }
+
+    pub fn pick(mut self, hit: Option<Hit>) {
+        self.whole.set(false);
+        if self.design.peek().model != Document::ID {
+            return;
+        }
+        if let Some(h) = hit {
+            let manifest = self.engine.manifest();
+            if manifest["revision"] == h.revision
+                && let Some(id) = manifest["instances"][h.instance.0 as usize]["id"].as_str()
+                && self.doc().instances.iter().any(|i| i.id == id)
+            {
+                self.select(id.into());
+            } else {
+                self.selection.set(None);
+            }
+        }
+    }
+
+    fn show(mut self, design: Design) {
+        self.import_id += 1;
+        self.selection.set(None);
+        self.message.set(String::new());
+        self.target.set(Some(String::new()));
+        self.engine.generate(Some(design.clone()));
+        self.design.set(design);
+    }
+
+    fn history(mut self, redo: bool) {
+        let (next, id) = {
+            let mut s = self.session.write();
+            let old = (self.design.peek().clone(), s.selected.clone());
+            let Some(snapshot) = (if redo { s.redo.pop() } else { s.undo.pop() }) else {
+                return;
+            };
+            if redo {
+                s.undo.push(old);
+            } else {
+                s.redo.push(old);
+            }
+            s.gesture = None;
+            s.epoch += 1;
+            snapshot
+        };
+        self.select(id);
+        self.show(next);
+    }
+
+    fn change(mut self, cmd: Change) {
+        let mut doc = self.doc();
+        let index = doc
+            .instances
+            .iter()
+            .position(|i| i.id == self.session.peek().selected)
+            .unwrap_or(0);
+        let selected = doc.instances[index].clone();
+        let def = doc
+            .definitions
+            .iter()
+            .position(|d| d.id == selected.definition)
+            .unwrap();
+        let mut id = selected.id.clone();
+        let mut gesture = None;
+        let param = matches!(cmd, Change::Parameters(_));
+        match cmd {
+            Change::Parameters(mut draft) => {
+                let invalid = generators::assembly::components()
+                    .iter()
+                    .find(|c| c.id == draft.model)
+                    .is_none_or(|c| c.validate(&draft).iter().any(|d| !d.warning));
+                self.session.write().invalid = invalid;
+                self.import_id += 1;
+                self.engine.set_draft(self.pending());
+                if invalid {
+                    return;
+                }
+                let previous = &doc.definitions[def].component;
+                // Retyping 48.0 as 48 after an invalid edit is a repair, not
+                // a new gesture or a new geometry key. Keep integer fields exact.
+                if let Some(fields) = draft.parameters.as_object_mut() {
+                    for (key, n) in fields {
+                        if previous.parameters[key].is_f64()
+                            && let Some(v) = n.as_f64()
+                        {
+                            *n = v.into();
+                        }
+                    }
+                }
+                if previous == &draft {
+                    return;
+                }
+                if let Some(fields) = draft.parameters.as_object() {
+                    let mut keys = fields
+                        .keys()
+                        .filter(|k| draft.parameters[*k] != previous.parameters[*k]);
+                    if let Some(key) = keys.next()
+                        && keys.next().is_none()
+                    {
+                        gesture = Some(key.clone());
+                    }
+                }
+                doc.definitions[def].component = draft;
+            }
+            Change::Apply(p) => {
+                let item = &mut doc.instances[index];
+                item.name = p.name;
+                item.translation = [p.x, p.y, p.z];
+                item.rotation = p.rotation;
+            }
+            Change::Add(component, name) => {
+                let definition = self.session.write().fresh(&doc);
+                id = self.session.write().fresh(&doc);
+                doc.definitions.push(Definition {
+                    id: definition.clone(),
+                    component,
+                    reference: false,
+                });
+                doc.instances.push(Occurrence {
+                    id: id.clone(),
+                    definition,
+                    name,
+                    translation: [0., 0., 0.],
+                    rotation: 0.,
+                });
+            }
+            Change::Duplicate => {
+                id = self.session.write().fresh(&doc);
+                let mut copy = selected.clone();
+                copy.id = id.clone();
+                copy.name = format!("{} copy", copy.name.chars().take(59).collect::<String>());
+                copy.translation[0] += if copy.translation[0] <= 980. {
+                    20.
+                } else {
+                    -20.
+                };
+                doc.instances.push(copy);
+            }
+            Change::Independent => {
+                let mut copy = doc.definitions[def].clone();
+                copy.id = self.session.write().fresh(&doc);
+                doc.instances[index].definition = copy.id.clone();
+                doc.definitions.push(copy);
+            }
+            Change::Reference => doc.definitions[def].reference = !doc.definitions[def].reference,
+            Change::Remove => {
+                doc.instances.remove(index);
+                doc.definitions
+                    .retain(|d| doc.instances.iter().any(|i| i.definition == d.id));
+                if let Some(first) = doc.instances.first() {
+                    id = first.id.clone();
+                }
+            }
+        }
+        let next = Design::new(&doc);
+        if let Some(error) = generators::validate(&next).into_iter().find(|d| !d.warning) {
+            self.message
+                .set(format!("{}: {}", error.path, error.message));
+            if param {
+                self.session.write().invalid = true;
+                self.engine.set_draft(true);
+            } else {
+                self.session.write().epoch += 1;
+            }
+            return;
+        }
+        if next == *self.design.peek() {
+            return;
+        }
+        self.session
+            .write()
+            .snapshot((self.design.peek().clone(), selected.id), gesture);
+        if !param {
+            self.session.write().epoch += 1;
+            self.select(id);
+        }
+        self.show(next);
+    }
+}
+
+enum Change {
+    Parameters(Design),
+    Apply(Placement),
+    Add(Design, String),
+    Duplicate,
+    Independent,
+    Reference,
+    Remove,
+}
+
+#[component]
+pub fn Inspector(mut editor: Editor) -> Element {
+    let doc = editor.doc();
+    let state = editor.session.read();
+    let item = doc
+        .instances
+        .iter()
+        .find(|i| i.id == state.selected)
+        .unwrap_or(&doc.instances[0]);
+    let def = doc
+        .definitions
+        .iter()
+        .find(|d| d.id == item.definition)
+        .unwrap();
+    let count = doc
+        .instances
+        .iter()
+        .filter(|i| i.definition == def.id)
+        .count();
+    let choices = use_hook(components);
+    let spec = choices
+        .iter()
+        .find(|s| s.id == def.component.model)
+        .unwrap();
+    let epoch = state.epoch;
+    let [x, y, z] = item.translation;
+    let placement = Placement {
+        name: item.name.clone(),
+        x,
+        y,
+        z,
+        rotation: item.rotation,
+    };
+    let blocked = state.placing || state.invalid;
+    rsx! {
+        div {class:"grid gap-3",
+            div {class:"flex gap-2",
+                Button {size:ButtonSize::Sm, disabled:blocked || state.undo.is_empty(), onclick:move |_|editor.history(false), "Undo"}
+                Button {size:ButtonSize::Sm, disabled:blocked || state.redo.is_empty(), onclick:move |_|editor.history(true), "Redo"}
+            }
+            fieldset {disabled:blocked,class:"flex flex-wrap gap-2",
+                legend {class:"mb-2 font-semibold","Add component"}
+                for s in &choices {
+                    {let d=s.defaults.clone();let name=s.name.to_string();
+                    rsx!{ Button {key:"{s.id}",size:ButtonSize::Sm,"data-add":s.id,
+                        onclick:move |_|editor.change(Change::Add(d.clone(),name.clone())), "+ {s.name}" }}}
+                }
+            }
+            div {class:"border-t border-base-300 pt-3",
+                h2 {class:"font-semibold","Placement · {item.id}"}
+                fieldset {disabled:state.invalid,class:"mt-2 min-w-0",
+                    for version in [epoch] {
+                        PlacementForm {key:"{item.id}:{version}", value:placement.clone(),
+                            ondirty:move |dirty| {
+                                if editor.session.peek().epoch!=version{return;}
+                                editor.import_id+=1;
+                                editor.session.write().placing=dirty;
+                                editor.engine.set_draft(editor.pending());
+                            },
+                            onapply:move |p| {
+                                if editor.session.peek().epoch!=version{return;}
+                                editor.session.write().placing=false;
+                                editor.engine.set_draft(false);
+                                editor.change(Change::Apply(p));
+                            }
+                        }
+                    }
+                }
+            }
+            fieldset {disabled:blocked,class:"flex flex-wrap gap-2",
+                Button {size:ButtonSize::Sm, onclick:move |_|editor.change(Change::Duplicate),"Duplicate"}
+                Button {size:ButtonSize::Sm, disabled:doc.instances.len()==1, onclick:move |_|editor.change(Change::Remove),"Remove"}
+                if count>1 {
+                    Button {size:ButtonSize::Sm, onclick:move |_|editor.change(Change::Independent),"Make independent"}
+                }
+                Button {size:ButtonSize::Sm, aria_pressed:"{def.reference}",onclick:move |_|editor.change(Change::Reference),"Reference only"}
+            }
+            fieldset {class:"grid min-w-0 gap-2 border-t border-base-300 pt-3",disabled:state.placing,
+                onfocusout:move |_|editor.session.write().gesture=None,
+                onpointerup:move |_|editor.session.write().gesture=None,
+                h2 {class:"font-semibold","{spec.name} · {def.id}"}
+                if count>1 {p {class:"text-xs text-warning-content bg-warning p-2 rounded-field","Parameter changes affect all {count} copies."}}
+                ParameterForm {spec:spec.clone(),value:def.component.clone(),reset_id:epoch,
+                    onchange:move |draft| if editor.session.peek().epoch==epoch {editor.change(Change::Parameters(draft))}
+                }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn Instances(mut editor: Editor, mesh: Option<Geometry>) -> Element {
+    let doc = editor.doc();
+    let manifest = editor.engine.manifest();
+    let ids = &manifest["instances"];
+    let selected = editor.session.read().selected.clone();
+    rsx! {
+        for (index,item) in doc.instances.iter().enumerate() {
+            {
+                let id=item.id.clone();
+                let check=id.clone();
+                let active=if selected.is_empty(){index==0}else{selected==id};
+                let visible=!editor.hidden.read().contains(&id);
+                let reference=doc.definitions.iter().any(|d|d.id==item.definition && d.reference);
+                let hit=mesh.as_ref().and_then(|g|g.0.bodies().iter().find(|b|ids[b.instance.0 as usize]["id"]==id))
+                    .map(|b| Hit {revision:b.mesh.revision,part:b.part,instance:b.instance,
+                        face:preview::FaceId(b.mesh.faces[0]),triangle:0,distance:0.,position:[0.;3]});
+                rsx!{
+                    div {key:"{id}",class:"flex gap-2 min-w-0 items-center",
+                        Checkbox {size:CheckboxSize::Sm,aria_label:"Show {item.name}",
+                            value:Some(if visible {CheckboxState::Checked}else{CheckboxState::Unchecked}),
+                            on_change:move |s| {
+                                if s==CheckboxState::Unchecked {
+                                    editor.hidden.write().push(check.clone());
+                                    if active {editor.selection.set(None);}
+                                }else{editor.hidden.write().retain(|v|v!=&check);}
+                            }
+                        }
+                        Button {class:"h-auto min-w-0 flex-1 items-start flex-col gap-1 px-2 py-2 text-left whitespace-normal wrap-anywhere aria-pressed:bg-primary aria-pressed:text-primary-content",
+                            "data-instance":id.clone(),aria_pressed:"{active}",
+                            onclick:move |_| {
+                                editor.select(id.clone());
+                                editor.whole.set(true);
+                                editor.selection.set(hit.filter(|_|visible));
+                            },
+                            "{item.name}"
+                            small {class:"font-normal text-xs","{item.definition} · {item.id}" if reference {" · reference"}}
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

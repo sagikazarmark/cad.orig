@@ -128,6 +128,7 @@ enum State {
 struct Flight {
     command: Command,
     deadline: u64,
+    discard: bool,
 }
 
 #[derive(Default)]
@@ -139,6 +140,7 @@ pub struct Scheduler {
     latest: Option<Inputs>,
     active: Option<Flight>,
     export: Option<(ExportFormat, Option<String>)>,
+    draft: bool,
     preview: Option<Rc<Scene>>,
     manifest: Value,
 }
@@ -196,9 +198,24 @@ impl Scheduler {
 
     pub fn can_export(&self) -> bool {
         matches!(self.state, State::Running)
+            && !self.draft
             && self.current()
             && self.active.is_none()
             && self.export.is_none()
+    }
+
+    /// An unapplied occurrence or parameter edit keeps the committed job
+    /// alive. Cancel can restore eligibility without a trip to the kernel.
+    pub fn set_draft(&mut self, editing: bool) {
+        self.draft = editing;
+        if editing {
+            self.export = None;
+            if let Some(f) = self.active.as_mut()
+                && matches!(f.command.operation, Operation::Export { .. })
+            {
+                f.discard = true;
+            }
+        }
     }
 
     pub fn status(&self) -> String {
@@ -218,6 +235,7 @@ impl Scheduler {
             }
             State::Starting => format!("Starting CAD for r{rev}"),
             _ if !self.current() => format!("Building r{rev}"),
+            _ if self.draft => format!("Unapplied edits · showing r{rev}"),
             _ if !self.can_export() => format!("Exporting r{rev}"),
             _ => format!("Ready · r{rev}"),
         };
@@ -328,6 +346,7 @@ impl Scheduler {
         };
         self.active = Some(Flight {
             command: command.clone(),
+            discard: false,
             deadline: now
                 + if matches!(command.operation, Operation::Export { .. }) {
                     EXPORT_TIMEOUT_MS
@@ -360,7 +379,11 @@ impl Scheduler {
         if self.active()?.ticket != ticket {
             return None;
         }
-        let operation = self.active.take()?.command.operation;
+        let flight = self.active.take()?;
+        if flight.discard {
+            return None;
+        }
+        let operation = flight.command.operation;
         if operation != Operation::Start && ticket.revision != self.revision {
             return None;
         }

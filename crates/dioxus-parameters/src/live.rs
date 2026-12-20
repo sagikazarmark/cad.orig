@@ -120,23 +120,26 @@ pub fn draft(form: &FormHandle, template: &Design) -> Result<Design, HandleError
     }
     // Schemaform retains arbitrary decimal spelling. Use the same binary64
     // representation as the worker for equality, leaving input buffers alone.
-    fn normalize(value: &mut Value) {
-        match value {
-            Value::Number(n) if n.is_f64() => {
-                if let Some(v) = n.as_f64() {
-                    *value = Value::from(v);
-                }
-            }
-            Value::Array(a) => a.iter_mut().for_each(normalize),
-            Value::Object(o) => o.values_mut().for_each(normalize),
-            _ => {}
-        }
-    }
-    normalize(&mut parameters);
+    normalize_numbers(&mut parameters);
     Ok(Design {
         parameters,
         ..template.clone()
     })
+}
+
+/// Keep arbitrary-precision form and file spellings out of comparisons with
+/// the binary64 worker. Integer tokens stay intact for typed validation.
+pub fn normalize_numbers(value: &mut Value) {
+    match value {
+        Value::Number(n) if n.is_f64() => {
+            if let Some(v) = n.as_f64() {
+                *value = Value::from(v);
+            }
+        }
+        Value::Array(a) => a.iter_mut().for_each(normalize_numbers),
+        Value::Object(o) => o.values_mut().for_each(normalize_numbers),
+        _ => {}
+    }
 }
 
 struct Live;
@@ -353,8 +356,40 @@ fn BoundParameters(
 }
 
 #[test]
+fn schemaform_resolves_local_references_in_an_extension_schema() {
+    // The catalog normally inlines subschemas. Exercise the public compiler's
+    // reference handling independently, without changing headless limits.
+    let mut spec = generators::assembly::components().remove(0);
+    spec.schema = json!({
+        "$schema":"https://json-schema.org/draft/2020-12/schema",
+        "type":"object", "required":["position"],
+        "properties":{"position":{"$ref":"#/$defs/position"}},
+        "$defs":{"position":{
+            "type":"object","required":["x"],
+            "properties":{"x":{"type":"number","minimum":0}}
+        }}
+    });
+    let def = definition(&spec);
+    for (x, accepted) in [(-1., false), (1., true)] {
+        let mut form = def.create_form(json!({"position":{"x":x}})).unwrap();
+        assert_eq!(
+            matches!(
+                form.prepare_submission().into_parts().1,
+                schemaform::SubmissionOutcome::Ready(_)
+            ),
+            accepted
+        );
+    }
+}
+
+#[test]
 fn catalog_compiles_with_defaults_and_presets() {
-    for spec in generators::catalog() {
+    use parameters::Parameters;
+    for spec in generators::catalog()
+        .into_iter()
+        .filter(|s| s.id != generators::assembly::Document::ID)
+        .chain(generators::assembly::components())
+    {
         let definition = definition(&spec);
         for d in std::iter::once(&spec.defaults).chain(spec.presets.iter().map(|p| &p.1)) {
             let mut form = definition.create_form(seed(d.parameters.clone())).unwrap();

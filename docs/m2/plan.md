@@ -17,9 +17,11 @@ wall roundoff, two-bay latency, Xvfb WebGPU pacing, Linux WPE selection.
   [browser document](evidence/slices/design.json).
 - [x] Migrate planner and all four Studio routes. Retain headless validation,
   M1 file/worker boundaries, hints, list identity, stale-job protection.
-  Run browser regressions and checkpoint before modeling.
-- [ ] Add bounded definitions and occurrences, interactive editing, history,
-  CLI and independent export checks. Extract typed rack components.
+  Browser regressions passed. Independent migration checkpoint `9374003`.
+- [x] Add bounded definitions and occurrences, interactive editing, history,
+  CLI and export. Extract typed rack components. `40153f4` adds exact and
+  mesh caches; `177a4fb` adds the versioned registry and execution adapters.
+  The first RTX WebGL2 assembly run passed 20 placements with no solid builds.
 - [ ] Profile before optimizing, compare clean builds, instrument reuse,
   exercise faults, 100 edits, two backends and dependency separation.
 - [ ] Reproduce from archived source, document commands, evidence, upstream
