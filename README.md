@@ -1,15 +1,16 @@
 # Part Studio · Rust parametric CAD
 
-Configure a [split NUC rack](docs/m1/generators/nuc-rackmount.md) or an
+Compose a [mounting plate and spacers](docs/m2/document.md), configure
+a [split NUC rack](docs/m1/generators/nuc-rackmount.md) or an
 [electronics enclosure](docs/m1/generators/enclosure.md) in a browser or
 from the command line. Models run locally. **Private development only**:
 review [design attribution and redistribution blockers](docs/m1/distribution.md)
 before sharing. These are unqualified mechanical designs. Check the fit tray,
 clearance coupon and fasteners before committing to a full print.
 
-[M1 decision](docs/m1/decision.md) · [Architecture](docs/m1/architecture.md) ·
-[Add a generator](docs/m1/adding-a-generator.md) · [Measured performance](docs/m1/benchmarks.md) ·
-[Verification](docs/m1/verification.md)
+[M2 decision](docs/m2/decision.md) · [Form migration](docs/m2/migration.md) ·
+[Add a component](docs/m2/authoring.md) · [Measured performance](docs/m2/benchmarks.md) ·
+[Verification](docs/m2/testing.md) · [M1 architecture](docs/m1/architecture.md)
 
 ## Local quickstart
 
@@ -17,7 +18,7 @@ From the repository root, enter `devenv shell`. The pinned shell supplies
 Rust 1.100.1, the WASM target, wasm-bindgen 0.2.130, Python and Node 24.
 Install Docker or rootless Podman separately for the CAD worker. First
 builds need network access and a C++ toolchain. Linux x86-64 is the tested
-host. The private design ZIP and historical fixtures are unnecessary for M1.
+host. The private design ZIP and historical fixtures are unnecessary for Studio.
 
 ```sh
 export ENGINE=podman             # omit for Docker
@@ -32,6 +33,7 @@ and `dist/cad/` adjacent. The forms demo needs only `sh scripts/ui.sh forms`.
 
 |Open on localhost|Try|
 |---|---|
+|[Assembly · experimental](http://127.0.0.1:8785/studio/?model=assembly&multi)|Select the left spacer, change its thickness and watch both copies update. Choose **Make independent** to change one.|
 |[Forms](http://127.0.0.1:8785/forms/)|Edit a nested practice plan without loading OCCT or the renderer.|
 |[Washer and placement](http://127.0.0.1:8785/forms/?washer)|Compare a live Schemaform editor with the typed Dioform placement editor. [Migration](docs/m2/migration.md).|
 |[Rack](http://127.0.0.1:8785/studio/?model=nuc-rackmount)|Choose a fit tray, change the side clearance, then choose a pair.|
@@ -46,6 +48,21 @@ in **Export** for one printable copy. **All files · ZIP** includes the
 configuration, manifest, assembly and individual files. See [coordinates
 and formats](docs/m1/exports.md) before placing prints.
 
+### Two-minute assembly tour
+
+1. In [Assembly](http://127.0.0.1:8785/studio/?model=assembly&multi), click
+   **Right spacer** and **Duplicate**. The new copy shares dimensions with
+   the original. **Make independent** splits off just this copy.
+2. Name it `Spare`, set Y to `22` and Z to `0`, then **Apply**. The five
+   placement fields commit together. Escape or **Cancel** discards a draft.
+   Change **Thickness** below the placement controls to see live updates.
+3. Use **Undo** and **Redo**. Hide a copy, then **Save JSON** and reopen
+   it. Visibility is temporary. The amber reference ring stays out of
+   geometry exports. Hole spacing and spacer locations are independent:
+   check alignment yourself. [Screenshots and test matrix](docs/m2/testing.md).
+4. Choose **Full assembly** and **All files · ZIP**. To reproduce it with
+   the CLI, substitute the saved JSON for `examples/mount.json` below.
+
 ## CLI and verification
 
 Use another developer shell. The native CLI requires neither the worker
@@ -56,6 +73,9 @@ scripts/verified.sh cargo build --locked --release -p cad-cli --bin cad
 mkdir -p out
 cad=target/release/cad
 "$cad" list
+"$cad" validate examples/mount.json --json
+"$cad" generate examples/mount.json --out out/mount
+"$cad" inspect out/mount/assembly.step --json
 "$cad" describe enclosure --json
 "$cad" schema enclosure
 "$cad" presets enclosure
@@ -65,20 +85,19 @@ cad=target/release/cad
 "$cad" inspect out/box/assembly.step --json
 ```
 
-For browser automation install Chromium separately. The complete M1 check
+For browser automation install Chromium separately. The M2 check
 rebuilds release files and runs unit tests, Clippy, CLI, form, Studio and
 worker recovery tests. `npm ci` installs the locked test dependencies.
 
 ```sh
 export ENGINE=podman
 export CHROME="$(command -v chromium)"
-sh scripts/check1.sh
-HEADED=1 RESULTS=out/local node scripts/bench1.mjs
-python3 scripts/summary1.py out/local/results.json >out/local/summary.md
+sh scripts/check2.sh
+NO_GPU=1 node scripts/bench2.mjs m2
 ```
 
-[Test matrix and evidence regeneration](docs/m1/testing.md) ·
-[Linux browser checks](docs/m1/compatibility.md) · [CLI reference](docs/m1/cli.md).
+[Test matrix and evidence regeneration](docs/m2/testing.md) ·
+[Independent geometry checks](docs/m2/geometry.md) · [CLI reference](docs/m1/cli.md).
 Check actual adapter fields before interpreting timings as hardware results.
 
 ## Rust CAD experiments · M0.5
