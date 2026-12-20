@@ -489,7 +489,7 @@ mod tests {
         assert_eq!(triangle_count(&stl), 12);
         let mut min = V::splat(f64::INFINITY);
         let mut max = -min;
-        for tri in stl[84..].chunks_exact(50) {
+        for tri in stl[84..].as_chunks::<50>().0 {
             for xyz in tri[12..48].as_chunks::<12>().0 {
                 let p = V::from(
                     xyz.as_chunks::<4>()
