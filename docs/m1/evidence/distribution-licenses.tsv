@@ -1,0 +1,242 @@
+package	declared license	graphs (incl build)
+adler2 v2.0.1	0BSD OR MIT OR Apache-2.0	C
+anstream v1.0.1	MIT OR Apache-2.0	C
+anstyle v1.0.15	MIT OR Apache-2.0	C
+anstyle-parse v1.0.1	MIT OR Apache-2.0	C
+anstyle-query v1.1.6	MIT OR Apache-2.0	C
+anyhow v1.0.105	MIT OR Apache-2.0	FVSWC
+approx v0.5.1	Apache-2.0	VSWC
+arrayref v0.3.9	BSD-2-Clause	C
+arrayvec v0.7.9	MIT OR Apache-2.0	VSC
+async-trait v0.1.92 (proc-macro)	MIT OR Apache-2.0	FVS
+autocfg v1.5.2	Apache-2.0 OR MIT	FVSWC
+aws-lc-rs v1.20.0	ISC AND (Apache-2.0 OR ISC)	WC
+aws-lc-sys v0.48.0	ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)	WC
+bincode v1.3.3	MIT	VSWC
+bit-set v0.8.0	Apache-2.0 OR MIT	VS
+bit-vec v0.8.0	Apache-2.0 OR MIT	VS
+bitflags v1.3.2	MIT/Apache-2.0	C
+bitflags v2.13.2	MIT OR Apache-2.0	FVSWC
+block-buffer v0.12.3	MIT OR Apache-2.0	WC
+bumpalo v3.20.4	MIT OR Apache-2.0	FVSW
+bvh v0.13.0	MIT	VSWC
+bytemuck v1.25.2	Zlib OR Apache-2.0 OR MIT	VSWC
+bytemuck_derive v1.12.1 (proc-macro)	Zlib OR Apache-2.0 OR MIT	VS
+bytes v1.12.2	MIT	FVS
+cad-cli v0.1.0 (local)	undeclared	C
+cad-kit v0.1.0 (local)	undeclared	WC
+cad-runtime v0.1.0 (local)	undeclared	S
+cad-worker v0.1.0 (local)	undeclared	W
+cadrum v0.9.3	MIT	WC
+cc v1.15.0	MIT OR Apache-2.0	WC
+cfg-if v1.0.5	MIT OR Apache-2.0	FVSWC
+cfg_aliases v0.2.2	MIT	VS
+clap v4.6.10	MIT OR Apache-2.0	C
+clap_builder v4.6.10	MIT OR Apache-2.0	C
+clap_derive v4.6.9 (proc-macro)	MIT OR Apache-2.0	C
+clap_lex v1.1.2	MIT OR Apache-2.0	C
+cmake v0.1.58	MIT OR Apache-2.0	WC
+codespan-reporting v0.12.0	Apache-2.0	VS
+codespan-reporting v0.13.1	Apache-2.0	WC
+colorchoice v1.0.6	MIT OR Apache-2.0	C
+const-oid v0.10.3	Apache-2.0 OR MIT	WC
+const_format v0.2.37	Zlib	FVS
+const_format_proc_macros v0.2.37 (proc-macro)	Zlib	FVS
+convert_case v0.8.0	MIT	FVS
+cpufeatures v0.3.2	MIT OR Apache-2.0	WC
+crc32fast v1.5.6	MIT OR Apache-2.0	WC
+crypto-common v0.2.2	MIT OR Apache-2.0	WC
+cxx v1.0.206	MIT OR Apache-2.0	WC
+cxx-build v1.0.206	MIT OR Apache-2.0	WC
+cxxbridge-flags v1.0.206	MIT OR Apache-2.0	WC
+cxxbridge-macro v1.0.206 (proc-macro)	MIT OR Apache-2.0	WC
+darling v0.21.3	MIT	FVS
+darling_core v0.21.3	MIT	FVS
+darling_macro v0.21.3 (proc-macro)	MIT	FVS
+digest v0.11.3	MIT OR Apache-2.0	WC
+dioxus v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-cli-config v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-config-macro v0.7.10 (proc-macro)	MIT OR Apache-2.0	FVS
+dioxus-config-macros v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-core v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-core-macro v0.7.10 (proc-macro)	MIT OR Apache-2.0	FVS
+dioxus-core-types v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-devtools v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-devtools-types v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-document v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-history v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-hooks v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-html v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-html-internal-macro v0.7.10 (proc-macro)	MIT OR Apache-2.0	FVS
+dioxus-interpreter-js v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-parameters v0.1.0 (local)	undeclared	FS
+dioxus-rsx v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-signals v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-stores v0.7.10	MIT OR Apache-2.0	FVS
+dioxus-stores-macro v0.7.10 (proc-macro)	MIT OR Apache-2.0	FVS
+dioxus-viewport v0.1.0 (local)	undeclared	VS
+dioxus-web v0.7.10	MIT OR Apache-2.0	FVS
+document-features v0.2.12 (proc-macro)	MIT OR Apache-2.0	VS
+dunce v1.0.5	CC0-1.0 OR MIT-0 OR Apache-2.0	WC
+dyn-clone v1.0.20	MIT OR Apache-2.0	FGSWC
+enumset v1.1.15	MIT/Apache-2.0	FVS
+enumset_derive v0.15.1 (proc-macro)	MIT/Apache-2.0	FVS
+equivalent v1.0.3	Apache-2.0 OR MIT	FVGSWC
+euclid v0.22.14	MIT OR Apache-2.0	FVS
+fdeflate v0.3.7	MIT OR Apache-2.0	C
+filetime v0.2.30	MIT/Apache-2.0	WC
+find-msvc-tools v0.1.18	MIT OR Apache-2.0	WC
+flate2 v1.1.11	MIT OR Apache-2.0	WC
+fnv v1.0.7	Apache-2.0 / MIT	FVS
+foldhash v0.1.5	Zlib	VS
+foldhash v0.2.0	Zlib	FGSWC
+futures-channel v0.3.34	MIT OR Apache-2.0	FVS
+futures-core v0.3.34	MIT OR Apache-2.0	FVS
+futures-io v0.3.34	MIT OR Apache-2.0	FVS
+futures-macro v0.3.34 (proc-macro)	MIT OR Apache-2.0	FVS
+futures-sink v0.3.34	MIT OR Apache-2.0	FVS
+futures-task v0.3.34	MIT OR Apache-2.0	FVS
+futures-util v0.3.34	MIT OR Apache-2.0	FVS
+generational-box v0.7.10	MIT OR Apache-2.0	FVS
+generators v0.1.0 (local)	undeclared	GSWC
+glam v0.30.10	MIT OR Apache-2.0	VSWC
+glam v0.33.12	MIT OR Apache-2.0	WC
+gloo-events v0.2.0	MIT OR Apache-2.0	VS
+gloo-render v0.3.1	MIT OR Apache-2.0	VS
+glow v0.16.0	MIT OR Apache-2.0 OR Zlib	VS
+half v2.7.1	MIT OR Apache-2.0	VS
+hashbrown v0.15.5	MIT OR Apache-2.0	VS
+hashbrown v0.17.2	MIT OR Apache-2.0	FVGSWC
+heck v0.5.0	MIT OR Apache-2.0	C
+hexf-parse v0.2.1	CC0-1.0	VS
+hybrid-array v0.4.16	MIT OR Apache-2.0	WC
+ident_case v1.0.1	MIT/Apache-2.0	FVS
+indexmap v2.15.0	Apache-2.0 OR MIT	FVGSWC
+is_terminal_polyfill v1.70.2	MIT OR Apache-2.0	C
+itoa v1.0.19	MIT OR Apache-2.0	FVGSWC
+jobserver v0.1.36	MIT OR Apache-2.0	WC
+js-sys v0.3.107	MIT OR Apache-2.0	FVS
+keyboard-types v0.7.0	MIT OR Apache-2.0	FVS
+konst v0.2.20	Zlib	FVS
+konst_macro_rules v0.2.19	Zlib	FVS
+lazy-js-bundle v0.7.10	MIT OR Apache-2.0	FVS
+libc v0.2.192	MIT OR Apache-2.0	WC
+libm v0.2.16	MIT	VS
+link-cplusplus v1.0.12	MIT OR Apache-2.0	WC
+linux-raw-sys v0.12.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	WC
+litrs v1.1.0	MIT OR Apache-2.0	VS
+lock_api v0.4.14	MIT OR Apache-2.0	FVS
+log v0.4.35	MIT OR Apache-2.0	VSWC
+longest-increasing-subsequence v0.1.0	MIT/Apache-2.0	FVS
+lzma-rust2 v0.25.0	Apache-2.0	WC
+matrixmultiply v0.3.11	MIT/Apache-2.0	VSWC
+memchr v2.8.4	Unlicense OR MIT	FVGSWC
+miniz_oxide v0.8.9	MIT OR Zlib OR Apache-2.0	C
+miniz_oxide v0.9.1	MIT OR Zlib OR Apache-2.0	C
+minreq v3.0.0	ISC	WC
+model v0.1.0 (local)	undeclared	WC
+naga v26.0.0	MIT OR Apache-2.0	VS
+nalgebra v0.35.0	Apache-2.0	VSWC
+nalgebra-macros v0.3.0 (proc-macro)	Apache-2.0	VSWC
+num-complex v0.4.6	MIT OR Apache-2.0	VSWC
+num-integer v0.1.47	MIT OR Apache-2.0	VSWC
+num-rational v0.4.2	MIT OR Apache-2.0	VSWC
+num-traits v0.2.19	MIT OR Apache-2.0	FVSWC
+once_cell v1.21.4	MIT OR Apache-2.0	VSWC
+parameters v0.1.0 (local)	undeclared	FGSWC
+parking_lot v0.12.5	MIT OR Apache-2.0	FVS
+parking_lot_core v0.9.12	MIT OR Apache-2.0	FVS
+pin-project v1.2.0	Apache-2.0 OR MIT	FVS
+pin-project-internal v1.2.0 (proc-macro)	Apache-2.0 OR MIT	FVS
+pin-project-lite v0.2.19	Apache-2.0 OR MIT	FVS
+pkg-config v0.3.34	MIT OR Apache-2.0	WC
+png v0.17.16	MIT OR Apache-2.0	C
+preview v0.1.0 (local)	undeclared	VSWC
+proc-macro2 v1.0.107	MIT OR Apache-2.0	FVGSWC
+proc-macro2-diagnostics v0.10.1	MIT/Apache-2.0	FVS
+profiling v1.0.18	MIT OR Apache-2.0	VS
+quote v1.0.47	MIT OR Apache-2.0	FVGSWC
+raw-window-handle v0.6.2	MIT OR Apache-2.0 OR Zlib	VS
+rawpointer v0.2.1	MIT/Apache-2.0	VSWC
+ref-cast v1.0.27	MIT OR Apache-2.0	FGSWC
+ref-cast-impl v1.0.27 (proc-macro)	MIT OR Apache-2.0	FGSWC
+rustc-hash v1.1.0	Apache-2.0/MIT	FVS
+rustc-hash v2.1.5	Apache-2.0 OR MIT	FVS
+rustix v1.1.6	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	WC
+rustls v0.23.49	Apache-2.0 OR ISC OR MIT	WC
+rustls-pki-types v1.16.0	MIT OR Apache-2.0	WC
+rustls-webpki v0.103.17	ISC	WC
+rustversion v1.0.23 (proc-macro)	MIT OR Apache-2.0	FVSW
+same-file v1.0.6	Unlicense/MIT	WC
+schemars v1.2.3	MIT	FGSWC
+schemars_derive v1.2.3 (proc-macro)	MIT	FGSWC
+scopeguard v1.2.0	MIT OR Apache-2.0	FVS
+scratch v1.0.9	MIT OR Apache-2.0	WC
+send_wrapper v0.6.0	MIT/Apache-2.0	FVS
+serde v1.0.230	MIT OR Apache-2.0	FVGSWC
+serde_core v1.0.230	MIT OR Apache-2.0	FVGSWC
+serde_derive v1.0.230 (proc-macro)	MIT OR Apache-2.0	FVGSWC
+serde_derive_internals v0.30.0	MIT OR Apache-2.0	FGSWC
+serde_json v1.0.157	MIT OR Apache-2.0	FVGSWC
+serde_path_to_error v0.1.20	MIT OR Apache-2.0	FGSWC
+sha2 v0.11.3	MIT OR Apache-2.0	WC
+shlex v2.0.1	MIT OR Apache-2.0	WC
+simba v0.10.2	Apache-2.0	VSWC
+simd-adler32 v0.3.10	MIT	C
+slab v0.4.12	MIT	FVS
+sledgehammer_bindgen v0.6.0	MIT	FVS
+sledgehammer_bindgen_macro v0.6.5 (proc-macro)	MIT	FVS
+sledgehammer_utils v0.3.1	MIT	FVS
+slotmap v1.1.1	Zlib	FVS
+smallvec v1.16.7	MIT OR Apache-2.0	FVS
+static_assertions v1.1.0	MIT OR Apache-2.0	VS
+strict-num v0.1.1	MIT	C
+strsim v0.11.1	MIT	C
+studio v0.1.0 (local)	undeclared	S
+subsecond v0.7.10	MIT OR Apache-2.0	FVS
+subsecond-types v0.7.10	MIT OR Apache-2.0	FVS
+subtle v2.6.1	BSD-3-Clause	WC
+syn v2.0.119	MIT OR Apache-2.0	FVSWC
+syn v3.0.10	MIT OR Apache-2.0	FVGSWC
+tar v0.4.47	MIT OR Apache-2.0	WC
+termcolor v1.4.1	Unlicense OR MIT	WC
+thiserror v2.0.21	MIT OR Apache-2.0	FVS
+thiserror-impl v2.0.21 (proc-macro)	MIT OR Apache-2.0	FVS
+tiny-skia v0.11.4	BSD-3-Clause	C
+tiny-skia-path v0.11.4	BSD-3-Clause	C
+tracing v0.1.45	MIT	FVS
+tracing-attributes v0.1.32 (proc-macro)	MIT	FVS
+tracing-core v0.1.37	MIT	FVS
+typenum v1.20.1	MIT OR Apache-2.0	VSWC
+unicode-ident v1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	FVGSWC
+unicode-segmentation v1.14.0	MIT OR Apache-2.0	FVS
+unicode-width v0.2.3	MIT OR Apache-2.0	VSWC
+unicode-xid v0.2.6	MIT OR Apache-2.0	FVS
+untrusted v0.9.0	ISC	WC
+utf8parse v0.2.2	Apache-2.0 OR MIT	C
+version_check v0.9.5	MIT/Apache-2.0	FVS
+view-wgpu v0.1.0 (local)	undeclared	VS
+walkdir v2.5.1	Unlicense/MIT	WC
+warnings v0.2.1	MIT OR Apache-2.0	FVS
+warnings-macro v0.2.0 (proc-macro)	MIT OR Apache-2.0	FVS
+wasm-bindgen v0.2.130	MIT OR Apache-2.0	FVSW
+wasm-bindgen-futures v0.4.80	MIT OR Apache-2.0	FVS
+wasm-bindgen-macro v0.2.130 (proc-macro)	MIT OR Apache-2.0	FVSW
+wasm-bindgen-macro-support v0.2.130	MIT OR Apache-2.0	FVSW
+wasm-bindgen-shared v0.2.130	MIT OR Apache-2.0	FVSW
+wasm-streams v0.4.2	MIT OR Apache-2.0	FVS
+web-sys v0.3.107	MIT OR Apache-2.0	FVS
+webpki-roots v1.0.12	CDLA-Permissive-2.0	WC
+wgpu v26.0.1	MIT OR Apache-2.0	VS
+wgpu-core v26.0.1	MIT OR Apache-2.0	VS
+wgpu-core-deps-wasm v26.0.0	MIT OR Apache-2.0	VS
+wgpu-hal v26.0.6	MIT OR Apache-2.0	VS
+wgpu-types v26.0.0	MIT OR Apache-2.0	VS
+wide v1.8.0	Zlib OR Apache-2.0 OR MIT	VSWC
+xattr v1.7.0	MIT OR Apache-2.0	WC
+zerocopy v0.8.66	BSD-2-Clause OR Apache-2.0 OR MIT	VS
+zerocopy-derive v0.8.66 (proc-macro)	BSD-2-Clause OR Apache-2.0 OR MIT	VS
+zeroize v1.9.2	Apache-2.0 OR MIT	WC
+zip v4.6.1	MIT	WC
+zlib-rs v0.6.10	Zlib	WC
+zmij v1.0.23	MIT	FVGSWC

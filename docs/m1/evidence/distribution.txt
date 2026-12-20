@@ -1,0 +1,40 @@
+rustc 1.100.1 (20ddd0171 2026-11-25)
+g++ (GCC) 16.2.0
+wasm-bindgen 0.2.130
+007b4dd54df793dfe4a80a07bc6e2893e9fcf3f512f98863bf57d009361d52b8  Cargo.lock
+80272ab360e3fca3086f535d938cbc6cda5405a6c43d86da95d2d9b7f8281e64  scripts/occt.sha256
+../V8_0_2.tar.gz: OK
+build.rs: OK
+patches/pr1.patch: OK
+patches/pr2.patch: OK
+patches/pr3.patch: OK
+occt-8_0_2_rev0-aarch64_apple_darwin.tar.xz: OK
+occt-8_0_2_rev0-aarch64_unknown_linux_gnu.tar.xz: OK
+occt-8_0_2_rev0-wasm32_unknown_unknown.tar.xz: OK
+occt-8_0_2_rev0-x86_64_apple_darwin.tar.xz: OK
+occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz: OK
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+Verified occt-8_0_2_rev0-wasm32_unknown_unknown.tar.xz SHA-256 a706e9dafc33ed12ad981bb41ec907f2432b6e5b656cd8bd4fb32bf812ae58d5
+SHA-256 mismatch for occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz: expected a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b, got cdd6c109503d4e19cad782eef4d9ba162af0d84727445edbb9d300df1adc6048
+SHA-256 mismatch for occt-8_0_2_rev0-wasm32_unknown_unknown.tar.xz: expected a706e9dafc33ed12ad981bb41ec907f2432b6e5b656cd8bd4fb32bf812ae58d5, got cdd6c109503d4e19cad782eef4d9ba162af0d84727445edbb9d300df1adc6048
+28a7e44abd15b565d9423c521bff294b8612fee0079b4fde41282a4a3b8b87c4  deps/libcadrum.rlib
+bfeb6d95771ca6e68493ef79be2d84cae2c177f7344bdfe552638aec8788f1cd  wasm/libcadrum.rlib
+normalized replay 1ff5b494c8ca0d1028ba509e18c7e1f45c3a33f90031ad0afb4afd634805b464
+native 26 changed files, 7133 headers + version template, 2 licenses, 19 OCCT ar payloads matched
+wasm 26 changed files, 7133 headers + version template, 2 licenses, 19 OCCT ar payloads matched
+b221906e27304a6b7fc3ae7f2f8df9e2cb04669460a9cf3fd17673479ccd3ae8  OCCT-8_0_2/src/DataExchange/TKDESTEP/APIHeaderSection/APIHeaderSection_MakeHeader.cxx
+27cdc1297796baf3d11964e008f4341b39d0b8c3bbee63dee935d9462f227ad8  original-cli
+e8c0bfcd51032835e53ade8265b6c5fb8cdb3188699c9fecc2b823a08fdda1cf  original/gauge.step
+782464201fcf76773a5ebb794a2af0bbc7ce7e79403b302173324609d2fb7e1a  dist/original/worker.js
+da92ec0870356950dc085367e91419321d4961aae39a2b41bbf3f0bbf65f4d05  dist/original/worker_bg.wasm
+rustc 1.97.0 (2d8144b78 2026-07-07)
+clang version 22.1.0-wasi-sdk (https://github.com/llvm/llvm-project 4434dabb69916856b824f68a64b029c67175e532)
+3a9988298e69651e0be21cbcab4b270bf5c9c58f76c29ab1a56be6d29c179b3a  changed-cli
+ea63ccac54215e36452db290cbc711f81a7ad259edd4f9d89a9ec77ce5b13e2b  changed/gauge.step
+782464201fcf76773a5ebb794a2af0bbc7ce7e79403b302173324609d2fb7e1a  dist/changed/worker.js
+823d79c5e76fefc69cd25f17b51a70279908ded5aa149901a91f41fcb8dccceb  dist/changed/worker_bg.wasm
+CLI: 58312 chars; only STEP description changed
+{ faces: 17, triangles: 1744, volume_mm3: 32999.772374238666 }
+Chromium 157.0.8103.78
+worker smoke: 25967 chars; only STEP description changed
+worker Job: 58312 chars; only STEP description changed
