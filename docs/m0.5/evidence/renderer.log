@@ -1,0 +1,21 @@
+running 4 tests
+test geometry::tests::batch_visible_instances_by_allocation ... ok
+test geometry::tests::borrow_streams_except_shared_face_seams ... ok
+test tests::pixels ... AdapterInfo { name: "llvmpipe (LLVM 21.1.8, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 26.3.1 (LLVM 21.1.8)", backend: Vulkan }
+(orange, dark) face=(15756, 0) part=(24731, 0) lines=(24136, 944)
+overlap rear=(0, 0) front=(16748, 0)
+ok
+test tests::selection_cost ... AdapterInfo { name: "llvmpipe (LLVM 21.1.8, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 26.3.1 (LLVM 21.1.8)", backend: Vulkan }
+triangles=12 initial_indexed=1140 old_shaded_capacity_bytes=864 old_write=864 new_write=96
+shaded ns [1242, 1182, 1202, 1272, 1162, 1232, 1172, 1173, 1263, 1212, 1162, 1222, 1273, 1162, 1122, 1192, 1132, 1172, 1112, 1203, 1172, 1262, 1153, 3928, 2585, 3226, 2976, 2625, 2595, 2545]
+shaded median_ns=1207 p95_ns=3226
+uniform ns [601, 601, 601, 581, 581, 601, 621, 601, 651, 601, 581, 611, 571, 602, 561, 591, 591, 581, 641, 611, 561, 571, 4098, 1663, 1553, 1473, 1503, 1333, 1232, 1362]
+uniform median_ns=601 p95_ns=1663
+triangles=101568 initial_indexed=9344292 old_shaded_capacity_bytes=7312896 old_write=7312896 new_write=96
+shaded ns [2597073, 2563540, 2644302, 2448945, 2455026, 2647138, 2475946, 2715165, 2701049, 2851461, 2734541, 2553151, 2392598, 2539655, 2413698, 2400794, 2415140, 2628382, 2424669, 2464784, 2533784, 2390955, 2589077, 2536630, 2474894, 2397998, 2391957, 2512995, 2476837, 2500682]
+shaded median_ns=2506838 p95_ns=2734541
+uniform ns [16381, 2705, 14187, 3677, 15699, 3286, 15980, 3727, 17172, 3486, 14187, 1943, 12033, 2134, 13295, 1824, 21601, 2205, 14497, 1362, 12253, 1162, 11562, 1353, 12564, 1673, 11722, 1292, 10229, 1563]
+uniform median_ns=6978 p95_ns=17172
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
