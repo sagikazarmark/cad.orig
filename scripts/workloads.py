@@ -1,8 +1,7 @@
 """Verify workload artifacts independently and summarize out/workloads/runs.json."""
 from collections import Counter
-from math import dist, hypot, pi
+from math import dist, hypot, isclose, isfinite, pi
 from pathlib import Path
-from statistics import median
 import json
 import struct
 import sys
@@ -273,20 +272,44 @@ def verify():
     print(f"Checked {len(checks)} STEP/STL/GLB sets")
 
 
+def check_timings():
+    phases = ("solid", "mesh", "packet", "step", "stl", "glb")
+    for target in ("native", "wasm"):
+        assert len(runs[target]) == len(runs["requests"])
+        for i, row in enumerate(runs[target]):
+            if "error" in row:
+                assert i < runs["warmup"], (target, i, row["error"])
+                continue
+            ms = row["ms"]
+            assert all(isfinite(ms[k]) and ms[k] >= 0 for k in (*phases, "total")), (target, i)
+            assert isclose(sum(ms[k] for k in phases), ms["total"], abs_tol=1e-6), (target, i)
+            # Archived M0.5 rows predate the raw readings.
+            if "stamps_ms" in row:
+                stamps = row["stamps_ms"]
+                assert len(stamps) == len(phases) + 1 and all(map(isfinite, stamps))
+                for k, a, b in zip(phases, stamps, stamps[1:]):
+                    assert b >= a and isclose(b-a, ms[k], abs_tol=1e-6), (target, i, k)
+                assert isclose(stamps[-1]-stamps[0], ms["total"], abs_tol=1e-6), (target, i)
+
+
 def summary():
-    print("|Request|Triangles|Native solid / mesh / total ms|WASM solid / mesh / total ms|")
+    print("|Request|Triangles|Native row: solid / mesh / total ms|WASM row: solid / mesh / total ms|")
     print("|---|---:|---:|---:|")
     requests = runs["requests"][runs["warmup"]:]
     for request in dict.fromkeys(map(tuple,requests)):
         cells = []
         for target in ("native","wasm"):
-            rows = [r for i,r in enumerate(runs[target]) if i >= runs["warmup"]
+            rows = [(i, r) for i,r in enumerate(runs[target]) if i >= runs["warmup"]
                     and tuple(runs["requests"][i]) == request]
             assert len(rows) == 3
-            cells.append(" / ".join(f"{median(r['ms'][k] for r in rows):.1f}" for k in ("solid","mesh","total")))
-        print("|"+"|".join([" ".join(request),str(rows[0]["triangles"]),*cells])+"|")
+            # Component medians can come from different samples and exceed the median total.
+            index, row = sorted(rows, key=lambda pair: pair[1]["ms"]["total"])[1]
+            cells.append(f"{index}: " + " / ".join(f"{row['ms'][k]:.1f}" for k in ("solid","mesh","total")))
+        print("|"+"|".join([" ".join(request),str(row["triangles"]),*cells])+"|")
+    print("\nEach target shows one zero-based row with the median total. Total includes packet and exports.")
 
 
+check_timings()
 if "--summary" not in sys.argv:
     verify()
 summary()

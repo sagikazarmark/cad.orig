@@ -200,6 +200,13 @@ pub fn run(
     let printed = now();
     let glb = export_mesh(&mesh, "glb")?;
     let end = now();
+    // Keep the actual readings so both targets' phase accounting is auditable.
+    // A reduced-resolution worker clock may return the same value twice.
+    let stamps = [start, built, meshed, encoded, stepped, printed, end];
+    ensure!(
+        stamps.iter().all(|t| t.is_finite()) && stamps.is_sorted() && (end - start).is_finite(),
+        "invalid workload clock readings: {stamps:?}"
+    );
     let report = json!({
         "name": name, "strategy": strategy, "quality":quality,
         "linear_mm": settings.deflection_linear, "angular_rad":settings.deflection_angular,
@@ -208,6 +215,7 @@ pub fn run(
         "bounds_mm":preview.bounds, "triangles":preview.faces.len(),
         "vertices":preview.positions.len(),"segments":preview.edges.len(),
         "bytes":{"packet":wire.len(),"step":step.len(),"stl":stl.len(),"glb":glb.len()},
+        "stamps_ms":stamps,
         "ms":{"solid":built-start,"mesh":meshed-built,"packet":encoded-meshed,
         "step":stepped-encoded,"stl":printed-stepped,"glb":end-printed,"total":end-start}
     });
@@ -222,6 +230,29 @@ pub fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn phase_clock() {
+        let run_with = |times: [f64; 7]| {
+            let clock = std::cell::Cell::new(0);
+            run("coupon", "draft", "batch", &[], || {
+                times[clock.replace(clock.get() + 1)]
+            })
+        };
+        let times = [10., 14., 16., 16., 17., 17.5, 18.];
+        let row = run_with(times).unwrap().report;
+        assert_eq!(row["stamps_ms"], json!(times));
+        assert_eq!(
+            row["ms"],
+            json!({"solid":4., "mesh":2., "packet":0., "step":1.,
+                   "stl":0.5, "glb":0.5, "total":8.})
+        );
+        for bad in [15., f64::NAN, f64::INFINITY] {
+            let mut broken = times;
+            broken[3] = bad;
+            assert!(run_with(broken).is_err());
+        }
+    }
 
     #[test]
     fn errors_then_recover() {
