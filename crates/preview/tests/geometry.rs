@@ -119,6 +119,26 @@ fn nearest_instance_identity_and_hidden_geometry() {
 }
 
 #[test]
+fn axis_parallel_boundary_hit_and_clipped_surface() {
+    let mesh = Arc::new(Packet::fixed());
+    // Both world boxes meet at x=90. The center ray lies exactly on both slabs.
+    let scene = Scene::new(vec![body(0, &mesh, [0.; 3]), body(1, &mesh, [90., 0., 0.])]).unwrap();
+    let cam = Pose::oriented(Orientation::Top).view(&scene, 1., Projection::Orthographic);
+    let hit = scene.pick(&cam, 0.5, 0.5).unwrap();
+    assert_eq!(hit.position, [90., 30., 38.]);
+    assert_eq!(hit.instance, InstanceId(0));
+    assert_eq!(Some(hit), scene.pick_linear(&cam, 0.5, 0.5));
+
+    // Reuse the same camera: one object falls behind the eye, one beyond far.
+    let clipped = Scene::new(vec![
+        body(0, &mesh, [45., 0., 1000.]),
+        body(1, &mesh, [45., 0., -1000.]),
+    ])
+    .unwrap();
+    assert_eq!(clipped.pick(&cam, 0.5, 0.5), None);
+}
+
+#[test]
 fn no_visible_bodies_and_invalid_transforms() {
     let mesh = Arc::new(Packet::fixed());
     let mut b = body(1, &mesh, [0.; 3]);

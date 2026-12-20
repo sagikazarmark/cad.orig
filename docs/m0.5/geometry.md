@@ -117,19 +117,40 @@ additional extreme-coordinate guard on the builder's f32 cost calculation.
 All 700 measured queries matched the complete exhaustive result, including
 misses, IDs, position and distance.
 
-| Triangles | Layout | Instances | Hits / 100 | Build ms | Index bytes | Linear µs p50 / p95 | BVH µs p50 / p95 |
-|---:|---|---:|---:|---:|---:|---:|---:|
-| 1744 | merged | 1 | 28 | 0.283 | 23636 | 33.944 / 39.534 | 3.436 / 7.965 |
-| 111616 | merged | 1 | 20 | 88.318 | 1506908 | 10000.979 / 18939.951 | 3.978 / 16.571 |
-| 111616 | shared | 64 | 20 | 0.221 | 30920 | 7805.275 / 13581.616 | 2.063 / 10.900 |
-| 1004544 | merged | 1 | 22 | 592.413 | 13561436 | 69082.173 / 114241.857 | 6.082 / 20.238 |
-| 1004544 | shared | 576 | 22 | 13.366 | 93896 | 63045.938 / 109752.506 | 3.552 / 12.684 |
-| 5085504 | merged | 1 | 18 | 1954.156 | 68654396 | 131393.369 / 194862.188 | 6.688 / 23.895 |
-| 5085504 | shared | 2916 | 18 | 1.765 | 371192 | 195152.990 / 304756.791 | 3.522 / 13.265 |
+| Triangles | Layout | Instances | Hits / 100 | Build ms | Index bytes | Linear µs p50 / p95 | BVH µs p50 / p95 | BVH hits only µs p50 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 1744 | merged | 1 | 28 | 0.283 | 23636 | 33.944 / 39.534 | 3.436 / 7.965 | 6.397 |
+| 111616 | merged | 1 | 20 | 88.318 | 1506908 | 10000.979 / 18939.951 | 3.978 / 16.571 | 12.899 |
+| 111616 | shared | 64 | 20 | 0.221 | 30920 | 7805.275 / 13581.616 | 2.063 / 10.900 | 8.265 |
+| 1004544 | merged | 1 | 22 | 592.413 | 13561436 | 69082.173 / 114241.857 | 6.082 / 20.238 | 18.410 |
+| 1004544 | shared | 576 | 22 | 13.366 | 93896 | 63045.938 / 109752.506 | 3.552 / 12.684 | 10.871 |
+| 5085504 | merged | 1 | 18 | 1954.156 | 68654396 | 131393.369 / 194862.188 | 6.688 / 23.895 | 18.114 |
+| 5085504 | shared | 2916 | 18 | 1.765 | 371192 | 195152.990 / 304756.791 | 3.522 / 13.265 | 11.622 |
+
+### wasm32-unknown-unknown [samples](evidence/picking-wasm.csv)
+
+Node 24.22.2, wasm-bindgen 0.2.130, `performance.now()`. All 700 accelerated
+results matched the complete linear result. Across the two targets all 700
+coordinates and hit/miss decisions agreed. These are CPU measurements outside
+a browser. JIT warmup, timers and workstation contention differ between runs;
+avoid ranking runtimes by this table. At 5.09M triangles the shared scene
+cost 9.1 ms to prepare versus 855 ms merged. A successful shared pick took
+14 µs at the median. UI event delivery, highlighting and frame presentation
+are separate costs.
+
+| Triangles | Layout | Instances | Hits / 100 | Build ms | Index bytes | Linear µs p50 / p95 | BVH µs p50 / p95 | BVH hits only µs p50 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 1744 | merged | 1 | 28 | 5.446 | 23572 | 27.762 / 88.656 | 7.103 / 19.647 | 11.396 |
+| 111616 | merged | 1 | 20 | 36.635 | 1506844 | 1127.730 / 1639.883 | 4.033 / 14.567 | 9.713 |
+| 111616 | shared | 64 | 20 | 0.279 | 30616 | 1055.745 / 1173.327 | 1.573 / 8.196 | 6.873 |
+| 1004544 | merged | 1 | 22 | 178.826 | 13561372 | 10073.846 / 14346.474 | 5.600 / 21.150 | 16.210 |
+| 1004544 | shared | 576 | 22 | 0.691 | 89752 | 13059.990 / 28451.465 | 3.803 / 13.706 | 10.800 |
+| 5085504 | merged | 1 | 18 | 855.441 | 68654332 | 76731.220 / 145411.202 | 9.383 / 24.707 | 21.976 |
+| 5085504 | shared | 2916 | 18 | 9.096 | 354760 | 71762.413 / 127448.008 | 5.475 / 16.340 | 14.027 |
 
 ## Reproduce from workspace root
 
-14 native tests passed (5 original and 9 integration tests). The projection
+15 native tests passed in debug and release (5 original and 10 integration tests). The projection
 grid compares 15,376 picks across four orientations, two aspect ratios and
 two projections. Format and warnings-as-errors Clippy checks passed on host;
 the wasm32 Clippy check also covers the release benchmark's JS adapter.
@@ -138,6 +159,7 @@ The benchmark uses `wasm-bindgen` only as a target-specific dev dependency.
 ```sh
 cargo fmt --check -p preview
 cargo test --locked -p preview
+cargo test --locked -p preview --release
 cargo clippy --locked -p preview --all-targets -- -D warnings
 cargo clippy --locked -p preview --target wasm32-unknown-unknown --all-targets -- -D warnings
 mkdir -p out

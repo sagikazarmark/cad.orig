@@ -22,4 +22,5 @@ with Path(sys.argv[1]).open() as source:
         for key in ["linear_ns", "bvh_ns"]:
             us = sorted(int(r[key]) / 1000 for r in data)
             print(f" {median(us):.3f} / {us[94]:.3f} |", end="")
-        print()
+        hit_us = [int(r["bvh_ns"]) / 1000 for r in data if r["hit"] == "true"]
+        print(f" {median(hit_us):.3f} |")
