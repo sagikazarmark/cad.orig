@@ -181,7 +181,7 @@ fn Benchmark() -> Element {
     let selection = use_signal(|| None);
     rsx! {
         main {
-            Panel { mesh:scene(), selection, edges:false }
+            Panel { mesh:scene(), selection, edges:false, telemetry:true }
             aside {
                 h1 {"Rendering benchmark"}
                 label {"Target triangles"
@@ -233,6 +233,7 @@ fn Panel(
     #[props(default=Orientation::Isometric)] orientation: Orientation,
     #[props(default = true)] edges: bool,
     #[props(default)] whole_part: bool,
+    #[props(default)] telemetry: bool,
 ) -> Element {
     let mut camera = use_signal(|| Pose::oriented(orientation));
     let mut outline = use_signal(|| edges);
@@ -279,6 +280,25 @@ fn Panel(
                 button {onclick:move |_| perspective.toggle(), if perspective() {"Orthographic"} else {"Perspective"}}
             }
             small {class:"adapter","{adapter}"}
+            if telemetry && !data.is_empty() {
+                Metrics { data:data.clone(), adapter: adapter() }
+            }
         }
+    }
+}
+
+#[component]
+fn Metrics(data: String, adapter: String) -> Element {
+    let frame: serde_json::Value = serde_json::from_str(&data).unwrap();
+    let ms = frame["submitMs"].as_f64().unwrap_or_default();
+    let summary = format!(
+        "{} triangles · {} submissions · {:.2} ms CPU on last draw · {} bytes uploaded in {} geometry updates",
+        frame["triangles"], frame["frames"], ms, frame["totalBytes"], frame["uploads"]
+    );
+    let sample = json!({"frame":frame,"adapter":adapter,"dpr":web_sys::window().unwrap().device_pixel_ratio()});
+    let encoded = js_sys::encode_uri_component(&sample.to_string());
+    rsx! {
+        output { "{summary}" }
+        a { download:"frame.json", href:"data:application/json,{encoded}", "Save frame sample" }
     }
 }
