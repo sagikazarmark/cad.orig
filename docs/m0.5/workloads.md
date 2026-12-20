@@ -7,7 +7,92 @@ batched booleans. Keep coalescing and explicit retry available. For larger
 patterns, try draft preview and regenerate at normal precision for STL.
 STEP is written from the B-rep at all settings.
 
-## Measured results
+## Configurable enclosure and mounting bracket · separate run
+
+[Raw samples](evidence/workloads-parts.json) ·
+[Median timings](evidence/workloads-parts-table.md) ·
+[Independent checks](evidence/workloads-parts-checks.json)
+
+The public Rust functions `model::workloads::enclosure(Enclosure)` and
+`model::workloads::mounting_bracket(Bracket)` accept dimensions in mm and
+return `anyhow::Result<cadrum::Solid>`. Their types have public `width`,
+`depth` and `height` fields plus the fields below. The standalone WASM runner
+calls the same functions with named test cases. The original, fixed `rack`
+case and its measurements remain separate.
+
+|Case|Width × depth × height (mm)|Other fields (mm)|Volume (mm³)|Normal total median, native / WASM (ms)|
+|---|---|---|---:|---:|
+|`enclosure-small`|60 × 40 × 22|`wall` 2, `outer_radius` 5|12,162.389|18.8 / 32.9|
+|`enclosure-large`|124 × 78 × 45|`wall` 3.5, `outer_radius` 9|88,448.228|18.2 / 29.2|
+|`bracket-m4`|48 × 28 × 24|`thickness` 3, `pitch` 32, `diameter` 4.5, `travel` 8|6,649.148|31.8 / 44.6|
+|`bracket-m6`|96 × 54 × 42|`thickness` 6, `pitch` 64, `diameter` 6.6, `travel` 20|49,434.913|31.4 / 42.8|
+
+**Enclosure.** Apply `fillet_edges` to the four vertical edges of the blank,
+find the top face on the resulting solid by its centre height, then call
+`rounded.shell(-wall, [top])`. The negative offset retains the outside size
+and creates an open top, floor and four walls. The inner corner radius is
+`outer_radius - wall`. The pinned [shell example](https://docs.rs/crate/cadrum/0.9.3/source/examples/09_shell.rs)
+and [C++ implementation](https://docs.rs/crate/cadrum/0.9.3/source/src/ffi.cpp)
+show that nonempty openings use OCCT `MakeThickSolidByJoin` with a 1e-6
+tolerance and arc joins. The empty opening list uses a different, sealed
+two-shell construction. Only the inward, open-top path was run. The checker
+calculates floor volume plus wall centreline perimeter × thickness × remaining
+height. It verifies all eight corner cylinder locations and radii on STEP
+reimport and probes the four walls, floor, opening and a diagonal through
+both fillet surfaces.
+
+**Mounting bracket.** Extrude a closed L profile, then batch-cut two upright
+bores and two base slots. Both rows share X pitch. Slot semicircles have the
+bore diameter; `travel` is the distance between their centres along Y.
+The checker adds the disjoint upright and base volumes after subtracting
+the bores and slots. It checks all six cylinders and probes flange thickness,
+bore radius, slot width and both travel limits. The M4 and M6 labels describe
+clearance examples. Strength, physical fit and fastener standards were not tested.
+
+**Checks.** All dimensions must be finite and in 0.25–1,000 mm. The models
+also require a positive cavity and inner radius, straight side lengths,
+separation between bores and clearance from the flange edges, each at least
+0.25 mm. Eleven invalid combinations were exercised by Rust unit tests.
+The additional sweep started each target with an excessive wall, excessive
+travel and out-of-bounds pitch. All three returned the expected errors,
+then the same process produced a small enclosure. Each target subsequently
+ran three passes of all four cases at draft, normal and fine settings.
+The `batch` label means the default recipe for enclosures; these use shelling
+and fillets without boolean cuts.
+
+All **74 additional STEP/STL/GLB sets** passed the independent verifier,
+including the two recovery enclosures. Corresponding native and Chromium
+rows agreed in volume and triangle count. STEP errors were below 0.000001 mm³;
+maximum absolute STL volume errors were 0.08001% draft, 0.00540% normal
+and 0.00099% fine. Peak native process RSS was 33,704 KiB and worker linear
+memory capacity reached 15,466,496 bytes. The sample size and timing boundaries
+are the same as in the original sweep. These results cover two parameter
+sets per family, without a UI or arbitrary WASM parameter editing.
+
+### Reproduce just the additional samples
+
+Use the prerequisites below. Build in an isolated copy to leave the served
+worker alone. The recorded run reused a copy of the verified worker caches
+with `CARGO_NET_OFFLINE=true` for the worker build; a fresh build can fetch
+the pinned inputs. No private fixtures are needed.
+
+```sh
+export CHROME="$(command -v chromium)"
+cargo build --locked --release -p model --example workloads
+mkdir -p out/workloads-build
+cp -R Cargo.toml Cargo.lock rust-toolchain.toml crates scripts out/workloads-build/
+(cd out/workloads-build && ENGINE=podman sh scripts/worker.sh)
+WORKLOAD_CAD_DIR=out/workloads-build/dist/cad node scripts/workloads.mjs --parts
+out/workload-env/bin/python scripts/workloads.py --parts
+out/workload-env/bin/python scripts/workloads.py --parts --summary
+```
+
+Outputs are scoped to `out/workloads-parts/`. `cargo test --locked --release
+-p model` passed eight tests. Model formatting, Clippy with warnings denied
+and the isolated worker Clippy build passed. The original 128-result files
+were unchanged; regenerating their summary reproduced the committed table.
+
+## Original sweep · measured results
 
 [Raw requests and measurements](evidence/workloads.json) ·
 [Median timings](evidence/workloads-table.md) ·

@@ -4,7 +4,11 @@ use serde_json::json;
 use std::{fs, io, path::Path, time::Instant};
 
 fn main() -> Result<()> {
-    let dest = Path::new("out/workloads/native");
+    let dest = match std::env::args().nth(1).as_deref() {
+        None => Path::new("out/workloads/native"),
+        Some("--parts") => Path::new("out/workloads-parts/native"),
+        _ => anyhow::bail!("usage: workloads [--parts]"),
+    };
     fs::create_dir_all(dest)?;
     let epoch = Instant::now();
     let mut rack = Vec::new();

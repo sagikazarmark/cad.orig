@@ -24,16 +24,41 @@ from OCP.gp import gp_Pnt
 if not __debug__:
     raise SystemExit("Assertions required; disable Python optimization")
 
-root = Path("out/workloads")
-runs = json.loads((Path("docs/m0.5/evidence/workloads.json") if "--summary" in sys.argv
+parts = "--parts" in sys.argv
+suite = "workloads-parts" if parts else "workloads"
+root = Path("out") / suite
+runs = json.loads((Path(f"docs/m0.5/evidence/{suite}.json") if "--summary" in sys.argv
                    else root / "runs.json").read_text())
+
+# Outer dimensions, thickness, then corner radius or pitch/diameter/travel.
+enclosures = {"enclosure-small": (60, 40, 22, 2, 5),
+              "enclosure-large": (124, 78, 45, 3.5, 9)}
+brackets = {"bracket-m4": (48, 28, 24, 3, 32, 4.5, 8),
+            "bracket-m6": (96, 54, 42, 6, 64, 6.6, 20)}
 
 
 def spec(name):
     """Analytic volume, limits and cylindrical surfaces (axis, u, v, radius)."""
     holes = []
     lo = [0, 0, 0]
-    if name.startswith("nuc"):
+    if name in enclosures:
+        w,d,h,t,r = enclosures[name]
+        hi = [w,d,h]
+        floor = t*(w*d - (4-pi)*r*r)
+        mid_perimeter = 2*(w+d-4*r) + 2*pi*(r-t/2)
+        v = floor + mid_perimeter*t*(h-t)
+        holes = [("z",x,y,radius) for x in (r,w-r) for y in (r,d-r) for radius in (r,r-t)]
+    elif name in brackets:
+        w,d,h,t,pitch,diameter,travel = brackets[name]
+        hi = [w,d,h]
+        r = diameter/2
+        flange = w*h*t - 2*pi*r*r*t
+        base = w*(d-t)*t - 2*(diameter*travel + pi*r*r)*t
+        v = flange + base
+        for x in ((w-pitch)/2, (w+pitch)/2):
+            holes.append(("y",x,(h+t)/2,r))
+            holes += [("z",x,(d+t+sign*travel)/2,r) for sign in (-1,1)]
+    elif name.startswith("nuc"):
         w, d, p = (123.6, 117, 90.8) if name == "nuc7" else (125.6, 118, 90.85)
         lo[0] = -w / 2
         hi = [w / 2, d, 10]
@@ -80,7 +105,31 @@ def shapes(shape, kind):
 
 def check_sections(shape, name, bounds):
     probes = []
-    if name.startswith("nuc"):
+    if name in enclosures:
+        w,d,h,t,r = enclosures[name]
+        probes.append((w/2,d/2,h-.005,False))
+        for delta in (-.005,.005):
+            wall = t + delta
+            material = delta < 0
+            probes.extend([(w/2,d/2,wall,material), (wall,d/2,h/2,material),
+                           (w-wall,d/2,h/2,material), (w/2,wall,h/2,material),
+                           (w/2,d-wall,h/2,material)])
+            # Cut across the fillet at 45 degrees on both sides of each radius.
+            outer = r-(r+delta)/2**.5
+            inner = r-(r-t+delta)/2**.5
+            probes.extend([(outer,outer,h/2,material), (inner,inner,h/2,not material)])
+    elif name in brackets:
+        w,d,h,t,pitch,diameter,travel = brackets[name]
+        for delta in (-.005,.005):
+            edge = diameter/2 + delta
+            probes.extend([(w/2,t+delta,h/2,delta<0), (w/2,d/2,t+delta,delta<0)])
+            for x in ((w-pitch)/2, (w+pitch)/2):
+                probes.extend([(x+edge,t/2,(h+t)/2,delta>0),
+                               (x+edge,(d+t)/2,t/2,delta>0)])
+                for sign in (-1,1):
+                    end = (d+t)/2 + sign*(travel/2 + edge)
+                    probes.append((x,end,t/2,delta>0))
+    elif name.startswith("nuc"):
         guide = bounds[3] - 4
         probes = [(0,60,2,False), (0,10,2,True)]
         for side in (-1,1):
@@ -199,7 +248,8 @@ def verify():
         assert len(rows) == len(runs["requests"])
         for i, row in enumerate(rows):
             if i < 3:
-                assert ("gap","got 2","tessellation")[i] in row["error"]
+                errors = ("wall","slots","pitch") if parts else ("gap","got 2","tessellation")
+                assert errors[i] in row["error"]
                 continue
             assert [row["name"],row["quality"],row["strategy"]] == runs["requests"][i]
             volume, bounds, holes = spec(row["name"])

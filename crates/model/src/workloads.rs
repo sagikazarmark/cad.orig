@@ -4,6 +4,9 @@ use anyhow::{Context, Result, bail, ensure};
 use cadrum::{Boolean, DVec3 as V, Edge, Solid, Tessellation};
 use serde_json::{Value, json};
 
+mod parts;
+pub use parts::{Bracket, Enclosure, enclosure, mounting_bracket};
+
 pub struct Output {
     pub report: Value,
     pub step: Vec<u8>,
@@ -102,6 +105,22 @@ fn build(name: &str, sequential: bool, input: &[u8]) -> Result<Vec<Solid>> {
     let solid = match name {
         "nuc7" | "nuc8" => Inputs::parse(name, "0.30")?.build()?,
         "coupon" => coupon_solid()?,
+        "enclosure-small" => enclosure(parts::SMALL)?,
+        "enclosure-large" => enclosure(parts::LARGE)?,
+        "bracket-m4" => mounting_bracket(parts::M4)?,
+        "bracket-m6" => mounting_bracket(parts::M6)?,
+        "bad-wall" => enclosure(Enclosure {
+            wall: 5.,
+            ..parts::SMALL
+        })?,
+        "bad-travel" => mounting_bracket(Bracket {
+            travel: 25.,
+            ..parts::M4
+        })?,
+        "bad-pitch" => mounting_bracket(Bracket {
+            pitch: 95.,
+            ..parts::M6
+        })?,
         "rack" => rack(sequential)?,
         "vents12" => vents(4, 3, sequential)?,
         "vents48" => vents(8, 6, sequential)?,
