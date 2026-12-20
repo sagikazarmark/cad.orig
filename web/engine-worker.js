@@ -11,6 +11,7 @@ self.onmessage = async ({data}) => {
         self.postMessage({epoch, revision, request, meta, sent, bytes},
                          bytes ? [bytes.buffer] : []);
     };
+    let building = false;
     try {
         if (kind === 'start' && !wasm) {
             wasm = await init();
@@ -18,7 +19,9 @@ self.onmessage = async ({data}) => {
         } else if (kind === 'build') {
             job?.free();
             job = null;
+            building = true;
             job = new Job(model, gap, revision);
+            building = false;
             built = {epoch, revision};
             const manifest = job.manifest();
             const start = performance.now();
@@ -34,7 +37,10 @@ self.onmessage = async ({data}) => {
     } catch (error) {
         // A trapped WASM instance must not be used for subsequent jobs.
         if (error instanceof WebAssembly.RuntimeError) {
-            self.reportError(error);
+            self.postMessage({epoch, revision, request, trap:String(error)});
+            self.close();
+        } else if (building && typeof error === 'string') {
+            send({kind: 'modeling', message: error});
         } else {
             send({kind: 'error', message: String(error)});
         }

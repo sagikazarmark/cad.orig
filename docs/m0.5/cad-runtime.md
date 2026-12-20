@@ -71,8 +71,12 @@ remain in use by the original demos.
    before discarding its payload, including any job error. `ready` is scoped
    to startup. The scheduler checks the reply type, packet revision and
    validity, and requested artifact format. Export never rebuilds geometry.
-4. An error on current work, transport failure, worker trap or 15-second
-   watchdog failure stops the session. A stuck worker cannot process a
+4. A recoverable `ModelingError` on the current build suspends dispatch until
+   an edit or explicit restart. The worker stays alive. `failure()` reports
+   `InvalidParameters`, `Modeling`, `Worker`, `Trap`, `Timeout`, `Serialization`
+   or `Download` separately. GPU errors are scoped to a viewport. A malformed
+   reply, transport failure, worker trap or 15-second watchdog failure stops
+   the session. A stuck worker cannot process a
    cancellation message; the web driver terminates it. A single timer tracks
    the next deadline, including URL cleanup. Component teardown drops the
    signal state: clear the timer, detach callbacks, terminate the worker and
@@ -93,7 +97,7 @@ Drive `Scheduler` with monotonic milliseconds. After every input, reply or
 deadline, call `poll`, execute the returned `Command` if present, and arm the
 next absolute `wake_at()` if any. Route replies through
 `scheduler.receive(ticket, || result)`; only a returned `Artifact` authorizes
-a save. On disconnection call `fault(epoch, reason)`. Replace the transport
+a save. On disconnection call `fault(epoch, FailureKind::Worker, reason)`. Replace the transport
 on restart. With `native::worker::<native::Native>()` the caller gets an mpsc
 sender and receiver. OCCT stays on the owner thread and the preview packet
 and manifest are cloned for the channel. The native thread exits after sender
@@ -104,15 +108,15 @@ in any order with no wall-clock waits.
 
 ```sh
 cargo test --release -p cad-runtime
-cargo test --release -p cad-runtime --features native
-cargo clippy --release -p cad-runtime --features native --all-targets
+scripts/verified.sh cargo test --release -p cad-runtime --features native
+scripts/verified.sh cargo clippy --release -p cad-runtime --features native --all-targets
 cargo clippy --release -p cad-runtime --target wasm32-unknown-unknown --features web
 ```
 
 ### Executed checks · Linux, 2026-12-20
 
-* Rust 1.100.1: eight deterministic tests passed with the default features.
-  The native run passed all nine, including the thread/channel build of NUC8
+* Rust 1.100.1: the initial suite had eight deterministic tests with the default features.
+   The initial native run passed all nine, including the thread/channel build of NUC8
   at 0.60 mm, STEP and GLB header checks, and STL decoding. Both Clippy runs
   above passed with `-D warnings`. The mock tests cover edits during startup,
   coalescing while busy, invalid fields, stale errors and artifacts, duplicate
@@ -126,8 +130,9 @@ cargo clippy --release -p cad-runtime --target wasm32-unknown-unknown --features
 * An isolated Dioxus hook smoke run under `/sub/test/`, with rendering
   omitted, observed three URL revocations and no fourth download when an edit
   immediately followed STEP dispatch. Replacing the next build's gap with
-  `NaN` produced an error with last valid r2; editing to 0.45 while failed and
-  pressing retry rebuilt 0.45. Dropping the next outgoing request produced
+   `NaN` produced an error with last valid r2; pressing retry rebuilt 0.45.
+   This predates the in-place modeling recovery test in `scripts/recovery05.mjs`.
+   Dropping the next outgoing request produced
   `CAD timeout (15 s)` with last valid r5. Retry succeeded; unmount left zero
   workers. This was an ad hoc Playwright run with a temporary host; the
   committed deterministic tests cover the scheduling decisions. Browser

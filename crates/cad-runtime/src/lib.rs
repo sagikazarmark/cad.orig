@@ -72,6 +72,19 @@ pub enum Output<B> {
         ext: ExportFormat,
         bytes: B,
     },
+    /// The kernel rejected this input but remains usable for a different build.
+    ModelingError(String),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
+pub enum FailureKind {
+    InvalidParameters,
+    Modeling,
+    Serialization,
+    Worker,
+    Trap,
+    Timeout,
+    Download,
 }
 
 #[derive(Debug)]
@@ -94,7 +107,8 @@ enum State {
     Dormant,
     Starting,
     Running,
-    Failed(String),
+    Rejected(String),
+    Failed(FailureKind, String),
 }
 
 #[derive(Debug)]
@@ -138,7 +152,18 @@ impl Scheduler {
     }
 
     pub fn failed(&self) -> bool {
-        matches!(self.state, State::Failed(_))
+        matches!(self.state, State::Failed(..))
+    }
+
+    pub fn failure(&self) -> Option<FailureKind> {
+        match self.state {
+            State::Failed(kind, _) => Some(kind),
+            State::Rejected(_) => Some(FailureKind::Modeling),
+            _ if self.revision != 0 && self.latest.is_none() => {
+                Some(FailureKind::InvalidParameters)
+            }
+            _ => None,
+        }
     }
 
     fn current(&self) -> bool {
@@ -157,7 +182,10 @@ impl Scheduler {
     pub fn status(&self) -> String {
         let rev = self.revision;
         let mut text = match &self.state {
-            State::Failed(error) => format!("{error} · Restart CAD to retry r{rev}"),
+            State::Failed(_, error) => format!("{error} · Restart CAD to retry r{rev}"),
+            State::Rejected(error) => {
+                format!("Modeling error r{rev}: {error} · Edit inputs or restart CAD")
+            }
             State::Dormant if rev == 0 => "CAD idle".into(),
             _ if self.latest.is_none() => {
                 format!("Invalid r{rev} · Choose NUC7 or NUC8 and a gap from 0 to 1 mm")
@@ -181,6 +209,9 @@ impl Scheduler {
         self.revision += 1;
         self.export = None;
         self.latest = None;
+        if matches!(self.state, State::Rejected(_)) {
+            self.state = State::Running;
+        }
         if !matches!(model, "nuc7" | "nuc8")
             || !gap.parse::<f64>().is_ok_and(|v| (0.0..=1.0).contains(&v))
         {
@@ -221,9 +252,9 @@ impl Scheduler {
 
     /// Worker-wide faults (load, trap, transport, timeout) invalidate the
     /// session even if inputs have changed. Job errors go through `receive`.
-    pub fn fault(&mut self, epoch: u32, message: String) {
+    pub fn fault(&mut self, epoch: u32, kind: FailureKind, message: String) {
         if self.epoch == epoch && !self.failed() {
-            self.state = State::Failed(message);
+            self.state = State::Failed(kind, message);
             self.active = None;
             self.export = None;
         }
@@ -234,12 +265,16 @@ impl Scheduler {
     pub fn poll(&mut self, now: u64) -> Option<Command> {
         if let Some(f) = &self.active {
             if now >= f.deadline {
-                self.fault(self.epoch, "CAD timeout (15 s)".into());
+                self.fault(
+                    self.epoch,
+                    FailureKind::Timeout,
+                    "CAD timeout (15 s)".into(),
+                );
             }
             return None;
         }
         let operation = match self.state {
-            State::Dormant | State::Failed(_) => return None,
+            State::Dormant | State::Failed(..) | State::Rejected(_) => return None,
             State::Starting => Operation::Start,
             State::Running if self.current() => Operation::Export {
                 ext: self.export.take()?,
@@ -300,7 +335,7 @@ impl Scheduler {
                 if packet.revision == ticket.revision && manifest.is_object() =>
             {
                 if let Err(error) = packet.validate() {
-                    self.fault(ticket.epoch, error);
+                    self.fault(ticket.epoch, FailureKind::Serialization, error);
                     return None;
                 }
                 self.preview = Some(packet);
@@ -316,8 +351,15 @@ impl Scheduler {
                     bytes,
                 });
             }
-            (_, Err(error)) => self.fault(ticket.epoch, error),
-            _ => self.fault(ticket.epoch, "Invalid CAD reply".into()),
+            (Operation::Build { .. }, Ok(Output::ModelingError(message))) => {
+                self.state = State::Rejected(message);
+            }
+            (_, Err(error)) => self.fault(ticket.epoch, FailureKind::Serialization, error),
+            _ => self.fault(
+                ticket.epoch,
+                FailureKind::Serialization,
+                "Invalid CAD reply".into(),
+            ),
         }
         None
     }

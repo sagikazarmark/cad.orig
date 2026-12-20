@@ -180,7 +180,11 @@ fn timeout_during_start_build_or_export_requires_explicit_retry() {
         s.restart(2 * TIMEOUT_MS);
         let new = s.poll(2 * TIMEOUT_MS).unwrap();
         assert!(new.ticket.epoch > old.ticket.epoch);
-        s.fault(old.ticket.epoch, "old worker trap".into());
+        s.fault(
+            old.ticket.epoch,
+            FailureKind::Trap,
+            "old worker trap".into(),
+        );
         s.receive::<()>(old.ticket, || panic!("late completion"));
         assert_eq!(s.active(), Some(&new));
         s.receive(new.ticket, || mock.execute(new));
@@ -188,6 +192,34 @@ fn timeout_during_start_build_or_export_requires_explicit_retry() {
         assert_eq!(s.manifest()["inputs"]["gap_mm"], 0.6);
         assert!(s.can_export());
     }
+}
+
+#[test]
+fn rejected_build_can_be_corrected_in_place_but_traps_require_new_worker() {
+    let (mut s, mut mock) = ready();
+    s.generate("nuc7", "0.1", 1);
+    let active = s.poll(151).unwrap();
+    s.receive::<()>(active.ticket, || {
+        Ok(Output::ModelingError("boolean failed".into()))
+    });
+    assert_eq!(s.failure(), Some(FailureKind::Modeling));
+    assert!(!s.failed() && !s.can_export());
+    assert!(s.poll(5000).is_none());
+    assert_eq!(s.preview().unwrap().revision, 1);
+    s.generate("nuc7", "0.2", 5000);
+    run(&mut s, &mut mock, 5150);
+    assert!(s.can_export());
+    assert_eq!(s.epoch(), active.ticket.epoch);
+    s.generate("nuc8", ".25", 6000);
+    let old = s.poll(6150).unwrap();
+    s.generate("nuc8", ".35", 6200);
+    s.fault(old.ticket.epoch, FailureKind::Trap, "trap".into());
+    assert_eq!(s.failure(), Some(FailureKind::Trap));
+    assert!(s.poll(7000).is_none());
+    s.restart(7000);
+    run(&mut s, &mut mock, 7000);
+    run(&mut s, &mut mock, 7000);
+    assert_eq!(s.manifest()["inputs"]["gap_mm"], 0.35);
 }
 
 #[test]

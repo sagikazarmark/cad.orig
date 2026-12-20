@@ -21,10 +21,12 @@ impl Backend for Native {
             Operation::Build { model, gap } => {
                 self.job = None;
                 let start = Instant::now();
-                let gauge = model::generate(&model, &gap, t.revision, || {
+                let gauge = match model::generate(&model, &gap, t.revision, || {
                     start.elapsed().as_secs_f64() * 1000.
-                })
-                .map_err(|e| e.to_string())?;
+                }) {
+                    Ok(gauge) => gauge,
+                    Err(error) => return Ok(Output::ModelingError(error.to_string())),
+                };
                 let output = Output::Preview {
                     packet: Arc::new(gauge.packet.clone()),
                     manifest: gauge.manifest.clone(),

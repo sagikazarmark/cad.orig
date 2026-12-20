@@ -49,6 +49,10 @@ impl CadEngine {
         self.driver.read().scheduler.status()
     }
 
+    pub fn failure(&self) -> Option<FailureKind> {
+        self.driver.read().scheduler.failure()
+    }
+
     pub fn can_export(&self) -> bool {
         self.driver.read().scheduler.can_export()
     }
@@ -58,7 +62,7 @@ impl CadEngine {
         let s = &d.scheduler;
         let m = &d.metrics;
         json!({
-            "epoch": s.epoch(), "revision": s.revision(),
+            "epoch": s.epoch(), "revision": s.revision(), "failure":s.failure(),
             "accepted": s.preview.as_ref().map(|p| p.revision),
             "active": s.active(), "status": s.status(), "can_export": s.can_export(),
             "manifest": s.manifest(), "timings": s.manifest().get("timings_ms"),
@@ -84,7 +88,7 @@ impl CadEngine {
             self.geometry.set(d.scheduler.preview());
         }
         if let Err(error) = d.drive(handle) {
-            d.fail(format!("CAD worker: {error:?}"));
+            d.fail(FailureKind::Worker, format!("CAD worker: {error:?}"));
             d.urls.clear();
         }
     }
@@ -125,8 +129,8 @@ struct Driver {
 }
 
 impl Driver {
-    fn fail(&mut self, message: String) {
-        self.scheduler.fault(self.scheduler.epoch(), message);
+    fn fail(&mut self, kind: FailureKind, message: String) {
+        self.scheduler.fault(self.scheduler.epoch(), kind, message);
         self.worker = None;
         self.timer = None;
     }
@@ -168,6 +172,15 @@ impl Driver {
         let received = p.now();
         // Uncorrelated replies cannot clear the watchdog or abort a new job.
         let Some(ticket) = ticket(&data) else { return };
+        // A trap poisons this worker even if its job has since been superseded.
+        if let Some(message) = get(&data, "trap").as_string() {
+            self.scheduler.fault(
+                ticket.epoch,
+                FailureKind::Trap,
+                format!("WASM trap: {message}"),
+            );
+            return;
+        }
         // The timer task and the message task may both be waiting for the UI.
         if self
             .scheduler
@@ -225,13 +238,14 @@ impl Driver {
                     });
                     Ok(Output::Artifact { ext, bytes })
                 }
+                Body::Modeling { message } => Ok(Output::ModelingError(message)),
                 Body::Error { message } => Err(message),
             }
         });
         if let Some(a) = artifact {
             match Download::new(a) {
                 Ok(url) => self.urls.push(url),
-                Err(e) => self.fail(format!("Download failed: {e:?}")),
+                Err(e) => self.fail(FailureKind::Download, format!("Download failed: {e:?}")),
             }
         }
     }
@@ -251,6 +265,7 @@ enum Body {
     Preview { manifest: String, encoding: f64 },
     Artifact { ext: ExportFormat, ms: f64 },
     Error { message: String },
+    Modeling { message: String },
 }
 
 fn get(data: &JsValue, field: &str) -> JsValue {
@@ -292,12 +307,21 @@ impl Session {
             e.prevent_default();
             let description = e.message();
             handle.update(|d| {
-                d.scheduler
-                    .fault(epoch, format!("Worker failed: {description}"))
+                d.scheduler.fault(
+                    epoch,
+                    FailureKind::Worker,
+                    format!("Worker failed: {description}"),
+                )
             });
         });
         let invalid = Closure::new(move || {
-            handle.update(|d| d.scheduler.fault(epoch, "Worker message error".into()));
+            handle.update(|d| {
+                d.scheduler.fault(
+                    epoch,
+                    FailureKind::Serialization,
+                    "Worker message error".into(),
+                )
+            });
         });
         worker.set_onmessage(Some(message.as_ref().unchecked_ref()));
         worker.set_onerror(Some(error.as_ref().unchecked_ref()));

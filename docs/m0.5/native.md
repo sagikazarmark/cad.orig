@@ -6,8 +6,7 @@ From the workspace root with the native OCCT prerequisites, system fonts and
 a working Vulkan/X11 stack:
 
 ```sh
-cargo build --locked --release -p native
-cargo run --locked --release -p native
+scripts/verified.sh cargo run --locked --release -p native
 ```
 
 For automated input **instead of launching the interactive window**, install
