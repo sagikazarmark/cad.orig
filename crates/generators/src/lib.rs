@@ -1,0 +1,1 @@
+//! Compiled design catalog.
