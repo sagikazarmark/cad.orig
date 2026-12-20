@@ -31,6 +31,7 @@ fn app() -> Element {
         }
         if q.has("cad") { Generator {} }
         else if q.has("multi") { Multi {} }
+        else if q.has("bench") && q.has("gauges") { RepeatedGauges {} }
         else if q.has("bench") { Benchmark {} }
         else { Viewer {} }
     }
@@ -170,6 +171,32 @@ fn Generator() -> Element {
 }
 
 #[component]
+fn RepeatedGauges() -> Element {
+    let engine = use_cad_engine();
+    use_effect(move || engine.generate("nuc7", "0.15"));
+    let scene = use_memo(move || {
+        engine
+            .preview()
+            .map(|p| Geometry::from(Scene::single(p.stress())))
+    });
+    let selection = use_signal(|| None);
+    rsx! {
+        main {
+            if let Some(mesh) = scene() {
+                Panel { mesh, selection, edges:false, telemetry:true, legacy_pose:true }
+            } else { div {class:"empty","Waiting for CAD"} }
+            aside {
+                h1 {"64 gauges"}
+                p {"NUC7 · 0.15 mm per side · merged mesh"}
+                output {role:"status", {engine.status()} }
+                button { onclick:move |_| engine.restart(), "Restart CAD" }
+                Selection { selection }
+            }
+        }
+    }
+}
+
+#[component]
 fn Benchmark() -> Element {
     let mut size = use_signal(|| 2000u32);
     let mut mode = use_signal(|| "mesh".to_string());
@@ -178,21 +205,28 @@ fn Benchmark() -> Element {
         replace();
         Geometry::from(scenes::stress(size(), &mode()))
     });
-    let selection = use_signal(|| None);
+    let mut selection = use_signal(|| None);
     rsx! {
         main {
             Panel { mesh:scene(), selection, edges:false, telemetry:true }
             aside {
                 h1 {"Rendering benchmark"}
                 label {"Target triangles"
-                    select { name:"size", value:"{size}", onchange:move |e| size.set(e.value().parse().unwrap()),
+                    select { name:"size", value:"{size}", onchange:move |e| {
+                        selection.set(None);
+                        size.set(e.value().parse().unwrap());
+                    },
                         for n in [2000,100000,500000,1000000,5000000] {option {value:"{n}", "{n}"}}
                     }
                 }
-                select { name:"mode", value:mode, onchange:move |e| mode.set(e.value()),
+                select { name:"mode", value:mode, onchange:move |e| {
+                    selection.set(None);
+                    mode.set(e.value());
+                },
                     for m in ["mesh","objects","instances"] {option {value:m,"{m}"}}
                 }
                 button { onclick:move |_| replace+=1, "Replace model" }
+                a { href:"?bench&gauges", "Compare 64 gauges (requires CAD worker)" }
                 p {"Build: "}
                 for b in ["webgpu","webgl","auto"] {
                     a {href:"../{b}/?bench","{b} "}
@@ -234,8 +268,14 @@ fn Panel(
     #[props(default = true)] edges: bool,
     #[props(default)] whole_part: bool,
     #[props(default)] telemetry: bool,
+    #[props(default)] legacy_pose: bool,
 ) -> Element {
-    let mut camera = use_signal(|| Pose::oriented(orientation));
+    let home = if legacy_pose {
+        Pose::default()
+    } else {
+        Pose::oriented(orientation)
+    };
+    let mut camera = use_signal(|| home);
     let mut outline = use_signal(|| edges);
     let mut perspective = use_signal(|| false);
     let mut adapter = use_signal(String::new);
@@ -272,7 +312,7 @@ fn Panel(
             }
             div {class:"toolbar",
                 button {onclick:move |_| camera.write().fit(),"Fit"}
-                button {onclick:move |_| camera.set(Pose::oriented(orientation)), "Reset"}
+                button {onclick:move |_| camera.set(home), "Reset"}
                 for o in [Orientation::Isometric,Orientation::Front,Orientation::Side,Orientation::Top] {
                     button { onclick:move |_| camera.set(Pose::oriented(o)), "{o:?}" }
                 }

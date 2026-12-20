@@ -1,4 +1,4 @@
-// Run after scripts/ui.sh a webgpu webgl auto and scripts/worker.sh.
+// Run after scripts/ui.sh a shell webgpu webgl auto and scripts/worker.sh.
 import {serve,session,ready,frames,diagnostics,pixels,args} from './browser05.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,6 +13,8 @@ const duration=Number(process.env.ORBIT_MS||1500);
 const edits=Number(process.env.EDITS||10);
 const max=Number(process.env.MAX_TRIANGLES||1_000_000);
 const output=process.env.RESULTS||'out/bench05';
+for (const n of [rounds,duration,edits,max]) assert(Number.isSafeInteger(n)&&n>0);
+assert(builds.every(b=>['a','webgpu','webgl','auto'].includes(b)));
 fs.mkdirSync(output,{recursive:true});
 const payload={};
 for(const name of new Set([...builds,'cad','shell'])) {
@@ -100,12 +102,38 @@ async function interaction(p,legacy,point) {
     return {initial,idleDraws,clicks,intervals,submissions,queueDrainMs};
   },{legacy,point,duration});
 }
+async function linkedViews(p,url) {
+  await p.goto(url+'?multi');await ready(p,3);
+  const {point}=await pixels(p);
+  const samples=await p.evaluate(async point=>{
+    const c=document.querySelector('canvas'),box=c.getBoundingClientRect();
+    const read=()=>[...document.querySelectorAll('section')].map(s=>JSON.parse(s.dataset.frame));
+    const start=read(), samples=[];
+    for(let i=0;i<10;i++){
+      const select=i%2===0;
+      const [x,y]=select?point:[.005,.005];
+      const t=performance.now();
+      for(const type of ['pointerdown','pointerup'])c.dispatchEvent(new PointerEvent(type,
+        {bubbles:true,pointerId:1,clientX:box.left+box.width*x,clientY:box.top+box.height*y}));
+      while(read().some(f=>Boolean(f.hit)!==select)){
+        if(performance.now()-t>5000)throw Error('Missing synchronized selection');
+        await new Promise(requestAnimationFrame);
+      }
+      const end=read();
+      if(end.some((f,j)=>f.uploads!==start[j].uploads||JSON.stringify(f.hit)!==JSON.stringify(end[0].hit)))
+        throw Error('Unexpected shared selection or upload');
+      samples.push({select,submitMs:end.map(f=>f.submitted-t)});
+    }
+    return {start,samples};
+  },point);
+  return {...samples,memory:await memory(p)};
+}
 async function detail(p,url,legacy,r) {
   r.edits=[];
   for(let i=0;i<edits+2;i++) {
     const t=await now(p);
     const rev=legacy?await p.evaluate(()=>metrics.accepted):(await frames(p))[0].revision;
-    await p.fill(legacy?'#gap':'[name=gap]',i%2?'0.15':'0.60');
+    await p.fill(legacy?'#gap':'[name=gap]',i%2===edits%2?'0.60':'0.15');
     await p.waitForFunction(({legacy,rev})=>legacy?metrics.frameRevision>rev:JSON.parse(document.querySelector('section').dataset.frame).revision>rev,{legacy,rev});
     const frame=legacy?await p.evaluate(()=>({submitted:metrics.last,submitMs:metrics.submit,uploadMs:metrics.upload} )):(await frames(p))[0];
     r.edits.push({warmup:i<2,msIncludingInput:frame.submitted-t,frame,memory:await memory(p),engine:legacy?await p.evaluate(()=>metrics):await cadTrace(p)});
@@ -124,8 +152,12 @@ async function detail(p,url,legacy,r) {
     await p.evaluate(()=>{window.stress(true);window.fit()});
     await p.waitForFunction(()=>metrics.triangles>=100000);
     await p.waitForTimeout(250);
-    return measure('mesh',await p.evaluate(()=>metrics.triangles));
+    return measure('gauges',await p.evaluate(()=>metrics.triangles));
   }
+  await p.goto(url+'?bench&gauges');await ready(p);
+  assert.equal((await frames(p))[0].triangles,111616);
+  await measure('gauges',111616);
+  r.linked=await linkedViews(p,url);
   for(const mode of ['mesh','objects','instances']) {
     await p.goto(url+'?bench');await ready(p);
     const select=async(name,value)=>{
@@ -172,4 +204,4 @@ try {
   }
 }finally{server.close()}
 console.log(`Saved ${output}/results.json; ${results.runs.filter(r=>r.failure).length} failed runs`);
-if(!results.runs.some(r=>r.scenes?.length && !r.failure))process.exitCode=1;
+if(results.runs.some(r=>r.failure))process.exitCode=1;

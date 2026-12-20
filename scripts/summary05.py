@@ -38,5 +38,8 @@ for r in data["runs"]:
               stats(s['intervals']),stats(s['submissions']),stats(c.get('pick') for c in hit),
               stats(c['ms'] for c in hit),s['idleDraws'],round(repl.get('uploadMs',0),2),repl.get('bytes','—'),'',sep='|')
 for r in data["runs"]:
+    if "linked" in r:
+        times = stats(max(s['submitMs']) for s in r["linked"]["samples"] if s["select"])
+        print(f"\n* {r['build']} click to all three submissions: {times} ms.")
     if r.get("failure"):
         print(f"\n* {r['build']} trial {r['trial']}: {r['failure']}")

@@ -148,6 +148,31 @@ async function cad(p,url,test) {
   await button(p,'Restart CAD').click();await readyCAD();
   test.engine=JSON.parse(await p.locator('[data-engine]').getAttribute('data-engine'));
 }
+async function lostDevice(p,url,test) {
+  await p.goto(url+'?cad');await ready(p);
+  test.diagnostics=await diagnostics(p);
+  const [before]=await frames(p);
+  await p.evaluate(async()=>{
+    const device=document.querySelector('canvas').getContext('webgpu').getConfiguration().device;
+    device.destroy();
+    await device.lost;
+  });
+  await button(p,'Fit').click();
+  test.deviceLoss=await p.locator('[role=alert]').innerText();
+  assert.match(test.deviceLoss,/WebGPU device lost/);
+  assert(await button(p,'STEP').isEnabled());
+  await button(p,'Unmount').click();
+  await button(p,'Mount').click();await ready(p);
+  assert.equal((await frames(p))[0].revision,before.revision);
+  await pixels(p);
+}
+async function sample(p,url,test) {
+  await p.goto(url+'?bench');await ready(p);
+  const [file]=await Promise.all([p.waitForEvent('download'),p.getByText('Save frame sample').click()]);
+  test.sample=JSON.parse(fs.readFileSync(await file.path(),'utf8'));
+  assert.equal(test.sample.frame.triangles,2048);
+  assert(test.sample.frame.totalBytes>0);
+}
 try {
   for(const build of ['webgl','webgpu','auto'])await exercise(build,{noGpu:build==='webgl'},mesh);
   await exercise('auto',{noGpu:true},mesh);
@@ -155,4 +180,6 @@ try {
   await exercise('auto',{},multi);
   await exercise('auto',{},cad);
   await exercise('webgpu',{noGpu:true},cad);
+  await exercise('webgpu',{},lostDevice);
+  await exercise('auto',{noGpu:true},sample);
 }finally{server.close()}

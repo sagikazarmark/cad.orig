@@ -13,6 +13,9 @@ fi
 npm ci
 sh scripts/ui.sh a shell webgpu webgl auto
 sh scripts/worker.sh
-node scripts/bench.mjs
+status=0
+node scripts/bench.mjs || status=$?
 out=${RESULTS:-out/bench05}
-python3 scripts/summary05.py "$out/results.json" | tee "$out/summary.md"
+python3 scripts/summary05.py "$out/results.json" >"$out/summary.md"
+cat "$out/summary.md"
+exit "$status"
