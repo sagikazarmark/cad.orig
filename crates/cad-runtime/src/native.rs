@@ -7,6 +7,7 @@ use std::time::Instant;
 #[derive(Default)]
 pub struct Native {
     job: Option<(Ticket, cad_kit::Job)>,
+    cache: cad_kit::BuildCache,
 }
 
 impl Backend for Native {
@@ -15,17 +16,19 @@ impl Backend for Native {
         match command.operation {
             Operation::Start => {
                 self.job = None;
+                self.cache = Default::default();
                 model::coupon().map_err(|e| e.to_string())?;
                 Ok(Output::Ready)
             }
             Operation::Build { design } => {
                 self.job = None;
                 let start = Instant::now();
-                let job = match generators::generate(
+                let job = match generators::generate_cached(
                     &design,
                     t.revision,
                     cad_kit::Quality::Preview,
                     || start.elapsed().as_secs_f64() * 1000.,
+                    &mut self.cache,
                 ) {
                     Ok(job) => job,
                     Err(errors) => return Ok(Output::ModelingError(errors)),

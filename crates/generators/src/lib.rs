@@ -1,5 +1,6 @@
 //! Compiled design catalog.
 use parameters::{Design, Diagnostic, Spec};
+pub mod assembly;
 mod enclosure;
 mod gauge;
 mod rack;
@@ -11,14 +12,19 @@ struct Entry {
     generate: Generate,
 }
 #[cfg(feature = "kernel")]
-type Generate =
-    fn(&Design, u32, cad_kit::Quality, &dyn Fn() -> f64) -> Result<cad_kit::Job, Vec<Diagnostic>>;
+type Generate = fn(
+    &Design,
+    u32,
+    cad_kit::Quality,
+    &dyn Fn() -> f64,
+    &mut cad_kit::BuildCache,
+) -> Result<cad_kit::Job, Vec<Diagnostic>>;
 
 fn entry<T: Registered>() -> Entry {
     Entry {
         spec: Spec::of::<T>(),
         #[cfg(feature = "kernel")]
-        generate: |d, r, q, t| cad_kit::Job::generate::<T>(d, r, q, t),
+        generate: |d, r, q, t, cache| cad_kit::Job::generate_cached::<T>(d, r, q, t, cache),
     }
 }
 #[cfg(feature = "kernel")]
@@ -32,6 +38,7 @@ fn entries() -> Vec<Entry> {
         entry::<enclosure::Enclosure>(),
         entry::<gauge::Gauge>(),
         entry::<washer::Washer>(),
+        entry::<assembly::Document>(),
     ]
 }
 pub fn catalog() -> Vec<Spec> {
@@ -62,7 +69,31 @@ pub fn generate(
     quality: cad_kit::Quality,
     now: impl Fn() -> f64,
 ) -> Result<cad_kit::Job, Vec<Diagnostic>> {
-    let mut job = (lookup(design)?.generate)(design, revision, quality, &now)?;
+    generate_cached(design, revision, quality, now, &mut Default::default())
+}
+
+/// One cache per execution context. A CLI invocation starts cold.
+#[cfg(feature = "kernel")]
+pub fn generate_cached(
+    design: &Design,
+    revision: u32,
+    quality: cad_kit::Quality,
+    now: impl Fn() -> f64,
+    cache: &mut cad_kit::BuildCache,
+) -> Result<cad_kit::Job, Vec<Diagnostic>> {
+    let mut job = (lookup(design)?.generate)(design, revision, quality, &now, cache)?;
+    if design.model == "assembly" {
+        for (index, item) in job.manifest["instances"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .enumerate()
+        {
+            let source = &design.parameters["instances"][index];
+            item["id"] = source["id"].clone();
+            item["name"] = source["name"].clone();
+        }
+    }
     // Preserve the published M0 gauge benchmark metadata.
     if design.model == "nuc-gauge" {
         let part = job.manifest["parts"][0].clone();

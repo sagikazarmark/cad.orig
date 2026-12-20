@@ -53,13 +53,23 @@ impl Workload {
 
 #[wasm_bindgen]
 pub struct Job(cad_kit::Job);
+
+// Each module instance belongs to a dedicated single-flight worker. Never
+// share OCCT objects between workers; termination discards the whole cache.
+thread_local! {
+    static CACHE: std::cell::RefCell<cad_kit::BuildCache> = Default::default();
+}
+
 #[wasm_bindgen]
 impl Job {
     #[wasm_bindgen(constructor)]
     pub fn new(design: &str, rev: u32) -> Result<Job, JsValue> {
         let design = serde_json::from_str(design)
             .map_err(|e| JsError::new(&format!("Invalid design document: {e}")))?;
-        generators::generate(&design, rev, cad_kit::Quality::Preview, now)
+        CACHE
+            .with_borrow_mut(|cache| {
+                generators::generate_cached(&design, rev, cad_kit::Quality::Preview, now, cache)
+            })
             .map(Job)
             .map_err(|errors| serde_json::json!(errors).to_string().into())
     }
