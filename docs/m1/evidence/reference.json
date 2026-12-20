@@ -1,0 +1,894 @@
+{
+  "archive": "NUC-rackmount-v3.4.zip",
+  "sha256": "28ec4724c65b35ed5650e3ffd57a0f583208c343ada9751763819352e9168a0d",
+  "ocp": "8.0.1.1",
+  "notes": [
+    "README.md",
+    "audit.py",
+    "audit.txt",
+    "check.py",
+    "coupon.py",
+    "fit.py",
+    "fit.txt",
+    "mount.py",
+    "project.py",
+    "snap.py",
+    "verify.txt"
+  ],
+  "step": {
+    "19-inch-blank.step": [
+      {
+        "step_bounds": [
+          -241.3,
+          -22.25,
+          0,
+          0,
+          22.25,
+          44.0
+        ],
+        "print_bounds": [
+          -241.3,
+          0,
+          0,
+          0,
+          44.0,
+          44.5
+        ],
+        "volume_mm3": 50669.978392,
+        "faces": 56,
+        "interface": {
+          "slot_ends_xz": [
+            [
+              -236.612,
+              6.375
+            ],
+            [
+              -236.612,
+              38.125
+            ],
+            [
+              -230.112,
+              6.375
+            ],
+            [
+              -230.112,
+              38.125
+            ]
+          ],
+          "joint_yz_xmin_xmax": [
+            [
+              13.0,
+              22.25,
+              -1.4,
+              0
+            ],
+            [
+              36.0,
+              12.0,
+              -1.4,
+              0
+            ],
+            [
+              36.0,
+              32.5,
+              -1.4,
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "step_bounds": [
+          0,
+          -22.25,
+          0,
+          241.3,
+          22.25,
+          44.0
+        ],
+        "print_bounds": [
+          0,
+          0,
+          0,
+          241.3,
+          44.0,
+          44.5
+        ],
+        "volume_mm3": 50735.503368,
+        "faces": 41,
+        "interface": {
+          "slot_ends_xz": [
+            [
+              230.112,
+              6.377857
+            ],
+            [
+              230.112,
+              38.127857
+            ],
+            [
+              236.612,
+              6.377857
+            ],
+            [
+              236.612,
+              38.127857
+            ]
+          ],
+          "joint_yz_xmin_xmax": [
+            [
+              13.0,
+              22.25,
+              0,
+              3.4
+            ],
+            [
+              36.0,
+              12.0,
+              0,
+              3.4
+            ],
+            [
+              36.0,
+              32.5,
+              0,
+              3.4
+            ]
+          ]
+        }
+      }
+    ],
+    "BEH-spacer.step": [
+      {
+        "step_bounds": [
+          -4.5,
+          -4.5,
+          0,
+          4.5,
+          4.5,
+          1.2
+        ],
+        "print_bounds": [
+          -4.5,
+          -4.5,
+          0,
+          4.5,
+          4.5,
+          1.2
+        ],
+        "volume_mm3": 59.715393,
+        "faces": 4
+      }
+    ],
+    "NUC7-v34-left.step": [
+      {
+        "step_bounds": [
+          -241.3,
+          -22.25,
+          0,
+          0,
+          22.25,
+          120.0
+        ],
+        "print_bounds": [
+          -241.3,
+          0,
+          0,
+          0,
+          120.0,
+          44.5
+        ],
+        "volume_mm3": 95067.106652,
+        "faces": 275,
+        "interface": {
+          "slot_ends_xz": [
+            [
+              -236.612,
+              6.375
+            ],
+            [
+              -236.612,
+              38.125
+            ],
+            [
+              -230.112,
+              6.375
+            ],
+            [
+              -230.112,
+              38.125
+            ]
+          ],
+          "joint_yz_xmin_xmax": [
+            [
+              13.0,
+              22.25,
+              -1.4,
+              0
+            ],
+            [
+              36.0,
+              12.0,
+              -1.4,
+              0
+            ],
+            [
+              36.0,
+              32.5,
+              -1.4,
+              0
+            ]
+          ]
+        },
+        "fit": {
+          "guide_stop_rear_spans": [
+            115.4,
+            111.6,
+            92.4
+          ],
+          "foot_xy": [
+            [
+              -47.5,
+              14.6
+            ],
+            [
+              -47.5,
+              105.4
+            ],
+            [
+              47.5,
+              14.6
+            ],
+            [
+              47.5,
+              105.4
+            ]
+          ],
+          "vent_corners": 32,
+          "clear_boxes": 10,
+          "hold_down_y": [
+            17.5,
+            102.5
+          ]
+        }
+      }
+    ],
+    "NUC7-v34-right.step": [
+      {
+        "step_bounds": [
+          0,
+          -22.25,
+          0,
+          241.3,
+          22.25,
+          120.0
+        ],
+        "print_bounds": [
+          0,
+          0,
+          0,
+          241.3,
+          120.0,
+          44.5
+        ],
+        "volume_mm3": 95132.787366,
+        "faces": 260,
+        "interface": {
+          "slot_ends_xz": [
+            [
+              230.112,
+              6.377857
+            ],
+            [
+              230.112,
+              38.127857
+            ],
+            [
+              236.612,
+              6.377857
+            ],
+            [
+              236.612,
+              38.127857
+            ]
+          ],
+          "joint_yz_xmin_xmax": [
+            [
+              13.0,
+              22.25,
+              0,
+              3.4
+            ],
+            [
+              36.0,
+              12.0,
+              0,
+              3.4
+            ],
+            [
+              36.0,
+              32.5,
+              0,
+              3.4
+            ]
+          ]
+        },
+        "fit": {
+          "guide_stop_rear_spans": [
+            115.4,
+            111.6,
+            92.4
+          ],
+          "foot_xy": [
+            [
+              -47.5,
+              14.6
+            ],
+            [
+              -47.5,
+              105.4
+            ],
+            [
+              47.5,
+              14.6
+            ],
+            [
+              47.5,
+              105.4
+            ]
+          ],
+          "vent_corners": 32,
+          "clear_boxes": 10,
+          "hold_down_y": [
+            17.5,
+            102.5
+          ]
+        }
+      }
+    ],
+    "NUC7-v34-test.step": [
+      {
+        "step_bounds": [
+          -61.7,
+          0,
+          0,
+          61.7,
+          120.0,
+          33.0
+        ],
+        "print_bounds": [
+          -61.7,
+          0,
+          0,
+          61.7,
+          120.0,
+          33.0
+        ],
+        "volume_mm3": 58832.153987,
+        "faces": 221,
+        "fit": {
+          "guide_stop_rear_spans": [
+            115.4,
+            111.6,
+            92.4
+          ],
+          "foot_xy": [
+            [
+              -47.5,
+              14.6
+            ],
+            [
+              -47.5,
+              105.4
+            ],
+            [
+              47.5,
+              14.6
+            ],
+            [
+              47.5,
+              105.4
+            ]
+          ],
+          "vent_corners": 32,
+          "clear_boxes": 10,
+          "hold_down_y": [
+            17.5,
+            102.5
+          ]
+        }
+      }
+    ],
+    "NUC8-v34-left.step": [
+      {
+        "step_bounds": [
+          -241.3,
+          -22.25,
+          0,
+          0,
+          22.25,
+          121.0
+        ],
+        "print_bounds": [
+          -241.3,
+          0,
+          0,
+          0,
+          121.0,
+          44.5
+        ],
+        "volume_mm3": 96565.645447,
+        "faces": 275,
+        "interface": {
+          "slot_ends_xz": [
+            [
+              -236.612,
+              6.375
+            ],
+            [
+              -236.612,
+              38.125
+            ],
+            [
+              -230.112,
+              6.375
+            ],
+            [
+              -230.112,
+              38.125
+            ]
+          ],
+          "joint_yz_xmin_xmax": [
+            [
+              13.0,
+              22.25,
+              -1.4,
+              0
+            ],
+            [
+              36.0,
+              12.0,
+              -1.4,
+              0
+            ],
+            [
+              36.0,
+              32.5,
+              -1.4,
+              0
+            ]
+          ]
+        },
+        "fit": {
+          "guide_stop_rear_spans": [
+            117.4,
+            112.6,
+            94.4
+          ],
+          "foot_xy": [
+            [
+              -47.5,
+              15.55
+            ],
+            [
+              -47.5,
+              106.4
+            ],
+            [
+              47.5,
+              15.55
+            ],
+            [
+              47.5,
+              106.4
+            ]
+          ],
+          "vent_corners": 32,
+          "clear_boxes": 10,
+          "hold_down_y": [
+            18.0,
+            103.0
+          ]
+        }
+      }
+    ],
+    "NUC8-v34-right.step": [
+      {
+        "step_bounds": [
+          0,
+          -22.25,
+          0,
+          241.3,
+          22.25,
+          121.0
+        ],
+        "print_bounds": [
+          0,
+          0,
+          0,
+          241.3,
+          121.0,
+          44.5
+        ],
+        "volume_mm3": 96631.326401,
+        "faces": 260,
+        "interface": {
+          "slot_ends_xz": [
+            [
+              230.112,
+              6.377857
+            ],
+            [
+              230.112,
+              38.127857
+            ],
+            [
+              236.612,
+              6.377857
+            ],
+            [
+              236.612,
+              38.127857
+            ]
+          ],
+          "joint_yz_xmin_xmax": [
+            [
+              13.0,
+              22.25,
+              0,
+              3.4
+            ],
+            [
+              36.0,
+              12.0,
+              0,
+              3.4
+            ],
+            [
+              36.0,
+              32.5,
+              0,
+              3.4
+            ]
+          ]
+        },
+        "fit": {
+          "guide_stop_rear_spans": [
+            117.4,
+            112.6,
+            94.4
+          ],
+          "foot_xy": [
+            [
+              -47.5,
+              15.55
+            ],
+            [
+              -47.5,
+              106.4
+            ],
+            [
+              47.5,
+              15.55
+            ],
+            [
+              47.5,
+              106.4
+            ]
+          ],
+          "vent_corners": 32,
+          "clear_boxes": 10,
+          "hold_down_y": [
+            18.0,
+            103.0
+          ]
+        }
+      }
+    ],
+    "NUC8-v34-test.step": [
+      {
+        "step_bounds": [
+          -62.7,
+          0,
+          0,
+          62.7,
+          121.0,
+          33.0
+        ],
+        "print_bounds": [
+          -62.7,
+          0,
+          0,
+          62.7,
+          121.0,
+          33.0
+        ],
+        "volume_mm3": 60686.373788,
+        "faces": 221,
+        "fit": {
+          "guide_stop_rear_spans": [
+            117.4,
+            112.6,
+            94.4
+          ],
+          "foot_xy": [
+            [
+              -47.5,
+              15.55
+            ],
+            [
+              -47.5,
+              106.4
+            ],
+            [
+              47.5,
+              15.55
+            ],
+            [
+              47.5,
+              106.4
+            ]
+          ],
+          "vent_corners": 32,
+          "clear_boxes": 10,
+          "hold_down_y": [
+            18.0,
+            103.0
+          ]
+        }
+      }
+    ],
+    "coupon/M3-recess-test.step": [
+      {
+        "step_bounds": [
+          -10.0,
+          -8.0,
+          0,
+          10.0,
+          8.0,
+          5.0
+        ],
+        "print_bounds": [
+          -10.0,
+          -8.0,
+          0,
+          10.0,
+          8.0,
+          5.0
+        ],
+        "volume_mm3": 1492.070584,
+        "faces": 9
+      }
+    ]
+  },
+  "stl": {
+    "BEH-spacer.stl": {
+      "triangles": 840,
+      "vertices": 420,
+      "bounds": [
+        -4.497986,
+        -4.499496,
+        0,
+        4.5,
+        4.499496,
+        1.2
+      ],
+      "volume_mm3": 59.679764,
+      "error_percent": -0.059665
+    },
+    "NUC7-v34-left.stl": {
+      "triangles": 67318,
+      "vertices": 33623,
+      "bounds": [
+        -241.300003,
+        0,
+        0,
+        0,
+        120.0,
+        44.5
+      ],
+      "volume_mm3": 95070.569431,
+      "error_percent": 0.003642
+    },
+    "NUC7-v34-right.stl": {
+      "triangles": 68506,
+      "vertices": 34217,
+      "bounds": [
+        0,
+        0,
+        0,
+        241.300003,
+        120.0,
+        44.5
+      ],
+      "volume_mm3": 95136.603118,
+      "error_percent": 0.004011
+    },
+    "NUC7-v34-test.stl": {
+      "triangles": 64020,
+      "vertices": 31984,
+      "bounds": [
+        -61.700001,
+        0,
+        0,
+        61.700001,
+        120.0,
+        33.0
+      ],
+      "volume_mm3": 58834.26591,
+      "error_percent": 0.00359
+    },
+    "NUC8-v34-left.stl": {
+      "triangles": 67318,
+      "vertices": 33623,
+      "bounds": [
+        -241.300003,
+        0,
+        0,
+        0,
+        121.0,
+        44.5
+      ],
+      "volume_mm3": 96569.1082,
+      "error_percent": 0.003586
+    },
+    "NUC8-v34-right.stl": {
+      "triangles": 68506,
+      "vertices": 34217,
+      "bounds": [
+        0,
+        0,
+        0,
+        241.300003,
+        121.0,
+        44.5
+      ],
+      "volume_mm3": 96635.141887,
+      "error_percent": 0.003948
+    },
+    "NUC8-v34-test.stl": {
+      "triangles": 64020,
+      "vertices": 31984,
+      "bounds": [
+        -62.700001,
+        0,
+        0,
+        62.700001,
+        121.0,
+        33.0
+      ],
+      "volume_mm3": 60688.484659,
+      "error_percent": 0.003478
+    },
+    "coupon/M3-recess-test.stl": {
+      "triangles": 856,
+      "vertices": 428,
+      "bounds": [
+        -10.0,
+        -8.0,
+        0,
+        10.0,
+        8.0,
+        5.0
+      ],
+      "volume_mm3": 1492.134985,
+      "error_percent": 0.004316
+    }
+  },
+  "projects": {
+    "NUC-v3.4-A1.3mf": {
+      "plates": [
+        {
+          "stl": "NUC7-v34-left.stl",
+          "bed_bounds": [
+            7.349998,
+            68.0,
+            0,
+            248.650002,
+            188.0,
+            44.5
+          ],
+          "paint_faces": 78,
+          "max_vertex_delta_mm": 7.6e-08
+        },
+        {
+          "stl": "NUC8-v34-right.stl",
+          "bed_bounds": [
+            7.349998,
+            67.5,
+            0,
+            248.650002,
+            188.5,
+            44.5
+          ],
+          "paint_faces": 81,
+          "max_vertex_delta_mm": 7.6e-08
+        },
+        {
+          "stl": "NUC7-v34-right.stl",
+          "bed_bounds": [
+            7.349998,
+            68.0,
+            0,
+            248.650002,
+            188.0,
+            44.5
+          ],
+          "paint_faces": 81,
+          "max_vertex_delta_mm": 7.6e-08
+        },
+        {
+          "stl": "NUC8-v34-left.stl",
+          "bed_bounds": [
+            7.349998,
+            67.5,
+            0,
+            248.650002,
+            188.5,
+            44.5
+          ],
+          "paint_faces": 78,
+          "max_vertex_delta_mm": 7.6e-08
+        }
+      ],
+      "settings": {
+        "printer_settings_id": "Bambu Lab A1 0.4 nozzle",
+        "filament_settings_id": [
+          "Bambu PETG HF @BBL A1"
+        ],
+        "layer_height": "0.2",
+        "wall_loops": "5",
+        "sparse_infill_density": "30%",
+        "enable_support": "1",
+        "support_type": "normal(manual)",
+        "support_on_build_plate_only": "1",
+        "support_top_z_distance": "0.2",
+        "support_interface_top_layers": "2"
+      }
+    },
+    "NUC-v3.4-fit-A1.3mf": {
+      "plates": [
+        {
+          "stl": "NUC7-v34-test.stl",
+          "bed_bounds": [
+            66.299999,
+            68.0,
+            0,
+            189.700001,
+            188.0,
+            33.0
+          ],
+          "paint_faces": 0,
+          "max_vertex_delta_mm": 8e-09
+        },
+        {
+          "stl": "NUC8-v34-test.stl",
+          "bed_bounds": [
+            65.299999,
+            67.5,
+            0,
+            190.700001,
+            188.5,
+            33.0
+          ],
+          "paint_faces": 0,
+          "max_vertex_delta_mm": 8e-09
+        }
+      ],
+      "settings": {
+        "printer_settings_id": "Bambu Lab A1 0.4 nozzle",
+        "filament_settings_id": [
+          "Bambu PETG HF @BBL A1"
+        ],
+        "layer_height": "0.2",
+        "wall_loops": "5",
+        "sparse_infill_density": "30%",
+        "enable_support": "0",
+        "support_type": "normal(manual)",
+        "support_on_build_plate_only": "1",
+        "support_top_z_distance": "0.2",
+        "support_interface_top_layers": "2"
+      }
+    }
+  }
+}
