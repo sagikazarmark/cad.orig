@@ -1,0 +1,27 @@
+{
+  "nuc8": {
+    "measurements_match": true,
+    "native": "1559546b85bdcea6b904d7aac109af34b32a33e16ba8d3bcddb45df905ddd610",
+    "worker": "f7e126b23ebce3f1a2e9276ab3ab07517d766eb223c71aba87757664b1a4dd54"
+  },
+  "enclosure": {
+    "measurements_match": true,
+    "native": "9a638c67a153bc2f66155c5c6ae9a770c7d0bb1168d3333212ffcbbf80589b3c",
+    "worker": "a7e8e57e268f816af394287fe88c68c0e0fe499d8da7f5a9a8e47f843654558b"
+  },
+  "washer": {
+    "measurements_match": true,
+    "native": "d65513dd3cd66ce9e7d9b30ff832db8bc75f8011ad2b1a8c3a9c5664a883d355",
+    "worker": "8dc2f8f95972a4a7c42bbecd7ec2d827f56ff2c88c13b1abc1f85da11d5f2508"
+  },
+  "nuc-gauge": {
+    "measurements_match": true,
+    "native": "76236f9e8d9c108793b33b0121408b8c7064cb7d4ad13e9e337442bfa48a3e40",
+    "worker": "2f18fc256df607a7f999bd5af35002ed91d0b09b66eb3f733f3b8ad152999b98"
+  },
+  "rack": {
+    "measurements_match": true,
+    "native": "11ca081417b2ec64184e5c85b2f70192f007008943ea1bbd8a7592233fd2fda0",
+    "worker": "edfdd11670fa22e6c92fff18eba1869ca697063a439b0b71c3a6a1ef4a735198"
+  }
+}

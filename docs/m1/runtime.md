@@ -113,8 +113,9 @@ bytes. `artifact` records export duration, bytes, transfer, format, part and
 revision. `initialCapacity` and `capacity` measure worker linear memory
 capacity at startup and reply, respectively. `coupon` counts STEP bytes.
 
+From a developer shell (`devenv shell` at the repository root):
+
 ```sh
-source out/env
 cargo test --locked --release -p cad-runtime
 scripts/verified.sh cargo test --locked --release -p cad-runtime --features native
 cargo clippy --locked --release -p cad-runtime -p lab --target wasm32-unknown-unknown --features cad-runtime/web --no-deps -- -D warnings

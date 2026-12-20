@@ -1,4 +1,85 @@
-# Rust CAD experiments · M0.5
+# Part Studio · Rust parametric CAD
+
+Configure a [split NUC rack](docs/m1/generators/nuc-rackmount.md) or an
+[electronics enclosure](docs/m1/generators/enclosure.md) in a browser or
+from the command line. Models run locally. **Private development only**:
+review [design attribution and redistribution blockers](docs/m1/distribution.md)
+before sharing. These are unqualified mechanical designs. Check the fit tray,
+clearance coupon and fasteners before committing to a full print.
+
+[M1 decision](docs/m1/decision.md) · [Architecture](docs/m1/architecture.md) ·
+[Add a generator](docs/m1/adding-a-generator.md) · [Measured performance](docs/m1/benchmarks.md) ·
+[Verification](docs/m1/verification.md)
+
+## Local quickstart
+
+From the repository root, enter `devenv shell`. The pinned shell supplies
+Rust 1.100.1, the WASM target, wasm-bindgen 0.2.130, Python and Node 24.
+Install Docker or rootless Podman separately for the CAD worker. First
+builds need network access and a C++ toolchain. Linux x86-64 is the tested
+host. The private design ZIP and historical fixtures are unnecessary for M1.
+
+```sh
+export ENGINE=podman             # omit for Docker
+sh scripts/ui.sh studio forms auto
+sh scripts/worker.sh
+python3 -m http.server 8785 --bind 127.0.0.1 --directory dist
+```
+
+The two build commands produce static release files. Keep `dist/studio/`
+and `dist/cad/` adjacent. The forms demo needs only `sh scripts/ui.sh forms`.
+
+|Open on localhost|Try|
+|---|---|
+|[Forms](http://127.0.0.1:8785/forms/)|Edit a nested practice plan without loading OCCT or the renderer.|
+|[Rack](http://127.0.0.1:8785/studio/?model=nuc-rackmount)|Choose a fit tray, change the side clearance, then choose a pair.|
+|[Enclosure](http://127.0.0.1:8785/studio/?model=enclosure)|Explode the assembly, hide the lid, change wall thickness, download the base.|
+|[Three live views](http://127.0.0.1:8785/studio/?model=enclosure&multi)|Click a face, orbit just one camera, then change the width.|
+|[Washer](http://127.0.0.1:8785/studio/?model=washer)|Try a bore of 11 mm with the default 12 mm outside diameter, then correct it.|
+|[Legacy calibration gauge](http://127.0.0.1:8785/studio/?model=nuc-gauge)|Compare NUC7 and NUC8 clearance. This is the v2 gauge.|
+|[Studio diagnostics](http://127.0.0.1:8785/studio/?model=enclosure&debug) · [render lab](http://127.0.0.1:8785/auto/?bench)|Inspect worker phases and viewport behaviour separately.|
+
+Use **Save JSON** and **Open JSON** for the editable design. Select a part
+in **Export** for one printable copy. **All files · ZIP** includes the
+configuration, manifest, assembly and individual files. See [coordinates
+and formats](docs/m1/exports.md) before placing prints.
+
+## CLI and verification
+
+Use another developer shell. The native CLI requires neither the worker
+container nor a graphics adapter. Give `generate` a fresh output directory.
+
+```sh
+scripts/verified.sh cargo build --locked --release -p cad-cli --bin cad
+mkdir -p out
+cad=target/release/cad
+"$cad" list
+"$cad" describe enclosure --json
+"$cad" schema enclosure
+"$cad" presets enclosure
+"$cad" defaults enclosure >out/design.json
+"$cad" validate out/design.json --json
+"$cad" generate out/design.json --out out/box
+"$cad" inspect out/box/assembly.step --json
+```
+
+For browser automation install Chromium separately. The complete M1 check
+rebuilds release files and runs unit tests, Clippy, CLI, form, Studio and
+worker recovery tests. `npm ci` installs the locked test dependencies.
+
+```sh
+export ENGINE=podman
+export CHROME="$(command -v chromium)"
+sh scripts/check1.sh
+HEADED=1 RESULTS=out/local node scripts/bench1.mjs
+python3 scripts/summary1.py out/local/results.json >out/local/summary.md
+```
+
+[Test matrix and evidence regeneration](docs/m1/testing.md) ·
+[Linux browser checks](docs/m1/compatibility.md) · [CLI reference](docs/m1/cli.md).
+Check actual adapter fields before interpreting timings as hardware results.
+
+## Rust CAD experiments · M0.5
 
 [Decision](docs/m0.5/decision.md) · [Architecture](docs/m0.5/architecture.md) ·
 [Compatibility and verification](docs/m0.5/compatibility.md) · [Benchmarks](docs/m0.5/benchmarks.md) ·
@@ -26,6 +107,12 @@ cadrum's unverified download path. See [provisioning](docs/m0.5/distribution.md)
 Fixtures are optional for these demos; keep models, derivatives and screenshots private.
 
 ## M0 · Fit Lab (historical reproduction)
+
+Use an isolated copy at the historical revision for evidence regeneration
+below. Its scripts write directly into `docs/m0/evidence/`. The M1 worker
+places STL meshes in positive print coordinates. In a current checkout
+use [the M1 verification commands](docs/m1/testing.md), including the
+`--packed` option for comparing worker STLs with the original gauges.
 
 For the [original assignment](M0-rust-cad-dioxus/M0.md) and the commands
 below, use revision `ca9c001` for the exact old implementation.

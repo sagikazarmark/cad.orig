@@ -50,8 +50,10 @@ For five or fewer samples p95 is simply the maximum.
 Gauge startup passes the 3 s evaluation on loopback. The cold p95 rose
 from the M0.5 RTX automatic GL 721 ms; the new shell and host conditions
 differ. The M0.5 100-edit GL dispatch-to-submit p95 was 61.7 ms, versus
-71.0 ms here on 12 edits. M1 ships 31,210,666 bytes across both modules,
-8,577,684 bytes (8.18 MiB) gzip-9, up from 7.79 MiB. The [tables](evidence/rtx-gl.md)
+71.0 ms here on 12 edits. The measured build used 31,210,666 bytes across
+both modules, 8,577,684 bytes gzip-9. The [final local build](evidence/payload.json)
+used 31,214,102 bytes, 8,577,985 bytes (8.18 MiB) gzip-9, up from 7.79 MiB.
+The [tables](evidence/rtx-gl.md)
 list every static file. Cold caches and compilation still matter.
 
 ### Cost of the complex scene

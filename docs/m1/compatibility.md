@@ -41,6 +41,9 @@ continues through editing and downloads. The edited frame and downloads
 confirm the new revision; the WPE screenshot alone cannot establish that
 the latest geometry was presented.
 
+Repeating both browsers after the conditional form changes in `8babf16`
+gave the same outcomes: two Firefox passes and two WPE selection failures.
+
 The WPE screenshots also show faint text on the light **View** selector
 and vertically clipped preset text. These were visual observations.
 

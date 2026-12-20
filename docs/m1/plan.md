@@ -58,13 +58,13 @@ typed builders -> parts + occurrences -> retained job <- runtime + worker
   size changes, keyboard controls and noninteractive CLI workflows.
 - [x] Developer exercise after both applications: add a minimal model through
   documented registration only. Count changes and test discovery and artifacts.
-- [ ] 14: record raw cold/warm, edits, worker phases, quality, transfer,
+- [x] 14: record raw cold/warm, edits, worker phases, quality, transfer,
   upload, interaction, exports, memory, switching, multiple views and recovery.
   Investigate prior phase anomalies. Label adapters and compare against 3 s
   startup, 500 ms common edits, 1 s complex previews and 33 ms orbit p95.
 - [x] 15: verify pinned archive workflow, investigate correspondence, relinking,
   third-party notices and derivative design restrictions independently.
-- [ ] Integrate, fmt, lint, test, build release per target, check browsers and
+- [x] Integrate, fmt, lint, test, build release per target, check browsers and
   screenshots, reproduce from isolated source, document commands, evidence
   and twenty decision answers. No remote pushes or distribution.
 
@@ -99,3 +99,15 @@ independently usable forms or rendering libraries.
   [Five native/browser pairs](verification.md) and 28 3MF packages passed.
   No slicing or physical testing. [Relinking](distribution.md) succeeded
   for the baseline binaries; distribution remains on hold.
+- [Measured](benchmarks.md) four cold/warm pairs on each NVIDIA path.
+  The repeated rack exceeded one second; headed WebGPU under Xvfb exceeded
+  33 ms orbit p95. No idle frames or selection uploads in the measured
+  checks. The old timing inconsistency was caused by independent medians.
+- Disabled irrelevant coupon fields through generic metadata. Rechecked
+  geometry, browsers and the [isolated release workflow](testing.md).
+  Chromium and Firefox passed; WPE's stale selection screenshot reproduced
+  twice. GTK was unavailable. The 54-test local and 39-test source-only
+  selections passed. The private archive and all v2 fixture hashes match.
+- [Decision and acceptance matrix](decision.md): private M2 planning is
+  reasonable after review. Keep distribution and physical use on hold.
+  No M2, publication, deployment or remote push performed.

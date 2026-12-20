@@ -37,6 +37,12 @@ lib3mf's strict reader. PrusaSlicer, OrcaSlicer, Slic3r and CuraEngine were
 unavailable. Slicing, physical fit and self-intersection testing remain
 unverified.
 
+After the final form and rack validation changes (`8babf16`), I ran the
+same five comparisons again with the NVIDIA WebGPU downloads and native
+CLI built from the same source. Each report matched its earlier report
+exactly after removing the two input ZIP hashes. The [new hashes](evidence/recheck.json)
+identify those inputs. The earlier totals above count each case once.
+
 Negative controls: pairing the two gauges failed the same-Design check.
 In-memory changes to the configuration, 3MF unit, build translation, GLB
 position and STL winding were each rejected. A single open triangle failed

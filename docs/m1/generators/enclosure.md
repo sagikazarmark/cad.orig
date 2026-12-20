@@ -6,6 +6,12 @@ and a solid front wall. Choose **Pocket** for a small box with a loose lid,
 **Controller** for two diagonal screws and an offset connector window, or
 **Instrument** for a larger box with four screws and 18 slots.
 
+The implementation added the recipe, its schema, validation, tests and a
+catalog entry. It uses the same part and print pose API as the rack; it
+required no enclosure-specific form widget, worker command, scheduler,
+rendering path or exporter. See the [native projection](../evidence/projection.png)
+and [assembled view](../evidence/enclosure.png).
+
 With the [native CLI](../cli.md) built, try:
 
 ```sh
