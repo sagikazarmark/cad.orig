@@ -91,3 +91,9 @@ runs headless with Playwright's temporary downloads. Only screenshots and
 JSON results are retained in `out/compat1` (override with `RESULTS`). Any
 failed case sets a nonzero process exit code. The recorded run exited 1
 for the two WPE selection failures.
+
+An additional `GTK=1` run with the same Xvfb command selected the
+Playwright headed Linux launcher. It exited before navigation because the
+installed package contained only the WPE MiniBrowser. GTK is **blocked**;
+the failed WPE screenshot assertions remain open. Linux WebKit results
+do not establish Safari or Metal behaviour.

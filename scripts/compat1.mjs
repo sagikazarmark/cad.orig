@@ -86,7 +86,7 @@ async function firefox(run) {
 }
 
 async function wpe(run) {
-  const browser = await webkit.launch({headless:true, executablePath:process.env.WEBKIT});
+  const browser = await webkit.launch({headless:process.env.GTK !== '1', executablePath:process.env.WEBKIT});
   try {
     const page = await browser.newPage({viewport:{width:1280,height:800}, acceptDownloads:true});
     await run({version:browser.version()}, {
@@ -248,7 +248,8 @@ async function check(p, root, model, part, result, filename) {
 fs.mkdirSync(out, {recursive:true});
 const server = await serve();
 try {
-  for (const [name,launch] of Object.entries({firefox,webkit:wpe})) {
+  const targets=process.env.GTK==='1'?{gtk:wpe}:{firefox,webkit:wpe};
+  for (const [name,launch] of Object.entries(targets)) {
     const base = `${out}/compat-${name}`;
     const report = {};
     try {
