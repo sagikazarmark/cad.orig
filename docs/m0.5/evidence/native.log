@@ -1,0 +1,55 @@
+generate rev=1 model=nuc7 gap_mm=0.30 triangles=1744 bounds=[[-61.8, 0.0, 0.0], [61.8, 117.0, 10.0]] elapsed_ms=57.05
+resume view=0 AdapterInfo { name: "llvmpipe (LLVM 21.1.8, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 26.3.1 (LLVM 21.1.8)", backend: Vulkan }
+resume view=1 AdapterInfo { name: "llvmpipe (LLVM 21.1.8, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 26.3.1 (LLVM 21.1.8)", backend: Vulkan }
+upload view=0 rev=1 bytes=81380
+texture view=0 size=450x408 scale=1
+draw view=0 rev=1 face=None edges=true
+upload view=1 rev=1 bytes=81380
+texture view=1 size=450x408 scale=1
+draw view=1 rev=1 face=None edges=true
+stats ms=603 paints=2 draws=2
+stats ms=1465 paints=4 draws=2
+stats ms=3488 paints=4 draws=2
+pick view=1 uv=0.4978,0.2451 hit=Some(Hit { revision: 1, face: FaceId(11), part: PartId(0), instance: InstanceId(0), triangle: 773, position: [-0.4471092, 104.99961, 5.0], distance: 340.97485 })
+draw view=0 rev=1 face=Some(11) edges=true
+draw view=1 rev=1 face=Some(11) edges=true
+pick view=1 uv=0.4978,0.4951 hit=None
+draw view=0 rev=1 face=None edges=true
+draw view=1 rev=1 face=None edges=true
+pick view=0 uv=0.7111,0.4118 hit=Some(Hit { revision: 1, face: FaceId(11), part: PartId(0), instance: InstanceId(0), triangle: 869, position: [11.059615, 111.80705, 5.0], distance: 368.59412 })
+draw view=0 rev=1 face=Some(11) edges=true
+draw view=1 rev=1 face=Some(11) edges=true
+pick view=1 uv=0.4978,0.4951 hit=None
+draw view=0 rev=1 face=None edges=true
+draw view=1 rev=1 face=None edges=true
+drag view=0 pan=false
+draw view=0 rev=1 face=None edges=true
+drag view=1 pan=true
+draw view=1 rev=1 face=None edges=true
+wheel view=1 dy=-100
+draw view=1 rev=1 face=None edges=true
+wheel view=1 dy=-100
+draw view=1 rev=1 face=None edges=true
+draw view=1 rev=1 face=None edges=true
+draw view=0 rev=1 face=None edges=true
+draw view=0 rev=1 face=None edges=false
+draw view=1 rev=1 face=None edges=false
+draw view=0 rev=1 face=None edges=true
+draw view=1 rev=1 face=None edges=true
+texture view=0 size=530x488 scale=1
+draw view=0 rev=1 face=None edges=true
+texture view=1 size=530x488 scale=1
+draw view=1 rev=1 face=None edges=true
+pick view=1 uv=0.5075,0.2459 hit=Some(Hit { revision: 1, face: FaceId(11), part: PartId(0), instance: InstanceId(0), triangle: 773, position: [1.4952527, 104.85301, 5.0], distance: 340.97485 })
+draw view=0 rev=1 face=Some(11) edges=true
+draw view=1 rev=1 face=Some(11) edges=true
+generate rev=2 model=nuc8 gap_mm=0.30 triangles=1744 bounds=[[-62.8, 0.0, 0.0], [62.8, 118.0, 10.0]] elapsed_ms=76.00
+upload view=0 rev=2 bytes=81380
+draw view=0 rev=2 face=None edges=true
+upload view=1 rev=2 bytes=81380
+draw view=1 rev=2 face=None edges=true
+generate rev=3 model=nuc8 gap_mm=0.60 triangles=1744 bounds=[[-63.1, 0.0, 0.0], [63.1, 118.0, 10.0]] elapsed_ms=119.49
+upload view=0 rev=3 bytes=81380
+draw view=0 rev=3 face=None edges=true
+upload view=1 rev=3 bytes=81380
+draw view=1 rev=3 face=None edges=true
