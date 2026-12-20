@@ -1,0 +1,58 @@
+use cad_kit::{Assembly, Build, Job, Part, Pose, Quality};
+use cadrum::{DVec3 as V, Solid};
+use parameters::{Design, Parameters};
+use preview::{Orientation, Projection, Scene};
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+
+#[derive(Default, Serialize, Deserialize, schemars::JsonSchema)]
+struct Example {}
+impl Parameters for Example {
+    const ID: &str = "test";
+    const NAME: &str = "Test";
+    const DESCRIPTION: &str = "";
+}
+impl Build for Example {
+    fn build(&self) -> anyhow::Result<Assembly> {
+        let mut a = Assembly::default();
+        let i = a.add(Part::new(
+            "plate",
+            "Plate",
+            Solid::cube(V::ZERO, V::new(4., 2., 1.)),
+            [0.2; 3],
+        ));
+        for x in [0., 10.] {
+            a.place(
+                i,
+                Pose {
+                    rotation: [0., 0., 90.],
+                    translation: [x, 0., 0.],
+                },
+            );
+        }
+        a.place(i, Pose::at(20., 0., 0.));
+        Ok(a)
+    }
+}
+#[test]
+fn placed_bounds_pick_and_sharing() {
+    let d = Design::new(&Example {});
+    let j = Job::generate::<Example>(&d, 9, Quality::Preview, || 0.).unwrap();
+    let scene = Scene::decode(&j.scene.encode()).unwrap();
+    let b = scene.bodies();
+    assert!(Arc::ptr_eq(&b[0].mesh, &b[1].mesh));
+    assert!(!Arc::ptr_eq(&b[0].mesh, &b[2].mesh));
+    assert_eq!(scene.bounds(), [[-2., 0., 0.], [24., 4., 1.]]);
+    let cam = preview::Pose::oriented(Orientation::Top).view(&scene, 1., Projection::Orthographic);
+    for (i, x) in [-1., 9., 22.].into_iter().enumerate() {
+        let h = scene.pick(&cam, 0.5 + (x - 11.) / cam.height, 0.5).unwrap();
+        assert_eq!(h.instance.0 as usize, i);
+        assert_eq!(h.revision, 9);
+    }
+    let pose = Pose {
+        rotation: [90., 0., 90.],
+        translation: [7., 1., 2.],
+    };
+    let solid = pose.apply(j.assembly.parts[0].solid.clone());
+    assert!(solid.contains(pose.point(V::new(2., 1., 0.5))));
+}

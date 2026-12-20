@@ -488,12 +488,10 @@ mod geometry {
                 let spacer = self.hold_downs && self.spacers && device == Device::Nuc8;
                 if spacer {
                     if rings.is_none() {
-                        let outer = Solid::cylinder(4.5, V::Z * 1.2);
-                        let hole = Solid::cylinder(2.1, V::Z * 3.).translate(-V::Z);
                         rings = Some(a.add(Part::new(
                             "spacer",
                             "BEH spacer",
-                            (&outer - &hole).build()?,
+                            cad_kit::features::ring(9., 4.2, 1.2)?,
                             [0.95, 0.61, 0.2],
                         )));
                     }

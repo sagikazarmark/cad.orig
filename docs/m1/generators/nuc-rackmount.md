@@ -55,7 +55,7 @@ editing JSON, including disabled settings.
 - With hold-downs enabled, `spacers` adds two occurrences of `spacer`
   per NUC8. Measure the actual recessed plate before using Ø9 × 1.2 rings.
   This option requires a NUC8 bay. The optional `show_devices` reference
-  boxes (`nuc7`, `nuc8`) are initially hidden in the scene. Toggle their
+  boxes (`nuc7`, `nuc8`) appear when enabled. Toggle their
   visibility to check overhead space. They omit details, feet and ports;
   for rings, the entire reference underside is raised by 1.2. Printable
   geometry excludes the references.
