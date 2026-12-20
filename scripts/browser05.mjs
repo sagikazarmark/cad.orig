@@ -93,9 +93,9 @@ export async function pixels(p,index=0) {
     if(r>195 && r-g>28 && g-b>25) orange++;
   }
   // Require a solid patch in the rendered image, avoiding the axes and thin edges.
-  outer:for(let y=20;y<png.height-20;y+=5)outerPatch:for(let x=20;x<png.width-20;x+=5){
+  outer:for(const radius of [3,1])for(let y=20;y<png.height-20;y+=radius+1)outerPatch:for(let x=20;x<png.width-20;x+=radius+1){
     if(x<100 && y>png.height-100) continue;
-    for(let j=-3;j<=3;j++)for(let k=-3;k<=3;k++){
+    for(let j=-radius;j<=radius;j++)for(let k=-radius;k<=radius;k++){
       const i=4*((y+j)*png.width+x+k);
       if(png.data[i+1]<70||png.data[i+1]-png.data[i]<35||png.data[i+2]<png.data[i+1]-5)continue outerPatch;
     }

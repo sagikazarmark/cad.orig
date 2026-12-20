@@ -37,11 +37,12 @@ async function startup(p,base,legacy) {
   await p.goto(base+(legacy?'':'?cad'));
   if(legacy)await p.waitForFunction(()=>window.metrics?.live);
   else await ready(p);
+  const firstFrame=legacy?await p.evaluate(()=>metrics.live):(await frames(p))[0].submitted;
   const visible=await pixels(p);
   const visibleCheckMs=performance.now()-t;
   return {visibleCheckMs,point:visible.point,adapter:await diagnostics(p),
     engine:legacy?await p.evaluate(()=>metrics):await cadTrace(p),
-    submitted:legacy?await p.evaluate(()=>metrics.live):(await frames(p))[0].submitted,
+    submitted:firstFrame,
     memory:await memory(p)};
 }
 async function interaction(p,legacy,point) {
@@ -88,6 +89,7 @@ async function interaction(p,legacy,point) {
       }
     } while(performance.now()-start<duration);
     send('pointerup',.5,.3);
+    if(intervals.length===0) throw Error('Orbit produced no frame intervals');
     let queueDrainMs=null;
     if(window.testGPU){
       const t=performance.now();

@@ -24,7 +24,7 @@ for build, payload in data["payload"].items():
     samples = [stats(r[k][field] for r in runs if k in r)
                for k, field in [('cold','submitted'), ('warm','submitted'), ('cold','visibleCheckMs')]]
     samples.append(stats(e['msIncludingInput'] for r in runs for e in r.get('edits',[]) if not e['warmup']))
-    print('|', build, raw, compressed, *samples, '', sep='|')
+    print('', build, raw, compressed, *samples, '', sep='|')
 
 print("\n|Build|Scene|Triangles|Orbit (n)|Intervals|Submit|Pick only|Click to submit|Idle draws/500 ms|Replacement upload|Bytes|")
 print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
@@ -34,9 +34,9 @@ for r in data["runs"]:
             continue
         repl = s.get("replacement",s["initial"])
         hit = [c for c in s["clicks"] if c['select']]
-        print('|', r['build'],s['mode'],repl.get('triangles',s['target']),len(s['intervals']),
+        print('', r['build'],s['mode'],repl.get('triangles',s['target']),len(s['intervals']),
               stats(s['intervals']),stats(s['submissions']),stats(c.get('pick') for c in hit),
-              stats(c['ms'] for c in hit),s['idleDraws'],repl.get('uploadMs','—'),repl.get('bytes','—'),'',sep='|')
+              stats(c['ms'] for c in hit),s['idleDraws'],round(repl.get('uploadMs',0),2),repl.get('bytes','—'),'',sep='|')
 for r in data["runs"]:
     if r.get("failure"):
         print(f"\n* {r['build']} trial {r['trial']}: {r['failure']}")

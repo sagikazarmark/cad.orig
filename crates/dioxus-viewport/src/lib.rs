@@ -131,6 +131,7 @@ pub fn Viewport(
     let mut ready = use_signal(|| false);
     // Both handles cancel on drop, including during an in-flight component removal.
     let mut pending = use_signal(|| None::<AnimationFrame>);
+    let mut latest = use_signal(|| None);
     let mut watcher = use_signal(|| None::<EventListener>);
     let mut dpi_change = use_signal(|| 0u64);
     use_effect(move || {
@@ -170,7 +171,17 @@ pub fn Viewport(
                 whole_part,
                 edges,
             };
+            // Replace the input, never the scheduled frame. Cancelling RAF on
+            // every pointermove starves drawing during a continuous drag.
+            let scheduled = latest.peek().is_some();
+            latest.set(Some((mesh, pose, projection, style)));
+            if scheduled {
+                return;
+            }
             pending.set(Some(request_animation_frame(move |_| {
+                let Some((mesh, pose, projection, style)) = latest.write().take() else {
+                    return;
+                };
                 let result = surface
                     .write()
                     .as_mut()
