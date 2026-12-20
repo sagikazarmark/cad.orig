@@ -1,0 +1,114 @@
+M0.5-10 | 2026-12-20 | x86_64-unknown-linux-gnu
+Selected command output and checks. All hashes SHA-256. No fixture files needed.
+
+HOST: nix --version; devenv --version; podman --version
+nix (Nix) 2.35.6
+devenv 2.4.0+b904dcb (x86_64-linux)
+podman version 6.1.4
+devenv.lock add52c19fe5648f1e855f0060955a2dc53ff522d2747c23786281e175a02d2e5
+devenv shell -- sh -ec 'rustc -V; cargo -V; rustfmt -V; cargo clippy -V; wasm-bindgen --version; node -v; npm -v; python3 -V; cmake --version'
+rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
+clippy 0.1.100 (20ddd01716 2026-11-25)
+wasm-bindgen 0.2.130
+v24.22.3
+11.19.1
+Python 3.13.18
+cmake version 4.5.0
+Compiled fn main() {} with rustc --target wasm32-unknown-unknown; Node WebAssembly.validate returned true.
+ShellCheck 0.11.0 -x scripts/verified.sh scripts/worker.sh: pass.
+
+ARCHIVES: lzpel/cadrum release 466878624, immutable=false, tag occt-8_0_2_rev0
+Release API digests saved in scripts/occt.sha256; all five matched actual HTTPS downloads.
+For each triple: sh -ec '. ./scripts/occt.sh; provision_occt "$1"; test -d "$OCCT_ROOT/lib"' sh "$triple"
+Python tarfile comparison with the upstream tag, after hash checks:
+triple                            bytes  changed-source-files  identical-license-files  .a-files
+aarch64-apple-darwin           17753620                    26                        2        19
+aarch64-unknown-linux-gnu      20752440                    26                        2        19
+wasm32-unknown-unknown         19337304                    26                        2        23
+x86_64-apple-darwin            19251128                    26                        2        19
+x86_64-unknown-linux-gnu       21680236                    26                        2        19
+
+Negative cases: OCCT_CACHE pointed at a scratch cache; CARGO_NET_OFFLINE=true.
+Used printf 'broken\n' in place of each compressed file. sh -x showed cp, hash, error and cleanup;
+no tar, payload command or engine invocation. Both wrappers exited 1.
+SHA-256 mismatch for occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz: expected a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b, got cdd6c109503d4e19cad782eef4d9ba162af0d84727445edbb9d300df1adc6048
+SHA-256 mismatch for occt-8_0_2_rev0-wasm32_unknown_unknown.tar.xz: expected a706e9dafc33ed12ad981bb41ec907f2432b6e5b656cd8bd4fb32bf812ae58d5, got cdd6c109503d4e19cad782eef4d9ba162af0d84727445edbb9d300df1adc6048
+Missing native cache entry: exit 1, Offline: missing .../occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz
+Unsupported triple: exit 1, No pinned OCCT archive for unknown-host
+
+SOURCE CHECKS
+4b3ecaa559cd4f772a8a763668ca692bf79a36b05c41e8871139eb8d4625de9c  https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V8_0_2.tar.gz
+Tag resolved to 83f9abe9477af36e4ca218e1468068aed052779f. Source tar hash observed locally, no independent attestation.
+e237fa56668030e928551ddd60f05df5fe957f75eab874bbd017e085ed722e7c  LICENSE_LGPL_21.txt
+04580a884ea6cea294402649ff7b5cbb167d47462d1340a4ed33e550db10a81b  OCCT_LGPL_EXCEPTION.txt
+cadrum-0.9.3 .cargo_vcs_info.json: eec78062bae679cbf4b6645b507fda57005c6253
+Matched packaged files to raw.githubusercontent.com/lzpel/cadrum/1a6166bf3946f6befd3e052c4acc8c89d64c1f5b/:
+2a728ee39dd9cf468151365beafefc27b00c4242a9c7d65bd52d599a95a38051  build.rs
+45ea8d7db8ab9b4842d74f3e5c3a488e4893377a5fcf34c238f01f4a8a5340a2  patches/pr1.patch
+3e0f9751792b25685e65df1030c5392dd812a8a576583d9878270fc288a2588e  patches/pr2.patch
+d8ba55a3ad9177dfcc28db94537d134963c647253b38af4c3f43de017c1e9b38  patches/pr3.patch
+In each verified Linux x86-64 and WASM root:
+find OCCT-8_0_2 -type f | LC_ALL=C sort | xargs sed -E 's/unix=[0-9]+/unix=0/g' | sha256sum
+1ff5b494c8ca0d1028ba509e18c7e1f45c3a33f90031ad0afb4afd634805b464  -
+Before normalizing, generated stubs carry differing timestamps.
+
+ARCHIVE MEMBERS
+libTKernel.a and libTK{BO,Bool,BRep,DE,DESTEP,Feat,Fillet,G2d,G3d,GeomAlgo,GeomBase,Math,Mesh,Offset,Prim,ShHealing,TopAlgo,XSBase}.a
+ar t lib/libTKGeomBase.a | grep -E 'Geom(Convert_.*ToAna|2dConvert_(ApproxArcsSegments|PPoint))'
+GeomConvert_CurveToAnaCurve.cxx.o
+GeomConvert_SurfToAnaSurf.cxx.o
+Geom2dConvert_ApproxArcsSegments.cxx.o
+Geom2dConvert_PPoint.cxx.o
+Same four .obj members on WASM. rg -li 'this file is part of commercial software' include
+finds all four matching .hxx headers on both targets. See OCCT issue 1564.
+Other ar t hits: TKMesh delabella.cpp; TKernel Standard_Strtod.cxx, Message_Algorithm.cxx;
+TKDESTEP lex.step.cxx and step.tab.cxx. M0 CLI nm -C contains IDelaBella::Create().
+
+PODMAN: ghcr.io/lzpel/cross-wasm32-unknown-unknown@sha256:8bc32f6a81d6e5dfef37d46c8f5a74b315fa528604a7aa140d073eeef4330a2a
+linux/amd64 image ID 0b5c45f4b0fbec8f2536a4309e338ae5fd35ed532c073b8b387f083c5ef9d494
+Created 2026-07-12. Inherited OCI label points to WebAssembly/wasi-sdk c10c0507deb3e5aad506f1f9f32084e49a21834b.
+podman history --no-trunc confirms legacy EH edit and DUAL rebuild. Git clone options differ
+from the later OCCT release Dockerfile. No verified mapping to an exact final image recipe.
+rustc 1.97.0 (2d8144b78 2026-07-07)
+cargo 1.97.0 (c980f4866 2026-06-30)
+clang version 22.1.0-wasi-sdk (https://github.com/llvm/llvm-project 4434dabb69916856b824f68a64b029c67175e532)
+sha256sum on both sides: OCCT lib/ vs $SYSROOT/lib/wasm32-wasip1/
+e691f51c1699724223b94df9f5068cea806bfcdb22ddc591610c3686dce105eb  libc++.a             eh/libc++.a
+d7e90f1c751e83add5398686d2c54d840509308857e7adf991fa6958adf02892  libcadrum_c++abi.a    eh/libc++abi.a
+6b966c5c8469a4d6e961294f284028e1f2ac07bd89c9a90b750fa9ed6f6f88c9  libcadrum_unwind.a    eh/libunwind.a
+6cf1a9bc85bc3a780fc01395a8f638fa2e4a7b76ffb60d5474998f01c5bcc6cb  libcadrum_c.a         libc.a
+
+ISOLATED BUILDS: fresh targets, warm host registry, copied worker Cargo home,
+preloaded image, verified archives from external OCCT_CACHE. No compiled target copied.
+Inside devenv shell with CARGO_NET_OFFLINE=true, ENGINE=podman:
+scripts/verified.sh cargo build --locked --release -j 3 -p cad-cli
+sh scripts/worker.sh
+Worker build script output: cargo:rustc-link-search=native=/occt/lib
+Node 24: import the generated ES module, await default({module_or_path:readFileSync(wasm)}), call smoke().
+
+M0 regression: git archive ca9c001 Cargo.toml Cargo.lock crates rust-toolchain.toml plus new scripts.
+7f40f36cff6c346ed188d12b2156b7bc5aef1bdd921896d85da68ffaa6ecd733  Cargo.lock
+d54ceb2ca53ce94c69df4c2f9ef01a6254271f068a3a33a63ed20d8313d8b4c2  target/release/cad-cli
+1d298ddfef33468220a9d96f60f56807a8c4584ab3db87cfe98b0af87adb092a  dist/cad/cad_worker_bg.wasm
+ce364a4c252245d9a1920dd54437a4db7efad10e25a1d624fd659aa652f2c1d8  dist/cad/cad_worker.js
+Same hashes on warm rerun (worker reused Cargo output; native recompiled cadrum, model and CLI).
+ldd: libstdc++.so.6, libgcc_s.so.1, libm.so.6, libc.so.6, Linux loader and vDSO.
+NUC7 0.30 generation: 17 faces, 1744 triangles, 32999.772374238666 mm^3. Worker smoke: 25967 bytes ISO-10303-21;
+scripts/verified.sh cargo test --locked --release -j 3 -p model --lib: 3 passed.
+Separate online ACTION=clippy sh scripts/worker.sh: passed.
+Separate unwrapped M0 cargo run ... inspect: passed (1 solid); populated its own unverified OCCT tree
+despite CARGO_NET_OFFLINE=true. Excluded from verified build hashes.
+
+M0.5 development snapshot, separate source copy while integration was in progress:
+63b2d0fafdbd5295d8f90fec7521bd4ec444a2cba827ea09b8726738e3354802  Cargo.lock
+05d508155e242354a313b6d4aa6a77008a527366b6cbac981c34ecc0aae4fc73  crates/preview/src/lib.rs
+327d09875a17e457ce542a41d2fb9f15448d3f5f6fbd050e455aa6d282169cc9  crates/model/src/lib.rs
+debdd754571ae323d83d72eef4310278998fab57fbc53643401f7f56d7f1782f  crates/cad-worker/src/lib.rs
+96c156f1a2101f32b533ca95911b0cebc29a408ac21389a2d4edb53608098caf  target/release/cad-cli
+516966dad37ce581cfcefb0888cd7c4fa49ce3f9fc4722437ea60fa3d5575ccf  dist/cad/cad_worker_bg.wasm
+7bf3c778bff205135e02266db4bb93b400646db4e6f43a06fa5a86eaf0f73c93  dist/cad/cad_worker.js
+Native build script: cargo:rustc-link-search=native=.../target/verified.9eUuRpMz/occt-8_0_2_rev0-x86_64_unknown_linux_gnu/lib
+NUC8 0.30 generation: 17 faces, 1744 triangles, 33539.77237423866 mm^3.
+Worker smoke: 25967 bytes ISO-10303-21;
