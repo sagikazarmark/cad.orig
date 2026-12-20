@@ -26,6 +26,17 @@ for build, payload in data["payload"].items():
     samples.append(stats(e['msIncludingInput'] for r in runs for e in r.get('edits',[]) if not e['warmup']))
     print('', build, raw, compressed, *samples, '', sep='|')
 
+print("\n|Build|Dispatch → submit|Build → receipt|Encoding|Transfer|Decode|Worker bytes after edits|")
+print("|---|---:|---:|---:|---:|---:|---:|")
+for r in data["runs"]:
+    edits = [e for e in r.get("edits", []) if not e["warmup"]]
+    if not edits:
+        continue
+    dispatch = stats(e["frame"]["submitted"] - e["engine"]["start"] for e in edits)
+    phases = [stats(e["engine"].get(key) for e in edits)
+              for key in ["build", "encoding", "transfer", "decode"]]
+    print("", r["build"], dispatch, *phases, edits[-1]["engine"].get("capacity", "—"), "", sep="|")
+
 print("\n|Build|Scene|Triangles|Orbit (n)|Intervals|Submit|Pick only|Click to submit|Idle draws/500 ms|Replacement upload|Bytes|")
 print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
 for r in data["runs"]:
@@ -41,5 +52,9 @@ for r in data["runs"]:
     if "linked" in r:
         times = stats(max(s['submitMs']) for s in r["linked"]["samples"] if s["select"])
         print(f"\n* {r['build']} click to all three submissions: {times} ms.")
+    if r.get("scenes"):
+        intervals = [t for s in r["scenes"] for t in s.get("intervals", [])]
+        print(f"\n* {r['build']} intervals over 50 ms across its scenes: "
+              f"{sum(t > 50 for t in intervals)} of {len(intervals)}.")
     if r.get("failure"):
         print(f"\n* {r['build']} trial {r['trial']}: {r['failure']}")
