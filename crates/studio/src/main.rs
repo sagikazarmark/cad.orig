@@ -69,7 +69,7 @@ fn app() -> Element {
         message,
         import_id,
     };
-    let mut edit = move |next: Design| {
+    let mut edit = move |next: Design, committed: bool| {
         import_id += 1;
         message.set(String::new());
         if *design.peek() == next {
@@ -83,7 +83,11 @@ fn app() -> Element {
         hidden.set(vec![]);
         target.set(Some(String::new()));
         let valid = !generators::validate(&next).iter().any(|d| !d.warning);
-        engine.generate(valid.then(|| next.clone()));
+        if valid && committed {
+            engine.commit(next.clone());
+        } else {
+            engine.generate(valid.then(|| next.clone()));
+        }
         design.set(next);
     };
     let current = design();
@@ -163,7 +167,7 @@ fn app() -> Element {
                     on_change: move |next: Option<String>| {
                         if let Some(s) = catalog.iter().find(|s| Some(s.id) == next.as_deref()) {
                             editor.reset();
-                            edit(s.defaults.clone());
+                            edit(s.defaults.clone(), true);
                         }
                     },
                 }
@@ -190,7 +194,7 @@ fn app() -> Element {
                                     let result = files::load(file).await;
                                     if import_id() != id { return; }
                                     match result {
-                                        Ok(d) => { editor.reset(); revision_key += 1; edit(d); }
+                                        Ok(d) => { editor.reset(); revision_key += 1; edit(d, true); }
                                         Err(m) => message.set(m),
                                     }
                                 });
@@ -235,7 +239,10 @@ fn app() -> Element {
                 } else {
                     ParameterForm {
                         reset_id: revision_key(), spec: spec.clone(), value: current,
-                        onchange: edit, external,
+                        onchange: move |next: Design| {
+                            let choice = discrete_edit(&design.peek(), &next, &spec.schema);
+                            edit(next, choice);
+                        }, external,
                     }
                 }
             }
@@ -326,4 +333,19 @@ fn app() -> Element {
             }
         }
     }
+}
+
+// Keep the full debounce for typing, slider motion and multi-field changes.
+fn discrete_edit(before: &Design, after: &Design, schema: &Value) -> bool {
+    let Some(fields) = after.parameters.as_object() else {
+        return false;
+    };
+    let mut changes = fields
+        .keys()
+        .filter(|k| before.parameters[*k] != after.parameters[*k]);
+    let Some(key) = changes.next() else {
+        return false;
+    };
+    let field = &schema["properties"][key];
+    changes.next().is_none() && (field["enum"].is_array() || field["type"] == "boolean")
 }

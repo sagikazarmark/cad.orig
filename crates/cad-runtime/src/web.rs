@@ -32,6 +32,10 @@ impl CadEngine {
         self.update(|d| d.scheduler.generate(design, now()));
     }
 
+    pub fn commit(&self, design: Design) {
+        self.update(|d| d.scheduler.commit(design, now()));
+    }
+
     pub fn restart(&self) {
         self.update(|d| {
             d.worker = None;

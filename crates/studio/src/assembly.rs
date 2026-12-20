@@ -123,12 +123,16 @@ impl Editor {
         }
     }
 
-    fn show(mut self, design: Design) {
+    fn show(mut self, design: Design, committed: bool) {
         self.import_id += 1;
         self.selection.set(None);
         self.message.set(String::new());
         self.target.set(Some(String::new()));
-        self.engine.generate(Some(design.clone()));
+        if committed {
+            self.engine.commit(design.clone());
+        } else {
+            self.engine.generate(Some(design.clone()));
+        }
         self.design.set(design);
     }
 
@@ -149,7 +153,7 @@ impl Editor {
             snapshot
         };
         self.select(id);
-        self.show(next);
+        self.show(next, true);
     }
 
     fn change(mut self, cmd: Change) {
@@ -279,7 +283,7 @@ impl Editor {
             self.session.write().epoch += 1;
             self.select(id);
         }
-        self.show(next);
+        self.show(next, !param);
     }
 }
 

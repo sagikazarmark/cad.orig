@@ -32,6 +32,24 @@ fn ready() -> (Scheduler, Mock) {
 }
 
 #[test]
+fn committed_choice_skips_typing_delay_but_cannot_overtake_a_flight() {
+    let (mut scheduler, mut backend) = ready();
+    scheduler.generate(design("box", 1.), 10);
+    assert!(scheduler.poll(11).is_none());
+    scheduler.commit(design("box", 2.).unwrap(), 12);
+    let first = scheduler.poll(12).unwrap();
+    scheduler.commit(design("box", 3.).unwrap(), 13);
+    assert!(scheduler.poll(13).is_none());
+    scheduler.receive::<()>(first.ticket, || panic!("obsolete"));
+    run(&mut scheduler, &mut backend, 14);
+    assert_eq!(scheduler.accepted(), Some(4));
+    assert_eq!(
+        scheduler.manifest()["configuration"]["parameters"]["width"],
+        3.
+    );
+}
+
+#[test]
 fn cancel_draft_never_revives_an_interrupted_download_or_rebuilds() {
     let (mut scheduler, _) = ready();
     assert!(scheduler.export(ExportFormat::Step, None));

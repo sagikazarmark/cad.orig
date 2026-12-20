@@ -250,6 +250,16 @@ impl Scheduler {
     /// Even an incomplete edit invalidates all prior work and pending exports.
     /// Keep the previous preview available until a replacement is validated.
     pub fn generate(&mut self, design: Option<Design>, now: u64) {
+        self.schedule(design, now, DEBOUNCE_MS);
+    }
+
+    /// A discrete choice or explicit Apply has no intermediate typing to
+    /// debounce. It still goes through the same single-flight queue.
+    pub fn commit(&mut self, design: Design, now: u64) {
+        self.schedule(Some(design), now, 0);
+    }
+
+    fn schedule(&mut self, design: Option<Design>, now: u64, delay: u64) {
         self.revision += 1;
         self.export = None;
         self.latest = None;
@@ -260,7 +270,7 @@ impl Scheduler {
         let first = matches!(self.state, State::Dormant);
         self.latest = Some(Inputs {
             design,
-            due: if first { now } else { now + DEBOUNCE_MS },
+            due: if first { now } else { now + delay },
         });
         if first {
             self.epoch += 1;
