@@ -17,7 +17,7 @@ sh scripts/worker.sh    # or ENGINE=podman sh scripts/worker.sh
 python3 -m http.server 8765 --bind 127.0.0.1 --directory dist
 ```
 
-* [A · three-d/WebGL2](http://127.0.0.1:8765/a/) and [B · wgpu/WebGPU](http://127.0.0.1:8765/b/) are independent. `sh scripts/ui.sh a` or `sh scripts/ui.sh b` builds just one. Append `?fixed` to either URL to skip CAD entirely. [Shell](http://127.0.0.1:8765/shell/) is the payload baseline.
+* [A · three-d/WebGL2](http://127.0.0.1:8765/a/) and [B · wgpu/WebGPU](http://127.0.0.1:8765/b/) start CAD automatically. `sh scripts/ui.sh a` or `sh scripts/ui.sh b` builds just one. Append `?fixed` to test the renderer without CAD. Click **Load live gauge** to start CAD and remove `?fixed` from the URL. [Shell](http://127.0.0.1:8765/shell/) is the payload baseline.
 * Pick NUC8 and type `0.60`. Check the **126.20 × 118 × 10 mm** readout. Drag to orbit, Shift-drag to pan, scroll to zoom, fit, click a strip or cylindrical wall and click the background to clear. The selected key belongs to that revision. Reset restores NUC7 and 0.30. Try a download, toggle the viewport and restart CAD. On a browser without WebGPU use A for viewing; B still exports.
 * Static hosting: keep `a/` or `b/` and `cad/` as siblings under any prefix. Serve JS modules as JavaScript and WASM as `application/wasm`, over loopback or HTTPS. No special isolation headers. The worker starts immediately unless `?fixed`. No CAD server. Python only serves static files.
 
@@ -63,6 +63,7 @@ export CHROME="$(command -v chromium)"   # or set an absolute Chromium executabl
 # when ANGLE otherwise selects Mesa. Check the adapter fields in a.json and b.json.
 # export VK_DRIVER_FILES=/path/to/vk_swiftshader_icd.json
 # export VK_ICD_FILENAMES="$VK_DRIVER_FILES"
+node scripts/browser.mjs startup
 node scripts/browser.mjs fixed
 node scripts/recovery.mjs
 node scripts/browser.mjs

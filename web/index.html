@@ -2,6 +2,8 @@
 <title>Fit Lab · M0</title><link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1600px;font:16px/1.5 system-ui;color:#172734;background:#eff3f5}header,footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between;padding:18px 3%;background:white;border-bottom:1px solid #d5dfe6}strong{letter-spacing:.16em}main{display:grid;grid-template-columns:1fr 320px;padding:3%;gap:24px}.stage{height:70vh;position:relative;background:#0e1724;border-radius:12px;overflow:hidden}#scene{display:block;width:100%;height:100%;touch-action:none}#axes,#gpu{position:absolute;bottom:10px;left:10px;pointer-events:none;color:#fbb}aside{background:white;border-radius:12px;padding:22px}button,input,select{font:inherit;border:1px solid #bfd0d9;background:#fff;color:inherit;padding:6px 12px;border-radius:6px}button{cursor:pointer}button:enabled:hover{background:#d6f4f3}button:disabled{opacity:.45}input,select{display:block;width:100%;margin:4px 0 14px}footer{margin-top:16px}small,output{color:#426073}h1{margin-top:0;font-size:24px}h3{font-size:13px;text-transform:uppercase;letter-spacing:.1em;margin:20px 0 4px}#status{color:#126166}#selection{font-variant-numeric:tabular-nums} @media(max-width:850px){main{grid-template-columns:1fr}.stage{height:45vh}}
+#scene:not(.ready),.stage:not(:has(#scene.ready)) #axes{visibility:hidden}
+.stage:has(#scene:not(.ready)):has(#gpu:empty)::after{content:"Loading preview…";position:absolute;inset:0;display:grid;place-items:center;color:#bfd0d9;pointer-events:none}
 </style></head><body><div id="main"></div><script type="module">
 import init,* as app from './demo.js';
 if(app.View){(await import('./canvas.js')).setup(app.View);await import('./controls.js')}

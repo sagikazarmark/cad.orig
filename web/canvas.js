@@ -12,33 +12,35 @@ function compass(axes){
 export function setup(View){
  window.unmount=()=>{live?.stop();live=null};
  window.fit=()=>live?.reset?.();
- window.mount=async()=>{
+ window.mount=async fixed=>{
   metrics.ui??=performance.now();metrics.mounts++;
   const canvas=el('scene'),controller=new AbortController(),{signal}=controller;
   let view,frame,observer,drag;
   const clear=()=>el('selection').textContent='None';
   const stop=()=>{controller.abort();observer?.disconnect();cancelAnimationFrame(frame);view?.free();view=null;metrics.cleanup++};
-  const slot=live={stop};el('gpu').textContent='';clear();
+  const slot=live={stop,revision:fixed?0:null};el('gpu').textContent='';clear();
   const error=e=>{if(!signal.aborted){el('gpu').textContent=String(e);console.warn(e.stack||e)}};
   try{
-   view=await View.create(canvas);if(signal.aborted){view.free();return}
+   view=await View.create(canvas,fixed);if(signal.aborted){view.free();return}
    function draw(){
     frame=0;const w=Math.round(canvas.clientWidth*devicePixelRatio),h=Math.round(canvas.clientHeight*devicePixelRatio);
     if(!w||!h)return;
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
     try{
      const t=performance.now();const axes=view.draw(w,h);metrics.submit=performance.now()-t;
-     compass(axes);slot.drawn=true;metrics.frames++;metrics.last=performance.now();metrics.fixed??=metrics.last;
-     if(slot.revision){metrics.live??=metrics.last;metrics.frameRevision=slot.revision}
-     else if(packet)slot.replace();
+      compass(axes);canvas.classList.add('ready');metrics.frames++;metrics.last=performance.now();
+      if(slot.revision){metrics.live??=metrics.last;metrics.frameRevision=slot.revision}
+      else metrics.fixed??=metrics.last;
     }catch(e){error(e)}
    }
-   function dirty(){frame||=requestAnimationFrame(draw)}
+   function dirty(){if(slot.revision!==null)frame||=requestAnimationFrame(draw)}
    slot.reset=()=>{view.reset();dirty()};
-   slot.replace=()=>{if(!slot.drawn)return;try{
+   slot.replace=()=>{try{
     const t=performance.now();metrics.triangles=view.replace(packet.bytes,!!packet.stress);metrics.upload=performance.now()-t;
     slot.revision=packet.revision;clear();dirty();
    }catch(e){error(e)}};
+   // CAD can finish before GPU initialization, or while the panel is unmounted.
+   if(!fixed&&packet)slot.replace();
    observer=new ResizeObserver(dirty);observer.observe(canvas);
    function dpi(){matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change',dpi,{once:true,signal});dirty()}
    dpi();

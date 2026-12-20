@@ -18,7 +18,7 @@ function change(delay=150){
  const field=el('gap'),gap=field.value,model=el('model').value;
  if(!gap||!field.validity.valid)return status('Enter a side gap from 0 to 1 mm');
  if(!worker)return status('Restart CAD to build');
- status(`Building r${revision} · ${last?'last valid r'+last.revision:'fixed preview'}`);
+ status(`${ready?'Building':'Starting CAD for'} r${revision}${last?' · last valid r'+last.revision:''}`);
  timer=setTimeout(()=>{pending={kind:'build',revision,model,gap};pump()},delay);
 }
 function receive({data:d}){
@@ -53,7 +53,17 @@ function restart(){
  }catch(e){fail(String(e))}
 }
 Object.assign(window,{
- connect(){el('gap').value='0.30';if(location.search!=='?fixed')restart()},disconnect:close,
+ fixed_mode:()=>new URLSearchParams(location.search).has('fixed'),
+ start_cad(){
+  const url=new URL(location.href);
+  if(url.searchParams.has('fixed')){
+   url.searchParams.delete('fixed');
+   history.replaceState(history.state,'',url);
+  }
+  el('gap').value='0.30';
+  restart();
+ },
+ stop_cad:close,
  edit:()=>change(),restart,
  reset_inputs(){el('model').value='nuc7';el('gap').value='0.30';window.fit();change()},
  download(ext){if(!active&&ready&&last?.revision===revision){enable(false);status(`Exporting ${ext}…`);send({kind:'export',ext,revision})}},

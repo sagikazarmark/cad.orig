@@ -21,13 +21,33 @@ async function check(p,name){
  assert(count>3000,`blank frame ${name} (${count} teal pixels)`);await p.screenshot({path:`${dir}/${name}.png`});
 }
 async function settled(p){await p.waitForFunction(()=>window.metrics?.revision&&metrics.frameRevision===metrics.revision&&document.querySelector('#step')?.disabled===false)}
+async function startup(p,url){
+ const gate=Promise.withResolvers();
+ await p.route('**/worker.js',async route=>{await gate.promise;await route.continue()},{times:1});
+ await p.goto(url);
+ await p.waitForFunction(()=>window.metrics?.mounts===1);
+ await p.waitForTimeout(1000);
+ assert.equal(await p.evaluate(()=>metrics.frames),0,'drew geometry before CAD was ready');
+ assert.equal(await p.isVisible('#scene'),false);
+ gate.resolve();await settled(p);
+ assert.equal(await p.evaluate(()=>metrics.fixed),undefined);
+ await cycles(p);
+ assert.equal(await p.evaluate(()=>metrics.fixed),undefined,'fixed frame on live remount');
+ await p.goto(url+'?fixed');await p.waitForFunction(()=>window.metrics?.fixed);
+ assert(await p.isVisible('#scene'));
+ await p.click('#start-cad');await settled(p);
+ assert.equal(p.url(),url);
+ console.log(url,'PASS delayed CAD, live remounts and fixed → live');
+}
 async function run(p,build,url,r){
  const session=await p.context().newCDPSession(p);
  await session.send('Network.setCacheDisabled',{cacheDisabled:true});
  for(let i=0;i<5;i++){
+  await p.goto(url+'?fixed');await p.waitForFunction(()=>window.metrics?.fixed);
+  const fixed=await p.evaluate(()=>metrics.fixed);
   await p.goto(url);await settled(p);
   assert.equal(await p.innerText('#gpu'),'');
-  r.startup.push(await p.evaluate(()=>{const {ui,worker,fixed,live,initialCapacity,bytes}=metrics;return {ui,worker,fixed,live,initialCapacity,bytes}}));
+  r.startup.push(await p.evaluate(fixed=>{const {ui,worker,live,initialCapacity,bytes}=metrics;return {ui,worker,fixed,live,initialCapacity,bytes}},fixed));
  }
  const network=[];p.on('request',req=>network.push(req.url()));
  r.adapter=await p.evaluate(async()=>{
@@ -103,7 +123,8 @@ try{for(const build of (process.env.BUILD?[process.env.BUILD]:['a','b'])){
  const p=await browser.newPage({viewport:{width:1280,height:800}});p.setDefaultTimeout(8000);
  const errors=[];p.on('pageerror',e=>{errors.push(String(e));console.log(e)});p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log(m.text())}});
  const url=`${root}/${build}/`;
- if(fixed){await p.goto(url+'?fixed');await p.waitForFunction(()=>window.metrics?.fixed);await check(p,build+'-fixed');await cycles(p);console.log(await p.evaluate(()=>metrics))}
+ if(process.argv.includes('startup'))await startup(p,url);
+ else if(fixed){await p.goto(url+'?fixed');await p.waitForFunction(()=>window.metrics?.fixed);await check(p,build+'-fixed');await cycles(p);console.log(await p.evaluate(()=>metrics))}
  else{
  const r={browser:browser.version(),args,startup:[],memory:{},exports:[],edits:[],scenes:[]};
  try{await run(p,build,url,r)}catch(e){errors.push(String(e));console.log(await p.evaluate(()=>[window.metrics,document.body.innerText]));throw e}

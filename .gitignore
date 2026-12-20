@@ -1,0 +1,19 @@
+# Devenv
+.devenv*
+devenv.local.nix
+devenv.local.yaml
+
+# direnv
+.direnv
+
+# pre-commit
+.pre-commit-config.yaml
+/target/
+/dist/
+/out/
+/node_modules/
+*.pyc
+.DS_Store
+
+# Private reference models; see docs/m0/notices.md
+/M0-rust-cad-dioxus/fixtures/

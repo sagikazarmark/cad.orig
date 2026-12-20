@@ -14,9 +14,17 @@ try{
    }
   };
  });
- await p.goto((process.env.URL||'http://127.0.0.1:8765')+'/b/');
+ const url=(process.env.URL||'http://127.0.0.1:8765')+'/b/';
  const ready=()=>p.waitForFunction(()=>window.metrics?.accepted&&metrics.accepted===metrics.revision&&!document.querySelector('#step').disabled);
+ await p.goto(url+'?fixed');
+ await p.waitForSelector('#start-cad');
+ assert.equal(p.workers().length,0);
+ await p.click('#start-cad');await ready();
+ assert.equal(p.url(),url);
+ assert.equal(p.workers().length,1);
+ await p.reload();
  await ready();assert.match(await p.innerText('#gpu'),/WebGPU unavailable/);
+ console.log('PASS fixed mode, load live gauge and automatic startup on reload');
  await p.fill('#gap','0.4');await p.fill('#gap','0.5');await ready();
  await p.evaluate(()=>instance.onmessage({data:{kind:'preview',revision:1,manifest:null}}));
  assert.match(await p.innerText('#details'),/124.00/);
