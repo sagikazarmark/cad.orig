@@ -10,15 +10,21 @@ use std::{
     sync::Arc,
 };
 
+mod cache;
 mod export;
 pub mod features;
 mod packet;
+pub use cache::BuildCache;
 pub use packet::packet;
 
 pub trait Build: Parameters {
     /// Build from checked inputs. Use `Job::generate` for untrusted designs:
     /// it enforces both schema limits and semantic rules before calling this.
     fn build(&self) -> Result<Assembly>;
+    /// Opt in to reuse by obtaining definitions through [`BuildCache::part`].
+    fn build_cached(&self, _cache: &mut BuildCache) -> Result<Assembly> {
+        self.build()
+    }
     const PREVIEW: Quality = Quality::Preview;
 }
 
@@ -61,24 +67,45 @@ impl Pose {
     }
 }
 
+#[derive(Clone)]
 pub struct Part {
     pub id: String,
     pub name: String,
-    pub solid: Solid,
     pub color: [f32; 3],
     pub print: Pose,
     pub reference: bool,
+    geometry: PartGeometry,
 }
+
+/// Read-only access through `part.solid`. Replacing a solid while retaining
+/// its old cache key could associate a mesh with the wrong exact geometry.
+#[derive(Clone)]
+pub struct PartGeometry {
+    pub solid: Solid,
+    key: Option<Arc<str>>,
+}
+
+impl std::ops::Deref for Part {
+    type Target = PartGeometry;
+
+    fn deref(&self) -> &Self::Target {
+        &self.geometry
+    }
+}
+
 impl Part {
     pub fn new(id: &str, name: &str, solid: Solid, color: [f32; 3]) -> Self {
         Self {
             id: id.into(),
             name: name.into(),
-            solid,
             color,
             print: Pose::default(),
             reference: false,
+            geometry: PartGeometry { solid, key: None },
         }
+    }
+    pub fn into_solid(self) -> Solid {
+        self.geometry.solid
     }
     pub fn print(mut self, pose: Pose) -> Self {
         self.print = pose;
@@ -184,6 +211,17 @@ impl Job {
         quality: Quality,
         now: impl Fn() -> f64,
     ) -> Result<Self, Vec<Diagnostic>> {
+        Self::generate_cached::<T>(design, revision, quality, now, &mut BuildCache::default())
+    }
+
+    /// As [`Self::generate`], reusing definitions across successful jobs.
+    pub fn generate_cached<T: Build>(
+        design: &Design,
+        revision: u32,
+        quality: Quality,
+        now: impl Fn() -> f64,
+        cache: &mut BuildCache,
+    ) -> Result<Self, Vec<Diagnostic>> {
         let quality = if quality == Quality::Preview {
             T::PREVIEW
         } else {
@@ -196,15 +234,16 @@ impl Job {
         }
         let params = parameters::decode::<T>(&design.parameters).map_err(|d| vec![d])?;
         let validated = now();
-        let run = || -> Result<Self> {
-            let assembly = params.build()?;
+        let mut run = || -> Result<Self> {
+            let mut pending = cache.begin_job();
+            let assembly = params.build_cached(&mut pending)?;
             assembly.validate()?;
             let built = now();
             let meshes = assembly
                 .parts
                 .iter()
-                .map(|p| Solid::mesh([&p.solid], quality.tessellation()))
-                .collect::<Result<Vec<_>, _>>()?;
+                .map(|p| pending.mesh(p, quality))
+                .collect::<Result<Vec<_>>>()?;
             let meshed = now();
             // Bake one packet per distinct orientation. All translated copies
             // share its vertices, BVH and GPU buffers on each canvas.
@@ -215,8 +254,11 @@ impl Job {
                 let mesh = match packets.entry(key) {
                     std::collections::hash_map::Entry::Occupied(e) => e.get().clone(),
                     std::collections::hash_map::Entry::Vacant(e) => {
-                        let mut mesh = meshes[part].clone();
-                        if pose.rotation != [0.; 3] {
+                        let mesh = meshes[part].as_ref();
+                        let packet = if pose.rotation == [0.; 3] {
+                            packet(mesh, revision)?
+                        } else {
+                            let mut mesh = mesh.clone();
                             let q = pose.rotation();
                             for p in mesh
                                 .vertices
@@ -226,8 +268,9 @@ impl Job {
                             {
                                 *p = q * *p;
                             }
-                        }
-                        e.insert(Arc::new(packet(&mesh, revision)?)).clone()
+                            packet(&mesh, revision)?
+                        };
+                        e.insert(Arc::new(packet)).clone()
                     }
                 };
                 bodies.push(Body {
@@ -247,12 +290,14 @@ impl Job {
             }).collect::<Vec<_>>();
             let mut manifest = json!({
                 "configuration":design,"diagnostics":issues,"parts":parts,"instances":assembly.instances,
+                "cache":pending.stats(),
                 "units":"mm","angles":"XYZ degrees","revision":revision,"bounds":scene.bounds(),
                 "versions":{"generator":env!("CARGO_PKG_VERSION"),"cadrum":"0.9.3","OCCT":"8.0.2 rev0"},
                 "tessellation":quality.settings(),"manufacturing":Quality::Manufacturing.settings(),
                 "formats":["step","stl","glb","3mf","json","manifest","zip"],
                 "triangles":scene.bodies().iter().map(|b|b.mesh.triangles.len()).sum::<usize>()
             });
+            *cache = pending;
             let end = now();
             manifest["timings_ms"] = json!({"validation":validated-start,"solid":built-validated,"mesh":meshed-built,"packet":end-meshed,"total":end-start});
             Ok(Self {

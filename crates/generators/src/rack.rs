@@ -192,7 +192,7 @@ mod tests {
 mod geometry {
     use super::*;
     use anyhow::Result;
-    use cad_kit::{Assembly, Build, Part, Pose};
+    use cad_kit::{Assembly, Build, BuildCache, Part, Pose};
     use cadrum::{DVec3 as V, Edge, Solid};
 
     // X right, Y rear, Z up. Each bay is built around its own case centreline.
@@ -201,31 +201,172 @@ mod geometry {
     const STOP: f64 = 4.2;
     const SCREWS: [f64; 2] = [-42.5, 42.5];
     const SIDES: [f64; 2] = [-1., 1.];
+    const BLUE: [f32; 3] = [0.21, 0.42, 0.64];
 
-    struct Seat {
-        width: f64,
-        depth: f64,
-        height: f64,
-        pitch: f64,
-        shift: f64,
-        radius: f64,
-        mid: f64,
+    // Serialize the entire typed input used by each builder. Bump the recipe
+    // version for changes to fixed dimensions or construction, independently
+    // of Design v1 compatibility.
+    fn key(recipe: &str, inputs: &impl Serialize) -> Result<String> {
+        Ok(serde_json::to_string(&(
+            Rack::ID,
+            Rack::VERSION,
+            recipe,
+            inputs,
+        ))?)
     }
-    impl Seat {
-        fn new(rack: &Rack, device: Device) -> Self {
-            let (width, depth, height, pitch, shift) = match device {
-                Device::Nuc7 => (115., 111., 47., 90.8, 0.),
-                Device::Nuc8 => (117., 112., 48.9, 90.85, 0.475),
-            };
-            Self {
-                width,
-                depth,
-                height,
-                pitch,
-                shift,
-                radius: width / 2. + rack.side_clearance,
-                mid: STOP + rack.end_clearance + depth / 2.,
+
+    impl Device {
+        fn label(self) -> &'static str {
+            match self {
+                Self::Nuc7 => "NUC7",
+                Self::Nuc8 => "NUC8",
             }
+        }
+
+        fn dimensions(self) -> [f64; 3] {
+            match self {
+                Self::Nuc7 => [115., 111., 47.],
+                Self::Nuc8 => [117., 112., 48.9],
+            }
+        }
+    }
+
+    #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "lowercase")]
+    enum Side {
+        Left,
+        Right,
+        Tray,
+    }
+    impl Side {
+        fn x(self) -> f64 {
+            match self {
+                Self::Left => -BAY,
+                Self::Right => BAY,
+                Self::Tray => 0.,
+            }
+        }
+    }
+
+    #[derive(Clone, Copy, Serialize)]
+    struct Recess {
+        diameter: f64,
+        depth: f64,
+    }
+    impl Recess {
+        fn cutters(self, y: f64) -> [Solid; 2] {
+            let a = V::new(0., y, -1.);
+            [
+                Solid::cylinder(2.1, V::Z * (DECK + 2.)).translate(a),
+                Solid::cylinder(self.diameter / 2., V::Z * (self.depth + 1.)).translate(a),
+            ]
+        }
+
+        fn coupon(self, cache: &mut BuildCache) -> Result<Part> {
+            cache.part(key("coupon-v1", &self)?, || {
+                let plate = block(-10., -8., 0., 20., 16., DECK);
+                let [hole, recess] = self.cutters(0.);
+                Ok(Part::new(
+                    "coupon",
+                    "M3 recess coupon",
+                    (&plate - &hole - &recess).build()?,
+                    BLUE,
+                ))
+            })
+        }
+    }
+
+    #[derive(Serialize)]
+    struct Holder {
+        side: Side,
+        device: Device,
+        side_clearance: f64,
+        end_clearance: f64,
+        foot_clearance: f64,
+        ventilation: bool,
+        post_height: f64,
+        hold_downs: Option<Recess>,
+    }
+    impl Holder {
+        fn new(rack: &Rack, side: Side, device: Device) -> Self {
+            Self {
+                side,
+                device,
+                side_clearance: rack.side_clearance,
+                end_clearance: rack.end_clearance,
+                foot_clearance: rack.foot_clearance,
+                ventilation: rack.ventilation,
+                post_height: rack.post_height,
+                hold_downs: rack.hold_downs.then(|| rack.recess()),
+            }
+        }
+
+        fn mid(&self) -> f64 {
+            STOP + self.end_clearance + self.device.dimensions()[1] / 2.
+        }
+
+        // Use the same coordinates for the deck cutters and loose rings.
+        fn screw_positions(&self) -> [f64; 2] {
+            SCREWS.map(|offset| self.mid() + offset)
+        }
+
+        fn part(&self, cache: &mut BuildCache) -> Result<Part> {
+            cache.part(key("holder-v1", self)?, || {
+                let (id, color) = match self.side {
+                    Side::Left => ("left", BLUE),
+                    Side::Right => ("right", [0.14, 0.54, 0.52]),
+                    Side::Tray => ("tray", BLUE),
+                };
+                let name = format!("{} {id}", self.device.label());
+                Ok(Part::new(id, &name, holder(self)?, color))
+            })
+        }
+    }
+
+    #[derive(Serialize)]
+    struct Spacer {
+        outer: f64,
+        bore: f64,
+        height: f64,
+    }
+    const BEH: Spacer = Spacer {
+        outer: 9.,
+        bore: 4.2,
+        height: 1.2,
+    };
+    impl Spacer {
+        fn part(&self, cache: &mut BuildCache) -> Result<Part> {
+            cache.part(key("spacer-v1", self)?, || {
+                Ok(Part::new(
+                    "spacer",
+                    "BEH spacer",
+                    cad_kit::features::ring(self.outer, self.bore, self.height)?,
+                    [0.95, 0.61, 0.2],
+                ))
+            })
+        }
+    }
+
+    #[derive(Serialize)]
+    struct Envelope {
+        device: Device,
+        gap: f64,
+    }
+    impl Envelope {
+        fn part(&self, cache: &mut BuildCache) -> Result<Part> {
+            cache.part(key("envelope-v1", self)?, || {
+                let label = self.device.label();
+                let [w, d, h] = self.device.dimensions();
+                // Raise the underside around the rings, keeping the top fixed.
+                let case = block(-w / 2., -d / 2., self.gap, w, d, h - self.gap);
+                Ok(Part::new(
+                    &label.to_ascii_lowercase(),
+                    &format!("{label} envelope"),
+                    case,
+                    [0.34, 0.36, 0.4],
+                )
+                .reference())
+            })
         }
     }
 
@@ -279,29 +420,27 @@ mod geometry {
         Ok(s.fillet_edges(0.8, s.iter_edge().filter(|e| along(e, V::X) && top(e)))?)
     }
 
-    fn screw_cutters(rack: &Rack, mid: f64) -> [Solid; 2] {
-        let a = V::new(0., mid, -1.);
-        [
-            Solid::cylinder(2.1, V::Z * 7.).translate(a),
-            Solid::cylinder(rack.recess_diameter / 2., V::Z * (rack.recess_depth + 1.))
-                .translate(a),
-        ]
-    }
-
-    fn holes(rack: &Rack, s: &Seat) -> Result<Vec<Solid>> {
+    fn holes(holder: &Holder) -> Result<Vec<Solid>> {
         let mut cuts = vec![];
+        let mid = holder.mid();
+        let (pitch, shift) = match holder.device {
+            Device::Nuc7 => (90.8, 0.),
+            Device::Nuc8 => (90.85, 0.475),
+        };
         for i in SIDES {
             for j in SIDES {
-                let p = V::new(i * 47.5, s.mid + s.shift + j * s.pitch / 2., -1.);
-                cuts.push(Solid::cylinder(6.25 + rack.foot_clearance, V::Z * 7.).translate(p));
+                let p = V::new(i * 47.5, mid + shift + j * pitch / 2., -1.);
+                cuts.push(
+                    Solid::cylinder(6.25 + holder.foot_clearance, V::Z * (DECK + 2.)).translate(p),
+                );
             }
         }
-        if rack.hold_downs {
-            for offset in SCREWS {
-                cuts.extend(screw_cutters(rack, s.mid + offset));
+        if let Some(recess) = holder.hold_downs {
+            for y in holder.screw_positions() {
+                cuts.extend(recess.cutters(y));
             }
         }
-        if rack.ventilation {
+        if holder.ventilation {
             // Stagger the windows around the screw spine and bottom-cover apertures.
             for (x, y, w, d) in [
                 (-32., -20., 18., 39.),
@@ -313,7 +452,7 @@ mod geometry {
                 (5.5, 26., 13., 24.),
                 (26., 23., 18., 36.),
             ] {
-                let v = block(x - w / 2., s.mid + y - d / 2., -1., w, d, 7.);
+                let v = block(x - w / 2., mid + y - d / 2., -1., w, d, DECK + 2.);
                 cuts.push(v.fillet_edges(3., v.iter_edge().filter(|e| along(e, V::Z)))?);
             }
         }
@@ -360,8 +499,8 @@ mod geometry {
         Ok(part.build()?.clean()?)
     }
 
-    fn panel(r: f64, top: f64, layout: Layout) -> Result<Solid> {
-        let tray = layout == Layout::Tray;
+    fn panel(r: f64, top: f64, side: Side) -> Result<Solid> {
+        let tray = side == Side::Tray;
         let half = if tray { r + 4. } else { BAY };
         let h = if tray { top } else { 44.5 };
         let mut face = block(-half, 0., 0., 2. * half, 4., h);
@@ -382,7 +521,7 @@ mod geometry {
         if tray {
             return Ok((&face - &opening).build()?);
         }
-        let left = layout == Layout::Left;
+        let left = side == Side::Left;
         let flange = joint(left)?.translate(-BAY * V::X);
         let slot = |z| -> Result<Solid> {
             let p = |x, h| V::new(x - BAY, -1., z + h);
@@ -405,18 +544,18 @@ mod geometry {
         })
     }
 
-    fn holder(rack: &Rack, s: &Seat, layout: Layout) -> Result<Solid> {
-        let r = s.radius;
-        let end = 2. * s.mid;
-        let top = DECK + rack.post_height;
+    fn holder(input: &Holder) -> Result<Solid> {
+        let r = input.device.dimensions()[0] / 2. + input.side_clearance;
+        let end = 2. * input.mid();
+        let top = DECK + input.post_height;
         let deck = block(-r - 4., 3., 0., 2. * r + 8., end - 3., DECK);
-        let face = panel(r, top, layout)?;
+        let face = panel(r, top, input.side)?;
         let mut stock = vec![
             rail(r, end, top)?,
             stop(r, 0., 6.)?,
             stop(r, end - STOP, 12.)?,
         ];
-        if layout != Layout::Tray {
+        if input.side != Side::Tray {
             let a = V::new(r + 1., 3., 0.);
             stock.push(prism(&[a, a + 28. * V::X, a + 41. * V::Y], 8.25 * V::Z)?);
         }
@@ -425,85 +564,77 @@ mod geometry {
         for extra in stock.iter().chain(&opposite) {
             shape = shape + extra;
         }
-        let cuts = holes(rack, s)?;
+        let cuts = holes(input)?;
         for cut in &cuts {
             shape = shape - cut;
         }
         Ok(shape.build()?.clean()?)
     }
 
+    impl Rack {
+        fn recess(&self) -> Recess {
+            Recess {
+                diameter: self.recess_diameter,
+                depth: self.recess_depth,
+            }
+        }
+    }
+
+    // At most one ring definition and one envelope per device in a rack.
+    // Repeated occurrences don't need a second cache lookup.
+    fn shared(
+        a: &mut Assembly,
+        slot: &mut Option<usize>,
+        build: impl FnOnce() -> Result<Part>,
+    ) -> Result<usize> {
+        if let Some(index) = *slot {
+            return Ok(index);
+        }
+        let index = a.add(build()?);
+        *slot = Some(index);
+        Ok(index)
+    }
+
     impl Build for Rack {
         fn build(&self) -> Result<Assembly> {
-            use Layout::*;
-            let blue = [0.21, 0.42, 0.64];
-            let teal = [0.14, 0.54, 0.52];
-            if self.layout == Coupon {
-                let plate = block(-10., -8., 0., 20., 16., DECK);
-                let [hole, recess] = screw_cutters(self, 0.);
-                return Ok(Assembly::single(Part::new(
-                    "coupon",
-                    "M3 recess coupon",
-                    (&plate - &hole - &recess).build()?,
-                    blue,
-                )));
-            }
-            let mut a = Assembly::default();
-            let bays = match self.layout {
-                Paired => vec![(Left, self.device), (Right, self.right_device)],
-                single => vec![(single, self.device)],
+            self.build_cached(&mut BuildCache::default())
+        }
+
+        fn build_cached(&self, cache: &mut BuildCache) -> Result<Assembly> {
+            let bays: &[_] = match self.layout {
+                Layout::Paired => &[(Side::Left, self.device), (Side::Right, self.right_device)],
+                Layout::Left => &[(Side::Left, self.device)],
+                Layout::Right => &[(Side::Right, self.device)],
+                Layout::Tray => &[(Side::Tray, self.device)],
+                Layout::Coupon => return Ok(Assembly::single(self.recess().coupon(cache)?)),
             };
+            let mut a = Assembly::default();
             let mut rings = None;
-            let mut cases = [None, None];
-            for (layout, device) in bays {
-                let s = Seat::new(self, device);
-                let (id, x, color) = match layout {
-                    Left => ("left", -BAY, blue),
-                    Right => ("right", BAY, teal),
-                    _ => ("tray", 0., blue),
-                };
-                let (label, index) = match device {
-                    Device::Nuc7 => ("NUC7", 0),
-                    Device::Nuc8 => ("NUC8", 1),
-                };
-                let name = format!("{label} {id}");
-                let part = a.add(Part::new(id, &name, holder(self, &s, layout)?, color));
+            let (mut nuc7, mut nuc8) = (None, None);
+            for &(side, device) in bays {
+                let x = side.x();
+                let holder = Holder::new(self, side, device);
+                let part = a.add(holder.part(cache)?);
                 a.place(part, Pose::at(x, 0., 0.));
-                let spacer = self.hold_downs && self.spacers && device == Device::Nuc8;
-                if spacer {
-                    if rings.is_none() {
-                        rings = Some(a.add(Part::new(
-                            "spacer",
-                            "BEH spacer",
-                            cad_kit::features::ring(9., 4.2, 1.2)?,
-                            [0.95, 0.61, 0.2],
-                        )));
-                    }
-                    for y in SCREWS {
-                        a.place(rings.unwrap(), Pose::at(x, s.mid + y, DECK));
+
+                let spaced = self.hold_downs && self.spacers && device == Device::Nuc8;
+                if spaced {
+                    let ring = shared(&mut a, &mut rings, || BEH.part(cache))?;
+                    for y in holder.screw_positions() {
+                        a.place(ring, Pose::at(x, y, DECK));
                     }
                 }
                 if self.show_devices {
-                    let case = *cases[index].get_or_insert_with(|| {
-                        let gap = if spacer { 1.2 } else { 0. };
-                        let envelope = block(
-                            -s.width / 2.,
-                            -s.depth / 2.,
-                            gap,
-                            s.width,
-                            s.depth,
-                            s.height - gap,
-                        );
-                        a.add(
-                            Part::new(
-                                if index == 0 { "nuc7" } else { "nuc8" },
-                                &format!("{label} envelope"),
-                                envelope,
-                                [0.34, 0.36, 0.4],
-                            )
-                            .reference(),
-                        )
-                    });
-                    a.place(case, Pose::at(x, s.mid, DECK));
+                    let slot = match device {
+                        Device::Nuc7 => &mut nuc7,
+                        Device::Nuc8 => &mut nuc8,
+                    };
+                    let envelope = Envelope {
+                        device,
+                        gap: if spaced { BEH.height } else { 0. },
+                    };
+                    let case = shared(&mut a, slot, || envelope.part(cache))?;
+                    a.place(case, Pose::at(x, holder.mid(), DECK));
                 }
             }
             Ok(a)
@@ -513,7 +644,8 @@ mod geometry {
     #[cfg(test)]
     mod checks {
         use super::*;
-        use cad_kit::Quality;
+        use cad_kit::{Job, Quality};
+        use parameters::Design;
         use std::collections::HashSet;
 
         // OCCT bounds include fillet control points up to 0.165 mm outside
@@ -546,6 +678,263 @@ mod geometry {
                 "interference at {:?}",
                 tool.bounding_box()
             );
+        }
+
+        fn cached(
+            rack: &Rack,
+            revision: u32,
+            cache: &mut BuildCache,
+            builds: usize,
+            hits: usize,
+        ) -> Job {
+            let job = Job::generate_cached::<Rack>(
+                &Design::new(rack),
+                revision,
+                Quality::Interactive,
+                || 0.,
+                cache,
+            )
+            .unwrap();
+            let stats = &job.manifest["cache"];
+            assert_eq!(stats["solid_builds"], builds);
+            assert_eq!(stats["solid_hits"], hits);
+            assert_eq!(stats["mesh_hits"], hits);
+            assert_eq!(job.assembly.parts.len(), builds + hits);
+            assert!(
+                job.scene
+                    .bodies()
+                    .iter()
+                    .all(|body| body.mesh.revision == revision)
+            );
+            job
+        }
+
+        fn compare_clean(job: &Job) {
+            let clean = Job::generate::<Rack>(&job.design, 1, Quality::Interactive, || 0.).unwrap();
+            assert_eq!(clean.manifest["cache"]["solid_hits"], 0);
+            assert_eq!(job.manifest["instances"], clean.manifest["instances"]);
+            assert_eq!(job.manifest["triangles"], clean.manifest["triangles"]);
+            assert_eq!(job.assembly.parts.len(), clean.assembly.parts.len());
+            for (p, q) in job.assembly.parts.iter().zip(&clean.assembly.parts) {
+                assert_eq!(p.id, q.id);
+                assert_eq!(p.name, q.name);
+                assert_eq!(p.reference, q.reference);
+                assert!((p.solid.volume() - q.solid.volume()).abs() < 1e-5);
+                assert!(p.solid.center().distance(q.solid.center()) < 1e-6);
+            }
+        }
+
+        #[test]
+        fn asymmetric_edits_and_shared_clearance() {
+            let mut cache = BuildCache::default();
+            let mut rack = Rack::default();
+            let first = cached(&rack, 1, &mut cache, 2, 0);
+            rack.device = Device::Nuc8;
+            let changed = cached(&rack, 2, &mut cache, 1, 1);
+            compare_clean(&changed);
+            // Inside the NUC7 rail, just clear of the wider NUC8 rail.
+            let probe = V::new(58., 60., 7.);
+            assert!(first.assembly.parts[0].solid.contains(probe));
+            assert!(!changed.assembly.parts[0].solid.contains(probe));
+
+            rack.device = Device::Nuc7;
+            let restored = cached(&rack, 3, &mut cache, 0, 2);
+            assert!(restored.assembly.parts[0].solid.contains(probe));
+            assert_eq!(restored.manifest["instances"], first.manifest["instances"]);
+            for (old, new) in first.scene.bodies().iter().zip(restored.scene.bodies()) {
+                assert_eq!(old.mesh.positions, new.mesh.positions);
+            }
+
+            rack.side_clearance = 0.45;
+            let wider = cached(&rack, 4, &mut cache, 2, 0);
+            for (i, x) in [57.8, 58.8].into_iter().enumerate() {
+                let rail = V::new(x, 60., 7.);
+                assert!(restored.assembly.parts[i].solid.contains(rail));
+                assert!(!wider.assembly.parts[i].solid.contains(rail));
+            }
+            // The individual right half takes `device`, at the paired pose.
+            rack.layout = Layout::Right;
+            rack.device = Device::Nuc8;
+            rack.right_device = Device::Nuc7;
+            let right = cached(&rack, 5, &mut cache, 0, 1);
+            assert_eq!(right.assembly.parts[0].id, "right");
+            assert_eq!(right.assembly.instances[0].pose, Pose::at(120.65, 0., 0.));
+        }
+
+        // Read signed volume from the packed binary STL independently of OCCT.
+        fn stl(job: &Job) -> (usize, f64) {
+            let bytes = job.export("stl", None).unwrap();
+            let count = u32::from_le_bytes(bytes[80..84].try_into().unwrap()) as usize;
+            assert_eq!(bytes.len(), 84 + 50 * count);
+            let mut volume = 0.;
+            for tri in bytes[84..].as_chunks::<50>().0 {
+                let point = |offset: usize| {
+                    V::from_array(
+                        [offset, offset + 4, offset + 8]
+                            .map(|i| f32::from_le_bytes(tri[i..i + 4].try_into().unwrap()) as f64),
+                    )
+                };
+                volume += point(12).dot(point(24).cross(point(36))) / 6.;
+            }
+            (count, volume)
+        }
+
+        #[test]
+        fn repeated_spacers_envelopes_and_exports() {
+            let mut cache = BuildCache::default();
+            let mut rack = Rack {
+                device: Device::Nuc8,
+                spacers: true,
+                show_devices: true,
+                ..Rack::default()
+            };
+            let clean = cached(&rack, 1, &mut cache, 4, 0);
+            rack.spacers = false;
+            let bare = cached(&rack, 2, &mut cache, 1, 2);
+            let underside = V::new(0., 0., 0.6);
+            let envelope = |job: &Job| {
+                job.assembly
+                    .parts
+                    .iter()
+                    .find(|p| p.id == "nuc8")
+                    .unwrap()
+                    .solid
+                    .contains(underside)
+            };
+            assert!(envelope(&bare));
+            assert!(!envelope(&clean));
+            rack.spacers = true;
+            let restored = cached(&rack, 3, &mut cache, 0, 4);
+            assert!(!envelope(&restored));
+            assert!(restored.export("step", Some("nuc8")).is_err());
+            assert_eq!(restored.manifest["instances"], clean.manifest["instances"]);
+
+            // Two different flanges, four loose rings, no reference boxes.
+            let step = restored.export("step", None).unwrap();
+            let solids = Solid::read_step(&mut step.as_slice(), Default::default()).unwrap();
+            assert_eq!(solids.len(), 6);
+            let mut volume = 0.;
+            for instance in &clean.assembly.instances {
+                let part = &clean.assembly.parts[instance.part];
+                if part.reference {
+                    continue;
+                }
+                let center = instance.pose.point(part.solid.center());
+                let body = solids
+                    .iter()
+                    .find(|s| s.center().distance(center) < 0.001)
+                    .unwrap();
+                assert!((body.volume() - part.solid.volume()).abs() < 0.1);
+                volume += part.solid.volume();
+                if part.id != "spacer" {
+                    let sign = center.x.signum();
+                    assert_eq!(body.contains(V::new(sign * 2., 36., 15.)), sign > 0.);
+                    assert!(!body.contains(V::new(sign * 239.8, 2., 6.375)));
+                    assert!(body.contains(V::new(sign * 240., 2., 6.375)));
+                }
+            }
+            let (n, v) = stl(&restored);
+            let (clean_n, clean_v) = stl(&clean);
+            assert_eq!(n, clean_n);
+            assert!(n > restored.manifest["triangles"].as_u64().unwrap() as usize);
+            assert!((v - clean_v).abs() < 0.01);
+            assert!((v / volume - 1.).abs() < 0.001);
+
+            rack.end_clearance = 0.6;
+            let moved = cached(&rack, 4, &mut cache, 2, 2);
+            compare_clean(&moved);
+            for (a, b) in clean
+                .assembly
+                .instances
+                .iter()
+                .zip(&moved.assembly.instances)
+            {
+                let dy = b.pose.translation[1] - a.pose.translation[1];
+                let part = &clean.assembly.parts[a.part];
+                let expected = if part.reference || part.id == "spacer" {
+                    0.3
+                } else {
+                    0.
+                };
+                assert!((dy - expected).abs() < 1e-9);
+            }
+        }
+
+        #[test]
+        fn holder_keys_include_only_active_machining_inputs() {
+            let left = |r: &Rack| key("holder-v1", &Holder::new(r, Side::Left, r.device)).unwrap();
+            let original = Rack::default();
+            let edits: [fn(&mut Rack); 8] = [
+                |r| r.side_clearance = r.side_clearance.next_up(),
+                |r| r.end_clearance = 0.4,
+                |r| r.foot_clearance = 0.5,
+                |r| r.ventilation = false,
+                |r| r.post_height = 29.,
+                |r| r.hold_downs = false,
+                |r| r.recess_diameter = 7.,
+                |r| r.recess_depth = 2.2,
+            ];
+            for edit in edits {
+                let mut changed = original.clone();
+                edit(&mut changed);
+                assert_ne!(left(&original), left(&changed));
+            }
+            let mut disabled = Rack {
+                hold_downs: false,
+                ..original
+            };
+            let before = left(&disabled);
+            disabled.recess_diameter = 7.;
+            disabled.recess_depth = 2.2;
+            disabled.show_devices = true;
+            disabled.spacers = true;
+            disabled.right_device = Device::Nuc7;
+            assert_eq!(before, left(&disabled));
+        }
+
+        #[test]
+        fn coupon_reuses_only_the_recess_and_separates_mesh_quality() {
+            let mut rack = Rack {
+                layout: Layout::Coupon,
+                ..Rack::default()
+            };
+            let mut cache = BuildCache::default();
+            let first = cached(&rack, 1, &mut cache, 1, 0);
+            rack.post_height = 22.;
+            let fine = Job::generate_cached::<Rack>(
+                &Design::new(&rack),
+                2,
+                Quality::Manufacturing,
+                || 0.,
+                &mut cache,
+            )
+            .unwrap();
+            assert_eq!(fine.manifest["cache"]["solid_hits"], 1);
+            assert_eq!(fine.manifest["cache"]["solid_builds"], 0);
+            assert_eq!(fine.manifest["cache"]["mesh_hits"], 0);
+            assert!(
+                fine.scene.bodies()[0].mesh.triangles.len()
+                    > first.scene.bodies()[0].mesh.triangles.len()
+            );
+
+            rack.hold_downs = false;
+            assert!(
+                Job::generate_cached::<Rack>(
+                    &Design::new(&rack),
+                    3,
+                    Quality::Interactive,
+                    || 0.,
+                    &mut cache,
+                )
+                .is_err()
+            );
+            rack.hold_downs = true;
+            cached(&rack, 4, &mut cache, 0, 1);
+            rack.recess_depth = 2.4;
+            let deeper = cached(&rack, 5, &mut cache, 1, 0);
+            let probe = V::new(3., 0., 2.2);
+            assert!(first.assembly.parts[0].solid.contains(probe));
+            assert!(!deeper.assembly.parts[0].solid.contains(probe));
         }
 
         #[test]

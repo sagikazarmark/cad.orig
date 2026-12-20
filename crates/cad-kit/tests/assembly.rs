@@ -38,6 +38,13 @@ impl Build for Example {
 fn placed_bounds_pick_and_sharing() {
     let d = Design::new(&Example {});
     let j = Job::generate::<Example>(&d, 9, Quality::Preview, || 0.).unwrap();
+    // Three occurrences, one uncached definition.
+    let stats = &j.manifest["cache"];
+    assert_eq!(stats["solid_misses"], 1);
+    assert_eq!(stats["solid_builds"], 1);
+    assert_eq!(stats["mesh_misses"], 1);
+    assert_eq!(stats["entries"], 0);
+    assert_eq!(stats["mesh_bytes"], 0);
     let scene = Scene::decode(&j.scene.encode()).unwrap();
     let b = scene.bodies();
     assert!(Arc::ptr_eq(&b[0].mesh, &b[1].mesh));
