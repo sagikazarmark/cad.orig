@@ -4,6 +4,7 @@ version="0.1.0"
 edition="2024"
 
 [dependencies]
+cad-kit.workspace=true
 cadrum={version="=0.9.3",default-features=false}
 preview.workspace=true
 serde_json.workspace=true

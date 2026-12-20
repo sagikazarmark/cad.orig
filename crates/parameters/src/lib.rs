@@ -161,8 +161,7 @@ pub fn decode<T: Parameters>(value: &Value) -> Result<T, Diagnostic> {
         }
         let message = e.inner().to_string();
         if let Some(key) = message
-            .strip_prefix("unknown field `")
-            .or_else(|| message.strip_prefix("missing field `"))
+            .strip_prefix("missing field `")
             .and_then(|s| s.split('`').next())
         {
             path = child(&path, key);
