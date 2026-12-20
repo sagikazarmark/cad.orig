@@ -1,6 +1,6 @@
 #[cfg(feature = "a")]
 use crate::three::Web;
-use preview::{Packet, Pose};
+use preview::{Hit, Packet, Pose, Scene};
 #[cfg(feature = "b")]
 use view_wgpu::Web;
 use wasm_bindgen::prelude::*;
@@ -8,10 +8,10 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 pub struct View {
     gpu: Web,
-    packet: Option<Packet>,
+    scene: Option<Scene>,
     pose: Pose,
     aspect: f32,
-    selected: Option<u32>,
+    selected: Option<Hit>,
 }
 #[wasm_bindgen]
 impl View {
@@ -19,50 +19,72 @@ impl View {
         let gpu = Web::new(canvas).await?;
         let mut v = View {
             gpu,
-            packet: fixed.then(Packet::fixed),
+            scene: fixed.then(|| Scene::single(Packet::fixed())),
             pose: Pose::default(),
             aspect: 1.,
             selected: None,
         };
-        v.upload();
+        v.upload()?;
         Ok(v)
     }
-    fn upload(&mut self) {
-        if let Some(packet) = &self.packet {
-            self.gpu.upload(&packet.shaded(self.selected));
+    fn upload(&mut self) -> Result<(), String> {
+        if let Some(scene) = &self.scene {
+            #[cfg(feature = "a")]
+            self.gpu.upload(
+                &scene.bodies()[0]
+                    .mesh
+                    .shaded(self.selected.map(|h| h.face.0)),
+            );
+            #[cfg(feature = "b")]
+            self.gpu.upload_scene(scene)?;
         }
+        Ok(())
     }
     pub fn replace(&mut self, bytes: &[u8], stress: bool) -> Result<usize, String> {
         let m = Packet::decode(bytes)?;
         let packet = if stress { m.stress() } else { m };
         let count = packet.faces.len();
-        self.packet = Some(packet);
+        self.scene = Some(Scene::single(packet));
         self.selected = None;
-        self.upload();
+        self.upload()?;
         Ok(count)
     }
     pub fn draw(&mut self, w: u32, h: u32) -> Result<Vec<f32>, String> {
         self.aspect = w as f32 / h as f32;
-        let packet = self.packet.as_ref().ok_or("No preview available")?;
+        let packet = &self.scene.as_ref().ok_or("No preview available")?.bodies()[0].mesh;
         let cam = self.pose.camera(packet, self.aspect);
+        #[cfg(feature = "a")]
         self.gpu.draw(w, h, &cam)?;
+        #[cfg(feature = "b")]
+        self.gpu.draw(
+            w,
+            h,
+            &cam,
+            view_wgpu::Style {
+                selected: self.selected,
+                ..Default::default()
+            },
+        )?;
         Ok(cam.axes.to_vec())
     }
     pub fn pick(&mut self, x: f32, y: f32) -> String {
-        let Some(packet) = &self.packet else {
+        let Some(scene) = &self.scene else {
             return String::new();
         };
-        self.selected = self.pose.camera(packet, self.aspect).hit(packet, x, y);
+        let packet = &scene.bodies()[0].mesh;
+        self.selected = scene.pick(&self.pose.camera(packet, self.aspect), x, y);
         let label = self
             .selected
-            .map(|f| {
+            .map(|hit| {
+                let f = hit.face.0;
                 format!(
                     "#{f} · {} triangles",
                     packet.faces.iter().filter(|&&k| k == f).count()
                 )
             })
             .unwrap_or_default();
-        self.upload();
+        #[cfg(feature = "a")]
+        let _ = self.upload();
         label
     }
     pub fn reset(&mut self) {

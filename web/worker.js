@@ -12,6 +12,6 @@ onmessage=({data:d})=>{
    const t=performance.now(),bytes=job.export(d.ext);
    send('artifact',{ext:d.ext,ms:performance.now()-t},bytes);
   }else throw Error('Invalid or obsolete request');
- }catch(e){send('error',{message:String(e),revision:d.revision})}
+ }catch(e){send('error',{message:String(e),revision:d.revision,fatal:e instanceof WebAssembly.RuntimeError})}
 };
 send('ready',{coupon:smoke().length});

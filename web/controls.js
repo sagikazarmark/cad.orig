@@ -27,8 +27,9 @@ function receive({data:d}){
  }
  if(!active||active.revision!==d.revision)return;
  clearTimeout(watch);active=null;m.capacity=d.capacity;
- if(d.kind==='error')return fail(d.message);
+ if(d.kind==='error'&&d.fatal)return fail(d.message);
  if(d.revision!==revision){pump();return}
+ if(d.kind==='error')return fail(d.message);
  if(d.kind==='preview'){
   m.transfer=performance.timeOrigin+performance.now()-d.sent;
   m.bytes=d.bytes.length;last=d;m.accepted=d.revision;
