@@ -35,7 +35,7 @@ async function mesh(p,url,test) {
   assert.equal(p.workers().length,0);
   test.diagnostics=await diagnostics(p);
   if(test.opts.noGpu)assert(!test.diagnostics.navigatorGPU);
-  const expectGL=test.opts.noGpu||test.opts.nullAdapter||test.build==='webgl';
+  const expectGL=test.opts.noGpu||test.opts.nullAdapter||test.opts.rejectDevice||test.build==='webgl';
   assert.equal(await p.evaluate(()=>!!window.testGPU),!expectGL);
   const {point}=await pixels(p);
   await click(p,point);
@@ -177,10 +177,32 @@ async function sample(p,url,test) {
   assert.equal(test.sample.frame.triangles,2048);
   assert(test.sample.frame.totalBytes>0);
 }
+async function unavailable(p,url,test){
+  await p.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(name,...args){
+      return name==='webgl2'?null:get.call(this,name,...args);
+    };
+  });
+  await p.goto(url+'?cad');
+  test.alert=await p.locator('[role=alert]').innerText();
+  assert.match(test.alert,/WebGL2 unavailable/);
+  assert.match(test.alert,/navigator.gpu missing/);
+  await p.waitForFunction(()=>JSON.parse(document.querySelector('[data-engine]').dataset.engine).can_export);
+  assert(await button(p,'STEP').isEnabled());
+}
 try {
   for(const build of ['webgl','webgpu','auto'])await exercise(build,{noGpu:build==='webgl'},mesh);
   await exercise('auto',{noGpu:true},mesh);
   await exercise('auto',{nullAdapter:true},mesh);
+  await exercise('auto',{rejectDevice:true},async(p,url,test)=>{
+    await p.addInitScript(()=>{
+      GPUAdapter.prototype.requestDevice=async()=>{throw new Error('injected device failure')};
+    });
+    await mesh(p,url,test);
+    assert.match(test.diagnostics.backend,/fallback after WebGPU: device:/);
+  });
+  await exercise('auto',{noGpu:true,noGl:true},unavailable);
   await exercise('auto',{},multi);
   await exercise('auto',{},cad);
   await exercise('webgpu',{noGpu:true},cad);
