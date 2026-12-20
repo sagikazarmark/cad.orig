@@ -7,3 +7,7 @@ edition="2024"
 serde.workspace=true
 glam="0.30"
 bincode.workspace=true
+bvh = { version = "=0.13.0", default-features = false, features = ["std"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen.workspace = true

@@ -1,6 +1,27 @@
 //! Right handed, millimetres, Z up. Face and part keys are revision-local.
+use bincode::Options;
 use glam::{Mat4, Vec3, vec3};
 use serde::{Deserialize, Serialize};
+mod scene;
+pub use scene::*;
+
+// Fifth byte differs from the low byte of the legacy units string length (2).
+const PACKET_V1: &[u8] = b"CADPV\x01";
+
+fn encode_tagged(tag: &[u8], value: &impl Serialize) -> Vec<u8> {
+    let mut bytes =
+        Vec::with_capacity(tag.len() + bincode::serialized_size(value).unwrap() as usize);
+    bytes.extend_from_slice(tag);
+    bincode::serialize_into(&mut bytes, value).unwrap();
+    bytes
+}
+
+fn wire_options(bytes: &[u8]) -> impl Options {
+    bincode::DefaultOptions::new()
+        .with_fixint_encoding()
+        .with_limit(bytes.len() as u64)
+        .reject_trailing_bytes()
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Packet {
@@ -12,6 +33,8 @@ pub struct Packet {
     pub faces: Vec<u32>,
     pub parts: Option<Vec<u32>>,
     pub bounds: [[f32; 3]; 2],
+    #[serde(default)]
+    pub edges: Vec<[[f32; 3]; 2]>,
 }
 fn bounds(p: &[[f32; 3]]) -> [[f32; 3]; 2] {
     let mut lo = Vec3::splat(f32::INFINITY);
@@ -21,6 +44,12 @@ fn bounds(p: &[[f32; 3]]) -> [[f32; 3]; 2] {
         hi = hi.max(v.into());
     }
     [lo.into(), hi.into()]
+}
+// The builder's SAH cost uses 2 * squared diagonal * leaf count.
+// Validate the worst case before passing even finite coordinates to the builder.
+fn valid_extent(lo: Vec3, hi: Vec3, count: usize) -> bool {
+    let d2 = lo.distance_squared(hi);
+    d2 > 0. && (lo + hi).is_finite() && (2. * d2 * count as f32).is_finite()
 }
 impl Packet {
     pub fn new(
@@ -39,6 +68,7 @@ impl Packet {
             triangles,
             faces,
             parts: None,
+            edges: Vec::new(),
         };
         p.validate()?;
         Ok(p)
@@ -47,17 +77,24 @@ impl Packet {
         let n = self.triangles.len();
         if self.units != "mm"
             || n == 0
+            || n > u32::MAX as usize
             || self.faces.len() != n
             || self.parts.as_ref().is_some_and(|p| p.len() != n)
             || self.positions.len() != self.normals.len()
+            || self.positions.len() > u32::MAX as usize
             || self.positions.iter().flatten().any(|v| !v.is_finite())
             || self
                 .normals
                 .iter()
                 .any(|&v| !(0.99..1.01).contains(&Vec3::from(v).length()))
             || self.bounds != bounds(&self.positions)
+            || !valid_extent(self.bounds[0].into(), self.bounds[1].into(), n)
+            || self
+                .edges
+                .iter()
+                .any(|[a, b]| a == b || a.iter().chain(b).any(|x| !x.is_finite()))
         {
-            return Err("invalid packet dimensions, units, bounds or normals".into());
+            return Err("invalid packet dimensions, units, bounds, normals or edges".into());
         }
         for &t in &self.triangles {
             if t.iter().any(|&i| i as usize >= self.positions.len()) {
@@ -74,41 +111,67 @@ impl Packet {
         }
         Ok(())
     }
+    /// Boundary and crease segments, welding coincident split vertices exactly.
+    pub fn feature_edges(&self) -> Vec<[[f32; 3]; 2]> {
+        use std::collections::BTreeMap;
+        let mut lines = BTreeMap::new();
+        for &triangle in &self.triangles {
+            let [a, b, c] = self.vertices(triangle);
+            let normal = (b - a).cross(c - a).normalize();
+            let [a, b, c] =
+                [a, b, c].map(|v| v.to_array().map(|x| if x == 0. { 0 } else { x.to_bits() }));
+            for mut line in [[a, b], [b, c], [c, a]] {
+                line.sort_unstable();
+                lines
+                    .entry(line)
+                    .and_modify(|(first, show): &mut (Option<Vec3>, bool)| {
+                        // Keep non-manifold edges regardless of triangle order.
+                        *show = first
+                            .take()
+                            .is_none_or(|n| n.dot(normal) < 30f32.to_radians().cos());
+                    })
+                    .or_insert((Some(normal), true));
+            }
+        }
+        lines
+            .into_iter()
+            .filter(|(_, (_, show))| *show)
+            .map(|(line, _)| line.map(|p| p.map(f32::from_bits)))
+            .collect()
+    }
     fn vertices(&self, t: [u32; 3]) -> [Vec3; 3] {
         t.map(|i| self.positions[i as usize].into())
     }
     pub fn encode(&self) -> Vec<u8> {
-        bincode::serialize(self).unwrap()
+        encode_tagged(PACKET_V1, self)
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
-        let m: Self = bincode::deserialize(bytes).map_err(|e| e.to_string())?;
+        let m: Self = if let Some(payload) = bytes.strip_prefix(PACKET_V1) {
+            wire_options(payload)
+                .deserialize(payload)
+                .map_err(|e| e.to_string())?
+        } else if bytes.starts_with(b"CADPV") {
+            return Err("missing or unsupported preview schema version".into());
+        } else {
+            // M0 bincode has no field names or struct length.
+            let (revision, units, positions, normals, triangles, faces, parts, bounds) =
+                wire_options(bytes)
+                    .deserialize(bytes)
+                    .map_err(|e| e.to_string())?;
+            Self {
+                revision,
+                units,
+                positions,
+                normals,
+                triangles,
+                faces,
+                parts,
+                bounds,
+                edges: vec![],
+            }
+        };
         m.validate()?;
         Ok(m)
-    }
-    pub fn pick(&self, o: [f32; 3], d: [f32; 3]) -> Option<u32> {
-        let d = Vec3::from(d);
-        let mut nearest = f32::INFINITY;
-        let mut key = None;
-        for (&t, &face) in self.triangles.iter().zip(&self.faces) {
-            let [a, b, c] = self.vertices(t);
-            let e = b - a;
-            let f = c - a;
-            let h = d.cross(f);
-            let det = e.dot(h);
-            if det.abs() < 1e-8 {
-                continue;
-            }
-            let s = Vec3::from(o) - a;
-            let u = s.dot(h) / det;
-            let q = s.cross(e);
-            let v = d.dot(q) / det;
-            let z = f.dot(q) / det;
-            if u >= 0. && v >= 0. && u + v <= 1. && z >= 0. && z < nearest {
-                nearest = z;
-                key = Some(face)
-            }
-        }
-        key
     }
     // Expand at face boundaries for identical, deterministic vertex lighting and highlight.
     pub fn shaded(&self, selected: Option<u32>) -> Vec<[f32; 6]> {
@@ -134,13 +197,17 @@ impl Packet {
         let stride = 1 + self.faces.iter().max().unwrap();
         for i in 1..side * side {
             let offset = m.positions.len() as u32;
-            m.positions.extend(self.positions.iter().map(|&[x, y, z]| {
+            let shift = |[x, y, z]: [f32; 3]| {
                 [
                     x + (i % side) as f32 * 140.,
                     y + (i / side) as f32 * 140.,
                     z,
                 ]
-            }));
+            };
+            m.positions
+                .extend(self.positions.iter().copied().map(shift));
+            m.edges
+                .extend(self.edges.iter().map(|line| line.map(shift)));
             m.normals.extend(&self.normals);
             m.triangles
                 .extend(self.triangles.iter().map(|t| t.map(|j| j + offset)));
@@ -188,7 +255,8 @@ impl Packet {
     }
     pub fn binary_stl(data: &[u8]) -> Result<Self, String> {
         if data.len() < 84
-            || data.len() != 84 + 50 * u32::from_le_bytes(data[80..84].try_into().unwrap()) as usize
+            || data.len() as u64
+                != 84 + 50 * u32::from_le_bytes(data[80..84].try_into().unwrap()) as u64
         {
             return Err("invalid binary STL".into());
         }
@@ -211,6 +279,19 @@ impl Packet {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Orientation {
+    Isometric,
+    Front,
+    Side,
+    Top,
+}
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Projection {
+    Orthographic,
+    Perspective,
+}
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Camera {
     pub eye: [f32; 3],
     pub center: [f32; 3],
@@ -222,8 +303,10 @@ pub struct Camera {
     up: Vec3,
     dir: Vec3,
     aspect: f32,
+    projection: Projection,
+    near: f32,
 }
-#[derive(Default)]
+#[derive(Default, Clone, Copy, Debug, PartialEq)]
 pub struct Pose {
     pub yaw: f32,
     pub pitch: f32,
@@ -231,22 +314,83 @@ pub struct Pose {
     pub zoom: f32,
 }
 impl Pose {
+    pub fn oriented(orientation: Orientation) -> Self {
+        use std::f32::consts::{FRAC_PI_2, FRAC_PI_4};
+        let (azimuth, elevation) = match orientation {
+            Orientation::Isometric => (FRAC_PI_4, (1f32 / 3f32.sqrt()).asin()),
+            Orientation::Front => (0., 0.),
+            Orientation::Side => (FRAC_PI_2, 0.),
+            Orientation::Top => (0., FRAC_PI_2),
+        };
+        Self {
+            yaw: azimuth - 0.48,
+            pitch: elevation - 0.85,
+            ..Self::default()
+        }
+    }
+    pub fn drag(&mut self, dx: f32, dy: f32, aspect: f32, pan: bool) {
+        if !dx.is_finite() || !dy.is_finite() || !aspect.is_finite() || aspect <= 0. {
+            return;
+        }
+        if pan {
+            let scale = self.scale(aspect);
+            self.pan[0] -= dx * scale;
+            self.pan[1] += dy * scale;
+        } else {
+            self.yaw -= dx * 4.;
+            self.pitch = (self.pitch + dy * 4.).clamp(
+                -std::f32::consts::FRAC_PI_2 - 0.85,
+                std::f32::consts::FRAC_PI_2 - 0.85,
+            );
+        }
+    }
+    fn scale(&self, aspect: f32) -> f32 {
+        1.07 / (aspect.min(1.) * self.zoom.exp())
+    }
+    pub fn wheel(&mut self, delta_y: f32) {
+        if delta_y.is_finite() {
+            self.zoom = (self.zoom - delta_y * 0.001).clamp(-3., 3.)
+        }
+    }
+    pub fn fit(&mut self) {
+        self.pan = [0.; 2];
+        self.zoom = 0.;
+    }
+    pub fn view(&self, scene: &Scene, aspect: f32, projection: Projection) -> Camera {
+        self.frame(scene.bounds(), aspect, projection)
+    }
     pub fn camera(&self, packet: &Packet, aspect: f32) -> Camera {
-        let [lo, hi] = packet.bounds.map(Vec3::from);
+        self.frame(packet.bounds, aspect, Projection::Orthographic)
+    }
+    fn frame(&self, bounds: [[f32; 3]; 2], aspect: f32, projection: Projection) -> Camera {
+        let aspect = if aspect.is_finite() && aspect > 0. {
+            aspect
+        } else {
+            1.
+        };
+        let [lo, hi] = bounds.map(Vec3::from);
         let size = lo.distance(hi);
-        let height = size * 1.07 / (aspect.min(1.) * self.zoom.exp());
+        let height = size * self.scale(aspect);
         let (s, c) = (self.yaw + 0.48).sin_cos();
-        let (p, q) = (self.pitch + 0.85).clamp(-1.55, 1.55).sin_cos();
+        let limit = std::f32::consts::FRAC_PI_2;
+        let (p, q) = (self.pitch + 0.85).clamp(-limit, limit).sin_cos();
+        let snap = |v: f32| if v.abs() < 1e-7 { 0. } else { v };
+        let (s, c, q) = (snap(s), snap(c), snap(q));
         let dir = vec3(-s * q, c * q, -p);
-        let right = dir.cross(Vec3::Z).normalize();
+        let right = vec3(c, s, 0.);
         let up = right.cross(dir);
         let center = (lo + hi) * 0.5 + (right * self.pan[0] + up * self.pan[1]) * size;
         let eye = center - dir * size * 2.;
         let far = size * 4.;
         let w = height * aspect * 0.5;
         let h = height * 0.5;
-        let matrix =
-            Mat4::orthographic_rh(-w, w, -h, h, 0.1, far) * Mat4::look_at_rh(eye, center, Vec3::Z);
+        let near = size * 0.5;
+        let matrix = match projection {
+            Projection::Orthographic => Mat4::orthographic_rh(-w, w, -h, h, near, far),
+            Projection::Perspective => {
+                Mat4::perspective_rh(2. * (h / (size * 2.)).atan(), aspect, near, far)
+            }
+        } * Mat4::look_to_rh(eye, dir, up);
         Camera {
             eye: eye.into(),
             center: center.into(),
@@ -258,14 +402,26 @@ impl Pose {
             up,
             dir,
             aspect,
+            near,
+            projection,
         }
     }
 }
 impl Camera {
+    fn ray(&self, x: f32, y: f32) -> Option<(Vec3, Vec3)> {
+        if !(0. ..=1.).contains(&x) || !(0. ..=1.).contains(&y) {
+            return None;
+        }
+        let offset = (self.right * ((x - 0.5) * self.aspect) + self.up * (0.5 - y)) * self.height;
+        let eye = Vec3::from(self.eye);
+        Some(match self.projection {
+            Projection::Orthographic => (eye + offset, self.dir),
+            Projection::Perspective => (eye, (self.dir * (self.far * 0.5) + offset).normalize()),
+        })
+    }
     pub fn hit(&self, m: &Packet, x: f32, y: f32) -> Option<u32> {
-        let o = Vec3::from(self.eye)
-            + (self.right * ((x - 0.5) * self.aspect) + self.up * (0.5 - y)) * self.height;
-        m.pick(o.into(), self.dir.into())
+        let (o, d) = self.ray(x, y)?;
+        m.pick(o.into(), d.into())
     }
 }
 #[cfg(test)]
