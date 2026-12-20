@@ -17,3 +17,4 @@ devenv.local.yaml
 
 # Private reference models; see docs/m0/notices.md
 /M0-rust-cad-dioxus/fixtures/
+/NUC-rackmount-*.zip
