@@ -80,12 +80,16 @@ try {
   await control('metronome').press('Space');
   await control('sound').waitFor({state:'detached'});
   assert.equal((await read()).sound,'Woodblock');
+  assert(await tempo.isDisabled() && await slider.isDisabled());
   const enable = role('checkbox','Enable Count in');
   await enable.press('Space');
   await valid(false);
   await page.locator('[data-code="count.silent"]').waitFor();
   await control('metronome').check();
   await valid(true);
+  assert(await tempo.isEnabled() && await slider.isEnabled());
+  assert.equal(await tempo.inputValue(),'96');
+  check('Conditional numeric field and slider disabled together; value retained');
   assert.equal(await control('sound').inputValue(),'Woodblock');
   await control('count_in/beats').fill('4');
   await control('count_in/accent').check();

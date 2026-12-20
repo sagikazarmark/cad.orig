@@ -16,6 +16,8 @@ mod packet;
 pub use packet::packet;
 
 pub trait Build: Parameters {
+    /// Build from checked inputs. Use `Job::generate` for untrusted designs:
+    /// it enforces both schema limits and semantic rules before calling this.
     fn build(&self) -> Result<Assembly>;
     const PREVIEW: Quality = Quality::Preview;
 }

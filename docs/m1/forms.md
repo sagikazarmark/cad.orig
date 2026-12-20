@@ -76,7 +76,10 @@ controls. Key by model ID when switching models to reset local UI state.
   synchronized native range input when both bounds exist.
 * `x-advanced: true` groups fields under **Advanced**. `x-visible-if` matches
   all specified sibling values. Hiding a field preserves its value. A
-  diagnostic makes the affected conditional field visible again.
+  diagnostic makes the affected conditional field visible again. Set
+  `x-disabled-if` to a sibling map to disable a field and its descendants
+  on a match, e.g. `{"layout":"coupon"}`. This retains the value. Issues
+  in that subtree keep it editable so users can repair invalid inputs.
 * Disabling an option writes `null`. Re-enabling starts from its model
   default if present. Otherwise the editor builds a value using schema
   defaults, first enum choices, empty strings, false, zero or a bound, and

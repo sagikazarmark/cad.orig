@@ -26,30 +26,33 @@ pub struct Rack {
     /// Full rack, individual half (viewed from front), fit tray or M3 test coupon.
     pub layout: Layout,
     /// Single device, or left device in a pair.
+    #[schemars(extend("x-disabled-if"={"layout":"coupon"}))]
     pub device: Device,
     /// Second bay, viewed from the front.
     #[schemars(extend("x-visible-if"={"layout":"paired"}))]
     pub right_device: Device,
     /// Free space on each side of the case.
-    #[schemars(range(min=0.1, max=0.8), extend("x-unit"="mm", "x-step"=0.05, "x-slider"=true))]
+    #[schemars(range(min=0.1, max=0.8), extend("x-unit"="mm", "x-step"=0.05, "x-slider"=true, "x-disabled-if"={"layout":"coupon"}))]
     pub side_clearance: f64,
     /// Gap between the case and each end stop.
-    #[schemars(range(min=0.1, max=0.8), extend("x-unit"="mm", "x-step"=0.05))]
+    #[schemars(range(min=0.1, max=0.8), extend("x-unit"="mm", "x-step"=0.05, "x-disabled-if"={"layout":"coupon"}))]
     pub end_clearance: f64,
     /// Radial allowance around each 12.5 mm foot.
-    #[schemars(range(min=0.1, max=0.9), extend("x-unit"="mm", "x-step"=0.05))]
+    #[schemars(range(min=0.1, max=0.9), extend("x-unit"="mm", "x-step"=0.05, "x-disabled-if"={"layout":"coupon"}))]
     pub foot_clearance: f64,
     /// Cut eight rounded ventilation openings through the deck.
+    #[schemars(extend("x-disabled-if"={"layout":"coupon"}))]
     pub ventilation: bool,
     /// Include the two M3 chassis screw paths and recessed seats.
     pub hold_downs: bool,
     /// Add two loose rings per NUC8. Measure the chassis recess first.
-    #[schemars(extend("x-visible-if"={"hold_downs":true}))]
+    #[schemars(extend("x-visible-if"={"hold_downs":true}, "x-disabled-if"={"layout":"coupon"}))]
     pub spacers: bool,
     /// Include nominal case envelopes. Toggle them in the parts list.
+    #[schemars(extend("x-disabled-if"={"layout":"coupon"}))]
     pub show_devices: bool,
     /// Height above the deck at all four corners.
-    #[schemars(range(min=20, max=32), extend("x-unit"="mm", "x-step"=1, "x-advanced"=true))]
+    #[schemars(range(min=20, max=32), extend("x-unit"="mm", "x-step"=1, "x-advanced"=true, "x-disabled-if"={"layout":"coupon"}))]
     pub post_height: f64,
     /// Head clearance diameter underneath the deck.
     #[schemars(range(min=6, max=8), extend("x-unit"="mm", "x-step"=0.1, "x-advanced"=true, "x-visible-if"={"hold_downs":true}))]
@@ -113,22 +116,6 @@ impl Parameters for Rack {
 
     fn validate(&self) -> Vec<Diagnostic> {
         let mut d = vec![];
-        for (path, value, min, max) in [
-            ("/side_clearance", self.side_clearance, 0.1, 0.8),
-            ("/end_clearance", self.end_clearance, 0.1, 0.8),
-            ("/foot_clearance", self.foot_clearance, 0.1, 0.9),
-            ("/post_height", self.post_height, 20., 32.),
-            ("/recess_diameter", self.recess_diameter, 6., 8.),
-            ("/recess_depth", self.recess_depth, 1.7, 2.5),
-        ] {
-            if !(min..=max).contains(&value) {
-                d.push(Diagnostic::error(
-                    path,
-                    "range",
-                    format!("Use {min} to {max} mm."),
-                ));
-            }
-        }
         if self.layout == Layout::Coupon {
             if !self.hold_downs {
                 d.push(Diagnostic::error(
@@ -204,7 +191,7 @@ mod tests {
 #[cfg(feature = "kernel")]
 mod geometry {
     use super::*;
-    use anyhow::{Result, ensure};
+    use anyhow::Result;
     use cad_kit::{Assembly, Build, Part, Pose};
     use cadrum::{DVec3 as V, Edge, Solid};
 
@@ -448,10 +435,6 @@ mod geometry {
     impl Build for Rack {
         fn build(&self) -> Result<Assembly> {
             use Layout::*;
-            ensure!(
-                !self.validate().iter().any(|d| !d.warning),
-                "Invalid NUC rack parameters"
-            );
             let blue = [0.21, 0.42, 0.64];
             let teal = [0.14, 0.54, 0.52];
             if self.layout == Coupon {

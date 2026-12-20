@@ -5,7 +5,7 @@ mod schema;
 
 use dioxus::prelude::*;
 use parameters::{Design, Diagnostic, Spec};
-use schema::{child, kind, label, nudge, number, seed, text, unpack, visible};
+use schema::{child, kind, label, matches_siblings, nudge, number, seed, text, unpack};
 use serde_json::Value;
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
@@ -185,10 +185,20 @@ impl Renderer<'_> {
                 })
                 .count();
             // Never strand invalid edits behind a conditional.
-            if !visible(sub, value) && issues == 0 {
+            if issues == 0
+                && sub
+                    .get("x-visible-if")
+                    .is_some_and(|c| !matches_siblings(c, value))
+            {
                 continue;
             }
-            let field = self.field(pointer, label(key), sub, &value[key]);
+            let field = self.field(pointer.clone(), label(key), sub, &value[key]);
+            let field = if let Some(condition) = sub.get("x-disabled-if") {
+                let disabled = issues == 0 && matches_siblings(condition, value);
+                rsx! { fieldset { key: "{pointer}", class: "pf-conditional", disabled, {field} } }
+            } else {
+                field
+            };
             if sub["x-advanced"] == true {
                 advanced_issues += issues;
                 advanced.push(field);

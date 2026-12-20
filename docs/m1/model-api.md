@@ -39,6 +39,7 @@ discovery and dispatch.
 
 ```rust
 pub trait Build: Parameters {
+    const PREVIEW: Quality = Quality::Preview;
     fn build(&self) -> anyhow::Result<Assembly>;
 }
 // cad_kit::{Assembly,Part,Pose,Quality,Job}, cadrum::Solid
@@ -62,3 +63,8 @@ pub trait Build: Parameters {
 `parts` (id, name, reference, bounds, volume_mm3, print), `instances`
 (part index and pose, array index equals preview instance ID). Preview
 part IDs are definition indices. Use stable lowercase ASCII slugs for IDs.
+`Build::build` expects validated values. Submit untrusted documents through
+`generators::generate` or `Job::generate::<T>` to enforce schema and model
+rules. The recipe's `PREVIEW` constant resolves requests for Preview; the
+legacy gauge elects Manufacturing. Explicit Interactive and Manufacturing
+requests keep their requested settings.

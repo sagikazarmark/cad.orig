@@ -76,6 +76,15 @@ try{
   await p.waitForSelector('.inputs [role=alert]');
   assert.deepEqual((await engine()).manifest.configuration,design);
   passed('rack, invalid draft, edit, config round trip, future version rejected');
+  await p.selectOption('[name=layout]','coupon');
+  await ready('nuc-rackmount');
+  assert(await input.isDisabled());
+  assert(await p.locator('[name=recess_depth]').isEnabled());
+  assert.equal((await engine()).manifest.parts[0].id,'coupon');
+  await p.selectOption('[name=layout]','paired');
+  await ready('nuc-rackmount');
+  assert(await input.isEnabled());
+  assert.deepEqual((await engine()).manifest.configuration,design);
   await p.evaluate(()=>{window.delay=true;window.downloads=0;});
   let obsolete=false;
   const watch=()=>{obsolete=true};
@@ -109,6 +118,10 @@ try{
   const toggle=p.locator('.part input').last();
   await toggle.uncheck();
   assert(await p.locator('[data-part=lid]').isDisabled());
+  const first=p.locator('.part input').first();
+  await first.uncheck();
+  await p.getByText('All parts hidden').waitFor();
+  await first.check();
   await toggle.check();
   await p.click('#edges');
   await p.click('#projection');

@@ -12,6 +12,9 @@
   overflow-wrap: anywhere;
 }
 .parameter-form * { box-sizing: border-box }
+.parameter-form .pf-conditional { min-inline-size: 0; margin: 0; padding: 0; border: 0 }
+.parameter-form .pf-conditional:disabled { color: var(--pf-muted) }
+.parameter-form .pf-conditional :disabled { opacity: .65; cursor: default }
 .parameter-form :is(button,input,select) {
   font: inherit;
   color: inherit;

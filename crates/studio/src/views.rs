@@ -69,7 +69,7 @@ pub fn Parts(
         b[2] - a[2]
     );
     rsx! {
-        p {class:"measure","{size}"}
+        p {class:"measure", if mesh.0.bodies().iter().any(|b|b.visible) {"{size}"} else {"All parts hidden"}}
         for (i,p) in parts.iter().enumerate() {
             {
                 let id=p["id"].as_str().unwrap_or_default();

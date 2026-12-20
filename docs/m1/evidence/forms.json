@@ -4,6 +4,7 @@
   "checks": [
     "Standalone defaults, no GPU or worker",
     "Partial drafts, fractional typing, integer, bounds, warning, keyboard slider and repair",
+    "Conditional numeric field and slider disabled together; value retained",
     "Enum, conditional retention, optional object, semantic error and keyboard toggles",
     "List insertion, nested error and repair, stable reordering with invalid text, removal, minItems",
     "Advanced disclosure and custom field",

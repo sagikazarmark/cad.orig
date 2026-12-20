@@ -13,10 +13,10 @@ pub fn label(key: &str) -> String {
     }
 }
 
-pub fn visible(schema: &Value, siblings: &Value) -> bool {
-    schema["x-visible-if"]
+pub fn matches_siblings(condition: &Value, siblings: &Value) -> bool {
+    condition
         .as_object()
-        .is_none_or(|conditions| conditions.iter().all(|(k, v)| siblings.get(k) == Some(v)))
+        .is_some_and(|conditions| conditions.iter().all(|(k, v)| siblings.get(k) == Some(v)))
 }
 
 // Schemars uses a nullable type array for primitives, but can wrap nested
@@ -192,10 +192,11 @@ mod tests {
             json!({"a~/b":1,"mode":"auto","comment":null,"sound":true})
         );
         assert_eq!(value.pointer(&child("", "a~/b")), Some(&json!(1)));
-        assert!(visible(
-            &json!({"x-visible-if":{"sound":true,"mode":"auto"}}),
+        assert!(matches_siblings(
+            &json!({"sound":true,"mode":"auto"}),
             &value
         ));
-        assert!(!visible(&json!({"x-visible-if":{"sound":false}}), &value));
+        assert!(!matches_siblings(&json!({"sound":false}), &value));
+        assert!(!matches_siblings(&Value::Null, &value));
     }
 }

@@ -37,7 +37,7 @@ struct Practice {
     #[schemars(range(min = 1, max = 8))]
     rounds: u8,
     /// Beats per minute throughout the session.
-    #[schemars(range(min = 40, max = 220), extend("x-unit"="bpm", "x-step"=0.5, "x-slider"=true))]
+    #[schemars(range(min = 40, max = 220), extend("x-unit"="bpm", "x-step"=0.5, "x-slider"=true, "x-disabled-if"={"metronome":false}))]
     tempo: f64,
     metronome: bool,
     #[schemars(extend("x-visible-if"={"metronome":true}))]
