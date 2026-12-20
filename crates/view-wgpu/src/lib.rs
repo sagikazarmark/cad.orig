@@ -1,84 +1,201 @@
-use preview::Camera;
+//! Shared, single-sample CAD renderer. One pipeline owner per GPU device/target format.
+mod geometry;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests;
+#[cfg(all(target_arch = "wasm32", any(feature = "webgpu", feature = "webgl")))]
+mod web;
+#[cfg(all(target_arch = "wasm32", any(feature = "webgpu", feature = "webgl")))]
+pub use web::Web;
+
+use bytemuck::{Pod, Zeroable};
+use geometry::{Batch, InstanceData};
+use preview::{Camera, Hit, Scene};
 use wgpu::*;
 
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Style {
+    pub selected: Option<Hit>,
+    pub whole_part: bool,
+    pub edges: bool,
+}
+
+#[derive(Clone, Copy, Pod, Zeroable)]
+#[repr(C)]
+struct View {
+    transform: [f32; 16],
+    selection: [u32; 4],
+    flags: [u32; 4],
+}
+
+impl View {
+    fn new(camera: &Camera, style: Style) -> Self {
+        Self {
+            transform: camera.matrix,
+            selection: style
+                .selected
+                .map_or([0; 4], |h| [h.revision, h.part.0, h.instance.0, h.face.0]),
+            flags: [
+                style.selected.is_some() as u32,
+                style.whole_part as u32,
+                0,
+                0,
+            ],
+        }
+    }
+}
+
 const DEPTH: TextureFormat = TextureFormat::Depth24Plus;
+
 pub struct Pipeline {
-    pipeline: RenderPipeline,
+    solid: RenderPipeline,
+    line: RenderPipeline,
     uniform: Buffer,
     group: BindGroup,
-    mesh: Option<(Buffer, u32)>,
+    batches: Vec<Batch>,
     depth: Option<(u32, u32, TextureView)>,
 }
+
 impl Pipeline {
     pub fn new(device: &Device, format: TextureFormat) -> Self {
         let shader = device.create_shader_module(ShaderModuleDescriptor {
-            label: None,
+            label: Some("CAD mesh"),
             source: ShaderSource::Wgsl(include_str!("mesh.wgsl").into()),
         });
-        let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
-            label: None,
-            layout: None,
-            vertex: VertexState {
-                module: &shader,
-                entry_point: Some("vertex"),
-                compilation_options: Default::default(),
-                buffers: &[VertexBufferLayout {
-                    array_stride: 24,
-                    step_mode: VertexStepMode::Vertex,
-                    attributes: &vertex_attr_array![0=>Float32x3,1=>Float32x3],
-                }],
-            },
-            primitive: Default::default(),
-            depth_stencil: Some(DepthStencilState {
-                format: DEPTH,
-                depth_write_enabled: true,
-                depth_compare: CompareFunction::Less,
-                stencil: Default::default(),
-                bias: Default::default(),
-            }),
-            multisample: Default::default(),
-            fragment: Some(FragmentState {
-                module: &shader,
-                entry_point: Some("fragment"),
-                compilation_options: Default::default(),
-                targets: &[Some(format.into())],
-            }),
-            multiview: None,
-            cache: None,
-        });
         let uniform = device.create_buffer(&BufferDescriptor {
-            label: None,
-            size: 64,
+            label: Some("view"),
+            size: size_of::<View>() as u64,
             usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
+        let bindings = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+            label: None,
+            entries: &[BindGroupLayoutEntry {
+                binding: 0,
+                visibility: ShaderStages::VERTEX,
+                ty: BindingType::Buffer {
+                    ty: BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    min_binding_size: uniform.size().try_into().ok(),
+                },
+                count: None,
+            }],
+        });
         let group = device.create_bind_group(&BindGroupDescriptor {
             label: None,
-            layout: &pipeline.get_bind_group_layout(0),
+            layout: &bindings,
             entries: &[BindGroupEntry {
                 binding: 0,
                 resource: uniform.as_entire_binding(),
             }],
         });
+        let layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+            label: None,
+            bind_group_layouts: &[&bindings],
+            push_constant_ranges: &[],
+        });
+        let make = |entry, topology, buffers: &[VertexBufferLayout<'_>]| {
+            let solid = topology == PrimitiveTopology::TriangleList;
+            device.create_render_pipeline(&RenderPipelineDescriptor {
+                label: Some(entry),
+                layout: Some(&layout),
+                vertex: VertexState {
+                    module: &shader,
+                    entry_point: Some(entry),
+                    compilation_options: Default::default(),
+                    buffers,
+                },
+                primitive: PrimitiveState {
+                    topology,
+                    ..Default::default()
+                },
+                depth_stencil: Some(DepthStencilState {
+                    format: DEPTH,
+                    depth_write_enabled: solid,
+                    depth_compare: CompareFunction::LessEqual,
+                    stencil: Default::default(),
+                    // Offset filled polygons, since WebGL2 has no line depth bias.
+                    bias: if solid {
+                        DepthBiasState {
+                            constant: 2,
+                            slope_scale: 1.,
+                            clamp: 0.,
+                        }
+                    } else {
+                        Default::default()
+                    },
+                }),
+                multisample: Default::default(),
+                fragment: Some(FragmentState {
+                    module: &shader,
+                    entry_point: Some("fragment"),
+                    compilation_options: Default::default(),
+                    targets: &[Some(format.into())],
+                }),
+                multiview: None,
+                cache: None,
+            })
+        };
+        let position = VertexBufferLayout {
+            array_stride: 12,
+            step_mode: VertexStepMode::Vertex,
+            attributes: &vertex_attr_array![0=>Float32x3],
+        };
+        let instances = VertexBufferLayout {
+            array_stride: size_of::<InstanceData>() as u64,
+            step_mode: VertexStepMode::Instance,
+            attributes: &vertex_attr_array![3=>Float32x3,4=>Float32x3,5=>Uint32x3],
+        };
+        let solid = make(
+            "vertex",
+            PrimitiveTopology::TriangleList,
+            &[
+                position.clone(),
+                instances.clone(),
+                VertexBufferLayout {
+                    array_stride: 12,
+                    step_mode: VertexStepMode::Vertex,
+                    attributes: &vertex_attr_array![1=>Float32x3],
+                },
+                VertexBufferLayout {
+                    array_stride: 4,
+                    step_mode: VertexStepMode::Vertex,
+                    attributes: &vertex_attr_array![2=>Uint32],
+                },
+            ],
+        );
+        let line = make(
+            "line",
+            PrimitiveTopology::LineList,
+            &[
+                position,
+                VertexBufferLayout {
+                    attributes: &vertex_attr_array![3=>Float32x3],
+                    ..instances
+                },
+            ],
+        );
         Self {
-            pipeline,
+            solid,
+            line,
             uniform,
             group,
-            mesh: None,
+            batches: vec![],
             depth: None,
         }
     }
-    pub fn upload(&mut self, device: &Device, queue: &Queue, vertices: &[[f32; 6]]) {
-        let bytes = bytemuck::cast_slice(vertices);
-        let buffer = device.create_buffer(&BufferDescriptor {
-            label: None,
-            size: bytes.len() as u64,
-            usage: BufferUsages::VERTEX | BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        queue.write_buffer(&buffer, 0, bytes);
-        self.mesh = Some((buffer, vertices.len() as u32));
+
+    /// Returns payload bytes queued, excluding the per-frame view uniform.
+    pub fn upload_scene(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        scene: &Scene,
+    ) -> Result<u64, String> {
+        let (batches, bytes) = geometry::upload(device, queue, scene, &self.batches)?;
+        self.batches = batches;
+        Ok(bytes)
     }
+
     pub fn draw(
         &mut self,
         device: &Device,
@@ -86,10 +203,14 @@ impl Pipeline {
         color: &TextureView,
         [w, h]: [u32; 2],
         camera: &Camera,
+        style: Style,
     ) {
+        if w == 0 || h == 0 {
+            return;
+        }
         if self.depth.as_ref().is_none_or(|d| (d.0, d.1) != (w, h)) {
             let depth = device.create_texture(&TextureDescriptor {
-                label: None,
+                label: Some("CAD depth"),
                 size: Extent3d {
                     width: w,
                     height: h,
@@ -104,11 +225,15 @@ impl Pipeline {
             });
             self.depth = Some((w, h, depth.create_view(&Default::default())));
         }
-        queue.write_buffer(&self.uniform, 0, bytemuck::cast_slice(&camera.matrix));
+        queue.write_buffer(
+            &self.uniform,
+            0,
+            bytemuck::bytes_of(&View::new(camera, style)),
+        );
         let mut encoder = device.create_command_encoder(&Default::default());
         {
             let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                label: None,
+                label: Some("CAD"),
                 color_attachments: &[Some(RenderPassColorAttachment {
                     view: color,
                     depth_slice: None,
@@ -133,99 +258,18 @@ impl Pipeline {
                 }),
                 ..Default::default()
             });
-            if let Some((buf, n)) = &self.mesh {
-                pass.set_pipeline(&self.pipeline);
-                pass.set_bind_group(0, &self.group, &[]);
-                pass.set_vertex_buffer(0, buf.slice(..));
-                pass.draw(0..*n, 0..1);
+            pass.set_pipeline(&self.solid);
+            pass.set_bind_group(0, &self.group, &[]);
+            for batch in &self.batches {
+                batch.draw(&mut pass);
+            }
+            if style.edges {
+                pass.set_pipeline(&self.line);
+                for batch in &self.batches {
+                    batch.draw_lines(&mut pass);
+                }
             }
         }
         queue.submit([encoder.finish()]);
-    }
-}
-
-#[cfg(target_arch = "wasm32")]
-pub struct Web {
-    surface: Surface<'static>,
-    config: SurfaceConfiguration,
-    device: Device,
-    queue: Queue,
-    pipe: Pipeline,
-}
-#[cfg(target_arch = "wasm32")]
-impl Web {
-    pub async fn new(canvas: web_sys::HtmlCanvasElement) -> Result<Self, String> {
-        if js_sys::Reflect::get(&web_sys::window().unwrap().navigator(), &"gpu".into())
-            .unwrap_or_default()
-            .is_undefined()
-        {
-            return Err("WebGPU unavailable. Use localhost/HTTPS or the WebGL2 build.".into());
-        }
-        let instance = Instance::new(&InstanceDescriptor {
-            backends: Backends::BROWSER_WEBGPU,
-            ..Default::default()
-        });
-        let surface = instance
-            .create_surface(SurfaceTarget::Canvas(canvas))
-            .map_err(|e| e.to_string())?;
-        let adapter = instance
-            .request_adapter(&RequestAdapterOptions {
-                compatible_surface: Some(&surface),
-                ..Default::default()
-            })
-            .await
-            .map_err(|e| format!("WebGPU adapter: {e}; try build A"))?;
-        let (device, queue) = adapter
-            .request_device(&DeviceDescriptor::default())
-            .await
-            .map_err(|e| e.to_string())?;
-        let config = surface
-            .get_default_config(&adapter, 1, 1)
-            .ok_or("No WebGPU canvas format")?;
-        let pipe = Pipeline::new(&device, config.format);
-        surface.configure(&device, &config);
-        Ok(Self {
-            surface,
-            config,
-            device,
-            queue,
-            pipe,
-        })
-    }
-    pub fn upload(&mut self, v: &[[f32; 6]]) {
-        self.pipe.upload(&self.device, &self.queue, v)
-    }
-    pub fn draw(&mut self, w: u32, h: u32, cam: &Camera) -> Result<(), String> {
-        if w != self.config.width || h != self.config.height {
-            self.config.width = w;
-            self.config.height = h;
-            self.surface.configure(&self.device, &self.config);
-        }
-        let frame = self
-            .surface
-            .get_current_texture()
-            .or_else(|e| match e {
-                SurfaceError::Lost | SurfaceError::Outdated => {
-                    self.surface.configure(&self.device, &self.config);
-                    self.surface.get_current_texture()
-                }
-                _ => Err(e),
-            })
-            .map_err(|e| format!("Surface: {e}; remount viewport"))?;
-        self.pipe.draw(
-            &self.device,
-            &self.queue,
-            &frame.texture.create_view(&Default::default()),
-            [w, h],
-            cam,
-        );
-        frame.present();
-        Ok(())
-    }
-}
-#[cfg(target_arch = "wasm32")]
-impl Drop for Web {
-    fn drop(&mut self) {
-        self.device.destroy();
     }
 }

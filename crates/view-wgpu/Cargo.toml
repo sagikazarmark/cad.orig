@@ -3,12 +3,22 @@ name="view-wgpu"
 version="0.1.0"
 edition="2024"
 
+[features]
+default=["webgpu"]
+webgpu=["wgpu/webgpu"]
+webgl=["wgpu/webgl"]
+
 [dependencies]
 preview.workspace=true
-bytemuck="1"
+bytemuck={version="1",features=["derive"]}
 wgpu.workspace=true
 
 [target.'cfg(target_arch="wasm32")'.dependencies]
-wgpu={workspace=true,features=["webgpu"]}
-web-sys={version="0.3",features=["HtmlCanvasElement","Navigator","Window","Document","Element"]}
+web-sys={version="0.3",features=["HtmlCanvasElement","Navigator","Window","WebGl2RenderingContext","EventTarget"]}
+gloo-events="0.2"
 js-sys="0.3"
+wasm-bindgen.workspace=true
+wasm-bindgen-futures="0.4"
+
+[target.'cfg(not(target_arch="wasm32"))'.dev-dependencies]
+pollster="0.4"
