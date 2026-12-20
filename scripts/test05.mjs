@@ -40,8 +40,12 @@ async function mesh(p,url,test) {
   const {point}=await pixels(p);
   await click(p,point);
   await p.waitForFunction(()=>document.querySelector('.selection').textContent.includes('Face'));
-  await changed(p,1);
-  const [picked]=await frames(p);
+  // Resize can have already produced frame two before the click. The
+  // selection readout changes before the renderer submits its highlight.
+  const picked=await (await p.waitForFunction(()=>{
+    const frame=JSON.parse(document.querySelector('section').dataset.frame);
+    return frame.hit && frame;
+  })).jsonValue();
   assert(picked.hit && picked.pickMs!=null);
   assert((await pixels(p)).orange>250);
   await p.screenshot({path:`${dir}/${test.build}${expectGL?'-gl':''}.png`});
