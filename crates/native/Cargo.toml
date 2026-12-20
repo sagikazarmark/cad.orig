@@ -1,0 +1,11 @@
+[package]
+name="native"
+version="0.1.0"
+edition="2024"
+
+[dependencies]
+dioxus.workspace=true
+dioxus-native={version="=0.7.10",default-features=false,features=["system-fonts","hot-reload"]}
+preview.workspace=true
+view-wgpu={path="../view-wgpu"}
+wgpu={workspace=true,features=["vulkan","metal"]}

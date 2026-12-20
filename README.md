@@ -1,0 +1,77 @@
+# M0 · Fit Lab
+
+Two Dioxus Web viewports, an OCCT worker, a native generator and two desktop experiments. See the [decision](docs/m0/decision.md), [A–F matrix and integration notes](docs/m0/integrations.md), [measurements](docs/m0/evidence/summary.md) and [assignment](M0-rust-cad-dioxus/M0.md). Private feasibility experiment; keep the fixtures and derivatives local.
+
+Retain the original private handoff at `M0-rust-cad-dioxus/` beside `Cargo.toml`. A source-only checkout needs this directory restored separately for fixture tests, reference comparisons and Native E. Web and CLI builds do not depend on fixture files.
+
+## Five-minute tour after prerequisites
+
+Run from the repository root. You need stable Rust 1.100.1 with the wasm target, a C/C++ toolchain, pkg-config, CMake, curl/network access on first build, wasm-bindgen-cli **0.2.130**, Docker or Podman for the CAD worker and a static file server. No Nix or Dioxus CLI required. Cold downloads and compilation can take longer. Linux x86-64 tested. The pinned cross image is Linux; on an ARM Mac you may need amd64 emulation. macOS untested.
+
+```sh
+rustup toolchain install 1.100.1 --target wasm32-unknown-unknown --component rustfmt,clippy
+cargo install --locked wasm-bindgen-cli --version 0.2.130
+(cd M0-rust-cad-dioxus/fixtures/nuc-v2 && sha256sum -c SHA256SUMS)
+sh scripts/ui.sh a b shell
+sh scripts/worker.sh    # or ENGINE=podman sh scripts/worker.sh
+python3 -m http.server 8765 --bind 127.0.0.1 --directory dist
+```
+
+* [A · three-d/WebGL2](http://127.0.0.1:8765/a/) and [B · wgpu/WebGPU](http://127.0.0.1:8765/b/) are independent. `sh scripts/ui.sh a` or `sh scripts/ui.sh b` builds just one. Append `?fixed` to either URL to skip CAD entirely. [Shell](http://127.0.0.1:8765/shell/) is the payload baseline.
+* Pick NUC8 and type `0.60`. Check the **126.20 × 118 × 10 mm** readout. Drag to orbit, Shift-drag to pan, scroll to zoom, fit, click a strip or cylindrical wall and click the background to clear. The selected key belongs to that revision. Reset restores NUC7 and 0.30. Try a download, toggle the viewport and restart CAD. On a browser without WebGPU use A for viewing; B still exports.
+* Static hosting: keep `a/` or `b/` and `cad/` as siblings under any prefix. Serve JS modules as JavaScript and WASM as `application/wasm`, over loopback or HTTPS. No special isolation headers. The worker starts immediately unless `?fixed`. No CAD server. Python only serves static files.
+
+## Native generator (independent of browsers and containers)
+
+```sh
+cargo run --release -p cad-cli -- generate --model nuc7 --gap-mm 0.30 --out out/nuc7
+cargo run --release -p cad-cli -- generate --model nuc8 --gap-mm 0.30 --out out/nuc8
+cargo run --release -p cad-cli -- inspect out/nuc8/gauge.step --json
+```
+
+Outputs: `gauge.step` from the solid, `gauge.stl` (unitless, **import as mm**), `gauge.glb` (metres, Y up), `views.png` and `manifest.json`. Gap is mm per side, 0 through 1 inclusive; this is a test range. Use a fresh output directory. First build downloads target-specific OCCT into the Cargo target tree.
+
+## Desktop spikes
+
+```sh
+cargo run --release -p native
+# In a separate run, after building A and the worker above:
+cargo run --release -p webview
+```
+
+E needs system fonts, a graphical session, winit and a supported wgpu driver (Linux: Vulkan loader/ICD, X11 or Wayland, xkbcommon). Resize and press **Switch gauge**. The private fixture STL files are embedded in this binary. F needs GTK3, WebKitGTK 4.1 and libxdo development packages on Linux (e.g. `libgtk-3-dev libwebkit2gtk-4.1-dev libxdo-dev`); run in this directory with `dist/` present. It serves the local A build through a WebView protocol, without the Python server.
+
+## Verification
+
+```sh
+cargo fmt --all --check
+cargo test --locked --release -p preview -p model -p cad-cli
+cargo clippy --locked --release -p preview -p model -p cad-cli --all-targets
+for f in a b ''; do cargo clippy --locked --release --target wasm32-unknown-unknown -p demo --features "$f"; done
+ACTION=clippy sh scripts/worker.sh
+cargo clippy --locked --release -p native
+cargo clippy --locked --release -p webview
+python3 scripts/inventory.py > docs/m0/evidence/licenses.tsv
+```
+
+With both builds served as above and native outputs generated, in another shell (Node 24, Chromium, Python 3.13 for OCP):
+
+```sh
+npm ci
+export CHROME="$(command -v chromium)"   # or set an absolute Chromium executable path
+# Linux: set both to your Chromium installation's absolute vk_swiftshader_icd.json
+# when ANGLE otherwise selects Mesa. Check the adapter fields in a.json and b.json.
+# export VK_DRIVER_FILES=/path/to/vk_swiftshader_icd.json
+# export VK_ICD_FILENAMES="$VK_DRIVER_FILES"
+node scripts/browser.mjs fixed
+node scripts/recovery.mjs
+node scripts/browser.mjs
+python3 -m venv out/check
+out/check/bin/pip install cadquery-ocp-novtk==8.0.1.1.0
+out/check/bin/python scripts/verify.py a b > docs/m0/evidence/geometry.json
+python3 scripts/summary.py > docs/m0/evidence/summary.md
+```
+
+The benchmark runs for several minutes and rewrites raw evidence. Use `BUILD=a` or `BUILD=b` to test one. SwiftShader flags are for an isolated automation browser only. `node scripts/probe.mjs` diagnoses WebGPU availability and device loss on Linux. For the Firefox smoke test run `geckodriver` on port 4444 with a display, then `FIREFOX="$(command -v firefox)" python3 scripts/firefox.py`. OCP requires shared GL, X11, expat, zlib and C++ runtime libraries. `scripts/verify.py` without arguments checks just CLI and references. No rack rebuild is involved.
+
+To clean generated files, stop the server, run `cargo clean` and remove `dist/`, `node_modules/` and any disposable `out/` subdirectories. The container writes its cache in `target/worker/`; rootful Docker may require container-owner cleanup. No caches or generated binaries belong in source control.

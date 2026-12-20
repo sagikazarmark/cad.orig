@@ -1,0 +1,5 @@
+PASS missing WebGPU, coalescing, late r1, stale export suppressed, new STL downloaded
+gap must be in 0..=1 mm · Restart CAD to retry
+PASS recovered Ready · r6
+CAD timeout (15 s) · Restart CAD to retry
+PASS recovered Ready · r8

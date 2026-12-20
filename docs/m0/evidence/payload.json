@@ -1,0 +1,138 @@
+{
+  "shell": {
+    "demo.js": [
+      56983,
+      9422
+    ],
+    "demo_bg.wasm": [
+      718032,
+      197617
+    ],
+    "index.html": [
+      1692,
+      942
+    ],
+    "snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": [
+      20855,
+      4391
+    ],
+    "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": [
+      488,
+      195
+    ],
+    "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": [
+      937,
+      278
+    ],
+    "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": [
+      1887,
+      680
+    ],
+    "snippets/dioxus-web-eae67878b22d6805/inline0.js": [
+      267,
+      173
+    ]
+  },
+  "a": {
+    "canvas.js": [
+      3277,
+      1480
+    ],
+    "controls.js": [
+      3195,
+      1476
+    ],
+    "demo.js": [
+      85923,
+      13608
+    ],
+    "demo_bg.wasm": [
+      1032086,
+      280038
+    ],
+    "index.html": [
+      1692,
+      942
+    ],
+    "snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": [
+      20855,
+      4391
+    ],
+    "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": [
+      488,
+      195
+    ],
+    "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": [
+      937,
+      278
+    ],
+    "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": [
+      1887,
+      680
+    ],
+    "snippets/dioxus-web-eae67878b22d6805/inline0.js": [
+      267,
+      173
+    ],
+    "worker.js": [
+      854,
+      492
+    ]
+  },
+  "b": {
+    "canvas.js": [
+      3277,
+      1480
+    ],
+    "controls.js": [
+      3195,
+      1476
+    ],
+    "demo.js": [
+      91248,
+      15689
+    ],
+    "demo_bg.wasm": [
+      980216,
+      267452
+    ],
+    "index.html": [
+      1692,
+      942
+    ],
+    "snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": [
+      20855,
+      4391
+    ],
+    "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": [
+      488,
+      195
+    ],
+    "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": [
+      937,
+      278
+    ],
+    "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": [
+      1887,
+      680
+    ],
+    "snippets/dioxus-web-eae67878b22d6805/inline0.js": [
+      267,
+      173
+    ],
+    "worker.js": [
+      854,
+      492
+    ]
+  },
+  "cad": {
+    "cad_worker.js": [
+      13066,
+      3219
+    ],
+    "cad_worker_bg.wasm": [
+      21768912,
+      6217277
+    ]
+  }
+}
