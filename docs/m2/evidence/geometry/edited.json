@@ -1,0 +1,929 @@
+{
+  "ocp": "8.0.1.1",
+  "lib3mf": [
+    2,
+    5,
+    0
+  ],
+  "parity": "pass",
+  "max_vertex_delta_mm": {
+    "plate": 0.0,
+    "spacer": 8.881784197001252e-16
+  },
+  "bundles": [
+    {
+      "design": {
+        "format_version": 1,
+        "model": "assembly",
+        "model_version": 1,
+        "parameters": {
+          "definitions": [
+            {
+              "id": "plate",
+              "component": {
+                "format_version": 1,
+                "model": "plate",
+                "model_version": 1,
+                "parameters": {
+                  "width": 72.0,
+                  "depth": 30.0,
+                  "thickness": 4.0,
+                  "spacing": 48.0,
+                  "bore": 5.4
+                }
+              },
+              "reference": false
+            },
+            {
+              "id": "spacer",
+              "component": {
+                "format_version": 1,
+                "model": "washer",
+                "model_version": 1,
+                "parameters": {
+                  "outside_diameter": 12.0,
+                  "bore": 5.4,
+                  "thickness": 2.0
+                }
+              },
+              "reference": false
+            },
+            {
+              "id": "clearance",
+              "component": {
+                "format_version": 1,
+                "model": "washer",
+                "model_version": 1,
+                "parameters": {
+                  "outside_diameter": 18.0,
+                  "bore": 12.0,
+                  "thickness": 6.0
+                }
+              },
+              "reference": true
+            }
+          ],
+          "instances": [
+            {
+              "id": "base",
+              "definition": "plate",
+              "name": "Rotated base",
+              "translation": [
+                2.0,
+                0.0,
+                0.0
+              ],
+              "rotation": 17.0
+            },
+            {
+              "id": "spacer-left",
+              "definition": "spacer",
+              "name": "Left spacer",
+              "translation": [
+                -24.0,
+                0.0,
+                4.0
+              ],
+              "rotation": 0.0
+            },
+            {
+              "id": "spacer-right",
+              "definition": "spacer",
+              "name": "Right spacer",
+              "translation": [
+                24.0,
+                0.0,
+                4.0
+              ],
+              "rotation": 0.0
+            },
+            {
+              "id": "keepout",
+              "definition": "clearance",
+              "name": "Clearance ring",
+              "translation": [
+                0.0,
+                0.0,
+                4.0
+              ],
+              "rotation": 0.0
+            }
+          ]
+        }
+      },
+      "job_quality": "manufacturing",
+      "job_triangles": 3388,
+      "parts": {
+        "plate": {
+          "bounds_mm": [
+            -36.0,
+            -15.0,
+            0,
+            36.0,
+            15.0,
+            4.0
+          ],
+          "centroid_mm": [
+            -0.685049,
+            -0.271845,
+            2.0
+          ],
+          "volume_mm3": 8276.782316,
+          "faces": 10,
+          "vertices": 432,
+          "triangles": 868,
+          "mesh_mm3": 8276.891641,
+          "stl_mm3": 8276.891654,
+          "manifest_bounds_delta_mm": 0.0
+        },
+        "spacer": {
+          "bounds_mm": [
+            -6.0,
+            -6.0,
+            0,
+            6.0,
+            6.0,
+            2.0
+          ],
+          "centroid_mm": [
+            0,
+            0,
+            1.0
+          ],
+          "volume_mm3": 180.39025,
+          "faces": 4,
+          "vertices": 420,
+          "triangles": 840,
+          "mesh_mm3": 180.282612,
+          "stl_mm3": 180.282615,
+          "manifest_bounds_delta_mm": 0.0
+        }
+      },
+      "assembly": [
+        {
+          "bounds_mm": [
+            -36.812547,
+            -24.869953,
+            0,
+            40.812547,
+            22.238607,
+            4.0
+          ],
+          "centroid_mm": [
+            1.424364,
+            -0.460255,
+            2.0
+          ],
+          "volume_mm3": 8276.782316,
+          "faces": 10,
+          "part": "plate"
+        },
+        {
+          "bounds_mm": [
+            -30.0,
+            -6.0,
+            4.0,
+            -18.0,
+            6.0,
+            6.0
+          ],
+          "centroid_mm": [
+            -24.0,
+            0,
+            5.0
+          ],
+          "volume_mm3": 180.39025,
+          "faces": 4,
+          "part": "spacer"
+        },
+        {
+          "bounds_mm": [
+            18.0,
+            -6.0,
+            4.0,
+            30.0,
+            6.0,
+            6.0
+          ],
+          "centroid_mm": [
+            24.0,
+            0,
+            5.0
+          ],
+          "volume_mm3": 180.39025,
+          "faces": 4,
+          "part": "spacer"
+        }
+      ],
+      "plate": [
+        {
+          "part": "plate",
+          "bounds_mm": [
+            0,
+            0,
+            0,
+            72.0,
+            30.0,
+            4.0
+          ]
+        },
+        {
+          "part": "spacer",
+          "bounds_mm": [
+            77.0,
+            0,
+            0,
+            88.997315,
+            11.998657,
+            2.0
+          ]
+        },
+        {
+          "part": "spacer",
+          "bounds_mm": [
+            93.997315,
+            0,
+            0,
+            105.994629,
+            11.998657,
+            2.0
+          ]
+        }
+      ],
+      "dimensions": {
+        "plate": {
+          "width_mm": 72.0,
+          "depth_mm": 30.0,
+          "thickness_mm": 4.0,
+          "spacing_mm": 48.0,
+          "bore_mm": 5.4,
+          "notch_mm": [
+            9,
+            5
+          ]
+        },
+        "spacer": {
+          "outside_diameter_mm": 12.0,
+          "bore_mm": 5.4,
+          "radial_wall_mm": 3.3,
+          "thickness_mm": 2.0
+        }
+      },
+      "references": [
+        "clearance"
+      ],
+      "instances": [
+        [
+          "plate",
+          [
+            0.9563047559630354,
+            0.29237170472273677,
+            -0.0,
+            -0.29237170472273677,
+            0.9563047559630354,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            2.0,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "spacer",
+          [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            -24.0,
+            0.0,
+            4.0
+          ]
+        ],
+        [
+          "spacer",
+          [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            24.0,
+            0.0,
+            4.0
+          ]
+        ],
+        [
+          "clearance",
+          [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            4.0
+          ]
+        ]
+      ],
+      "build": [
+        [
+          "plate",
+          [
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            36.0,
+            15.0,
+            0
+          ]
+        ],
+        [
+          "spacer",
+          [
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            82.997315,
+            5.999329,
+            0
+          ]
+        ],
+        [
+          "spacer",
+          [
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            99.994629,
+            5.999329,
+            0
+          ]
+        ]
+      ],
+      "export_build": [
+        {
+          "part": "plate",
+          "objectid": 1,
+          "triangles": 868,
+          "transform": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            36.0,
+            15.0,
+            0.0
+          ]
+        },
+        {
+          "part": "spacer",
+          "objectid": 2,
+          "triangles": 840,
+          "transform": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            82.99731459370102,
+            5.999328610861641,
+            0.0
+          ]
+        },
+        {
+          "part": "spacer",
+          "objectid": 2,
+          "triangles": 840,
+          "transform": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            99.99462918740204,
+            5.999328610861641,
+            0.0
+          ]
+        }
+      ],
+      "cache": {
+        "solid_hits": 0,
+        "solid_misses": 3,
+        "solid_builds": 3,
+        "mesh_hits": 0,
+        "mesh_misses": 3,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 3,
+        "mesh_entries": 3,
+        "mesh_bytes": 233568
+      },
+      "sha256": "8195e47a05eab3d385cacd0b1860a7eaa1ca5acf9a38c216efaebfe80dfa3d1f"
+    },
+    {
+      "design": {
+        "format_version": 1,
+        "model": "assembly",
+        "model_version": 1,
+        "parameters": {
+          "definitions": [
+            {
+              "id": "plate",
+              "component": {
+                "format_version": 1,
+                "model": "plate",
+                "model_version": 1,
+                "parameters": {
+                  "width": 72.0,
+                  "depth": 30.0,
+                  "thickness": 4.0,
+                  "spacing": 48.0,
+                  "bore": 5.4
+                }
+              },
+              "reference": false
+            },
+            {
+              "id": "spacer",
+              "component": {
+                "format_version": 1,
+                "model": "washer",
+                "model_version": 1,
+                "parameters": {
+                  "outside_diameter": 12.0,
+                  "bore": 5.4,
+                  "thickness": 2.0
+                }
+              },
+              "reference": false
+            },
+            {
+              "id": "clearance",
+              "component": {
+                "format_version": 1,
+                "model": "washer",
+                "model_version": 1,
+                "parameters": {
+                  "outside_diameter": 18.0,
+                  "bore": 12.0,
+                  "thickness": 6.0
+                }
+              },
+              "reference": true
+            }
+          ],
+          "instances": [
+            {
+              "id": "base",
+              "definition": "plate",
+              "name": "Rotated base",
+              "translation": [
+                2.0,
+                0.0,
+                0.0
+              ],
+              "rotation": 17.0
+            },
+            {
+              "id": "spacer-left",
+              "definition": "spacer",
+              "name": "Left spacer",
+              "translation": [
+                -24.0,
+                0.0,
+                4.0
+              ],
+              "rotation": 0.0
+            },
+            {
+              "id": "spacer-right",
+              "definition": "spacer",
+              "name": "Right spacer",
+              "translation": [
+                24.0,
+                0.0,
+                4.0
+              ],
+              "rotation": 0.0
+            },
+            {
+              "id": "keepout",
+              "definition": "clearance",
+              "name": "Clearance ring",
+              "translation": [
+                0.0,
+                0.0,
+                4.0
+              ],
+              "rotation": 0.0
+            }
+          ]
+        }
+      },
+      "job_quality": "preview",
+      "job_triangles": 1372,
+      "parts": {
+        "plate": {
+          "bounds_mm": [
+            -36.0,
+            -15.0,
+            0,
+            36.0,
+            15.0,
+            4.0
+          ],
+          "centroid_mm": [
+            -0.685049,
+            -0.271845,
+            2.0
+          ],
+          "volume_mm3": 8276.782316,
+          "faces": 10,
+          "vertices": 432,
+          "triangles": 868,
+          "mesh_mm3": 8276.891641,
+          "stl_mm3": 8276.891654,
+          "manifest_bounds_delta_mm": 0.0
+        },
+        "spacer": {
+          "bounds_mm": [
+            -6.0,
+            -6.0,
+            0,
+            6.0,
+            6.0,
+            2.0
+          ],
+          "centroid_mm": [
+            0,
+            0,
+            1.0
+          ],
+          "volume_mm3": 180.39025,
+          "faces": 4,
+          "vertices": 420,
+          "triangles": 840,
+          "mesh_mm3": 180.282612,
+          "stl_mm3": 180.282615,
+          "manifest_bounds_delta_mm": 0.0
+        }
+      },
+      "assembly": [
+        {
+          "bounds_mm": [
+            -36.812547,
+            -24.869953,
+            0,
+            40.812547,
+            22.238607,
+            4.0
+          ],
+          "centroid_mm": [
+            1.424364,
+            -0.460255,
+            2.0
+          ],
+          "volume_mm3": 8276.782316,
+          "faces": 10,
+          "part": "plate"
+        },
+        {
+          "bounds_mm": [
+            -30.0,
+            -6.0,
+            4.0,
+            -18.0,
+            6.0,
+            6.0
+          ],
+          "centroid_mm": [
+            -24.0,
+            0,
+            5.0
+          ],
+          "volume_mm3": 180.39025,
+          "faces": 4,
+          "part": "spacer"
+        },
+        {
+          "bounds_mm": [
+            18.0,
+            -6.0,
+            4.0,
+            30.0,
+            6.0,
+            6.0
+          ],
+          "centroid_mm": [
+            24.0,
+            0,
+            5.0
+          ],
+          "volume_mm3": 180.39025,
+          "faces": 4,
+          "part": "spacer"
+        }
+      ],
+      "plate": [
+        {
+          "part": "plate",
+          "bounds_mm": [
+            0,
+            0,
+            0,
+            72.0,
+            30.0,
+            4.0
+          ]
+        },
+        {
+          "part": "spacer",
+          "bounds_mm": [
+            77.0,
+            0,
+            0,
+            88.997315,
+            11.998657,
+            2.0
+          ]
+        },
+        {
+          "part": "spacer",
+          "bounds_mm": [
+            93.997315,
+            0,
+            0,
+            105.994629,
+            11.998657,
+            2.0
+          ]
+        }
+      ],
+      "dimensions": {
+        "plate": {
+          "width_mm": 72.0,
+          "depth_mm": 30.0,
+          "thickness_mm": 4.0,
+          "spacing_mm": 48.0,
+          "bore_mm": 5.4,
+          "notch_mm": [
+            9,
+            5
+          ]
+        },
+        "spacer": {
+          "outside_diameter_mm": 12.0,
+          "bore_mm": 5.4,
+          "radial_wall_mm": 3.3,
+          "thickness_mm": 2.0
+        }
+      },
+      "references": [
+        "clearance"
+      ],
+      "instances": [
+        [
+          "plate",
+          [
+            0.9563047559630354,
+            0.29237170472273677,
+            -0.0,
+            -0.29237170472273677,
+            0.9563047559630354,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            2.0,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "spacer",
+          [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            -24.0,
+            0.0,
+            4.0
+          ]
+        ],
+        [
+          "spacer",
+          [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            24.0,
+            0.0,
+            4.0
+          ]
+        ],
+        [
+          "clearance",
+          [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            4.0
+          ]
+        ]
+      ],
+      "build": [
+        [
+          "plate",
+          [
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            36.0,
+            15.0,
+            0
+          ]
+        ],
+        [
+          "spacer",
+          [
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            82.997315,
+            5.999329,
+            0
+          ]
+        ],
+        [
+          "spacer",
+          [
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            99.994629,
+            5.999329,
+            0
+          ]
+        ]
+      ],
+      "export_build": [
+        {
+          "part": "plate",
+          "objectid": 1,
+          "triangles": 868,
+          "transform": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            36.0,
+            15.0,
+            0.0
+          ]
+        },
+        {
+          "part": "spacer",
+          "objectid": 2,
+          "triangles": 840,
+          "transform": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            82.99731459370102,
+            5.999328610861641,
+            0.0
+          ]
+        },
+        {
+          "part": "spacer",
+          "objectid": 2,
+          "triangles": 840,
+          "transform": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            99.99462918740204,
+            5.999328610861641,
+            0.0
+          ]
+        }
+      ],
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "sha256": "f7506a88757d67b908ecc9114d97beca0589920a7f366058383f0457dd0f0d98"
+    }
+  ]
+}

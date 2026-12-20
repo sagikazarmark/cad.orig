@@ -16,6 +16,7 @@ import OCP
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
 from OCP.BRepBndLib import BRepBndLib
+from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
@@ -23,7 +24,7 @@ from OCP.Bnd import Bnd_Box
 from OCP.collections import Sequence_TCollection_AsciiString as Sequence
 from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Plane
 from OCP.GProp import GProp_GProps
-from OCP.gp import gp_Pnt
+from OCP.gp import gp_Pnt, gp_Trsf
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.STEPControl import STEPControl_Reader
 from OCP.TopAbs import TopAbs_FACE, TopAbs_SOLID
@@ -215,6 +216,73 @@ def recess(p, y):
     return [(0, y, p["recess_diameter"]/2, 0, p["recess_depth"]), (0, y, 2.1, p["recess_depth"], 5)]
 
 
+def washer(p, ring):
+    outer, inner, h = p["outside_diameter"]/2, p["bore"]/2, p["thickness"]
+    close(box(ring), (-outer, -outer, 0, outer, outer, h))
+    assert sorted(surfaces(ring)[1]["z"]) == [rounded((0, 0, r, 0, h)) for r in (inner, outer)]
+    close([measure(ring)["volume_mm3"]], [math.pi*(outer**2-inner**2)*h])
+    return dict(outside_diameter_mm=2*outer, bore_mm=2*inner, radial_wall_mm=round(outer-inner, 6),
+                thickness_mm=h)
+
+
+def mounting_plate(p, solid):
+    x, y, h = p["width"]/2, p["depth"]/2, p["thickness"]
+    pitch, radius = p["spacing"], p["bore"]/2
+    close(box(solid), (-x, -y, 0, x, y, h))
+    planes, cylinders = surfaces(solid)
+    assert sorted(cylinders["z"]) == [rounded((u, 0, radius, 0, h)) for u in (-pitch/2, pitch/2)]
+    # The two notch walls distinguish +X,+Y from the other three corners.
+    assert rounded((x-9, y-5, 0, x-9, y, h)) in planes
+    assert rounded((x-9, y-5, 0, x, y-5, h)) in planes
+    close([measure(solid)["volume_mm3"]], [(4*x*y-9*5-2*math.pi*radius**2)*h])
+    return dict(width_mm=2*x, depth_mm=2*y, thickness_mm=h, spacing_mm=pitch,
+                bore_mm=2*radius, notch_mm=[9, 5])
+
+
+def assembly_components(design, manifest):
+    """Bind the export to the saved document before using any manifest poses or flags."""
+    assert design["model_version"] == 1
+    doc = design["parameters"]
+    components = {}
+    for d, part in zip(doc["definitions"], manifest["parts"], strict=True):
+        assert d["id"] == part["id"] and d["reference"] is part["reference"]
+        assert type(d["reference"]) is bool
+        c = d["component"]
+        assert c["format_version"] == c["model_version"] == 1 and c["model"] in ("plate", "washer")
+        assert part["print"] == {"rotation": [0, 0, 0], "translation": [0, 0, 0]}
+        components[d["id"]] = c
+    seen = set()
+    for source, item in zip(doc["instances"], manifest["instances"], strict=True):
+        assert source["id"] == item["id"] and item["id"] not in seen
+        seen.add(item["id"])
+        assert item["name"] == source["name"]
+        assert manifest["parts"][item["part"]]["id"] == source["definition"]
+        assert item["pose"] == {"translation": source["translation"], "rotation": [0, 0, source["rotation"]]}
+    return components
+
+
+def component_dimensions(component, solid, pose=IDENTITY):
+    """Undo placement on the actual assembly STEP solid and re-measure its features."""
+    if pose != IDENTITY:
+        transform = gp_Trsf()
+        transform.SetValues(*pose[0::3], *pose[1::3], *pose[2::3])
+        solid = BRepBuilderAPI_Transform(solid, transform.Inverted()).Shape()
+    check = {"plate": mounting_plate, "washer": washer}[component["model"]]
+    return check(component["parameters"], solid)
+
+
+def reference_extents(component, pose):
+    """A rotated ring or notched plate need not reach its transformed box corners."""
+    p = component["parameters"]
+    if component["model"] == "washer":
+        r = p["outside_diameter"]/2
+        x, y, z = pose[9:]
+        return [(x-r, y-r, z), (x+r, y+r, z+p["thickness"])]
+    x, y = p["width"]/2, p["depth"]/2
+    outline = [(-x, -y), (x, -y), (x, y-5), (x-9, y), (-x, y)]
+    return [apply(pose, (u, v, h)) for (u, v), h in product(outline, (0, p["thickness"]))]
+
+
 def mechanics(design, parts, instances, references):
     p = design["parameters"]
     expected = []
@@ -222,13 +290,8 @@ def mechanics(design, parts, instances, references):
         result = enclosure(p, parts)
         expected = [("base", 0, 0, 0), ("lid", 0, 0, p["height"]-p["wall"])]
     elif design["model"] == "washer":
-        outer, inner, h = p["outside_diameter"]/2, p["bore"]/2, p["thickness"]
-        ring = parts["washer"]
-        assert sorted(surfaces(ring)[1]["z"]) == [rounded((0, 0, r, 0, h)) for r in (inner, outer)]
-        close([measure(ring)["volume_mm3"]], [math.pi*(outer**2-inner**2)*h])
+        result = washer(p, parts["washer"])
         expected = [("washer", 0, 0, 0)]
-        result = dict(outside_diameter_mm=2*outer, bore_mm=2*inner, radial_wall_mm=round(outer-inner, 6),
-                      thickness_mm=h)
     elif design["model"] == "nuc-gauge":
         w, d, pitch = {"nuc7": (115, 117, 90.8), "nuc8": (117, 118, 90.85)}[p["device"]]
         r = w/2+p["clearance"]
@@ -475,6 +538,7 @@ def verify(archive, wrapper):
     assert len(definitions) == len(m["parts"]) and all(re.fullmatch("[a-z0-9-]+", n) for n in definitions)
     parts = {k: v for k, v in definitions.items() if not v["reference"]}
     assert parts and {i["part"] for i in m["instances"]} == set(range(len(definitions)))
+    components = assembly_components(design, m) if design["model"] == "assembly" else None
     instances = [(m["parts"][i["part"]]["id"], matrix(i["pose"])) for i in m["instances"]]
     assert m["triangles"] == sum(definitions[k]["triangles"] for k, _ in instances)
     printable = [(k, pose) for k, pose in instances if k in parts]
@@ -484,28 +548,39 @@ def verify(archive, wrapper):
 
     solids = {k: step(archive, f"parts/{k}.step", 1)[0] for k in parts}
     references = [(k, pose) for k, pose in instances if k not in parts]
-    checks = mechanics(design, solids, printable, references)
+    if components:
+        checks = {k: component_dimensions(components[k], solid) for k, solid in solids.items()}
+    else:
+        checks = mechanics(design, solids, printable, references)
     metrics = {k: measure(s) for k, s in solids.items()}
     assembly = step(archive, "assembly.step", len(printable))
-    remaining = list(map(measure, assembly))
+    remaining = [(measure(solid), solid) for solid in assembly]
     placed = []
     for name, pose in printable:
         local = metrics[name]
         center = apply(pose, local["centroid_mm"])
-        world = min(remaining, key=lambda a: math.dist(center, a["centroid_mm"]))
-        remaining.remove(world)
+        match = min(remaining, key=lambda pair: math.dist(center, pair[0]["centroid_mm"]))
+        remaining.remove(match)
+        world, solid = match
         close(world["centroid_mm"], center)
         close([world["volume_mm3"]], [local["volume_mm3"]], .001)
         assert world["faces"] == local["faces"]
+        if components:
+            assert component_dimensions(components[name], solid, pose) == checks[name]
         world["part"] = name
         placed.append(world)
     corners = [s["bounds_mm"][i:i+3] for s in placed for i in (0, 3)]
     for name, pose in references:
-        corners.extend(apply(pose, p) for p in product(*zip(*definitions[name]["bounds"])))
+        if components:
+            corners.extend(reference_extents(components[name], pose))
+        else:
+            corners.extend(apply(pose, p) for p in product(*zip(*definitions[name]["bounds"])))
     close(m["bounds"][0]+m["bounds"][1], bounds(corners), m["tessellation"]["linear_mm"]+.001)
 
     meshes, items, ids = package(archive.read("assembly.3mf"), wrapper)
     assert set(meshes) == set(parts) and [k for k, _ in items] == [k for k, _ in printable]
+    if components:
+        assert ids == dict(enumerate(parts, 1))
     for record, (k, transform) in zip(m["export"]["build"], items, strict=True):
         assert ids[record["objectid"]] == record["part"] == k
         assert record["triangles"] == len(meshes[k][1])
@@ -543,6 +618,9 @@ def verify(archive, wrapper):
                   parts=metrics, assembly=placed, plate=bed, dimensions=checks,
                   references=sorted(definitions.keys()-parts.keys()), instances=instances,
                   build=[(k, rounded(t)) for k, t in items])
+    if components:
+        report["export_build"] = m["export"]["build"]
+        report["cache"] = m.get("cache")
     return report, {k: mesh[0] for k, mesh in meshes.items()}
 
 

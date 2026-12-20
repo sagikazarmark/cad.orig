@@ -1,0 +1,242 @@
+{
+  "ocp": "8.0.1.1",
+  "lib3mf": [
+    2,
+    5,
+    0
+  ],
+  "parity": "pass",
+  "max_vertex_delta_mm": {
+    "gauge": 3.552713678800501e-15
+  },
+  "bundles": [
+    {
+      "design": {
+        "format_version": 1,
+        "model": "nuc-gauge",
+        "model_version": 1,
+        "parameters": {
+          "device": "nuc8",
+          "clearance": 0.3
+        }
+      },
+      "job_quality": "manufacturing",
+      "job_triangles": 1744,
+      "parts": {
+        "gauge": {
+          "bounds_mm": [
+            -62.8,
+            0,
+            0,
+            62.8,
+            118.0,
+            10.0
+          ],
+          "centroid_mm": [
+            0,
+            59.0,
+            3.203642
+          ],
+          "volume_mm3": 33539.772374,
+          "faces": 17,
+          "vertices": 864,
+          "triangles": 1744,
+          "mesh_mm3": 33541.531566,
+          "stl_mm3": 33541.531436,
+          "manifest_bounds_delta_mm": 0.0
+        }
+      },
+      "assembly": [
+        {
+          "bounds_mm": [
+            -62.8,
+            0,
+            0,
+            62.8,
+            118.0,
+            10.0
+          ],
+          "centroid_mm": [
+            0,
+            59.0,
+            3.203642
+          ],
+          "volume_mm3": 33539.772374,
+          "faces": 17,
+          "part": "gauge"
+        }
+      ],
+      "plate": [
+        {
+          "part": "gauge",
+          "bounds_mm": [
+            0,
+            0,
+            0,
+            125.6,
+            118.0,
+            10.0
+          ]
+        }
+      ],
+      "dimensions": {
+        "guide_span_mm": 117.6,
+        "foot_pitch_mm": 90.85
+      },
+      "references": [],
+      "instances": [
+        [
+          "gauge",
+          [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      ],
+      "build": [
+        [
+          "gauge",
+          [
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            62.8,
+            0,
+            0
+          ]
+        ]
+      ],
+      "sha256": "888fe250969c48c68889268a364db372914eb02c49cf8b9c302b290f21593510"
+    },
+    {
+      "design": {
+        "format_version": 1,
+        "model": "nuc-gauge",
+        "model_version": 1,
+        "parameters": {
+          "device": "nuc8",
+          "clearance": 0.3
+        }
+      },
+      "job_quality": "manufacturing",
+      "job_triangles": 1744,
+      "parts": {
+        "gauge": {
+          "bounds_mm": [
+            -62.8,
+            0,
+            0,
+            62.8,
+            118.0,
+            10.0
+          ],
+          "centroid_mm": [
+            0,
+            59.0,
+            3.203642
+          ],
+          "volume_mm3": 33539.772374,
+          "faces": 17,
+          "vertices": 864,
+          "triangles": 1744,
+          "mesh_mm3": 33541.531566,
+          "stl_mm3": 33541.531436,
+          "manifest_bounds_delta_mm": 0.0
+        }
+      },
+      "assembly": [
+        {
+          "bounds_mm": [
+            -62.8,
+            0,
+            0,
+            62.8,
+            118.0,
+            10.0
+          ],
+          "centroid_mm": [
+            0,
+            59.0,
+            3.203642
+          ],
+          "volume_mm3": 33539.772374,
+          "faces": 17,
+          "part": "gauge"
+        }
+      ],
+      "plate": [
+        {
+          "part": "gauge",
+          "bounds_mm": [
+            0,
+            0,
+            0,
+            125.6,
+            118.0,
+            10.0
+          ]
+        }
+      ],
+      "dimensions": {
+        "guide_span_mm": 117.6,
+        "foot_pitch_mm": 90.85
+      },
+      "references": [],
+      "instances": [
+        [
+          "gauge",
+          [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      ],
+      "build": [
+        [
+          "gauge",
+          [
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            62.8,
+            0,
+            0
+          ]
+        ]
+      ],
+      "sha256": "f71abc514dcd438079232717d30aa316cdb7582607fa7e73c1ea5e18193601c6"
+    }
+  ]
+}
