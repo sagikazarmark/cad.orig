@@ -96,6 +96,18 @@ The washer wall check compares `outside >= bore + 2.0` directly in mm:
 one rounded sum, inclusive comparison, no clearance epsilon. Regression
 tests include adjacent representable diameters around 4.1.
 
+## M1 compatibility
+
+The four original catalog schemas, defaults, presets, model versions and
+diagnostic paths and codes are unchanged. The inclusive wall fix changes
+which inputs receive `washer.wall`: 4.1/2.1 mm now passes, and the next
+smaller outside diameter still fails. `Design` also derives `JsonSchema`
+so the new assembly schema can describe nested designs. The catalog now
+includes `assembly`; the manifest adds cache counters. Existing Design
+files need no conversion. Schemaform supplies its own presentation and
+parse messages for incomplete input. The [headless diagnostics](../m1/parameters.md)
+still determine whether a complete document can run.
+
 ## Upstream opportunities
 
 * **Schemaform:** A `reader().draft()` projection of canonical data, blocked
