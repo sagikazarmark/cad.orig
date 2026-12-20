@@ -4,6 +4,15 @@ wasm=${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/release
 for build in "$@"; do
   dir=dist/$build
   case $build in
+    studio|forms)
+      pkg=$build
+      if [ "$build" = forms ]; then pkg=dioxus-parameters; fi
+      cargo build --locked --release --target wasm32-unknown-unknown -p "$pkg" --bin "$build"
+      mkdir -p "$dir"
+      wasm-bindgen --target web --out-dir "$dir" "$wasm/$build.wasm"
+      cp "web/$build.html" "$dir/index.html"
+      if [ "$build" = studio ]; then cp web/engine-worker.js "$dir/"; fi
+      continue;;
     webgpu|webgl|auto)
       features=$build
       if [ "$build" = auto ]; then features=webgpu,webgl; fi
