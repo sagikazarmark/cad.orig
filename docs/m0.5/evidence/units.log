@@ -1,0 +1,59 @@
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 9 tests
+test busy_build_coalesces_and_stale_error_cannot_abort_current_work ... ok
+test edits_while_starting_only_send_the_latest_after_debounce ... ok
+test invalid_input_clears_pending_and_supersedes_active_even_after_revert ... ok
+test last_good_survives_malformed_and_failed_builds_and_retry ... ok
+test rejected_build_can_be_corrected_in_place_but_traps_require_new_worker ... ok
+test no_stale_download_before_or_after_dispatch ... ok
+test restart_during_export_never_replays_download ... ok
+test same_revision_duplicate_export_and_wrong_format ... ok
+test timeout_during_start_build_or_export_requires_explicit_retry ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 10 tests
+test busy_build_coalesces_and_stale_error_cannot_abort_current_work ... ok
+test restart_during_export_never_replays_download ... ok
+test invalid_input_clears_pending_and_supersedes_active_even_after_revert ... ok
+test rejected_build_can_be_corrected_in_place_but_traps_require_new_worker ... ok
+test last_good_survives_malformed_and_failed_builds_and_retry ... ok
+test same_revision_duplicate_export_and_wrong_format ... ok
+test timeout_during_start_build_or_export_requires_explicit_retry ... ok
+test edits_while_starting_only_send_the_latest_after_debounce ... ok
+test no_stale_download_before_or_after_dispatch ... ok
+test threaded_native_build_and_exports ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+running 8 tests
+test tests::invalid ... ok
+test workloads::parts::tests::invalid_part_dimensions ... ok
+test tests::features ... ok
+test workloads::parts::tests::rounded_walls_and_open_top ... ok
+test workloads::parts::tests::bracket_holes_and_slots ... ok
+test workloads::tests::errors_then_recover ... ok
+test workloads::tests::batch_matches_sequential ... ok
+test tests::roundtrip ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+running 5 tests
+test tests::fit ... ok
+test tests::malformed ... ok
+test tests::nearest_and_group ... ok
+test tests::roundtrip ... ok
+test tests::reference_stl ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 10 tests
+test aliases_share_index_and_exact_ties_respect_draw_order ... ok
+test axes_zoom_pan_orbit_and_fit ... ok
+test legacy_and_versioned_packets ... ok
+test crease_welds_split_vertices_and_hides_diagonals ... ok
+test axis_parallel_boundary_hit_and_clipped_surface ... ok
+test malformed_metadata_and_stl ... ok
+test nearest_instance_identity_and_hidden_geometry ... ok
+test no_visible_bodies_and_invalid_transforms ... ok
+test scene_roundtrip_rebuilds_indices_and_rejects_bad_references ... ok
+test projection_fit_and_ray_reprojection ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

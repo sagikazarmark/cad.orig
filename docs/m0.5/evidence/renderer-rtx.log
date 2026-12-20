@@ -1,0 +1,26 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `release` profile [optimized] target(s) in 0.25s
+     Running unittests src/lib.rs (target/release/build/view-wgpu/c376f920c4624600/out/view_wgpu-c376f920c4624600)
+
+running 4 tests
+test geometry::tests::batch_visible_instances_by_allocation ... ok
+test geometry::tests::borrow_streams_except_shared_face_seams ... ok
+test tests::pixels ... AdapterInfo { name: "NVIDIA GeForce RTX 3060", vendor: 4318, device: 9476, device_type: DiscreteGpu, driver: "NVIDIA", driver_info: "595.112.07", backend: Vulkan }
+(orange, dark) face=(15757, 0) part=(24732, 0) lines=(24136, 944)
+overlap rear=(0, 0) front=(16748, 0)
+ok
+test tests::selection_cost ... AdapterInfo { name: "NVIDIA GeForce RTX 3060", vendor: 4318, device: 9476, device_type: DiscreteGpu, driver: "NVIDIA", driver_info: "595.112.07", backend: Vulkan }
+triangles=12 initial_indexed=1140 old_shaded_capacity_bytes=864 old_write=864 new_write=96
+shaded ns [5630, 5531, 5500, 5139, 5260, 5911, 5450, 5681, 5390, 5681, 5259, 5430, 5280, 5861, 5791, 6752, 5310, 5490, 5520, 5380, 19697, 6111, 3957, 3557, 3256, 4589, 3646, 3767, 3426, 3667]
+shaded median_ns=5410 p95_ns=6752
+uniform ns [4338, 3957, 4268, 4128, 4529, 4107, 4509, 4248, 4459, 4298, 4097, 3887, 4709, 4198, 4388, 4369, 4719, 4529, 4348, 3957, 8657, 8647, 2976, 2555, 3216, 2845, 2775, 2685, 2705, 2555]
+uniform median_ns=4223 p95_ns=8647
+triangles=101568 initial_indexed=9344292 old_shaded_capacity_bytes=7312896 old_write=7312896 new_write=96
+shaded ns [2164831, 2176953, 2094368, 2138200, 2076504, 2086323, 2049984, 2063450, 2073619, 2129785, 2069411, 2171883, 2117001, 2131267, 2137378, 2068309, 2092615, 2113064, 2051276, 2060013, 1993899, 2013616, 2095470, 2064322, 2038092, 2009429, 2031881, 2157006, 2043612, 2061817]
+shaded median_ns=2075061 p95_ns=2171883
+uniform ns [10320, 2865, 10299, 3156, 11281, 5099, 9648, 4418, 11141, 5430, 8736, 4989, 10460, 11702, 9998, 5049, 10730, 5300, 8867, 4558, 8366, 4057, 10630, 5521, 9377, 4148, 10039, 4599, 10018, 5481]
+uniform median_ns=8551 p95_ns=11281
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s

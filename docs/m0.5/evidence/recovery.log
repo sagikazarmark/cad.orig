@@ -1,0 +1,8 @@
+PASS obsolete recoverable error with pending valid request; same worker
+PASS current recoverable error; edit recovered without worker replacement
+PASS restart with pending request
+PASS worker Worker failed: injected worker failure · Restart CAD to retry r8 · last valid r7 retained preview and explicit restart
+PASS malformed EOF while parsing an object at line 1 column 1 · Restart CAD to retry r10 · last valid r9 retained preview and explicit restart
+PASS trap WASM trap: injected trap · Restart CAD to retry r12 · last valid r11 retained preview and explicit restart
+PASS timeout CAD timeout (15 s) · Restart CAD to retry r14 · last valid r13 retained preview and explicit restart
+PASS real WebGL context loss, export remains enabled, fresh canvas recovered

@@ -78,7 +78,7 @@ the pinned inputs. No private fixtures are needed.
 
 ```sh
 export CHROME="$(command -v chromium)"
-cargo build --locked --release -p model --example workloads
+scripts/verified.sh cargo build --locked --release -p model --example workloads
 mkdir -p out/workloads-build
 cp -R Cargo.toml Cargo.lock rust-toolchain.toml crates scripts out/workloads-build/
 (cd out/workloads-build && ENGINE=podman sh scripts/worker.sh)

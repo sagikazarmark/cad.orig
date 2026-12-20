@@ -1,0 +1,13 @@
+added 3 packages, and audited 4 packages in 813ms
+found 0 vulnerabilities
+    Finished `release` profile [optimized] target(s) in 1m 11s
+    Finished `release` profile [optimized] target(s) in 21.77s
+    Finished `release` profile [optimized] target(s) in 35.57s
+    Finished `release` profile [optimized] target(s) in 19.94s
+    Finished `release` profile [optimized] target(s) in 16.13s
+    Finished `release` profile [optimized] target(s) in 12.26s
+    Finished `release` profile [optimized] target(s) in 42.81s
+{"bounds":[[-61.800000149999995,-1.5e-7,-1.5e-7],[61.800000149999995,117.00000015,10.00000015]],"dimensions":[123.60000029999999,117.00000030000001,10.0000003],"faces":17,"inputs":{"gap_mm":0.3,"model":"nuc7"},"tessellation":{"angular_rad":0.12,"linear_mm":0.025},"timings_ms":{"glb":0.087294,"mesh":19.579463999999998,"packet":0.6726349999999996,"solid":15.924841,"step":3.838697,"stl":0.034735,"validation":0.0052899999999999996},"triangles":1744,"units":"mm","versions":{"OCCT":"8.0.2 rev0","cadrum":"0.9.3","model":"0.1.0"},"volume_mm3":32999.772374238666}
+{"bounds":[[-62.800000149999995,-1.5e-7,-1.5e-7],[62.800000149999995,118.00000015,10.00000015]],"dimensions":[125.60000029999999,118.00000030000001,10.0000003],"faces":17,"inputs":{"gap_mm":0.3,"model":"nuc8"},"tessellation":{"angular_rad":0.12,"linear_mm":0.025},"timings_ms":{"glb":0.086573,"mesh":19.198256,"packet":0.6841969999999975,"solid":15.385318000000002,"step":3.638482,"stl":0.033573,"validation":0.0009819999999999998},"triangles":1744,"units":"mm","versions":{"OCCT":"8.0.2 rev0","cadrum":"0.9.3","model":"0.1.0"},"volume_mm3":33539.77237423866}
+{"bounds":[[-61.8000001,-1e-7,-1e-7],[61.8000001,117.0000001,10.0000001]],"dimensions":[123.6000002,117.00000019999999,10.000000199999999],"faces":17,"solids":1,"units":"mm","volume_mm3":32999.77237423857}
+    Finished `release` profile [optimized] target(s) in 58.56s

@@ -1,0 +1,90 @@
+{
+  "version": "27.2",
+  "webgpu": {
+    "error": "AssertionError [ERR_ASSERTION]: WebGPU unavailable: navigator.gpu missing; use HTTPS/localhost or a WebGL2 build\n\n1 !== 0\n",
+    "errors": [],
+    "text": "CAD / M0.5\nMesh\nThree views\nGauge\nBenchmark\nWebGPU unavailable: navigator.gpu missing; use HTTPS/localhost or a WebGL2 build\nFit\nReset\nIsometric\nFront\nSide\nTop\nShaded\nPerspective\nNUC fit gauge\nCase\nSide gap · mm\nReset inputsRestart CAD\nReady · r1\nr1 · 123.60 × 117.00 × 10.00 mm\nDOWNLOAD\nSTEPSTLGLB\n\nSTEP and STL in mm · GLB in metres\n\nUnmount\nSELECTION\nNone\n\nDrag to orbit · Shift-drag to pan · Scroll to zoom · Click to pick"
+  },
+  "webgl": {
+    "pixels": {
+      "teal": 37744,
+      "orange": 0,
+      "point": [
+        0.49443207126948774,
+        0.23625254582484725
+      ]
+    },
+    "frames": [
+      {
+        "bytes": 0,
+        "frames": 2,
+        "hit": null,
+        "pickMs": null,
+        "pose": "Pose { yaw: 0.3053982, pitch: -0.23452032, pan: [0.0, 0.0], zoom: 0.0 }",
+        "revision": 1,
+        "submitMs": 13,
+        "submitted": 1049,
+        "totalBytes": 81380,
+        "triangles": 1744,
+        "uploadMs": 0,
+        "uploads": 1
+      }
+    ],
+    "adapter": {
+      "backend": "WebGL2 (Gl); adapter: Apple GPU WebGL 2.0; Rgba8UnormSrgb; max 2D 32768",
+      "adapter": "Apple GPU",
+      "dpr": 1,
+      "pixels": [
+        898,
+        490
+      ],
+      "css": [
+        898,
+        490
+      ],
+      "navigatorGPU": false
+    },
+    "errors": []
+  },
+  "auto": {
+    "pixels": {
+      "teal": 37744,
+      "orange": 0,
+      "point": [
+        0.49443207126948774,
+        0.23625254582484725
+      ]
+    },
+    "frames": [
+      {
+        "bytes": 0,
+        "frames": 2,
+        "hit": null,
+        "pickMs": null,
+        "pose": "Pose { yaw: 0.3053982, pitch: -0.23452032, pan: [0.0, 0.0], zoom: 0.0 }",
+        "revision": 1,
+        "submitMs": 10,
+        "submitted": 1079,
+        "totalBytes": 81380,
+        "triangles": 1744,
+        "uploadMs": 0,
+        "uploads": 1
+      }
+    ],
+    "adapter": {
+      "backend": "WebGL2 (Gl); adapter: Apple GPU WebGL 2.0; Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: navigator.gpu missing",
+      "adapter": "Apple GPU",
+      "dpr": 1,
+      "pixels": [
+        898,
+        490
+      ],
+      "css": [
+        898,
+        490
+      ],
+      "navigatorGPU": false
+    },
+    "errors": []
+  }
+}

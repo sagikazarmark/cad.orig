@@ -149,3 +149,11 @@ That path remains untested. ARM hosts may need amd64 emulation.
   still apply to private models, derivatives and screenshots independently
   of software licenses. This is engineering evidence for review, not legal
   clearance or permission to publish.
+
+[Active Rust inventory](evidence/licenses.tsv), generated with
+`python3 scripts/inventory.py`, includes build dependencies and declared
+license expressions. A/B are the historical browser hosts, C the worker,
+D CLI, E Native, F WebView, G WebGPU, H WebGL2 and I dual. This is a review
+list, not a list of linked objects. The script also checks the UI graphs for
+kernel leakage, the worker for UI dependencies and the wgpu hosts for
+version divergence.

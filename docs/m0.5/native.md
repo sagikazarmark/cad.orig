@@ -99,6 +99,18 @@ scales [1](evidence/native.log) and [1.5](evidence/native-scale.log).
 * `cargo test --locked --release -p native` passed the live regeneration
   test; `cargo fmt -p native --check` and release Clippy with `--all-targets
   -- -D warnings` passed. Builds used an isolated target copied from the
-  warm workspace. No Wayland, macOS/Metal, Windows, physical GPU, OS-level
+  warm workspace. No Wayland, macOS/Metal, Windows, OS-level
   pointer capture, live monitor migration, suspend/resume or device-loss
   test. The script terminates the child after the last assertion.
+
+### Hardware follow-up
+
+The same harness passed at 1× under Xvfb on **NVIDIA GeForce RTX 3060**,
+Vulkan driver 595.112.07. [Trace](evidence/native-rtx.log) ·
+[shared selection](evidence/native-rtx.png). Both sources reported the discrete
+GPU. Four paints and two draws remained unchanged from 1,151 to 3,166 ms.
+This tests GPU execution under a virtual display. It excludes scanout,
+physical input latency and multi-monitor behavior. An initial run lacked
+libX11; a partial set of runtime libraries then drew the views but missed
+the fixed-coordinate Fit check. The complete matching Nix graphical profile
+with fontconfig plus Vulkan loader 1.4.363.0 passed unchanged assertions.

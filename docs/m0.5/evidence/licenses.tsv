@@ -1,0 +1,588 @@
+crate	declared license	experiments (incl build deps)
+ab_glyph v0.2.33	Apache-2.0	E
+ab_glyph_rasterizer v0.1.10	Apache-2.0	E
+accesskit v0.17.1	MIT OR Apache-2.0	E
+adler2 v2.0.1	0BSD OR MIT OR Apache-2.0	DEF
+ahash v0.8.17	MIT OR Apache-2.0	E
+aligned-vec v0.6.4	MIT	F
+allocator-api2 v0.2.22	MIT OR Apache-2.0	E
+anstream v1.0.1	MIT OR Apache-2.0	D
+anstyle v1.0.15	MIT OR Apache-2.0	D
+anstyle-parse v1.0.1	MIT OR Apache-2.0	D
+anstyle-query v1.1.6	MIT OR Apache-2.0	D
+anyhow v1.0.105	MIT OR Apache-2.0	ABCDEFGHI
+anyrender v0.6.2	MIT OR Apache-2.0	E
+anyrender_vello v0.6.2	MIT OR Apache-2.0	E
+app_units v0.7.8	MPL-2.0	E
+approx v0.4.0	Apache-2.0	A
+approx v0.5.1	Apache-2.0	ABCDEGHI
+arg_enum_proc_macro v0.3.4 (proc-macro)	MIT	F
+arrayref v0.3.9	BSD-2-Clause	DE
+arrayvec v0.7.9	MIT OR Apache-2.0	BDEFGHI
+as-raw-xcb-connection v1.0.1	MIT OR Apache-2.0	E
+ash v0.38.0+1.3.281	MIT OR Apache-2.0	E
+async-trait v0.1.92 (proc-macro)	MIT OR Apache-2.0	ABEFGHI
+atk v0.18.2	MIT	F
+atk-sys v0.18.2	MIT	F
+atomic_refcell v0.1.14	Apache-2.0 OR MIT	E
+autocfg v1.5.2	Apache-2.0 OR MIT	ABCDEFGHI
+av1-grain v0.2.5	BSD-2-Clause	F
+avif-serialize v0.8.9	BSD-3-Clause	F
+aws-lc-rs v1.20.0	ISC AND (Apache-2.0 OR ISC)	CDE
+aws-lc-sys v0.48.0	ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)	CDE
+base64 v0.22.1	MIT OR Apache-2.0	EF
+bincode v1.3.3	MIT	ABCDEGHI
+bit-set v0.8.0	Apache-2.0 OR MIT	EHI
+bit-vec v0.8.0	Apache-2.0 OR MIT	EHI
+bit_field v0.10.4	MIT OR Apache-2.0	F
+bitflags v1.3.2	MIT/Apache-2.0	DEF
+bitflags v2.13.2	MIT OR Apache-2.0	ABCDEFGHI
+bitstream-io v2.6.0	MIT/Apache-2.0	F
+blitz-dom v0.2.4	MIT OR Apache-2.0	E
+blitz-paint v0.2.1	MIT OR Apache-2.0	E
+blitz-shell v0.2.3	MIT OR Apache-2.0	E
+blitz-traits v0.2.0	MIT OR Apache-2.0	E
+block-buffer v0.10.4	MIT OR Apache-2.0	EF
+block-buffer v0.12.3	MIT OR Apache-2.0	CDE
+built v0.7.7	MIT	F
+bumpalo v3.20.4	MIT OR Apache-2.0	ABCGHI
+bvh v0.13.0	MIT	ABCDEGHI
+bytemuck v1.25.2	Zlib OR Apache-2.0 OR MIT	ABCDEFGHI
+bytemuck_derive v1.12.1 (proc-macro)	Zlib OR Apache-2.0 OR MIT	BEGHI
+byteorder v1.5.1	Unlicense OR MIT	EF
+byteorder-lite v0.1.0	Unlicense OR MIT	EF
+bytes v1.12.2	MIT	ABEFGHI
+cadrum v0.9.3	MIT	CDE
+cairo-rs v0.18.5	MIT	F
+cairo-sys-rs v0.18.2	MIT	F
+calloop v0.13.0	MIT	E
+calloop-wayland-source v0.3.0	MIT	E
+cc v1.15.0	MIT OR Apache-2.0	CDEF
+cfb v0.7.3	MIT	EF
+cfg-expr v0.15.8	MIT OR Apache-2.0	F
+cfg-if v1.0.5	MIT OR Apache-2.0	ABCDEFGHI
+cfg_aliases v0.2.2	MIT	BEGHI
+cgmath v0.18.0	Apache-2.0	A
+clap v4.6.10	MIT OR Apache-2.0	D
+clap_builder v4.6.10	MIT OR Apache-2.0	D
+clap_derive v4.6.9 (proc-macro)	MIT OR Apache-2.0	D
+clap_lex v1.1.2	MIT OR Apache-2.0	D
+cmake v0.1.58	MIT OR Apache-2.0	CDE
+codespan-reporting v0.12.0	Apache-2.0	EHI
+codespan-reporting v0.13.1	Apache-2.0	CDE
+color v0.3.3	Apache-2.0 OR MIT	E
+color_quant v1.1.0	MIT	F
+colorchoice v1.0.6	MIT OR Apache-2.0	D
+const-oid v0.10.3	Apache-2.0 OR MIT	CDE
+const_format v0.2.37	Zlib	ABEFGHI
+const_format_proc_macros v0.2.37 (proc-macro)	Zlib	ABEFGHI
+convert_case v0.8.0	MIT	ABEFGHI
+cookie v0.18.4	MIT OR Apache-2.0	F
+core_detect v1.0.0	MIT/Apache-2.0	E
+core_maths v0.1.1	MIT	E
+cpufeatures v0.2.17	MIT OR Apache-2.0	EF
+cpufeatures v0.3.2	MIT OR Apache-2.0	CDE
+crc32fast v1.5.6	MIT OR Apache-2.0	DEF
+crossbeam-channel v0.5.17	MIT OR Apache-2.0	F
+crossbeam-deque v0.8.8	MIT OR Apache-2.0	EF
+crossbeam-epoch v0.9.21	MIT OR Apache-2.0	EF
+crossbeam-utils v0.8.23	MIT OR Apache-2.0	EF
+crypto-common v0.1.7	MIT OR Apache-2.0	EF
+crypto-common v0.2.2	MIT OR Apache-2.0	CDE
+cssparser v0.35.0	MPL-2.0	E
+cssparser-macros v0.6.1 (proc-macro)	MPL-2.0	E
+cursor-icon v1.2.0	MIT OR Apache-2.0 OR Zlib	E
+cxx v1.0.206	MIT OR Apache-2.0	CDE
+cxx-build v1.0.206	MIT OR Apache-2.0	CDE
+cxxbridge-flags v1.0.206	MIT OR Apache-2.0	CDE
+cxxbridge-macro v1.0.206 (proc-macro)	MIT OR Apache-2.0	CDE
+darling v0.20.11	MIT	E
+darling v0.21.3	MIT	ABEFGHI
+darling_core v0.20.11	MIT	E
+darling_core v0.21.3	MIT	ABEFGHI
+darling_macro v0.20.11 (proc-macro)	MIT	E
+darling_macro v0.21.3 (proc-macro)	MIT	ABEFGHI
+data-encoding v2.11.1	MIT	EF
+data-url v0.3.2	MIT OR Apache-2.0	E
+debug_timer v0.1.3	MIT OR Apache-2.0	E
+deranged v0.5.9	MIT OR Apache-2.0	F
+derive_more v2.1.1	MIT	E
+derive_more-impl v2.1.1 (proc-macro)	MIT	E
+digest v0.10.7	MIT OR Apache-2.0	EF
+digest v0.11.3	MIT OR Apache-2.0	CDE
+dioxus v0.7.10	MIT OR Apache-2.0	ABEFGHI
+dioxus-asset-resolver v0.7.12	MIT OR Apache-2.0	EF
+dioxus-cli-config v0.7.10	MIT OR Apache-2.0	ABEFGHI
+dioxus-config-macro v0.7.10 (proc-macro)	MIT OR Apache-2.0	ABEFGHI
+dioxus-config-macros v0.7.10	MIT OR Apache-2.0	ABEFGHI
+dioxus-core v0.7.10	MIT OR Apache-2.0	ABEFGHI
+dioxus-core-macro v0.7.10 (proc-macro)	MIT OR Apache-2.0	ABEFGHI
+dioxus-core-types v0.7.10	MIT OR Apache-2.0	ABEFGHI
+dioxus-desktop v0.7.10	MIT OR Apache-2.0	F
+dioxus-devtools v0.7.10	MIT OR Apache-2.0	ABEFGHI
+dioxus-devtools-types v0.7.10	MIT OR Apache-2.0	ABEFGHI
+dioxus-document v0.7.10	MIT OR Apache-2.0	ABEFGHI
+dioxus-history v0.7.10	MIT OR Apache-2.0	ABEFGHI
+dioxus-hooks v0.7.10	MIT OR Apache-2.0	ABEFGHI
+dioxus-html v0.7.10	MIT OR Apache-2.0	ABEFGHI
+dioxus-html-internal-macro v0.7.10 (proc-macro)	MIT OR Apache-2.0	ABEFGHI
+dioxus-interpreter-js v0.7.10	MIT OR Apache-2.0	ABFGHI
+dioxus-native v0.7.10	MIT OR Apache-2.0	E
+dioxus-native-dom v0.7.10	MIT OR Apache-2.0	E
+dioxus-rsx v0.7.10	MIT OR Apache-2.0	ABEFGHI
+dioxus-signals v0.7.10	MIT OR Apache-2.0	ABEFGHI
+dioxus-stores v0.7.10	MIT OR Apache-2.0	ABEFGHI
+dioxus-stores-macro v0.7.10 (proc-macro)	MIT OR Apache-2.0	ABEFGHI
+dioxus-web v0.7.10	MIT OR Apache-2.0	ABGHI
+dirs v6.0.0	MIT OR Apache-2.0	F
+dirs-sys v0.5.0	MIT OR Apache-2.0	F
+displaydoc v0.2.7 (proc-macro)	MIT OR Apache-2.0	EF
+dlib v0.5.3	MIT	E
+dlopen2 v0.8.2	MIT	F
+dlopen2_derive v0.4.3 (proc-macro)	MIT	F
+document-features v0.2.12 (proc-macro)	MIT OR Apache-2.0	BEGHI
+downcast-rs v1.2.1	MIT/Apache-2.0	E
+dpi v0.1.2	Apache-2.0 AND MIT	EF
+dtoa v1.0.11	MIT OR Apache-2.0	E
+dtoa-short v0.3.5	MPL-2.0	E
+dunce v1.0.5	CC0-1.0 OR MIT-0 OR Apache-2.0	CDEF
+either v1.19.0	MIT OR Apache-2.0	EF
+encoding_rs v0.8.44	(Apache-2.0 OR MIT) AND BSD-3-Clause	E
+enumset v1.1.15	MIT/Apache-2.0	ABEFGHI
+enumset_derive v0.15.1 (proc-macro)	MIT/Apache-2.0	ABEFGHI
+equator v0.4.2	MIT	F
+equator-macro v0.4.2 (proc-macro)	MIT	F
+equivalent v1.0.3	Apache-2.0 OR MIT	CDEFHI
+errno v0.3.15	MIT OR Apache-2.0	F
+euclid v0.22.14	MIT OR Apache-2.0	ABEFGHI
+exr v1.74.3	BSD-3-Clause	F
+fastrand v2.5.0	Apache-2.0 OR MIT	E
+fdeflate v0.3.7	MIT OR Apache-2.0	DEF
+field-offset v0.3.7	MIT OR Apache-2.0	F
+filetime v0.2.30	MIT/Apache-2.0	CDE
+find-msvc-tools v0.1.18	MIT OR Apache-2.0	CDEF
+flate2 v1.1.11	MIT OR Apache-2.0	DEF
+float-cmp v0.9.0	MIT	E
+fnv v1.0.7	Apache-2.0 / MIT	ABEFGHI
+foldhash v0.1.5	Zlib	BEGHI
+foldhash v0.2.0	Zlib	CDE
+font-types v0.10.1	MIT OR Apache-2.0	E
+font-types v0.12.7	MIT OR Apache-2.0	E
+fontconfig-parser v0.5.9	MIT	E
+fontdb v0.23.0	MIT	E
+fontique v0.6.0	Apache-2.0 OR MIT	E
+foreign-types v0.3.2	MIT/Apache-2.0	F
+foreign-types-shared v0.1.1	MIT/Apache-2.0	F
+form_urlencoded v1.2.3	MIT OR Apache-2.0	EF
+futf v0.1.5	MIT / Apache-2.0	E
+futures-channel v0.3.34	MIT OR Apache-2.0	ABEFGHI
+futures-core v0.3.34	MIT OR Apache-2.0	ABEFGHI
+futures-executor v0.3.34	MIT OR Apache-2.0	F
+futures-intrusive v0.5.0	MIT OR Apache-2.0	E
+futures-io v0.3.34	MIT OR Apache-2.0	ABFGHI
+futures-macro v0.3.34 (proc-macro)	MIT OR Apache-2.0	ABEFGHI
+futures-sink v0.3.34	MIT OR Apache-2.0	ABGHI
+futures-task v0.3.34	MIT OR Apache-2.0	ABEFGHI
+futures-util v0.3.34	MIT OR Apache-2.0	ABEFGHI
+gdk v0.18.2	MIT	F
+gdk-pixbuf v0.18.5	MIT	F
+gdk-pixbuf-sys v0.18.0	MIT	F
+gdk-sys v0.18.2	MIT	F
+gdkwayland-sys v0.18.2	MIT	F
+gdkx11-sys v0.18.2	MIT	F
+generational-box v0.7.10	MIT OR Apache-2.0	ABEFGHI
+generic-array v0.14.7	MIT	EF
+gethostname v1.1.0	Apache-2.0	EF
+getrandom v0.3.4	MIT OR Apache-2.0	EF
+getrandom v0.4.4	MIT OR Apache-2.0	E
+gif v0.13.3	MIT OR Apache-2.0	F
+gio v0.18.4	MIT	F
+gio-sys v0.18.1	MIT	F
+glam v0.30.10	MIT OR Apache-2.0	ABCDEGHI
+glib v0.18.5	MIT	F
+glib-macros v0.18.5 (proc-macro)	MIT	F
+glib-sys v0.18.1	MIT	F
+global-hotkey v0.7.0	Apache-2.0 OR MIT	F
+gloo-events v0.2.0	MIT OR Apache-2.0	BGHI
+gloo-render v0.3.1	MIT OR Apache-2.0	GHI
+glow v0.16.0	MIT OR Apache-2.0 OR Zlib	EHI
+glow v0.17.0	MIT OR Apache-2.0 OR Zlib	A
+gobject-sys v0.18.0	MIT	F
+gpu-alloc v0.6.2	MIT OR Apache-2.0	E
+gpu-alloc-types v0.3.1	MIT OR Apache-2.0	E
+gpu-descriptor v0.3.2	MIT OR Apache-2.0	E
+gpu-descriptor-types v0.2.0	MIT OR Apache-2.0	E
+grid v1.0.1	MIT	E
+gtk v0.18.2	MIT	F
+gtk-sys v0.18.2	MIT	F
+gtk3-macros v0.18.2 (proc-macro)	MIT	F
+guillotiere v0.6.2	MIT/Apache-2.0	E
+half v2.7.1	MIT OR Apache-2.0	AEFHI
+harfrust v0.3.2	MIT	E
+hashbrown v0.15.5	MIT OR Apache-2.0	BEGHI
+hashbrown v0.17.2	MIT OR Apache-2.0	CDEFHI
+heck v0.4.1	MIT OR Apache-2.0	F
+heck v0.5.0	MIT OR Apache-2.0	DF
+hexf-parse v0.2.1	CC0-1.0	EHI
+html-escape v0.2.15	MIT	E
+http v1.6.0	MIT OR Apache-2.0	EF
+httparse v1.10.1	MIT OR Apache-2.0	EF
+hybrid-array v0.4.16	MIT OR Apache-2.0	CDE
+icu_collections v2.4.0	Unicode-3.0	EF
+icu_locale_core v2.4.0	Unicode-3.0	EF
+icu_locale_fallback v2.4.0	Unicode-3.0	E
+icu_locale_fallback_data v2.4.0	Unicode-3.0	E
+icu_normalizer v2.4.0	Unicode-3.0	EF
+icu_normalizer_data v2.4.0	Unicode-3.0	EF
+icu_properties v2.4.0	Unicode-3.0	EF
+icu_properties_data v2.4.0	Unicode-3.0	EF
+icu_provider v2.4.0	Unicode-3.0	EF
+icu_segmenter v2.4.0	Unicode-3.0	E
+icu_segmenter_data v2.4.0	Unicode-3.0	E
+ident_case v1.0.1	MIT/Apache-2.0	ABEFGHI
+idna v1.1.0	MIT OR Apache-2.0	EF
+idna_adapter v1.2.2	Apache-2.0 OR MIT	EF
+image v0.25.6	MIT OR Apache-2.0	EF
+image-webp v0.2.5	MIT OR Apache-2.0	F
+imagesize v0.13.0	MIT	E
+imgref v1.12.3	CC0-1.0 OR Apache-2.0	F
+indexmap v2.15.0	Apache-2.0 OR MIT	CDEFHI
+infer v0.19.0	MIT	EF
+instant v0.1.13	BSD-3-Clause	A
+is_terminal_polyfill v1.70.2	MIT OR Apache-2.0	D
+itertools v0.12.1	MIT OR Apache-2.0	F
+itertools v0.14.0	MIT OR Apache-2.0	E
+itoa v1.0.19	MIT OR Apache-2.0	ABCDEFGHI
+javascriptcore-rs v1.1.2	MIT	F
+javascriptcore-rs-sys v1.1.1	MIT	F
+jobserver v0.1.36	MIT OR Apache-2.0	CDE
+jpeg-decoder v0.3.2	MIT OR Apache-2.0	F
+js-sys v0.3.107	MIT OR Apache-2.0	ABGHI
+keyboard-types v0.7.0	MIT OR Apache-2.0	ABEFGHI
+khronos-egl v6.0.0	MIT/Apache-2.0	E
+konst v0.2.20	Zlib	ABEFGHI
+konst_macro_rules v0.2.19	Zlib	ABEFGHI
+kurbo v0.11.3	Apache-2.0 OR MIT	E
+kurbo v0.12.0	Apache-2.0 OR MIT	E
+lazy-js-bundle v0.7.10	MIT OR Apache-2.0	ABEFGHI
+lazy_static v1.5.1	MIT OR Apache-2.0	E
+lebe v0.5.3	BSD-3-Clause	F
+libappindicator v0.9.0	Apache-2.0 OR MIT	F
+libappindicator-sys v0.9.0	Apache-2.0 OR MIT	F
+libc v0.2.192	MIT OR Apache-2.0	CDEF
+libloading v0.7.4	ISC	F
+libloading v0.8.9	ISC	EF
+libm v0.2.16	MIT	AEHI
+libxdo v0.6.0	MIT	F
+libxdo-sys v0.11.0	MIT	F
+linebender_resource_handle v0.1.1	Apache-2.0 OR MIT	E
+link-cplusplus v1.0.12	MIT OR Apache-2.0	CDE
+linux-raw-sys v0.12.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	CDEF
+linux-raw-sys v0.4.15	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	E
+litemap v0.8.3	Unicode-3.0	EF
+litrs v1.1.0	MIT OR Apache-2.0	BEGHI
+lock_api v0.4.14	MIT OR Apache-2.0	ABEFGHI
+log v0.4.35	MIT OR Apache-2.0	BCDEFGHI
+longest-increasing-subsequence v0.1.0	MIT/Apache-2.0	ABEFGHI
+loop9 v0.1.5	MIT	F
+lzma-rust2 v0.25.0	Apache-2.0	CDE
+mac v0.1.1	MIT/Apache-2.0	E
+malloc_size_of_derive v0.1.3 (proc-macro)	MIT OR Apache-2.0	E
+markup5ever v0.35.0	MIT OR Apache-2.0	E
+matches v0.1.10	MIT	E
+matrixmultiply v0.3.11	MIT/Apache-2.0	ABCDEGHI
+maybe-rayon v0.1.1	MIT	F
+memchr v2.8.4	Unlicense OR MIT	ABCDEFGHI
+memmap2 v0.9.12	MIT OR Apache-2.0	EF
+memoffset v0.9.1	MIT	F
+mime v0.3.18	MIT OR Apache-2.0	E
+miniz_oxide v0.8.9	MIT OR Zlib OR Apache-2.0	DEF
+miniz_oxide v0.9.1	MIT OR Zlib OR Apache-2.0	DEF
+minreq v3.0.0	ISC	CDE
+muda v0.17.2	Apache-2.0 OR MIT	F
+multiversion v0.8.1	MIT OR Apache-2.0	F
+multiversion-macros v0.8.1 (proc-macro)	MIT OR Apache-2.0	F
+multiversion_no_op v1.0.0 (proc-macro)	Apache-2.0 OR MIT	E
+naga v26.0.0	MIT OR Apache-2.0	EHI
+nalgebra v0.35.0	Apache-2.0	ABCDEGHI
+nalgebra-macros v0.3.0 (proc-macro)	Apache-2.0	ABCDEGHI
+native-tls v0.2.18	MIT OR Apache-2.0	F
+new_debug_unreachable v1.0.6	MIT	EF
+nom v8.0.0	MIT	F
+noop_proc_macro v0.3.0 (proc-macro)	MIT	F
+num-bigint v0.4.8	MIT OR Apache-2.0	F
+num-complex v0.4.6	MIT OR Apache-2.0	ABCDEGHI
+num-conv v0.2.2	MIT OR Apache-2.0	F
+num-derive v0.4.2 (proc-macro)	MIT OR Apache-2.0	EF
+num-integer v0.1.47	MIT OR Apache-2.0	ABCDEFGHI
+num-rational v0.4.2	MIT OR Apache-2.0	ABCDEFGHI
+num-traits v0.2.19	MIT OR Apache-2.0	ABCDEFGHI
+num_cpus v1.17.0	MIT OR Apache-2.0	E
+once_cell v1.21.4	MIT OR Apache-2.0	CDEFHI
+open-enum v0.5.3	Apache-2.0	A
+open-enum-derive v0.5.3 (proc-macro)	Apache-2.0	A
+openssl v0.10.83	Apache-2.0	F
+openssl-macros v0.1.2 (proc-macro)	MIT OR Apache-2.0	F
+openssl-probe v0.2.2	MIT OR Apache-2.0	F
+openssl-sys v0.9.119	MIT	F
+option-ext v0.2.0	MPL-2.0	F
+ordered-float v5.0.0	MIT	E
+owned_ttf_parser v0.25.3	Apache-2.0	E
+pango v0.18.3	MIT	F
+pango-sys v0.18.0	MIT	F
+parking_lot v0.12.5	MIT OR Apache-2.0	ABEFGHI
+parking_lot_core v0.9.12	MIT OR Apache-2.0	ABEFGHI
+parley v0.6.0	Apache-2.0 OR MIT	E
+paste v1.0.15 (proc-macro)	MIT OR Apache-2.0	F
+peniko v0.5.0	Apache-2.0 OR MIT	E
+percent-encoding v2.3.2	MIT OR Apache-2.0	EF
+phf v0.11.3	MIT	E
+phf_codegen v0.11.3	MIT	E
+phf_generator v0.11.3	MIT	E
+phf_macros v0.11.3 (proc-macro)	MIT	E
+phf_shared v0.11.3	MIT	E
+pico-args v0.5.0	MIT	E
+pin-project v1.2.0	Apache-2.0 OR MIT	ABEFGHI
+pin-project-internal v1.2.0 (proc-macro)	Apache-2.0 OR MIT	ABEFGHI
+pin-project-lite v0.2.19	Apache-2.0 OR MIT	ABEFGHI
+pkg-config v0.3.34	MIT OR Apache-2.0	CDEF
+png v0.17.16	MIT OR Apache-2.0	DEF
+polling v3.12.0	Apache-2.0 OR MIT	E
+pollster v0.4.0	Apache-2.0/MIT	EF
+potential_utf v0.1.6	Unicode-3.0	EF
+powerfmt v0.2.1	MIT OR Apache-2.0	F
+ppv-lite86 v0.2.21	MIT OR Apache-2.0	EF
+precomputed-hash v0.1.1	MIT	E
+proc-macro-crate v1.3.1	MIT OR Apache-2.0	F
+proc-macro-crate v2.0.2	MIT OR Apache-2.0	F
+proc-macro-error v1.0.4	MIT OR Apache-2.0	F
+proc-macro-error-attr v1.0.4 (proc-macro)	MIT OR Apache-2.0	F
+proc-macro2 v1.0.107	MIT OR Apache-2.0	ABCDEFGHI
+proc-macro2-diagnostics v0.10.1	MIT/Apache-2.0	ABEFGHI
+profiling v1.0.18	MIT OR Apache-2.0	BEFGHI
+profiling-procmacros v1.0.18 (proc-macro)	MIT OR Apache-2.0	F
+qoi v0.4.1	MIT/Apache-2.0	F
+quick-error v2.0.1	MIT/Apache-2.0	F
+quick-xml v0.41.0	MIT	E
+quote v1.0.47	MIT OR Apache-2.0	ABCDEFGHI
+rand v0.8.8	MIT OR Apache-2.0	E
+rand v0.9.5	MIT OR Apache-2.0	EF
+rand_chacha v0.9.0	MIT OR Apache-2.0	EF
+rand_core v0.6.4	MIT OR Apache-2.0	E
+rand_core v0.9.5	MIT OR Apache-2.0	EF
+rav1e v0.7.1	BSD-2-Clause	F
+ravif v0.11.20	BSD-3-Clause	F
+raw-window-handle v0.5.2	MIT OR Apache-2.0 OR Zlib	F
+raw-window-handle v0.6.2	MIT OR Apache-2.0 OR Zlib	BEFGHI
+rawpointer v0.2.1	MIT/Apache-2.0	ABCDEGHI
+rayon v1.12.0	MIT OR Apache-2.0	EF
+rayon-core v1.13.0	MIT OR Apache-2.0	EF
+read-fonts v0.35.0	MIT OR Apache-2.0	E
+read-fonts v0.47.0	MIT OR Apache-2.0	E
+renderdoc-sys v1.1.0	MIT OR Apache-2.0	E
+rfd v0.17.2	MIT	F
+rgb v0.8.53	MIT	F
+roxmltree v0.20.0	MIT OR Apache-2.0	E
+roxmltree v0.21.3	MIT OR Apache-2.0	E
+rustc-hash v1.1.0	Apache-2.0/MIT	ABEFGHI
+rustc-hash v2.1.5	Apache-2.0 OR MIT	ABEFGHI
+rustc_version v0.4.1	MIT OR Apache-2.0	E
+rustix v0.38.44	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	E
+rustix v1.1.6	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	CDEF
+rustls v0.23.49	Apache-2.0 OR ISC OR MIT	CDE
+rustls-pki-types v1.16.0	MIT OR Apache-2.0	CDE
+rustls-webpki v0.103.17	ISC	CDE
+rustversion v1.0.23 (proc-macro)	MIT OR Apache-2.0	ABCEFGHI
+rustybuzz v0.20.1	MIT	E
+same-file v1.0.6	Unlicense/MIT	CDE
+scoped-tls v1.0.1	MIT/Apache-2.0	E
+scopeguard v1.2.0	MIT OR Apache-2.0	ABEFGHI
+scratch v1.0.9	MIT OR Apache-2.0	CDE
+sctk-adwaita v0.10.1	MIT	E
+selectors v0.32.0	MPL-2.0	E
+semver v1.0.28	MIT OR Apache-2.0	E
+send_wrapper v0.6.0	MIT/Apache-2.0	ABGHI
+serde v1.0.230	MIT OR Apache-2.0	ABCDEFGHI
+serde_core v1.0.230	MIT OR Apache-2.0	ABCDEFGHI
+serde_derive v1.0.230 (proc-macro)	MIT OR Apache-2.0	ABCDEFGHI
+serde_json v1.0.157	MIT OR Apache-2.0	ABCDEFGHI
+serde_repr v0.1.21 (proc-macro)	MIT OR Apache-2.0	F
+serde_spanned v0.6.9	MIT OR Apache-2.0	F
+servo_arc v0.4.3	MIT OR Apache-2.0	E
+sha1 v0.10.7	MIT OR Apache-2.0	EF
+sha2 v0.11.3	MIT OR Apache-2.0	CDE
+shlex v2.0.1	MIT OR Apache-2.0	CDEF
+signal-hook v0.3.18	Apache-2.0/MIT	F
+signal-hook-registry v1.4.9	MIT OR Apache-2.0	F
+simba v0.10.2	Apache-2.0	ABCDEGHI
+simd-adler32 v0.3.10	MIT	DEF
+simd_helpers v0.1.1 (proc-macro)	MIT	F
+simdutf8 v0.1.5	MIT OR Apache-2.0	E
+simplecss v0.2.2	Apache-2.0 OR MIT	E
+siphasher v1.0.5	MIT OR Apache-2.0	E
+skrifa v0.37.0	MIT OR Apache-2.0	E
+skrifa v0.50.0	MIT OR Apache-2.0	E
+slab v0.4.12	MIT	ABEFGHI
+sledgehammer_bindgen v0.6.0	MIT	ABFGHI
+sledgehammer_bindgen_macro v0.6.5 (proc-macro)	MIT	ABFGHI
+sledgehammer_utils v0.3.1	MIT	ABFGHI
+slotmap v1.1.1	Zlib	ABEFGHI
+smallbitvec v2.6.1	MIT OR Apache-2.0	E
+smallvec v1.16.7	MIT OR Apache-2.0	ABEFGHI
+smithay-client-toolkit v0.19.2	MIT	E
+smol_str v0.2.2	MIT OR Apache-2.0	E
+soup3 v0.5.0	MIT	F
+soup3-sys v0.5.0	MIT	F
+spirv v0.3.0+sdk-1.3.268.0	Apache-2.0	E
+stable_deref_trait v1.2.1	MIT OR Apache-2.0	EF
+static_assertions v1.1.0	MIT OR Apache-2.0	BEGHI
+strict-num v0.1.1	MIT	DE
+string_cache v0.8.9	MIT OR Apache-2.0	E
+string_cache_codegen v0.5.4	MIT OR Apache-2.0	E
+strsim v0.11.1	MIT	D
+stylo v0.8.0	MPL-2.0	E
+stylo_atoms v0.8.0	MPL-2.0	E
+stylo_config v0.8.0	MPL-2.0	E
+stylo_derive v0.8.0 (proc-macro)	MPL-2.0	E
+stylo_dom v0.8.0	MPL-2.0	E
+stylo_malloc_size_of v0.8.0	MIT OR Apache-2.0	E
+stylo_static_prefs v0.8.0	MPL-2.0	E
+stylo_taffy v0.2.0	MIT OR Apache-2.0 OR MPL-2.0	E
+stylo_traits v0.8.0	MPL-2.0	E
+subsecond v0.7.10	MIT OR Apache-2.0	ABEFGHI
+subsecond-types v0.7.10	MIT OR Apache-2.0	ABEFGHI
+subtle v2.6.1	BSD-3-Clause	CDEF
+svg_fmt v0.4.5	MIT/Apache-2.0	E
+svgtypes v0.15.3	Apache-2.0 OR MIT	E
+swash v0.2.11	Apache-2.0 OR MIT	E
+syn v1.0.109	MIT OR Apache-2.0	F
+syn v2.0.119	MIT OR Apache-2.0	ABCDEFGHI
+syn v3.0.10	MIT OR Apache-2.0	ABCDEFGHI
+synstructure v0.13.2	MIT	E
+synstructure v0.14.0	MIT	EF
+system-deps v6.2.2	MIT OR Apache-2.0	F
+taffy v0.9.2	MIT	E
+tao v0.34.8	Apache-2.0	F
+tar v0.4.47	MIT OR Apache-2.0	CDE
+target-features v0.1.6	MIT OR Apache-2.0	F
+target-lexicon v0.12.16	Apache-2.0 WITH LLVM-exception	F
+tendril v0.4.3	MIT/Apache-2.0	E
+termcolor v1.4.1	Unlicense OR MIT	CDE
+thin-vec v0.2.21	MIT OR Apache-2.0	E
+thiserror v1.0.69	MIT OR Apache-2.0	EF
+thiserror v2.0.21	MIT OR Apache-2.0	ABEFGHI
+thiserror-impl v1.0.69 (proc-macro)	MIT OR Apache-2.0	EF
+thiserror-impl v2.0.21 (proc-macro)	MIT OR Apache-2.0	ABEFGHI
+three-d v0.19.0	MIT	A
+three-d-asset v0.10.0	MIT	A
+tiff v0.9.1	MIT	F
+time v0.3.55	MIT OR Apache-2.0	F
+time-core v0.1.9	MIT OR Apache-2.0	F
+time-macros v0.2.32 (proc-macro)	MIT OR Apache-2.0	F
+tiny-skia v0.11.4	BSD-3-Clause	DE
+tiny-skia-path v0.11.4	BSD-3-Clause	DE
+tinystr v0.8.5	Unicode-3.0	EF
+tinyvec v1.13.3	Zlib OR Apache-2.0 OR MIT	E
+to_shmem v0.2.0	MPL-2.0	E
+to_shmem_derive v0.1.0 (proc-macro)	MPL-2.0	E
+tokio v1.54.2	MIT	EF
+tokio-macros v2.7.2 (proc-macro)	MIT	F
+toml v0.8.2	MIT OR Apache-2.0	F
+toml_datetime v0.6.3	MIT OR Apache-2.0	F
+toml_edit v0.19.15	MIT OR Apache-2.0	F
+toml_edit v0.20.2	MIT OR Apache-2.0	F
+tracing v0.1.45	MIT	ABEFGHI
+tracing-attributes v0.1.32 (proc-macro)	MIT	ABEFGHI
+tracing-core v0.1.37	MIT	ABEFGHI
+tray-icon v0.21.3	MIT OR Apache-2.0	F
+ttf-parser v0.25.1	MIT OR Apache-2.0	E
+tungstenite v0.28.0	MIT OR Apache-2.0	EF
+typenum v1.20.1	MIT OR Apache-2.0	ABCDEFGHI
+uluru v3.1.0	MPL-2.0	E
+unicode-bidi v0.3.18	MIT OR Apache-2.0	E
+unicode-bidi-mirroring v0.4.0	MIT/Apache-2.0	E
+unicode-ccc v0.4.0	MIT/Apache-2.0	E
+unicode-ident v1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	ABCDEFGHI
+unicode-properties v0.1.5	(MIT OR Apache-2.0) AND Unicode-3.0	E
+unicode-script v0.5.9	MIT OR Apache-2.0	E
+unicode-segmentation v1.14.0	MIT OR Apache-2.0	ABEFGHI
+unicode-vo v0.1.0	MIT/Apache-2.0	E
+unicode-width v0.2.3	MIT OR Apache-2.0	CDEHI
+unicode-xid v0.2.6	MIT OR Apache-2.0	ABEFGHI
+untrusted v0.9.0	ISC	CDE
+url v2.5.9	MIT OR Apache-2.0	EF
+usvg v0.45.1	Apache-2.0 OR MIT	E
+utf-8 v0.7.6	MIT OR Apache-2.0	EF
+utf8_iter v1.1.0	Apache-2.0 OR MIT	EF
+utf8parse v0.2.2	Apache-2.0 OR MIT	D
+utf_types v1.0.0	Apache-2.0 OR MIT	EF
+uuid v1.29.3	Apache-2.0 OR MIT	EF
+v_frame v0.3.9	BSD-2-Clause	F
+vcpkg v0.2.15	MIT/Apache-2.0	F
+vello v0.6.0	Apache-2.0 OR MIT	E
+vello_encoding v0.6.0	Apache-2.0 OR MIT	E
+vello_shaders v0.6.0	Apache-2.0 OR MIT	E
+version-compare v0.2.2	MIT	F
+version_check v0.9.5	MIT/Apache-2.0	ABEFGHI
+void v1.0.2	MIT	E
+walkdir v2.5.1	Unlicense/MIT	CDE
+warnings v0.2.1	MIT OR Apache-2.0	ABEFGHI
+warnings-macro v0.2.0 (proc-macro)	MIT OR Apache-2.0	ABEFGHI
+wasm-bindgen v0.2.130	MIT OR Apache-2.0	ABCGHI
+wasm-bindgen-futures v0.4.80	MIT OR Apache-2.0	ABGHI
+wasm-bindgen-macro v0.2.130 (proc-macro)	MIT OR Apache-2.0	ABCGHI
+wasm-bindgen-macro-support v0.2.130	MIT OR Apache-2.0	ABCGHI
+wasm-bindgen-shared v0.2.130	MIT OR Apache-2.0	ABCGHI
+wasm-streams v0.4.2	MIT OR Apache-2.0	ABGHI
+wayland-backend v0.3.17	MIT	E
+wayland-client v0.31.15	MIT	E
+wayland-csd-frame v0.3.0	MIT	E
+wayland-cursor v0.31.14	MIT	E
+wayland-protocols v0.32.13	MIT	E
+wayland-protocols-plasma v0.3.12	MIT	E
+wayland-protocols-wlr v0.3.12	MIT	E
+wayland-scanner v0.31.11 (proc-macro)	MIT	E
+wayland-sys v0.31.11	MIT	E
+web-sys v0.3.107	MIT OR Apache-2.0	ABGHI
+web_atoms v0.1.3	MIT OR Apache-2.0	E
+webbrowser v1.2.8	MIT OR Apache-2.0	EF
+webkit2gtk v2.0.1	MIT	F
+webkit2gtk-sys v2.0.1	MIT	F
+webpki-roots v1.0.12	CDLA-Permissive-2.0	CDE
+weezl v0.1.12	MIT OR Apache-2.0	F
+wgpu v26.0.1	MIT OR Apache-2.0	BEGHI
+wgpu-core v26.0.1	MIT OR Apache-2.0	EHI
+wgpu-core-deps-wasm v26.0.0	MIT OR Apache-2.0	HI
+wgpu-core-deps-windows-linux-android v26.0.0	MIT OR Apache-2.0	E
+wgpu-hal v26.0.6	MIT OR Apache-2.0	EHI
+wgpu-types v26.0.0	MIT OR Apache-2.0	BEGHI
+wgpu_context v0.1.2	MIT OR Apache-2.0	E
+wide v1.8.0	Zlib OR Apache-2.0 OR MIT	ABCDEGHI
+winit v0.30.13	Apache-2.0	E
+winnow v0.5.40	MIT	F
+writeable v0.6.4	Unicode-3.0	EF
+wry v0.53.5	Apache-2.0 OR MIT	F
+x11 v2.21.0	MIT	F
+x11-dl v2.21.0	MIT	EF
+x11rb v0.13.2	MIT OR Apache-2.0	EF
+x11rb-protocol v0.13.2	MIT OR Apache-2.0	EF
+xattr v1.7.0	MIT OR Apache-2.0	CDE
+xcursor v0.3.12	MIT	E
+xkbcommon-dl v0.4.2	MIT	E
+xkeysym v0.2.1	MIT OR Apache-2.0 OR Zlib	EF
+xmlwriter v0.1.0	MIT	E
+yeslogic-fontconfig-sys v6.0.2	MIT	E
+yoke v0.8.4	Unicode-3.0	EF
+yoke-derive v0.8.4 (proc-macro)	Unicode-3.0	EF
+zerocopy v0.8.66	BSD-2-Clause OR Apache-2.0 OR MIT	AEFHI
+zerocopy-derive v0.8.66 (proc-macro)	BSD-2-Clause OR Apache-2.0 OR MIT	AEFHI
+zerofrom v0.1.8	Unicode-3.0	EF
+zerofrom-derive v0.1.8 (proc-macro)	Unicode-3.0	EF
+zeroize v1.9.2	Apache-2.0 OR MIT	CDE
+zerotrie v0.2.5	Unicode-3.0	EF
+zerovec v0.11.9	Unicode-3.0	EF
+zerovec-derive v0.11.7 (proc-macro)	Unicode-3.0	EF
+zmij v1.0.23	MIT	ABCDEFGHI
+zune-core v0.4.12	MIT OR Apache-2.0 OR Zlib	F
+zune-inflate v0.2.55	MIT OR Apache-2.0 OR Zlib	F
+zune-jpeg v0.4.21	MIT OR Apache-2.0 OR Zlib	F

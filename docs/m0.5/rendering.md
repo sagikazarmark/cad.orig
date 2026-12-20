@@ -140,3 +140,28 @@ Queue submit and wait after each update are outside the timer, as are picking,
 scene setup, edge inference and draw. The stress uniform series shows order
 effects after large writes. These are CPU call costs on a shared machine;
 browser latency, GPU execution and total process memory need separate measurements.
+
+On [NVIDIA RTX 3060 Vulkan 595.112.07](evidence/renderer-rtx.log) the same
+four tests passed with the loader on the library search path. The first run
+without it found no active backend. For 101,568 triangles shading and
+replacement took 2,075.061 / 2,171.883 µs; uniform update 8.551 / 11.281 µs.
+The 12-triangle case was 5.410 / 6.752 versus 4.223 / 8.647 µs. The benefit
+is avoiding linear selection work as geometry grows. A small isolated write
+can have higher tail latency.
+
+## Visualization choices
+
+The default inspection view is shaded with a separate depth-tested line pass.
+Use shaded alone for dense patterns. Compare [the same pick with edges](evidence/live-selected.png)
+and [without](evidence/live-shaded.png). Tessellated CAD curves preserve rounds
+and seams that a crease threshold misses. Triangle wireframe exposes internal
+diagonals, useful for debugging a mesh but distracting for dimension inspection.
+Polygon line mode also needs optional backend features. Barycentric wireframe
+would require corner attributes or expansion and a mask to suppress diagonals.
+Screen-space depth/normal outlines can detect silhouettes with consistent
+pixel width but require additional attachments, thresholds and postprocessing;
+they cannot recover coplanar semantic edges. Explicit thin segments keep both
+web backends on the same baseline. Thick line quads, MSAA, hidden/dashed
+edges, transparency, exact hidden-line removal and drawing-grade dimensions
+were not evaluated. This is a visual aid; STEP and independent section
+checks remain the geometric authority.
