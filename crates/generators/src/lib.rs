@@ -3,6 +3,7 @@ use parameters::{Design, Diagnostic, Spec};
 mod enclosure;
 mod gauge;
 mod rack;
+mod washer;
 
 struct Entry {
     spec: Spec,
@@ -30,6 +31,7 @@ fn entries() -> Vec<Entry> {
         entry::<rack::Rack>(),
         entry::<enclosure::Enclosure>(),
         entry::<gauge::Gauge>(),
+        entry::<washer::Washer>(),
     ]
 }
 pub fn catalog() -> Vec<Spec> {
