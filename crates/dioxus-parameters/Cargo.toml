@@ -1,0 +1,15 @@
+[package]
+name = "dioxus-parameters"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+dioxus.workspace = true
+parameters.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+schemars.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+dioxus = { workspace = true, features = ["web"] }
+wasm-bindgen.workspace = true

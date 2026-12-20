@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Practice planner · Dioxus Parameters</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: auto; max-width: 860px; padding: 3%; background: #f0f5f5; color: #172e39; font: 15px/1.5 system-ui }
+    h1 { margin: 0; font-size: 26px; letter-spacing: -.03em }
+    p { margin: 4px 0 20px; color: #526977 }
+    main { display: grid; grid-template-columns: 315px minmax(0,1fr); align-items: start; gap: 20px }
+    aside, article { background: white; border: 1px solid #d5e0e3; border-radius: 12px; padding: 16px; min-width: 0 }
+    aside { position: sticky; top: 16px; background: #172e39; color: #e4f0f0 }
+    .toolbar { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap }
+    .toolbar button { background: transparent; padding: 6px 10px; color: inherit; border: 1px solid #72919e; border-radius: 6px; cursor: pointer }
+    .toolbar button:hover { background: #2e4854 }
+    output { color: #8be5cb; font-weight: 600 }
+    output[data-valid=false] { color: #ffac9e }
+    pre { font: 13px/1.6 ui-monospace, monospace; margin-bottom: 0; white-space: pre-wrap; overflow-wrap: anywhere }
+    @media (max-width: 700px) { main { grid-template-columns: minmax(0,1fr) } aside { position: static } }
+  </style>
+</head>
+<body>
+  <div id="main"></div>
+  <script type="module">import init from './forms.js'; await init();</script>
+</body>
+</html>
