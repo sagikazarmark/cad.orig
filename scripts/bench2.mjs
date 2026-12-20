@@ -168,7 +168,9 @@ async function exercise(p, data, save) {
     data.edits.push(current);
   };
   const model = async id => {
-    await remember(`switch ${id}`, 'change:model', () => p.selectOption('#model', id));
+    // NativeSelect can dispatch during input, before the subsequent change.
+    // Start at the earlier event so the entire dispatch cost is counted.
+    await remember(`switch ${id}`, 'input:model', () => p.selectOption('#model', id));
     assert.equal(current.configuration.model, id);
   };
   const field = async (path, key, value) => {
@@ -178,7 +180,7 @@ async function exercise(p, data, save) {
     expected.parameters[key] = value;
     if (key === 'device') {
       const select = p.locator(`select[name="${name}"]`);
-      await remember(path, `change:${name}`, () => select.selectOption({label:value}));
+      await remember(path, `input:${name}`, () => select.selectOption({label:value}));
     } else {
       const input = p.locator(`input[name="${name}"]:not([type=range])`);
       await remember(path, `input:${name}`, () => input.fill(String(value)));

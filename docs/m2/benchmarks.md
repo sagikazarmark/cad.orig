@@ -3,7 +3,7 @@
 [Runner](../../scripts/bench2.mjs) · [M1 release identity](baseline.md) ·
 [Earlier M1 workload](../m1/benchmarks.md)
 
-## Release comparison
+## First release comparison (`65b9454`)
 
 **M2 missed the one-bay target: 990.00 ms median, 1,294.10 ms p95.**
 Every one of the 40 matched changes was faster in M2, with a median
@@ -131,6 +131,25 @@ reports 1,883 gzip bytes of inline Studio CSS and 1,243 of form CSS embedded
 in UI WASM, compressed separately for reference. Both are already included
 in the release. The standalone forms demo is outside this page's payload.
 
+## Measurement change after the first run
+
+The original matched runs used `change` for both releases' select events.
+Studio's `NativeSelect` accepts choices during the earlier `input` event.
+With immediate dispatch enabled, measuring from `change` produced a
+negative event-to-dispatch time (−0.20 ms on the first model switch).
+The measurement assertion stopped that run. The updated scripts start
+select timing at `input` and retain the nonnegative-time assertion.
+This includes the time between input and change in the updated measurement.
+The earlier raw samples remain unchanged.
+
+The follow-up uses the same workload but a quieter host. No competing
+builds were started during that run. Its dropdown choices, file loads,
+structural operations and placement Apply use the normal single-flight
+scheduler with no typing delay. Number edits, including the shared rack
+clearance, still include 150 ms. Host contention can affect the difference
+between runs; the dispatch interval directly measures time spent before
+worker execution.
+
 ## Workloads
 
 * **Startup:** 20 fresh Chromium processes at 1280 × 800. Each opens
@@ -173,7 +192,8 @@ in the release. The standalone forms demo is outside this page's payload.
 
 Times are milliseconds, median / nearest-rank p95. Navigation starts at
 the page performance origin. Other samples start in capture-phase JS event
-listeners (`input` for text, `change` for selects and `click` for buttons).
+listeners (`input` for text and selects, `click` for buttons; see the
+measurement change above for the first two archived runs).
 Preview ends at the first matching CPU frame submission observed via
 `data-frame`; selection ends at the latest of three linked submissions.
 This includes UI handling and the edit debounce. Display scanout is unmeasured.

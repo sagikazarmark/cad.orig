@@ -284,7 +284,7 @@ async function details(p, run) {
     assert.equal(config.parameters[key], value);
   };
   const select = async (scene, model) => {
-    const config = await change(scene, 'switch', 'change:model', () => p.selectOption('#model', model));
+    const config = await change(scene, 'switch', 'input:model', () => p.selectOption('#model', model));
     assert.equal(config.model, model);
   };
   const load = async (scene, params) => {
