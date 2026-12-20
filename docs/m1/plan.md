@@ -35,34 +35,34 @@ typed builders -> parts + occurrences -> retained job <- runtime + worker
 
 - [x] Read the two milestones, environment, sources, tests, scripts and
   samples. Repeat native baseline and browser checks before replacing APIs.
-- [ ] 01: timebox upstream review of typed parameters, schema and form
+- [x] 01: timebox upstream review of typed parameters, schema and form
   libraries, registry, CAD authoring, configuration, 3MF and licensing.
   Record alternatives, version evidence and choices before implementation.
-- [ ] 02/03/11: kernel-free typed parameters with derived schemas, structured
+- [x] 02/03/11: kernel-free typed parameters with derived schemas, structured
   errors, semantic limits, warnings, versioned JSON, presets and explicit
   registration. Test defaults, missing fields, unknown versions and conflicts.
-- [ ] 04: reusable Dioxus form and standalone example with partial edits,
+- [x] 04: reusable Dioxus form and standalone example with partial edits,
   enums, lists, conditionals, optional groups and reset. No CAD dependency.
-- [ ] 06/07: shared part definitions, stable IDs, transformed occurrences,
+- [x] 06/07: shared part definitions, stable IDs, transformed occurrences,
   print poses, bounds and helpers. Confirm transform consistency across pick,
   draw, serialization and export. Keep the kernel directly accessible.
-- [ ] 08/09: model the gauge, v3.4-based tray and split rack, and independent
+- [x] 08/09: model the gauge, v3.4-based tray and split rack, and independent
   enclosure base and lid. Verify dimensions, topology, placement, clearances,
   invalid combinations, assemblies and browser/native parity.
-- [ ] 05/12: generic jobs and worker protocol, revision/epoch-safe exports,
+- [x] 05/12: generic jobs and worker protocol, revision/epoch-safe exports,
   quality policy and phase clocks. Cover stale errors, restart, timeout,
   disabled export on invalid input, exact STEP, fine meshes, GLB, bundle,
   config/manifest and standards-based 3MF. Check with independent readers.
-- [ ] 10/13: web studio and CLI on the same catalog. Exercise editing, import,
+- [x] 10/13: web studio and CLI on the same catalog. Exercise editing, import,
   exports, selection, visibility, live synchronized views, error recovery,
   size changes, keyboard controls and noninteractive CLI workflows.
-- [ ] Developer exercise after both applications: add a minimal model through
+- [x] Developer exercise after both applications: add a minimal model through
   documented registration only. Count changes and test discovery and artifacts.
 - [ ] 14: record raw cold/warm, edits, worker phases, quality, transfer,
   upload, interaction, exports, memory, switching, multiple views and recovery.
   Investigate prior phase anomalies. Label adapters and compare against 3 s
   startup, 500 ms common edits, 1 s complex previews and 33 ms orbit p95.
-- [ ] 15: verify pinned archive workflow, investigate correspondence, relinking,
+- [x] 15: verify pinned archive workflow, investigate correspondence, relinking,
   third-party notices and derivative design restrictions independently.
 - [ ] Integrate, fmt, lint, test, build release per target, check browsers and
   screenshots, reproduce from isolated source, document commands, evidence
@@ -77,3 +77,25 @@ Legacy payload and frame timing comparisons need identical boundaries.
 Xvfb and physical displays differ. Repeated parts should share geometry.
 Private v3.4 dependency and OCCT release clearance must not leak into
 independently usable forms or rendering libraries.
+
+## Integration log
+
+- Baseline: verified release tests (`preview`, `model`, `cad-cli`,
+  `cad-runtime/native`) passed, 33 tests. Chromium SwiftShader 12/12.
+- [Research](research.md) and [shared signatures](model-api.md) informed
+  parallel work. Chose separate typed recipes and optional kernel builds.
+  Keep the old v2 gauge at its original 1,744 triangles for comparisons.
+- The first integrated native run exposed `/extra/extra` on an unknown
+  field. Serde already reports the offending key; only missing-field errors
+  need it appended. Fixed the diagnostic path. Both main models generated
+  native STEP assemblies through the common CLI.
+- Added the flat washer via two files. No protocol or UI changes were needed.
+  The first Studio build exposed the workspace default-member restriction;
+  `ui.sh` now selects the owning package explicitly. The legacy gauge now
+  has a nonnegative print origin like the other models. `verify.py --packed`
+  checks the new STL placement separately from unchanged reference origins.
+- Passed real worker generation, exports, partial edits, obsolete export
+  suppression, selection across three views and GPU-independent restart.
+  [Five native/browser pairs](verification.md) and 28 3MF packages passed.
+  No slicing or physical testing. [Relinking](distribution.md) succeeded
+  for the baseline binaries; distribution remains on hold.

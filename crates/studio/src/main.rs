@@ -75,16 +75,18 @@ fn app() -> Element {
     let mesh = use_memo(move || {
         let scene = engine.preview()?;
         let hidden = hidden.read();
-        let spread = exploded() && scene.bodies().len()>1;
+        let spread = exploded() && scene.bodies().len() > 1;
         if hidden.is_empty() && !spread {
             return Some(Geometry(scene));
         }
         let mut bodies = scene.bodies().to_vec();
-        let [lo,hi]=scene.bounds();
-        let offset=(hi[2]-lo[2]).max(10.)*0.75;
+        let [lo, hi] = scene.bounds();
+        let offset = (hi[2] - lo[2]).max(10.) * 0.75;
         for b in &mut bodies {
             b.visible = !hidden.contains(&(b.part.0 as usize));
-            if spread {b.translation[2]+=offset*b.part.0 as f32;}
+            if spread {
+                b.translation[2] += offset * b.part.0 as f32;
+            }
         }
         Scene::new(bodies).ok().map(Geometry::from)
     });

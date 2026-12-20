@@ -55,7 +55,7 @@ def step(path):
 def limits(points):
     return [f(axis) for f in (min,max) for axis in zip(*points)]
 
-def stl(path):
+def stl(path, packed=False):
     data=path.read_bytes()
     n,=struct.unpack_from('<I',data,80)
     assert len(data)==84+50*n
@@ -73,7 +73,7 @@ def stl(path):
         edges.update([(x,y),(y,z),(z,x)])
     assert all(x!=y and edges[y,x]==cnt==1 for (x,y),cnt in edges.items())
     assert abs(vol/expected-1)<.001
-    close(limits(pts),bound,.05)
+    close(limits(pts),[0,0,0,width,depth,10] if packed else bound,.05)
     return dict(volume=vol,triangles=n)
 
 def glb(path):
@@ -96,12 +96,14 @@ def glb(path):
     return limits(pts)
 
 results={}
+packed = sys.argv[1:2] == ['--packed']
+extra = sys.argv[2:] if packed else sys.argv[1:]
 for m,width,depth,pitch in [('nuc7',123.6,117,90.8),('nuc8',125.6,118,90.85)]:
     expected=230*width+8*(10*depth-230)-20*math.pi*6.85**2
     bound=[-width/2,0,0,width/2,depth,10]
     ref=Path('M0-rust-cad-dioxus/fixtures/nuc-v2')/(m.upper()+'-v2-gauge')
-    paths=[ref,Path('out')/m/'gauge']+[Path('out')/x/m/'gauge' for x in sys.argv[1:]]
-    for p in paths:
-        results[str(p)]=dict(step=step(p.with_suffix('.step')),stl=stl(p.with_suffix('.stl')),
+    paths=[ref,Path('out')/m/'gauge']+[Path('out')/x/m/'gauge' for x in extra]
+    for i,p in enumerate(paths):
+        results[str(p)]=dict(step=step(p.with_suffix('.step')),stl=stl(p.with_suffix('.stl'), packed and i>=2),
                              glb_mm=None if p==ref else glb(p.with_suffix('.glb')))
 print(json.dumps(results,indent=2))
