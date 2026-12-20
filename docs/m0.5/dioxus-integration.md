@@ -92,7 +92,8 @@ different mounting, event and texture APIs.
 
 ## Evidence
 
-The [Chromium checks](evidence/browser.json) exercise actual drawing,
+The [software Chromium checks](evidence/browser.json) and
+[extended NVIDIA suite](evidence/browser-rtx.json) exercise actual drawing,
 selection and clearing, projection and named views, DPR 1→1.5, pan/zoom,
 local binary STL, missing API and null adapter, three simultaneous cameras,
 shared/unlinked selection, visibility, replacement, twenty top-view remounts

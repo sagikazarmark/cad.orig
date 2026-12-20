@@ -2,7 +2,7 @@
 
 ## Results
 
-Source `acffe76`. Both series ran sequentially, with zero failed trials.
+Source `acffe76`. The two headless series ran sequentially, with zero failed trials.
 Every measured scene passed the pick/clear and idle checks. All wgpu
 selection and camera changes left geometry upload counts unchanged.
 [RTX raw](evidence/rtx.json) · [RTX tables](evidence/rtx.md) ·
@@ -24,7 +24,7 @@ synthetic drag. Click measures a successful selection on the 64-gauge array.
 
 Chromium exposed `navigator.gpu` on the measured RTX run but returned no
 adapter. Auto reported the reason and used ANGLE Vulkan/NVIDIA WebGL2.
-The WebGPU rows use **software**. On the hardware run three-d delivered
+The WebGPU rows in this table use **software**. On the hardware run three-d delivered
 more frequent synthetic orbit updates. The new lab missed M0's provisional
 strict gauge p95 below 33 ms on this path. Its CPU draw median was 0.3 ms.
 The consistent two-refresh cadence at small sizes warrants investigation
@@ -70,7 +70,7 @@ to first receipt. Warm edits spent 26.25 ms on the solid, 20.05 ms meshing,
 0.10 ms encoding, 0.15 ms in delivery and 0.10 ms decoding the 81,365-byte
 packet (medians). The workload and UI times have different boundaries.
 
-### Scaling on RTX auto
+### Scaling on RTX auto GL
 
 |Layout|Triangles|UI WASM capacity, bytes|Writes, bytes|Replacement incl. input, ms|Upload, ms|Draw CPU p50 / p95, ms|
 |---|---:|---:|---:|---:|---:|---:|
@@ -86,6 +86,45 @@ peak memory. On software WebGPU, at ~1M triangles, residual queue waits
 were 3.7 ms for a merged mesh, 49.7 ms for distinct objects and 33.1 ms
 for instances. Sharing reduces CPU and storage costs; all visible triangles
 still need rasterization.
+
+### Accelerated WebGPU and WebGL2 on the same host
+
+[Raw headed run](evidence/rtx-headed.json) · [all sizes](evidence/rtx-headed.md) ·
+[driver probes](evidence/probe.jsonl) · [rendered selection](evidence/gauge-rtx.png).
+The same binaries were exercised at `5be6979` in Chromium **headed under
+Xvfb**, with the Vulkan overrides below. A and forced GL reported ANGLE
+NVIDIA RTX 3060. Forced WebGPU and auto both reported `nvidia ampere` on
+the requested device, including every stress page. All twelve trials
+passed. This establishes hardware execution on this installation with
+test flags; the ordinary headless run took GL. Xvfb has different timing
+and composition from both headless and a physical display. Parts of this
+run overlapped the isolated build and functional checks. Preserve the
+outliers; avoid ranking the APIs by these startup or tail samples.
+
+|Headed build|Cold submit ms|Edit from dispatch ms|Gauge synthetic orbit ms|111,616 click ms|5M distinct objects CPU draw ms|
+|---|---:|---:|---:|---:|---:|
+|A · three-d|926.9 / 1,576.9|60.8 / 173.5|40.9 / 48.3|60.8 / 75.8|—|
+|wgpu WebGPU|1,232.2 / 1,335.0|66.1 / 218.3|42.4 / 74.4|40.1 / 42.0|3.10 / 6.00|
+|wgpu GL|1,097.7 / 2,096.8|60.2 / 60.6|33.9 / 68.8|39.8 / 40.0|16.65 / 25.90|
+|auto → WebGPU|985.2 / 1,217.9|59.3 / 66.9|33.9 / 67.4|50.6 / 109.6|2.80 / 2.90|
+
+In the 5M auto cases, one mesh / separate objects / shared instances
+needed 678,559,744 / 431,620,096 / 3,473,408 UI WASM bytes and 1,016.7 /
+786.9 / 63.5 ms to replace. Orbit-end queue waits were 39.1 / 60.4 /
+56.5 ms. At this scale instancing removes most of the preparation work
+but does not guarantee low latency. All 53 scenes had zero idle draws.
+
+The [separate long browser-input run](evidence/interaction-webgpu.json)
+on headed auto WebGPU also missed the orbit target. Three 10 s gauge
+runs had p95 intervals 40.5, 42.6 and 41.1 ms, with 2 of 766 intervals
+over 50 ms. The merged array gave 41.3, 41.6 and 42.5 ms, with 2 of 761
+over 50 ms. Playwright delivered just 250–262 moves per run, compared
+with ~600 headless; submissions tracked input count to within one frame.
+This run cannot distinguish input pacing and Xvfb composition from GPU
+cost. It does establish the observed shortfall. In 100 alternating model
+switches, input through submission was 197.0 / 213.5 ms and dispatch
+through submission 44.85 / 61.2 ms. UI / worker capacities were 2,097,152 /
+11,272,192 bytes at both edits 10 and 100. All three downloads completed.
 
 ### Payload
 
@@ -157,6 +196,22 @@ VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json \
   BUILDS=a,webgl,auto MAX_TRIANGLES=5000000 RESULTS=out/rtx-final node scripts/bench.mjs
 SOFTWARE=1 VK_DRIVER_FILES="$SWIFT" VK_ICD_FILENAMES="$SWIFT" \
   MAX_TRIANGLES=1000000 RESULTS=out/swift-final node scripts/bench.mjs
+```
+
+For a separate **headed Xvfb** experiment on the same host, start with
+normal browser settings. The following explicit Vulkan overrides were
+needed here to evaluate accelerated WebGPU. These are isolated test flags
+that bypass browser safety defaults. Do not prescribe them to end users.
+
+```sh
+export VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json
+export VK_ICD_FILENAMES="$VK_DRIVER_FILES"
+export HEADED=1
+export CHROME_ARGS='--enable-unsafe-webgpu --enable-features=Vulkan --ignore-gpu-blocklist --use-angle=vulkan --use-vulkan=native'
+RESULTS=out/rtx-gpu-final xvfb-run -a node scripts/test05.mjs
+MAX_TRIANGLES=5000000 RESULTS=out/rtx-headed xvfb-run -a node scripts/bench.mjs
+RESULTS=out/rtx-headed xvfb-run -a node scripts/interaction05.mjs
+unset HEADED CHROME_ARGS VK_DRIVER_FILES VK_ICD_FILENAMES
 ```
 
 `SWIFT` is the absolute path to the Chromium installation's
