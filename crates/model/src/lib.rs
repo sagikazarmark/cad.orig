@@ -4,6 +4,8 @@ use preview::Packet;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
+pub mod workloads;
+
 const SETTINGS: Tessellation = Tessellation {
     deflection_linear: 0.025,
     deflection_angular: 0.12,
@@ -70,6 +72,24 @@ pub fn generate(model: &str, gap: &str, rev: u32, now: impl Fn() -> f64) -> Resu
     let built = now();
     let mesh = Solid::mesh([&solid], SETTINGS)?;
     let meshed = now();
+    let packet = packet(&mesh, rev)?;
+    let mut manifest = inspect(&solid);
+    manifest["inputs"] = json!({"model":i.name,"gap_mm":i.gap});
+    manifest["triangles"] = json!(packet.faces.len());
+    manifest["tessellation"] =
+        json!({"linear_mm":SETTINGS.deflection_linear,"angular_rad":SETTINGS.deflection_angular});
+    manifest["versions"] =
+        json!({"model":env!("CARGO_PKG_VERSION"),"cadrum":"0.9.3","OCCT":"8.0.2 rev0"});
+    manifest["timings_ms"] = json!({"validation":validated-t,"solid":built-validated,"mesh":meshed-built,"packet":now()-meshed});
+    Ok(Gauge {
+        solid,
+        mesh,
+        packet,
+        manifest,
+    })
+}
+
+fn packet(mesh: &Mesh, rev: u32) -> Result<Packet> {
     let mut local = HashMap::new();
     let keys = mesh
         .face_ids
@@ -86,7 +106,7 @@ pub fn generate(model: &str, gap: &str, rev: u32, now: impl Fn() -> f64) -> Resu
         "invalid kernel indices"
     );
     let vertices = |v: &[V]| v.iter().map(|p| p.as_vec3().to_array()).collect();
-    let packet = Packet::new(
+    let mut packet = Packet::new(
         rev,
         vertices(&mesh.vertices),
         vertices(&mesh.normals),
@@ -99,20 +119,18 @@ pub fn generate(model: &str, gap: &str, rev: u32, now: impl Fn() -> f64) -> Resu
         keys,
     )
     .map_err(anyhow::Error::msg)?;
-    let mut manifest = inspect(&solid);
-    manifest["inputs"] = json!({"model":i.name,"gap_mm":i.gap});
-    manifest["triangles"] = json!(packet.faces.len());
-    manifest["tessellation"] =
-        json!({"linear_mm":SETTINGS.deflection_linear,"angular_rad":SETTINGS.deflection_angular});
-    manifest["versions"] =
-        json!({"model":env!("CARGO_PKG_VERSION"),"cadrum":"0.9.3","OCCT":"8.0.2 rev0"});
-    manifest["timings_ms"] = json!({"validation":validated-t,"solid":built-validated,"mesh":meshed-built,"packet":now()-meshed});
-    Ok(Gauge {
-        solid,
-        mesh,
-        packet,
-        manifest,
-    })
+    // cadrum 0.9.3 Mesh::edges is a sequence of NaN-separated polylines.
+    for line in mesh.edges.split(|p| p.is_nan()) {
+        for pair in line.windows(2) {
+            let a = pair[0].as_vec3();
+            let b = pair[1].as_vec3();
+            ensure!(a.is_finite() && b.is_finite(), "invalid kernel edge");
+            if a != b {
+                packet.edges.push([a.to_array(), b.to_array()]);
+            }
+        }
+    }
+    Ok(packet)
 }
 fn inspect(s: &Solid) -> Value {
     let [a, b] = s.bounding_box();
@@ -139,28 +157,36 @@ fn step(s: &Solid) -> Result<Vec<u8>> {
 }
 impl Gauge {
     pub fn export(&self, format: &str) -> Result<Vec<u8>> {
-        let mut b = vec![];
-        match format {
-            "step" => return step(&self.solid),
-            "stl" => self.mesh.write_stl(&mut b)?,
-            "glb" => {
-                // glTF uses metres and Y up. Rotate around X without changing handedness.
-                let mut glb = self.mesh.clone();
-                let rotate = |p: V| V::new(p.x, p.z, -p.y);
-                for p in glb.vertices.iter_mut().chain(&mut glb.edges) {
-                    *p = rotate(*p) * 0.001;
-                }
-                for p in &mut glb.normals {
-                    *p = rotate(*p);
-                }
-                glb.write_gltf_binary(&mut b)?
-            }
-            _ => bail!("unsupported format"),
-        };
-        Ok(b)
+        if format == "step" {
+            return step(&self.solid);
+        }
+        export_mesh(&self.mesh, format)
     }
 }
+fn export_mesh(mesh: &Mesh, format: &str) -> Result<Vec<u8>> {
+    let mut b = vec![];
+    match format {
+        "stl" => mesh.write_stl(&mut b)?,
+        "glb" => {
+            // glTF uses metres and Y up. Rotate around X without changing handedness.
+            let mut glb = mesh.clone();
+            let rotate = |p: V| V::new(p.x, p.z, -p.y);
+            for p in glb.vertices.iter_mut().chain(&mut glb.edges) {
+                *p = rotate(*p) * 0.001;
+            }
+            for p in &mut glb.normals {
+                *p = rotate(*p);
+            }
+            glb.write_gltf_binary(&mut b)?
+        }
+        _ => bail!("unsupported format"),
+    };
+    Ok(b)
+}
 pub fn coupon() -> Result<Vec<u8>> {
+    step(&coupon_solid()?)
+}
+fn coupon_solid() -> Result<Solid> {
     let block = Solid::cube(V::ZERO, V::new(30., 20., 6.));
     let hole = Solid::cylinder(3., V::Z * 8.).translate(V::new(15., 10., -1.));
     let part: Solid = (&block - &hole).build()?;
@@ -179,7 +205,7 @@ pub fn coupon() -> Result<Vec<u8>> {
         f.volume() < c.volume() && c.volume() < part.volume() && !f.contains(V::new(15., 10., 3.)),
         "coupon failed"
     );
-    step(&f)
+    Ok(f)
 }
 #[cfg(test)]
 mod tests {
@@ -198,6 +224,15 @@ mod tests {
         for (name, w, d, pitch) in [("nuc7", 115., 117., 90.8), ("nuc8", 117., 118., 90.85)] {
             for gap in [0., 0.15, 0.3, 0.4, 0.6, 1.] {
                 let g = generate(name, &gap.to_string(), 1, || 0.).unwrap();
+                let expected = g
+                    .mesh
+                    .edges
+                    .windows(2)
+                    .filter(|pair| pair.iter().all(|p| p.is_finite()))
+                    .count();
+                assert!(expected > 100);
+                assert_eq!(g.packet.edges.len(), expected);
+                assert_eq!(Packet::decode(&g.packet.encode()).unwrap(), g.packet);
                 let s = read(&g.export("step").unwrap()).unwrap();
                 let inner = w + 2. * gap;
                 let [lo, hi] = s.bounding_box();

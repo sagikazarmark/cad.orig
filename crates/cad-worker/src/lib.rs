@@ -19,6 +19,38 @@ pub fn start() {
 pub fn smoke() -> Result<Vec<u8>, String> {
     model::coupon().map_err(|e| e.to_string())
 }
+
+/// Standalone measurement harness only. The UI worker always uses Job.
+#[wasm_bindgen]
+pub struct Workload(model::workloads::Output);
+#[wasm_bindgen]
+impl Workload {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        name: &str,
+        quality: &str,
+        strategy: &str,
+        input: &[u8],
+    ) -> Result<Workload, String> {
+        model::workloads::run(name, quality, strategy, input, now)
+            .map(Workload)
+            .map_err(|e| format!("{e:#}"))
+    }
+
+    pub fn report(&self) -> String {
+        self.0.report.to_string()
+    }
+
+    pub fn take(&mut self, extension: &str) -> Result<Vec<u8>, String> {
+        Ok(std::mem::take(match extension {
+            "step" => &mut self.0.step,
+            "stl" => &mut self.0.stl,
+            "glb" => &mut self.0.glb,
+            _ => return Err("unsupported format".into()),
+        }))
+    }
+}
+
 #[wasm_bindgen]
 pub struct Job(model::Gauge);
 #[wasm_bindgen]
