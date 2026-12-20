@@ -1,0 +1,104 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 12.8ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 13.9ms
+
+added 32 packages in 880ms
+
+8 packages are looking for funding
+  run `npm fund` for details
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node scripts/build-from-source.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+≈ tailwindcss v4.3.5
+
+/*! 🌼 daisyUI 5.8.3 */
+Done in 264ms
+   Compiling parameters v0.1.0 (<archive>/crates/parameters)
+   Compiling generators v0.1.0 (<archive>/crates/generators)
+   Compiling dioxus-parameters v0.1.0 (<archive>/crates/dioxus-parameters)
+    Finished `release` profile [optimized] target(s) in 7.12s
+   Compiling preview v0.1.0 (<archive>/crates/preview)
+   Compiling dioxus-parameters v0.1.0 (<archive>/crates/dioxus-parameters)
+   Compiling view-wgpu v0.1.0 (<archive>/crates/view-wgpu)
+   Compiling dioxus-viewport v0.1.0 (<archive>/crates/dioxus-viewport)
+   Compiling cad-runtime v0.1.0 (<archive>/crates/cad-runtime)
+   Compiling studio v0.1.0 (<archive>/crates/studio)
+    Finished `release` profile [optimized] target(s) in 9.59s
+   Compiling preview v0.1.0 (<archive>/crates/preview)
+   Compiling parameters v0.1.0 (<archive>/crates/parameters)
+   Compiling view-wgpu v0.1.0 (<archive>/crates/view-wgpu)
+   Compiling cad-runtime v0.1.0 (<archive>/crates/cad-runtime)
+   Compiling dioxus-viewport v0.1.0 (<archive>/crates/dioxus-viewport)
+   Compiling lab v0.1.0 (<archive>/crates/lab)
+    Finished `release` profile [optimized] target(s) in 4.84s
+Verified occt-8_0_2_rev0-wasm32_unknown_unknown.tar.xz SHA-256 a706e9dafc33ed12ad981bb41ec907f2432b6e5b656cd8bd4fb32bf812ae58d5
+   Compiling preview v0.1.0 (/work/crates/preview)
+   Compiling parameters v0.1.0 (/work/crates/parameters)
+   Compiling cad-kit v0.1.0 (/work/crates/cad-kit)
+   Compiling model v0.1.0 (/work/crates/model)
+   Compiling generators v0.1.0 (/work/crates/generators)
+   Compiling cad-worker v0.1.0 (/work/crates/cad-worker)
+    Finished `release` profile [optimized] target(s) in 6.51s
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+   Compiling cadrum v0.9.3
+   Compiling preview v0.1.0 (<archive>/crates/preview)
+   Compiling parameters v0.1.0 (<archive>/crates/parameters)
+   Compiling cad-kit v0.1.0 (<archive>/crates/cad-kit)
+   Compiling model v0.1.0 (<archive>/crates/model)
+   Compiling generators v0.1.0 (<archive>/crates/generators)
+   Compiling cad-cli v0.1.0 (<archive>/crates/cad-cli)
+    Finished `release` profile [optimized] target(s) in 12.95s
+{"valid":true,"diagnostics":[]}
+Wrote <archive>/out/mount
+forms PASS {
+  browser: '157.0.8103.78',
+  route: '/forms/',
+  checks: [
+    'Standalone defaults, no GPU or worker',
+    'Partial drafts, fractional typing, integer, bounds, warning, keyboard slider and repair',
+    'Conditional numeric field and slider disabled together; value retained',
+    'Enum, conditional retention, optional object, semantic error and keyboard toggles',
+    'List insertion, nested error and repair, stable reordering with invalid text, removal, minItems',
+    'Advanced disclosure and custom field',
+    'Preset, external replacement of invalid draft and reset',
+    '320px width and console'
+  ],
+  errors: [],
+  desktop: { client: 460, scroll: 460, page: 1280, window: 1280 },
+  mobile: { client: 248, scroll: 248, page: 320, window: 320 },
+  pass: true
+}
+Washer and placement PASS
+PASS /forms/
+PASS /studio/?model=nuc-rackmount
+PASS /studio/?model=enclosure
+PASS /studio/?model=enclosure&multi
+PASS /studio/?model=washer
+PASS /studio/?model=nuc-gauge
+PASS /studio/?model=assembly&multi
+PASS /auto/?bench
+PASS rack, invalid draft, edit, config round trip, future version rejected
+PASS model switch suppressed pending export
+PASS invalid hidden repair, retained geometry, preset over interrupted draft and reset
+PASS three live cameras, synchronized hits, visibility, display-only edits, replacement and remount
+PASS individual exports, current manifest, phone and tablet layout
+PASS nuc-gauge discovery, build and ZIP download
+PASS washer discovery, build and ZIP download
+PASS Three-way picking, list highlight, visibility, camera and exploded view without builds
+PASS Invalid placement, interrupted export, dirty selection change and cross-field rejection
+PASS Shared edits, coalesced undo, redo, make independent, add, duplicate and remove
+PASS 20 placement-only edits, exports, JSON reopen, rejected import and cold restart
+PASS obsolete recoverable error with pending valid request; same worker
+PASS current recoverable error; edit recovered without worker replacement
+PASS restart with pending request
+PASS worker Worker failed: injected worker failure · Restart CAD to retry r8 · last valid r7 retained preview and explicit restart
+PASS malformed EOF while parsing an object at line 1 column 1 · Restart CAD to retry r10 · last valid r9 retained preview and explicit restart
+PASS trap WASM trap: injected trap · Restart CAD to retry r12 · last valid r11 retained preview and explicit restart
+PASS timeout CAD timeout: the worker did not finish in time · Restart CAD to retry r14 · last valid r13 retained preview and explicit restart
+PASS real WebGL context loss, export remains enabled, fresh canvas recovered
+469c8da5cf2765050e1f5411604f8d6cae167f276b8bec764975bb310239b77b  dist/studio/studio_bg.wasm
+0ba401f6a98a4a9c828cc11c8b72385e377d25ef6c7531efed9155cd898e4f78  dist/cad/cad_worker_bg.wasm
+aa368fee572c03f1b628fcdc22f3a1769ae0d639b6b42253e10e0e532821b40d  dist/forms/forms_bg.wasm
+6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951  dist/studio/app.css

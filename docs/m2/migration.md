@@ -86,6 +86,12 @@ UI copy, use absence for a disabled count-in and project back to null.
 The explicit creation default supplies beats and accent. The color picker
 uses the `format_input_type` override. The CLI's schema stays unchanged.
 The headless structural limits and Serde checks remain authoritative.
+The default Schemars settings inline subschemas. The additional
+`schemaform_resolves_local_references_in_an_extension_schema` test
+passes an explicit Draft 2020-12 dialect and a local `$defs` pointer
+through this same compiler, checking both sides of a nested minimum.
+This tests Schemaform's reference support. The M1 headless subset still
+expects inline schemas.
 The washer wall check compares `outside >= bore + 2.0` directly in mm:
 one rounded sum, inclusive comparison, no clearance epsilon. Regression
 tests include adjacent representable diameters around 4.1.

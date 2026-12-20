@@ -1,0 +1,46 @@
+{
+  "browser": "157.0.8103.78",
+  "control": {
+    "height": "40px",
+    "radius": "4px",
+    "border": "solid",
+    "name": "/side"
+  },
+  "part": {
+    "id": "item-1",
+    "name": "Square foot (item-1)",
+    "reference": false,
+    "print": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "color": [
+      0.6000000238418579,
+      0.30000001192092896,
+      0.699999988079071
+    ],
+    "bounds": [
+      [
+        -6.0000001,
+        -6.0000001,
+        -1e-7
+      ],
+      [
+        6.0000001,
+        6.0000001,
+        3.0000001
+      ]
+    ],
+    "volume_mm3": 432,
+    "triangles": 12
+  },
+  "errors": []
+}

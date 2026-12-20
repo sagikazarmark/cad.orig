@@ -1,0 +1,10 @@
+rack: native/worker parity passed
+enclosure: native/worker parity passed
+washer: native/worker parity passed
+nuc-gauge: native/worker parity passed
+nuc8: native/worker parity passed
+assembly: native/worker parity passed
+edited: native/worker parity passed
+All five reports match M1 except for input ZIP hashes.
+enclosure slice passed: 99 layers, {'lid id:1 copy 0': 22183, 'base id:0 copy 0': 103578} XY moves with extrusion.
+assembly slice passed: 13 layers, {'plate id:0 copy 0': 6345, 'spacer id:1 copy 0': 2192, 'spacer id:2 copy 0': 2178} XY moves with extrusion.

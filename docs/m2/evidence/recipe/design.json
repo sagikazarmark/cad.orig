@@ -1,0 +1,123 @@
+{
+  "format_version": 1,
+  "model": "assembly",
+  "model_version": 1,
+  "parameters": {
+    "definitions": [
+      {
+        "id": "plate",
+        "component": {
+          "format_version": 1,
+          "model": "plate",
+          "model_version": 1,
+          "parameters": {
+            "width": 72.0,
+            "depth": 30.0,
+            "thickness": 4.0,
+            "spacing": 48.0,
+            "bore": 5.4
+          }
+        },
+        "reference": false
+      },
+      {
+        "id": "spacer",
+        "component": {
+          "format_version": 1,
+          "model": "washer",
+          "model_version": 1,
+          "parameters": {
+            "outside_diameter": 12.0,
+            "bore": 5.4,
+            "thickness": 2.0
+          }
+        },
+        "reference": false
+      },
+      {
+        "id": "clearance",
+        "component": {
+          "format_version": 1,
+          "model": "washer",
+          "model_version": 1,
+          "parameters": {
+            "outside_diameter": 18.0,
+            "bore": 12.0,
+            "thickness": 6.0
+          }
+        },
+        "reference": true
+      },
+      {
+        "id": "item-1",
+        "component": {
+          "format_version": 1,
+          "model": "pad",
+          "model_version": 1,
+          "parameters": {
+            "side": 12.0,
+            "height": 3.0
+          }
+        },
+        "reference": false
+      }
+    ],
+    "instances": [
+      {
+        "id": "base",
+        "definition": "plate",
+        "name": "Mounting plate",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": 0.0
+      },
+      {
+        "id": "spacer-left",
+        "definition": "spacer",
+        "name": "Left spacer",
+        "translation": [
+          -24.0,
+          0.0,
+          4.0
+        ],
+        "rotation": 0.0
+      },
+      {
+        "id": "spacer-right",
+        "definition": "spacer",
+        "name": "Right spacer",
+        "translation": [
+          24.0,
+          0.0,
+          4.0
+        ],
+        "rotation": 0.0
+      },
+      {
+        "id": "keepout",
+        "definition": "clearance",
+        "name": "Clearance ring",
+        "translation": [
+          0.0,
+          0.0,
+          4.0
+        ],
+        "rotation": 0.0
+      },
+      {
+        "id": "item-2",
+        "definition": "item-1",
+        "name": "Square foot",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": 0.0
+      }
+    ]
+  }
+}

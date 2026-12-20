@@ -127,3 +127,9 @@ reader changes may affect that comparison.
 Recorded runner arguments, in order: `out/m2-m1-geometry`, `out/portal2c`,
 `out/assembly-native/bundle.zip`, `out/assembly-browser/mount.zip`,
 `out/edited-native/bundle.zip`, `out/assembly-browser/edited.zip`.
+
+I repeated all seven pairs with the cached worker from the `65b9454`
+source archive, the five original M1 JSON inputs and a fresh CLI process
+per ZIP. All measurements again matched M1, and both slices passed
+([replay log](evidence/tests/geometry.log)). The browser's edited JSON
+was byte-identical across the two runs.

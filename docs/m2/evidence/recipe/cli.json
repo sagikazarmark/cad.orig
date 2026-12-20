@@ -1,0 +1,509 @@
+{
+  "configuration": {
+    "format_version": 1,
+    "model": "assembly",
+    "model_version": 1,
+    "parameters": {
+      "definitions": [
+        {
+          "id": "plate",
+          "component": {
+            "format_version": 1,
+            "model": "plate",
+            "model_version": 1,
+            "parameters": {
+              "width": 72.0,
+              "depth": 30.0,
+              "thickness": 4.0,
+              "spacing": 48.0,
+              "bore": 5.4
+            }
+          },
+          "reference": false
+        },
+        {
+          "id": "spacer",
+          "component": {
+            "format_version": 1,
+            "model": "washer",
+            "model_version": 1,
+            "parameters": {
+              "outside_diameter": 12.0,
+              "bore": 5.4,
+              "thickness": 2.0
+            }
+          },
+          "reference": false
+        },
+        {
+          "id": "clearance",
+          "component": {
+            "format_version": 1,
+            "model": "washer",
+            "model_version": 1,
+            "parameters": {
+              "outside_diameter": 18.0,
+              "bore": 12.0,
+              "thickness": 6.0
+            }
+          },
+          "reference": true
+        },
+        {
+          "id": "item-1",
+          "component": {
+            "format_version": 1,
+            "model": "pad",
+            "model_version": 1,
+            "parameters": {
+              "side": 12.0,
+              "height": 3.0
+            }
+          },
+          "reference": false
+        }
+      ],
+      "instances": [
+        {
+          "id": "base",
+          "definition": "plate",
+          "name": "Mounting plate",
+          "translation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": 0.0
+        },
+        {
+          "id": "spacer-left",
+          "definition": "spacer",
+          "name": "Left spacer",
+          "translation": [
+            -24.0,
+            0.0,
+            4.0
+          ],
+          "rotation": 0.0
+        },
+        {
+          "id": "spacer-right",
+          "definition": "spacer",
+          "name": "Right spacer",
+          "translation": [
+            24.0,
+            0.0,
+            4.0
+          ],
+          "rotation": 0.0
+        },
+        {
+          "id": "keepout",
+          "definition": "clearance",
+          "name": "Clearance ring",
+          "translation": [
+            0.0,
+            0.0,
+            4.0
+          ],
+          "rotation": 0.0
+        },
+        {
+          "id": "item-2",
+          "definition": "item-1",
+          "name": "Square foot",
+          "translation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": 0.0
+        }
+      ]
+    }
+  },
+  "diagnostics": [],
+  "parts": [
+    {
+      "id": "plate",
+      "name": "Mounting plate (plate)",
+      "reference": false,
+      "print": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "color": [
+        0.27000001072883606,
+        0.4300000071525574,
+        0.6200000047683716
+      ],
+      "bounds": [
+        [
+          -36.00000015,
+          -15.00000015,
+          -1.5e-7
+        ],
+        [
+          36.00000015,
+          15.00000015,
+          4.00000015
+        ]
+      ],
+      "volume_mm3": 8276.782316442645,
+      "triangles": 868
+    },
+    {
+      "id": "spacer",
+      "name": "Flat washer (spacer)",
+      "reference": false,
+      "print": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "color": [
+        0.09000000357627869,
+        0.6000000238418579,
+        0.6100000143051147
+      ],
+      "bounds": [
+        [
+          -6.0000001,
+          -6.0000001,
+          -1e-7
+        ],
+        [
+          6.0000001,
+          6.0000001,
+          2.0000001
+        ]
+      ],
+      "volume_mm3": 180.39025016912586,
+      "triangles": 840
+    },
+    {
+      "id": "clearance",
+      "name": "Flat washer (clearance)",
+      "reference": true,
+      "print": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "color": [
+        0.949999988079071,
+        0.6100000143051147,
+        0.20000000298023224
+      ],
+      "bounds": [
+        [
+          -9.0000001,
+          -9.0000001,
+          -1e-7
+        ],
+        [
+          9.0000001,
+          9.0000001,
+          6.0000001
+        ]
+      ],
+      "volume_mm3": 848.2300164692444,
+      "triangles": 840
+    },
+    {
+      "id": "item-1",
+      "name": "Square foot (item-1)",
+      "reference": false,
+      "print": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "color": [
+        0.6000000238418579,
+        0.30000001192092896,
+        0.699999988079071
+      ],
+      "bounds": [
+        [
+          -6.0000001,
+          -6.0000001,
+          -1e-7
+        ],
+        [
+          6.0000001,
+          6.0000001,
+          3.0000001
+        ]
+      ],
+      "volume_mm3": 432.0,
+      "triangles": 12
+    }
+  ],
+  "instances": [
+    {
+      "part": 0,
+      "pose": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "base",
+      "name": "Mounting plate"
+    },
+    {
+      "part": 1,
+      "pose": {
+        "translation": [
+          -24.0,
+          0.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "spacer-left",
+      "name": "Left spacer"
+    },
+    {
+      "part": 1,
+      "pose": {
+        "translation": [
+          24.0,
+          0.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "spacer-right",
+      "name": "Right spacer"
+    },
+    {
+      "part": 2,
+      "pose": {
+        "translation": [
+          0.0,
+          0.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "keepout",
+      "name": "Clearance ring"
+    },
+    {
+      "part": 3,
+      "pose": {
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "id": "item-2",
+      "name": "Square foot"
+    }
+  ],
+  "cache": {
+    "solid_hits": 0,
+    "solid_misses": 4,
+    "solid_builds": 4,
+    "mesh_hits": 0,
+    "mesh_misses": 4,
+    "evictions": 0,
+    "mesh_evictions": 0,
+    "entries": 4,
+    "mesh_entries": 4,
+    "mesh_bytes": 236672
+  },
+  "units": "mm",
+  "angles": "XYZ degrees",
+  "revision": 1,
+  "bounds": [
+    [
+      -36.0,
+      -15.0,
+      0.0
+    ],
+    [
+      36.0,
+      15.0,
+      10.0
+    ]
+  ],
+  "versions": {
+    "generator": "0.1.0",
+    "cadrum": "0.9.3",
+    "OCCT": "8.0.2 rev0"
+  },
+  "tessellation": {
+    "quality": "manufacturing",
+    "linear_mm": 0.025,
+    "angular_rad": 0.12
+  },
+  "manufacturing": {
+    "quality": "manufacturing",
+    "linear_mm": 0.025,
+    "angular_rad": 0.12
+  },
+  "formats": [
+    "step",
+    "stl",
+    "glb",
+    "3mf",
+    "json",
+    "manifest",
+    "zip"
+  ],
+  "triangles": 3400,
+  "timings_ms": {
+    "validation": 0.09015900000000002,
+    "solid": 10.050426,
+    "mesh": 26.096332000000004,
+    "packet": 0.9908229999999918,
+    "total": 37.22774
+  },
+  "export": {
+    "units": {
+      "step": "mm",
+      "stl": "mm",
+      "3mf": "mm",
+      "glb": "m"
+    },
+    "glb_axes": [
+      "x",
+      "z",
+      "-y"
+    ],
+    "build": [
+      {
+        "part": "plate",
+        "objectid": 1,
+        "triangles": 868,
+        "transform": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          36.0,
+          15.0,
+          0.0
+        ]
+      },
+      {
+        "part": "spacer",
+        "objectid": 2,
+        "triangles": 840,
+        "transform": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          82.99731459370102,
+          5.999328610861641,
+          0.0
+        ]
+      },
+      {
+        "part": "spacer",
+        "objectid": 2,
+        "triangles": 840,
+        "transform": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          99.99462918740204,
+          5.999328610861641,
+          0.0
+        ]
+      },
+      {
+        "part": "item-1",
+        "objectid": 3,
+        "triangles": 12,
+        "transform": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          116.99462918740204,
+          6.0,
+          0.0
+        ]
+      }
+    ]
+  }
+}
