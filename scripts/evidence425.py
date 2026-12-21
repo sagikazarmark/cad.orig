@@ -20,6 +20,22 @@ def size(path):
             "sha256": hashlib.sha256(raw).hexdigest()}
 
 
+def motion_samples(directory):
+    data = json.loads((directory / "gestures.json").read_text())
+    assert data["pass"] and not data["errors"]
+    motion = {key: data[key] for key in ["date", "args", "cpu", "canvases", "summary", "drift"]}
+    motion["totals"] = [[f["total"] for f in data[key]] for key in ["initial", "final"]]
+    motion["samples"] = [{
+        "handle": g["handle"], "inputs": [i["at"] for i in g["inputs"]],
+        "submissions": [[f["submitted"] for f in view] for view in g["views"]],
+        "raf": g["raf"], "latencies": g["latencies"], "commit": g["commitMs"],
+    } for g in data["gestures"]]
+    if data.get("paced"):
+        motion["paced"] = [{k: g[k] for k in ("handle", "inputIntervals", "frameIntervals")}
+                           for g in data["paced"]]
+    return motion
+
+
 sizes = {"demo": size(next(demo.rglob("*.wasm")))}
 for build in ["base", "candidate"]:
     tree = stage / build
@@ -29,14 +45,19 @@ for build in ["base", "candidate"]:
     for action in ["picks", "bench", "soak"]:
         directory = tree / "out/quick/soak" if action == "soak" else paired
         save(build + "-" + action, json.loads((directory / (action + ".json")).read_text()))
-    data = json.loads((paired / "gestures.json").read_text())
-    assert data["pass"] and not data["errors"]
-    motion = {key: data[key] for key in ["date", "args", "cpu", "canvases", "summary", "drift"]}
-    motion["totals"] = [[f["total"] for f in data[key]] for key in ["initial", "final"]]
-    motion["samples"] = [{
-        "handle": g["handle"], "inputs": [i["at"] for i in g["inputs"]],
-        "submissions": [[f["submitted"] for f in view] for view in g["views"]],
-        "raf": g["raf"], "latencies": g["latencies"], "commit": g["commitMs"],
-    } for g in data["gestures"]]
-    save(build + "-motion", motion)
+    save(build + "-motion", motion_samples(paired))
+    if run == "first" and (tree / "out/virtual").is_dir():
+        save(build + "-virtual", motion_samples(tree / "out/virtual"))
 save("sizes", sizes)
+
+if run == "first" and (stage / "cross").is_dir():
+    cross = {}
+    for directory in sorted((stage / "cross").iterdir()):
+        bench = json.loads((directory / "bench.json").read_text())
+        assert bench["finished"] and len(bench["samples"]) == 360
+        picks = json.loads((directory / "picks.json").read_text())
+        cross[directory.name] = {
+            "picks": picks, "display": bench["display"], "started": bench["started"],
+            "width": [r for r in bench["samples"] if r["action"] == "width"],
+        }
+    save("cross", cross)

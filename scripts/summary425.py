@@ -1,4 +1,5 @@
 """Recheck counts and compare medians/p95 from portable, offline evidence."""
+import csv
 import json
 import math
 from pathlib import Path
@@ -16,11 +17,40 @@ def read(name):
 
 def stats(rows):
     rows = sorted(rows)
+    assert rows and all(math.isfinite(r) and r >= 0 for r in rows)
     return median(rows), rows[math.ceil(.95 * len(rows)) - 1]
 
 
 def gaps(values):
     return [b-a for a,b in zip(values, values[1:])]
+
+
+def check_motion(build, motion):
+    summary = motion["summary"]
+    assert not summary["smoke"] and summary["gestures"] == len(motion["samples"]) == 120
+    assert summary["cancellations"] == ["Escape", "pointercancel", "lostpointercapture"]
+    assert len(motion["drift"]) == 30
+    assert all(r["mm"] == r["basisError"] == 0 for r in motion["drift"])
+    assert summary["maxDriftMm"] == summary["maxDriftBasisError"] == 0
+    assert summary["solidBuilds"] == summary["buildsDuringDrag"] == 0
+    assert not any(summary["geometryUploads"]+summary["geometryBytes"])
+    assert all(r["resident"] == summary["retained"][0]["resident"] for r in summary["retained"])
+    assert [len(row) for row in motion["totals"]] == [3,3]
+    for a,b in zip(*motion["totals"]):
+        assert a["geometry"] == b["geometry"]
+        for field in ("instances","uniforms"):
+            assert a[field]["allocations"] == b[field]["allocations"]
+    print(build, "writes per view", [[b[k]["bytes"]-a[k]["bytes"] for k in ("instances","uniforms")]
+                                    for a,b in zip(*motion["totals"])])
+    for kind in ("translation", "rotation"):
+        assert summary[kind]["builds"] == summary[kind]["gestures"] == 60
+        group = [g for g in motion["samples"] if g["handle"].startswith(kind[0])]
+        assert len(group) == 60 and all(len(g["submissions"]) == 3 for g in group)
+        assert sum(len(g["inputs"]) for g in group) >= 300
+        assert sum(len(g["latencies"]) for g in group) >= 300
+        intervals = [stats(t for g in group for t in gaps(g["submissions"][i])) for i in range(3)]
+        print(build, kind, "p95", [round(q,2) for _,q in intervals],
+              "PASS" if all(q <= 33 for _,q in intervals) else "MISS", "(33 ms)")
 
 
 sizes = read("sizes")
@@ -30,20 +60,13 @@ results = []
 devices = []
 for build in ["base", "candidate"]:
     picks, bench, soak, motion = [read(build+"-"+key) for key in ("picks","bench","soak","motion")]
+    check_motion(build, motion)
     summary = motion["summary"]
     devices.append((summary["device"], summary["browser"], motion["canvases"], picks["device"],
                     bench["display"], soak["display"], [r["hit"] for r in picks["samples"]]))
-    assert not summary["smoke"] and len(picks["samples"]) == 20
-    assert summary["maxDriftMm"] == summary["maxDriftBasisError"] == 0
-    assert summary["solidBuilds"] == summary["buildsDuringDrag"] == 0
-    assert not any(summary["geometryUploads"]+summary["geometryBytes"])
-    assert all(r["resident"] == summary["retained"][0]["resident"] for r in summary["retained"])
-    for a,b in zip(*motion["totals"]):
-        assert a["geometry"] == b["geometry"]
-        for field in ("instances","uniforms"):
-            assert a[field]["allocations"] == b[field]["allocations"]
-    print(build, "writes per view", [[b[k]["bytes"]-a[k]["bytes"] for k in ("instances","uniforms")]
-                                    for a,b in zip(*motion["totals"])])
+    assert len(picks["samples"]) == 20 and bench["finished"] and soak["finished"]
+    assert picks["browser"] == summary["browser"] == bench["browser"] == soak["browser"]
+    assert bench["cpu"] == motion["cpu"] and bench["args"] == motion["args"]
     samples = soak["samples"][1:]
     assert [s["i"] for s in samples] == list(range(200,1001,100))
     for sample in samples:
@@ -62,11 +85,9 @@ for build in ["base", "candidate"]:
     assert all(s["undo"]==64 and s["redo"]==0 for s in samples)
     for kind in ("translation","rotation"):
         moves = [g for g in motion["samples"] if g["handle"].startswith(kind[0])]
-        assert sum(len(g["inputs"]) for g in moves) >= 300
-        assert sum(len(g["latencies"]) for g in moves) >= 300
-        for metric in ("inputs","latencies","commit","main","top","front"):
-            if metric in ("inputs","latencies"):
-                times = [t for g in moves for t in (gaps(g[metric]) if metric=="inputs" else g[metric])]
+        for metric in ("inputs","raf","latencies","commit","main","top","front"):
+            if metric in ("inputs","raf","latencies"):
+                times = [t for g in moves for t in (g[metric] if metric=="latencies" else gaps(g[metric]))]
             elif metric=="commit":
                 times = [g["commit"] for g in moves]
             else:
@@ -82,9 +103,45 @@ for key in results[0]:
           "*" if any(y > 1.1*x for x,y in zip(a,b)) else "")
 if (root/"probe.json").exists():
     probe = read("probe")
+    assert not probe["plain"]["profiled"]
     for kind in ("internal","stats"):
         r = probe[kind]
         assert r["held"] == {"bytes":16384,"blocks":4}
         assert r["freed"] == {"bytes":0,"blocks":0}
         assert r["marks"] == r["measures"] == 0
+        for series in ("rerender","mount"):
+            assert len(r[series]) == 10 and all(v == r[series][0] for v in r[series])
         print(kind, "churn ms", stats(r["times"]))
+
+if (root/"cross.json").exists():
+    cross = read("cross")
+    assert set(cross) == {a+"-"+b for a in ("base","candidate") for b in ("base","candidate")}
+    for name,r in cross.items():
+        picks = r["picks"]["samples"]
+        width = r["width"]
+        assert len(picks) == 100 and len(width) == 20
+        assert all(p["hit"] == devices[0][-1][0] for p in picks)
+        assert r["display"] == devices[0][4] and r["picks"]["device"] == devices[0][3]
+        assert all((w["builds"],w["hits"],w["misses"],w["uploads"]) == (1,8,1,5) for w in width)
+        print(name, "selection / width / worker", stats(p["toAll"] for p in picks),
+              stats(w["ms"] for w in width), stats(w["worker"] for w in width))
+
+if (root/"base-virtual.json").exists():
+    virtual = [read(b+"-virtual") for b in ("base","candidate")]
+    for name,run in zip(("base","candidate"),virtual):
+        assert run["summary"]["device"]["backend"].startswith("WebGPU")
+        for field in ("cpu","args","canvases"):
+            assert run[field] == virtual[0][field]
+        assert run["summary"]["device"] == virtual[0]["summary"]["device"]
+        check_motion("virtual "+name, run)
+
+if (root/"rays.csv").exists():
+    with (root/"rays.csv").open() as source:
+        rays = list(csv.DictReader(source))
+    assert len(rays) == 700 and all(r["equal"] == "true" for r in rays)
+    assert read("assembly")["pass"] and read("tour")["finished"]
+    assert len(read("backends")) == 12 and all(b["pass"] for b in read("backends"))
+    worker = read("worker")
+    assert worker["same"] and worker["warm"]["solid_builds"] == 0
+    assert read("geometry")["slicer_manifold"] == 4
+    print("700 rays, assembly, M4 tour, backend matrix, worker and slicer passed")

@@ -2,7 +2,7 @@ import {serve, session, diagnostics, frames} from './browser05.mjs';
 import {writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
-const server = await serve();
+const server = await serve(process.argv[2] || 'dist');
 const {page, browser, errors} = await session({noGpu:true});
 try {
   await page.addInitScript(()=>{
@@ -14,7 +14,7 @@ try {
   const box=await page.locator('canvas').first().boundingBox();
   const samples=[];
   const first=await frames(page);
-  for(let i=0;i<20;i++) {
+  for(let i=0;i<Number(process.env.PICK_COUNT || 20);i++) {
     // Alternate clear and pick so each view must submit a highlight change.
     for (const select of [true,false]) {
       const before=await frames(page);

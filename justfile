@@ -16,6 +16,9 @@ external-consumer:
 disposable-integration:
     sh scripts/check425.sh disposable-integration
 
+virtual-display stage:
+    xvfb-run -a -s '-screen 0 1600x1100x24' sh scripts/virtual425.sh "{{stage}}"
+
 profile-viewport:
     sh scripts/probe425.sh
 

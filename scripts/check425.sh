@@ -50,6 +50,7 @@ EOF
     node ../viewport/tests/browser.mjs public triangle ;;
   disposable-integration)
     # Use one warm target in sequence, retaining separate output distributions.
+    unset RESULTS DIST SINGLE SMOKE SOFTWARE HEADED COMPOSITOR CHROME_ARGS PROFILE WASM_NAMES ACTION
     export CARGO_TARGET_DIR="$stage/build" SLICER_INFO_ONLY=1
     cargo metadata --format-version 1 --locked > "$stage/original.json"
     for mode in base candidate; do
@@ -60,11 +61,14 @@ EOF
         sh scripts/ui.sh studio auto webgl webgpu
         sh scripts/worker.sh
         sh scripts/profile35.sh profile dist
+        mkdir -p out/quick
+        RESULTS=out/quick node scripts/worker4.mjs dist
         if [ "$mode" = candidate ]; then
           SOFTWARE=1 node scripts/test05.mjs
           node scripts/recovery05.mjs
           scripts/verified.sh cargo test --release --locked -p cad-runtime -p generators -p cad-kit --features generators/kernel
           sh scripts/check4.sh smoke
+          RESULTS=out/quick node scripts/cancel4.mjs dist
           PROFILE_DIST="$PWD/profile" NO_GPU=1 sh scripts/check35.sh smoke
         fi
         RESULTS=out/quick/soak node scripts/subrack4.mjs soak profile
@@ -75,6 +79,7 @@ EOF
       mv "$stage/$mode/out/paired" "$stage/$mode/out/first"
     done
     sh "$root/scripts/compare425.sh" "$stage/candidate" "$stage/base"
+    sh scripts/crossover425.sh "$stage"
     (
       cd "$stage/candidate/projects/dioxus-viewport"
       unset CARGO_TARGET_DIR
