@@ -13,6 +13,7 @@ for features in none max atlas both; do
     node - "$features" <<'JS'
 const b=require('fs').readFileSync('target/packing55/wasm32-unknown-unknown/release/packing55.wasm');
 const count=new WebAssembly.Instance(new WebAssembly.Module(b)).exports.replay();
+require('node:assert/strict').equal(count,{none:34,max:51,atlas:51,both:68}[process.argv[2]]);
 console.error(process.argv[2],b.length,require('zlib').gzipSync(b).length,count);
 JS
 done

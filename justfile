@@ -96,6 +96,14 @@ m55-native:
 m55-browser:
     sh scripts/check55.sh browser
 
+m55-check: m5-cli m55-browser
+
+m55-bench:
+    node scripts/prepare55.mjs bench
+
+m55-soak:
+    DIST="${PROFILE_DIST:?Use a matching allocator build}" node scripts/prepare55.mjs soak
+
 m55-packing:
     bash scripts/packing55.sh
 
@@ -103,10 +111,11 @@ m55-fixtures:
     sh scripts/check55.sh fixtures
 
 m55-full:
+    : "${M5_DIST:?Set M5_DIST to the frozen M5 distribution}"
     just project-native m5-native project-build
     just m55-packing
     sh scripts/check55.sh full
-    just m5-check project-browser
+    env -u RESULTS just m5-check project-browser
 
 m55-summary:
     python3 scripts/summary55.py

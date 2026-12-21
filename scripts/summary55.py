@@ -7,20 +7,25 @@ import statistics
 import sys
 
 root=Path(sys.argv[1]) if len(sys.argv)>1 else Path("docs/m5.5/evidence")
+if not __debug__:
+    raise SystemExit("Require assertions")
 def read(name): return json.loads((root/name).read_text())
 
 geometry=read("geometry.json")
 assert geometry["browser_parity"] and geometry["lib3mf"]==[2,5,0]
+assert geometry["legacy_row_mm"]==354 and geometry["prusa_info"].startswith("PrusaSlicer")
 assert len(geometry["a1"])==len(geometry["edited"])==5
 assert list(map(len,geometry["small"]))==[3,2]
 assert geometry["a1"][3]["volume"]==geometry["a1"][4]["volume"]
 for key in ("a1","edited"):
     assert all(abs(obj["lo"][2])<1e-6 and obj["volume"]>0 for obj in geometry[key])
-    assert sum(obj["triangles"] for obj in geometry[key])>10000
+    assert sum(obj["triangles"] for obj in geometry[key])==30268
 print("Archived Core checks: five seated objects before/after, two smaller plates")
 for path in ("native.json","browser/bench.json"):
     samples=read(path)
     assert len(samples)>=20
+    if path.startswith("browser"):
+        assert {"turn","drag","drop","switch","validate","plan","export","worker","zip","reopen"}<=samples[0].keys()
     print(path,len(samples),"median / p95 ms")
     for key in samples[0]:
         values=sorted(x[key] for x in samples)

@@ -4,6 +4,9 @@ from verify1 import package, mesh_volume
 import json
 import lib3mf
 import math
+import re
+import subprocess
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import sys
 from zipfile import ZipFile
@@ -11,6 +14,11 @@ from zipfile import ZipFile
 root=Path(sys.argv[1])
 browser=Path(sys.argv[2]) if len(sys.argv)>2 else None
 wrapper=lib3mf.get_wrapper()
+if not __debug__:
+    raise SystemExit("Require assertions")
+row,original,_=package((root/"row/assembly.3mf").read_bytes(),wrapper)
+assert [name for name,_ in original]==["plate","bin-1","bin-2","bin-3","bin-3"]
+assert max(world(v,original[-1][1])[0] for v in row["bin-3"][0])==354
 volumes=[28721.064,28055.177,28055.177,14953.919,14953.919]
 nominal=[(126,84,6.25),(83.5,41.5,24.8),(41.5,83.5,24.8),(41.5,41.5,24.8),(41.5,41.5,24.8)]
 
@@ -19,6 +27,12 @@ def check(data,report,plate):
     models,items,_=package(data,wrapper)
     expected=[c for c in report["copies"] if c["plate"]==plate]
     assert len(items)==len(models)==len(expected)
+    with TemporaryDirectory() as tmp:
+        path=Path(tmp)/"prepared.3mf"
+        path.write_bytes(data)
+        info=subprocess.check_output(["prusa-slicer","--datadir",tmp,"--info",path],text=True)
+        assert info.count("manifold = yes")==len(items)
+        assert list(map(int,re.findall(r"number_of_facets = (\d+)",info)))==[len(models[n][1]) for n,m in items]
     rows=[]
     for i,((name,m),c) in enumerate(zip(items,expected,strict=True),1):
         assert name==f'part-{i:03}'
@@ -29,6 +43,11 @@ def check(data,report,plate):
         assert m[:9]==[(1,0,0,0,1,0,0,0,1),(0,1,0,-1,0,0,0,0,1),
                       (-1,0,0,0,-1,0,0,0,1),(0,-1,0,1,0,0,0,0,1)][c["turn"]]
         points,faces=models[name]
+        # Native and WASM can differ in triangle ordering and connectivity.
+        # Compare every local vertex with the unmodified row path before posing.
+        source,source_faces=row[original[c["copy"]-1][0]]
+        rounded=lambda vs:sorted(tuple(round(n,6) for n in v) for v in vs)
+        assert len(faces)==len(source_faces) and rounded(points)==rounded(source)
         transformed=[world(v,m) for v in points]
         v=mesh_volume(transformed,faces)
         assert math.isclose(v,volumes[c["copy"]-1],rel_tol=.002)
@@ -58,7 +77,8 @@ def plates(path):
 default=json.loads((root/"default-report.json").read_text())
 multi=json.loads((root/"multi-report.json").read_text())
 result={"lib3mf":wrapper.GetLibraryVersion(),"a1":check((root/"default/plate-001.3mf").read_bytes(),default,1),
-        "small":plates(root/"multi/plates.zip")}
+        "small":plates(root/"multi/plates.zip"),"legacy_row_mm":354,
+        "prusa_info":subprocess.check_output(["prusa-slicer","--help"],text=True).splitlines()[0]}
 for i in [0,1]:
     assert abs(min(r["lo"][i] for r in result["a1"])+max(r["hi"][i] for r in result["a1"])-256)<.001
 for f,count in (("subrack-coupon",4),("mount",3)):

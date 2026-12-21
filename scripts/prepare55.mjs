@@ -198,9 +198,18 @@ async function bench(){
   await setup();
   const samples=[];
   await p.evaluate(()=>{
-    // End local intervals at the first DOM update in the workspace.
-    new MutationObserver(()=>{probe.dom=performance.now()}).observe(document.querySelector('#workspace'),
-      {subtree:true,attributes:true,childList:true,characterData:true});
+    // Measure through the last observed workspace mutation before two frames.
+    const workspace=new MutationObserver(()=>{probe.dom=performance.now()});
+    probe.watch=()=>{
+      workspace.disconnect();
+      workspace.observe(document.querySelector('#workspace'),
+        {subtree:true,attributes:true,childList:true,characterData:true});
+    };
+    probe.watch();
+    new MutationObserver(()=>{
+      if(!document.getElementById('workspace'))probe.entered=0;
+      else if(!probe.entered)probe.entered=performance.now();
+    }).observe(document.body,{subtree:true,childList:true});
   });
   for(let n=0;n<20;n++){
     const row={};
@@ -221,6 +230,12 @@ async function bench(){
     await time('drop',()=>p.mouse.up(),'pointerup');
     await download(p.locator('#export-plate'),'last.3mf');
     Object.assign(row,await p.evaluate(()=>({export:probe.anchor-probe.click,worker:probe.engine().artifact.ms})));
+    await download(p.locator('#export-plates'),'last.zip');
+    row.zip=await p.evaluate(()=>probe.anchor-probe.click);
+    await click('← Design');await enter();
+    row.reopen=await p.evaluate(()=>probe.entered-probe.click);
+    await p.evaluate(()=>probe.watch());
+    await p.locator('.prep-row').nth(3).click();
     samples.push(row);
   }
   fs.writeFileSync(root+'/bench.json',JSON.stringify(samples,null,1)+'\n');
@@ -241,9 +256,17 @@ async function soak(){
       }
       await probe.settle();
     });
+    // Include pointer capture, a real pose commit, storage writes and restoration.
+    await move(4,0,-12);
+    assert.notDeepEqual(await poses(),initial);
+    await click('Save plan');await saved();
+    await click('Undo');
     await click('Save plan');await saved();await p.evaluate(()=>probe.settle());
     assert.deepEqual(await poses(),initial);assert.deepEqual(await gpu(),first);
-    const records=await record();assert.deepEqual(records,rows);
+    const records=await record();assert.equal(records.length,rows.length);
+    assert.equal(records[0].body,rows[0].body);
+    assert.equal(records[0].revision,rows[0].revision+2*i/100);
+    assert.notEqual(records[0].previous,records[0].body);
     await cdp.send('HeapProfiler.collectGarbage');
     const counters=await p.evaluate(async()=>{
       const m=await import('/studio/studio.js'),f=probe.frames()[0];
@@ -252,6 +275,7 @@ async function soak(){
     });
     const usage=await cdp.send('Storage.getUsageAndQuota',{origin:server.root});
     samples.push({i,...counters,records:records.length,stored:records[0].body.length,
+      previous:records[0].previous.length,revision:records[0].revision,
       db:usage.usageBreakdown.find(v=>v.storageType==='indexeddb')?.usage,
       heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,dom:await cdp.send('Memory.getDOMCounters')});
     fs.writeFileSync(root+'/soak.json',JSON.stringify(samples,null,1)+'\n');

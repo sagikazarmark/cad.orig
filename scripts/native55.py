@@ -10,6 +10,8 @@ from io import BytesIO
 from copy import deepcopy
 
 cad = Path(os.environ.get("CARGO_TARGET_DIR","target"))/"release/cad"
+if not __debug__:
+    raise SystemExit("Require assertions")
 root = Path(sys.argv[1])
 root.mkdir(exist_ok=True,parents=True)
 
@@ -34,6 +36,8 @@ def arrange(name,source,*args):
 
 
 grid,report = arrange("grid","examples/gridfinity-layout.json","--printer","a1")
+subprocess.run([cad,"generate","examples/gridfinity-layout.json",
+                "--format","3mf","--out",root/"row"],check=True,stdout=subprocess.DEVNULL)
 assert report["plates"] == [{"plate":1,"quantity":5}] and report["valid"]
 assert [c["size_mm"][:2] for c in report["copies"]] == [[126,84],[83.5,41.5],[41.5,83.5],[41.5,41.5],[41.5,41.5]]
 assert run("validate",grid)==report

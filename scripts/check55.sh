@@ -12,6 +12,12 @@ case "$1" in
     native) python3 scripts/native55.py "$root" ;;
     fixtures) "$py" scripts/handoff55.py "$root" ;;
     browser|full)
+        if [ "$1" = full ]; then
+            : "${M5_DIST:?Use the matching frozen Studio and worker at 17e7bd6}"
+            test -s "$M5_DIST/cad/cad_worker_bg.wasm"
+            test -s "$M5_DIST/studio/studio_bg.wasm"
+            python3 scripts/payload55.py "$M5_DIST" "${DIST:-dist}" >"$root/payload.json"
+        fi
         python3 scripts/native55.py "$root/native"
         RESULTS="$root/browser" node scripts/prepare55.mjs tour
         "$py" scripts/verify55.py "$root/native" "$root/browser" >"$root/geometry.json"
