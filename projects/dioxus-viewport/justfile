@@ -43,12 +43,14 @@ build-wasm:
 test-features:
     #!/bin/sh
     set -eu
+    log=$(mktemp)
+    trap 'rm -f "$log"' EXIT
     for crate in viewport-wgpu dioxus-viewport; do
       for features in webgl webgpu webgpu,webgl; do
         cargo check --locked --target wasm32-unknown-unknown -p "$crate" --no-default-features --features "$features"
       done
-      if cargo check --locked --target wasm32-unknown-unknown -p "$crate" --no-default-features >target/no-backend.log 2>&1; then exit 1; fi
-      grep 'enable webgpu or webgl' target/no-backend.log
+      if cargo check --locked --target wasm32-unknown-unknown -p "$crate" --no-default-features >"$log" 2>&1; then exit 1; fi
+      grep 'enable webgpu or webgl' "$log"
     done
 
 independence:
