@@ -1,0 +1,110 @@
+{
+  "interface": "v0.2",
+  "frame": "Printed4U",
+  "stack_mm": [
+    34.0,
+    120.0,
+    23.0
+  ],
+  "field_mm": 420,
+  "side_clearance_mm": 0.25,
+  "roof_clearance_mm": 0.3,
+  "rail_ligament_mm": 1.2,
+  "fit": {
+    "channel_dmm": 29,
+    "nut_dmm": 61,
+    "bore_dmm": 38,
+    "provenance": "v0.2 nominal"
+  },
+  "profile": "C29-N61-D38",
+  "coupon": false,
+  "allocations": [
+    {
+      "bay": "b",
+      "interval_mm": [
+        0,
+        30
+      ],
+      "guide_x_mm": 7.5,
+      "seated_top_mm": 115
+    },
+    {
+      "bay": "a",
+      "interval_mm": [
+        30,
+        55
+      ],
+      "guide_x_mm": 37.5,
+      "seated_top_mm": 115
+    }
+  ],
+  "remaining_slots": 73,
+  "warnings": [
+    "Nominal fit only. No load or retention qualification.",
+    "420 mm rail exceeds A1. Upper and lower bands are references. Fillers reserve space only.",
+    "Rear capture, upper restraint, lift, guide insertion, drag, cables and door clearance unresolved."
+  ],
+  "bom": [
+    {
+      "part": "front-rail",
+      "quantity": 1,
+      "role": "study",
+      "guidance": "420 mm oversize study; exclude from A1."
+    },
+    {
+      "part": "bearing",
+      "quantity": 1,
+      "role": "reference",
+      "guidance": "Reference only; omit from manufacture."
+    },
+    {
+      "part": "upper-band",
+      "quantity": 1,
+      "role": "reference",
+      "guidance": "Reference only; omit from manufacture."
+    },
+    {
+      "part": "guide",
+      "quantity": 2,
+      "role": "study",
+      "guidance": "Study only; thin rib needs separate orientation trials."
+    },
+    {
+      "part": "deck-30mm",
+      "quantity": 1,
+      "role": "study",
+      "guidance": "Study only; check flange support and channel bridge before printing."
+    },
+    {
+      "part": "envelope-26mm",
+      "quantity": 1,
+      "role": "reference",
+      "guidance": "Reference only; omit from manufacture."
+    },
+    {
+      "part": "deck-25mm",
+      "quantity": 1,
+      "role": "study",
+      "guidance": "Study only; check flange support and channel bridge before printing."
+    },
+    {
+      "part": "envelope-20mm",
+      "quantity": 1,
+      "role": "reference",
+      "guidance": "Reference only; omit from manufacture."
+    },
+    {
+      "part": "DIN 562 M3",
+      "quantity": 2,
+      "role": "purchased",
+      "guidance": "5.5 × 5.5 × 1.8 mm thin square nut; measure first."
+    },
+    {
+      "part": "M3 screw",
+      "quantity": 2,
+      "role": "purchased",
+      "guidance": "S: 2 + 2 mm flange/face, M3 × 8 trial, check 4 mm reach. Production length TBD."
+    }
+  ],
+  "order": "Study sequence: seat guide and nut behind face, slide deck onto key, start S through flange. Check independent keeper before service."
+}

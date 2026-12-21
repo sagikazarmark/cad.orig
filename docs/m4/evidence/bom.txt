@@ -1,0 +1,19 @@
+PRIVATE · Modular subrack v0.2 · Printed4U · field study · mm
+C29-N61-D38 · v0.2 nominal (unverified)
+
+Qty  Role  Part  Notes
+  1  study  front-rail  420 mm oversize study; exclude from A1.
+  1  reference  bearing  Reference only; omit from manufacture.
+  1  reference  upper-band  Reference only; omit from manufacture.
+  2  study  guide  Study only; thin rib needs separate orientation trials.
+  1  study  deck-30mm  Study only; check flange support and channel bridge before printing.
+  1  reference  envelope-26mm  Reference only; omit from manufacture.
+  1  study  deck-25mm  Study only; check flange support and channel bridge before printing.
+  1  reference  envelope-20mm  Reference only; omit from manufacture.
+  2  purchased  DIN 562 M3  5.5 × 5.5 × 1.8 mm thin square nut; measure first.
+  2  purchased  M3 screw  S: 2 + 2 mm flange/face, M3 × 8 trial, check 4 mm reach. Production length TBD.
+
+Study sequence: seat guide and nut behind face, slide deck onto key, start S through flange. Check independent keeper before service.
+Nominal fit only. No load or retention qualification.
+420 mm rail exceeds A1. Upper and lower bands are references. Fillers reserve space only.
+Rear capture, upper restraint, lift, guide insertion, drag, cables and door clearance unresolved.
