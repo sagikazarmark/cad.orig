@@ -26,7 +26,7 @@ RESULTS=out/prepare-handoff just m55-fixtures
 
 `m55-summary` checks [recorded evidence](measurements.md) offline. The
 read-only [projects workflow](../../.github/workflows/projects.yaml)
-uses `just` for the native and offline checks. The browser, container
+uses `just` for the native, WASM packing and offline checks. The browser, container
 and geometry reader campaigns remain local. `m55-check` builds `cad`
 and runs `m55-browser` against matching `dist/studio` and `dist/cad`.
 `m55-fixtures` uses that native executable and writes the private files

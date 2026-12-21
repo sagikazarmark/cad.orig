@@ -243,7 +243,7 @@ pub fn run(c: &Case, m: Method, reverse: bool) -> Option<ResultSet> {
 }
 pub fn describe(c: &Case, result: &Option<ResultSet>) -> String {
     let Some(out) = result else {
-        return "duplicate_rejected".into();
+        return "duplicate_rejected\t-\t-\t-".into();
     };
     let n = out.iter().map(|a| a.1).max().unwrap_or(0);
     let missing = c
@@ -264,6 +264,7 @@ pub fn describe(c: &Case, result: &Option<ResultSet>) -> String {
         })
         .collect::<Vec<_>>()
         .join("+");
+    let bounds = if bounds.is_empty() { "-" } else { &bounds };
     format!("{n}\t{missing:?}\t{area}\t{bounds}")
 }
 pub fn methods() -> Vec<Method> {
@@ -276,6 +277,36 @@ pub fn methods() -> Vec<Method> {
         Method::Atlas,
     ]
 }
+// Separate instrumented replay so the size comparison excludes tracing.
+#[cfg(all(feature = "trace", target_arch = "wasm32"))]
+#[link(wasm_import_module = "env")]
+unsafe extern "C" {
+    fn emit(case: i32, id: i32, plate: i32, x: i32, y: i32, w: i32, h: i32);
+}
+
+#[cfg(feature = "trace")]
+fn record(case: u32, result: &Option<ResultSet>) {
+    let row = |id, plate, x, y, w, h| {
+        #[cfg(target_arch = "wasm32")]
+        unsafe {
+            emit(case as i32, id, plate, x, y, w, h);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        println!("{case} {id} {plate} {x} {y} {w} {h}");
+    };
+    row(-1, if result.is_some() { 0 } else { -1 }, 0, 0, 0, 0);
+    for &(id, plate, r) in result.iter().flatten() {
+        row(
+            id as i32,
+            plate as i32,
+            r.x as i32,
+            r.y as i32,
+            r.w as i32,
+            r.h as i32,
+        );
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn replay() -> u32 {
     let mut count = 0;
@@ -283,6 +314,8 @@ pub extern "C" fn replay() -> u32 {
         for m in methods() {
             let a = run(&c, m, false);
             assert_eq!(a, run(&c, m, true));
+            #[cfg(feature = "trace")]
+            record(count, &a);
             count += 1;
         }
     }

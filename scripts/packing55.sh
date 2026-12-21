@@ -17,3 +17,17 @@ require('node:assert/strict').equal(count,{none:34,max:51,atlas:51,both:68}[proc
 console.error(process.argv[2],b.length,require('zlib').gzipSync(b).length,count);
 JS
 done
+cargo run "${opts[@]}" --features trace >target/packing55/native.txt
+cargo build "${opts[@]}" --lib --target wasm32-unknown-unknown --features trace
+node - <<'JS'
+const fs=require('fs');
+const bytes=fs.readFileSync('target/packing55/wasm32-unknown-unknown/release/packing55.wasm');
+const rows=[];
+const {exports:trace}=new WebAssembly.Instance(new WebAssembly.Module(bytes),{
+  env:{emit:(...args)=>rows.push(args.join(' '))}
+});
+require('node:assert/strict').equal(trace.replay(),68);
+fs.writeFileSync('target/packing55/wasm.txt',rows.join('\n')+'\n');
+JS
+cmp target/packing55/native.txt target/packing55/wasm.txt
+sha256sum target/packing55/{native,wasm}.txt >&2

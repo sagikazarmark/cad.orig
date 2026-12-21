@@ -32,4 +32,4 @@ jobs:
       - run: just project-lint
       - run: just project-summary
       - run: just m5-native m5-examples m5-summary
-      - run: just m55-native m55-summary
+      - run: just m55-native m55-packing m55-summary

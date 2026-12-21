@@ -23,18 +23,18 @@ key	Shelf	0.25	0.36	1	[]	648	64x12
 key	Edge	0.31	0.34	1	[]	648	18x46
 key	Max	0.36	0.40	1	[]	648	64x12
 key	Atlas	0.48	0.52	1	[]	648	64x12
-duplicates	Shelf	0.03	0.05	duplicate_rejected
-duplicates	Edge	0.03	0.03	duplicate_rejected
-duplicates	Max	0.03	0.03	duplicate_rejected
-duplicates	Atlas	0.03	0.03	duplicate_rejected
+duplicates	Shelf	0.03	0.05	duplicate_rejected	-	-	-
+duplicates	Edge	0.03	0.03	duplicate_rejected	-	-	-
+duplicates	Max	0.03	0.03	duplicate_rejected	-	-	-
+duplicates	Atlas	0.03	0.03	duplicate_rejected	-	-	-
 rotate	Shelf	0.12	0.14	1	[]	3200	40x80
 rotate	Edge	0.13	0.15	1	[]	3200	40x80
 rotate	Max	0.14	0.16	1	[]	3200	40x80
 rotate	Atlas	0.17	0.20	1	[]	3200	40x80
-locked	Shelf	0.07	0.07	0	[0]	0	
-locked	Edge	0.07	0.07	0	[0]	0	
-locked	Max	0.07	0.07	0	[0]	0	
-locked	Atlas	0.11	0.11	0	[0]	0	
+locked	Shelf	0.07	0.07	0	[0]	0	-
+locked	Edge	0.07	0.07	0	[0]	0	-
+locked	Max	0.07	0.07	0	[0]	0	-
+locked	Atlas	0.11	0.11	0	[0]	0	-
 pin	Shelf	14.22	20.77	2	[]	54456.7008	244.89x245.32+229.91x133.12
 pin	Edge	15.25	16.61	2	[]	54456.7008	244.89x245.32+200.06x89.64
 pin	Max	15.75	16.75	2	[]	54456.7008	244.89x245.32+122.58x239.1
@@ -47,18 +47,18 @@ exact	Shelf	0.09	0.12	1	[]	60516	246x246
 exact	Edge	0.10	0.11	1	[]	60516	246x246
 exact	Max	0.10	0.11	1	[]	60516	246x246
 exact	Atlas	0.13	0.14	1	[]	60516	246x246
-over	Shelf	0.10	0.15	0	[0]	0	
-over	Edge	0.11	0.15	0	[0]	0	
-over	Max	0.11	0.15	0	[0]	0	
-over	Atlas	0.15	0.19	0	[0]	0	
-rail420	Shelf	0.11	0.13	0	[0]	0	
-rail420	Edge	0.11	0.14	0	[0]	0	
-rail420	Max	0.11	0.14	0	[0]	0	
-rail420	Atlas	0.15	0.18	0	[0]	0	
-height	Shelf	0.04	0.04	0	[0]	0	
-height	Edge	0.04	0.04	0	[0]	0	
-height	Max	0.04	0.04	0	[0]	0	
-height	Atlas	0.04	0.04	0	[0]	0	
+over	Shelf	0.10	0.15	0	[0]	0	-
+over	Edge	0.11	0.15	0	[0]	0	-
+over	Max	0.11	0.15	0	[0]	0	-
+over	Atlas	0.15	0.19	0	[0]	0	-
+rail420	Shelf	0.11	0.13	0	[0]	0	-
+rail420	Edge	0.11	0.14	0	[0]	0	-
+rail420	Max	0.11	0.14	0	[0]	0	-
+rail420	Atlas	0.15	0.18	0	[0]	0	-
+height	Shelf	0.04	0.04	0	[0]	0	-
+height	Edge	0.04	0.04	0	[0]	0	-
+height	Max	0.04	0.04	0	[0]	0	-
+height	Atlas	0.04	0.04	0	[0]	0	-
 two	Shelf	0.15	0.20	2	[]	33800	130x130+130x130
 two	Edge	0.18	0.19	2	[]	33800	130x130+130x130
 two	Max	0.22	0.24	2	[]	33800	130x130+130x130

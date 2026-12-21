@@ -1,5 +1,9 @@
 use packing55::*;
 fn main() {
+    if cfg!(feature = "trace") {
+        assert_eq!(replay(), 68);
+        return;
+    }
     println!("case\tmethod\tmedian_us\tp95_us\tplates\tmissing\tmm2\tbounds_mm");
     for c in cases() {
         for m in methods() {

@@ -53,8 +53,16 @@ and explicit Edge fallback on obstructed plates, not native library wins.
 No CAD time. Duplicate rejection precedes packing. Node 24 WASM replay
 passed 68 method/case pairs including reversed controls. Stripped harness
 raw / Node gzip(default) on `just m55-packing` replay: shelf + Edge
-54,673 / 20,709 B; adding Max +22,986 / +7,413; crunch +13,607 /
-+4,498; both 90,396 / 32,920 total.
+54,673 / 20,710 B; adding Max +22,986 / +7,411; crunch +13,637 /
++4,673; both 90,426 / 32,942 total.
+
+Separate `trace` builds compare every emitted copy ID, plate and XYWH
+in order for all four strategies. Native and WASM produced identical
+900-line transcripts (68 case boundaries including rejection markers,
+832 placements). SHA-256 for both:
+`ad40c44d293daa6e78f62916a2385b9f9ef40b35e0eb607c399e252bd0ea9d3b`.
+The TSV retains the original timing observations with `-` for absent
+fields; the replay reproduced every non-timing column.
 
 **Choose internal Edge.** It matches both finalists on plate counts here,
 handles pins without a second solver and avoids atlas overflow and new

@@ -12,6 +12,7 @@ crate-type = ["cdylib","rlib"]
 default=["max","atlas"]
 max=["dep:binpack2d"]
 atlas=["dep:crunch"]
+trace=[]
 
 [dependencies]
 binpack2d={version="=1.0.1",optional=true}
