@@ -1,0 +1,153 @@
+{
+  "smoke": true,
+  "device": {
+    "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: navigator.gpu missing",
+    "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+    "dpr": 1,
+    "pixels": [
+      742,
+      362
+    ],
+    "css": [
+      742,
+      362
+    ],
+    "navigatorGPU": false
+  },
+  "browser": "157.0.8103.78",
+  "gestures": 12,
+  "retained": [
+    {
+      "gestures": 0,
+      "ui": 4915200,
+      "worker": 9306112,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4259804,
+        "totalSize": 4866048,
+        "embedderHeapUsedSize": 4358344,
+        "backingStorageSize": 220574
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1252,
+        "jsEventListeners": 64
+      }
+    },
+    {
+      "gestures": 12,
+      "ui": 5242880,
+      "worker": 9306112,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4314256,
+        "totalSize": 4603904,
+        "embedderHeapUsedSize": 5064912,
+        "backingStorageSize": 220577
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1301,
+        "jsEventListeners": 64
+      }
+    }
+  ],
+  "cancellations": [
+    "Escape",
+    "pointercancel",
+    "lostpointercapture"
+  ],
+  "timing": "ms, pointer event capture to CPU submission; no GPU completion or display measurement",
+  "maxDriftMm": 0,
+  "maxDriftBasisError": 0,
+  "buildsDuringDrag": 0,
+  "solidBuilds": 0,
+  "geometryUploads": [
+    0,
+    0,
+    0
+  ],
+  "geometryBytes": [
+    0,
+    0,
+    0
+  ],
+  "translation": {
+    "gestures": 6,
+    "builds": 6,
+    "mainFrameMs": {
+      "n": 24,
+      "median": 16.59999990463257,
+      "p95": 17.399999856948853,
+      "max": 17.90000009536743
+    },
+    "topFrameMs": {
+      "n": 24,
+      "median": 16.549999952316284,
+      "p95": 17.299999952316284,
+      "max": 17.700000047683716
+    },
+    "frontFrameMs": {
+      "n": 24,
+      "median": 16.5,
+      "p95": 17.399999856948853,
+      "max": 17.90000009536743
+    },
+    "below33msP95": true,
+    "moveToAllViewsMs": {
+      "n": 30,
+      "median": 4.75,
+      "p95": 5.900000095367432,
+      "max": 7
+    },
+    "releaseToAcceptedViewsMs": {
+      "n": 6,
+      "median": 41.90000009536743,
+      "p95": 54.39999985694885,
+      "max": 54.39999985694885
+    }
+  },
+  "rotation": {
+    "gestures": 6,
+    "builds": 6,
+    "mainFrameMs": {
+      "n": 24,
+      "median": 16.299999952316284,
+      "p95": 17.300000190734863,
+      "max": 18.299999952316284
+    },
+    "topFrameMs": {
+      "n": 24,
+      "median": 16.5,
+      "p95": 17,
+      "max": 18.09999990463257
+    },
+    "frontFrameMs": {
+      "n": 24,
+      "median": 16.299999952316284,
+      "p95": 17.40000009536743,
+      "max": 18.199999809265137
+    },
+    "below33msP95": true,
+    "moveToAllViewsMs": {
+      "n": 30,
+      "median": 3.899999976158142,
+      "p95": 5.5,
+      "max": 6
+    },
+    "releaseToAcceptedViewsMs": {
+      "n": 6,
+      "median": 46.950000047683716,
+      "p95": 54.09999990463257,
+      "max": 54.09999990463257
+    }
+  }
+}

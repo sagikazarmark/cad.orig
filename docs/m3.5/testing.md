@@ -72,6 +72,48 @@ against the recorded asset hashes run `sha256sum -c
 docs/m3.5/evidence/gate/assets.sha256` from a matching checkout with
 that `dist`. Build paths and compiler versions can affect output.
 
+### Recorded gate
+
+The [clean run](evidence/gate/gate35.log) completed with `SMOKE`
+unset, `SOFTWARE=1`, no private STL fixtures, and network available
+to the pinned worker SDK. An earlier offline attempt stopped when
+`rustup component add clippy` needed a download. The first combined
+native invocation passed 85 tests. The remaining suites covered
+formatting, native and WASM Clippy, dependency [graphs](evidence/gate/graphs.json),
+the synthetic preview and viewport tests, the [forms](evidence/gate/forms1/forms.json)
+and [Studio](evidence/gate/studio/browser.json) applications, adapter
+fallback, keyboard and validation, stale requests, protocol mismatch
+and restart, prefix hosting and the expected strict CSP rejection.
+The [browser matrix](evidence/gate/test05/browser.json) passed. Two
+additional [Vulkan tests](evidence/gate/vulkan35.log) passed on the
+unchanged native renderer on the RTX 3060.
+
+The [assembly](evidence/gate/m3-browser/assembly.json), [reference](evidence/gate/reference3/results.json)
+and [120-gesture SwiftShader](evidence/gate/gestures3/summary.json)
+runs passed. These gate runs overlapped other checks; use only the
+[separate release samples](benchmarks.md) to judge performance.
+[Firefox 160.0.1](evidence/gate/compat1/compat-firefox.json) with
+geckodriver 0.37.1 and [Linux WPE 27.2](evidence/gate/compat1/compat-webkit.json)
+passed enclosure, rack and assembly checks including WebGL2 selection,
+resize and 48 mm analytic measurement. Firefox reported llvmpipe or
+similar, DRI3 was unavailable and the debug renderer extension emitted
+a deprecation warning. WPE reported Apple GPU on Linux; the hardware
+behind that string is unknown.
+
+The [seven historical pairs](evidence/gate/legacy-reports) passed
+independent verification. PrusaSlicer 2.9.7 produced extrusion on
+each object: 13 layers in the assembly and 99 in the enclosure.
+OCP 8.0.1.1 and lib3mf 2.5.0 checked [attached, chain, edited and
+reference](evidence/gate/assembly-reports) geometry. The largest
+rotated spacer joint gap was 7.736 × 10⁻¹² mm on both native and
+worker exports. The negative control rejected the reversed notch.
+The edited design matched the [M3 save](../m3/evidence/tests/edited.json).
+The M3.5 smoke path also passed on the clean release with
+`PROFILE_DIST` supplied and `NO_GPU=1`. For that profile the copied
+worker tree and Studio HTML, CSS and bootstrap were byte-identical
+to the clean build. Check the [release hashes](evidence/gate/assets.sha256);
+host paths and local server ports have been removed from the evidence.
+
 ## Individual checks
 
 ```sh

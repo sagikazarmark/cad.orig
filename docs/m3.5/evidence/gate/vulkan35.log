@@ -1,0 +1,33 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 55.4ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 13.1ms
+    Blocking waiting for file lock on build directory
+    Finished `release` profile [optimized] target(s) in 13.35s
+     Running unittests src/lib.rs (target/release/build/view-wgpu/c376f920c4624600/out/view_wgpu-c376f920c4624600)
+
+running 2 tests
+test tests::pixels ... AdapterInfo { name: "NVIDIA GeForce RTX 3060", vendor: 4318, device: 9476, device_type: DiscreteGpu, driver: "NVIDIA", driver_info: "595.112.07", backend: Vulkan }
+(orange, dark) face=(15757, 0) part=(24732, 0) lines=(24136, 944)
+overlap rear=(0, 0) front=(16748, 0)
+ok
+test tests::selection_cost ... AdapterInfo { name: "NVIDIA GeForce RTX 3060", vendor: 4318, device: 9476, device_type: DiscreteGpu, driver: "NVIDIA", driver_info: "595.112.07", backend: Vulkan }
+triangles=12 initial_indexed=1176 old_shaded_capacity_bytes=864 old_write=864 new_write=96
+shaded ns [2896, 2966, 4729, 3747, 3186, 6292, 6822, 19697, 12093, 10399, 9768, 10600, 9668, 59051, 31459, 39064, 30156, 61336, 25027, 21891, 24316, 21841, 19517, 12714, 11903, 9167, 11892, 8326, 9748, 4358]
+shaded median_ns=11246 p95_ns=59051
+uniform ns [2315, 2294, 2485, 3778, 3286, 5400, 4538, 19777, 7644, 6883, 7815, 7754, 7574, 8366, 21640, 18896, 19778, 10259, 12784, 12684, 14327, 15810, 14267, 9337, 7804, 7714, 9127, 5931, 5400, 4438]
+uniform median_ns=7779 p95_ns=19778
+triangles=101568 initial_indexed=9344328 old_shaded_capacity_bytes=7312896 old_write=7312896 new_write=96
+shaded ns [3614848, 3155044, 2902529, 3793184, 3753629, 3325044, 3353166, 3148211, 3005071, 3434158, 2992468, 2731567, 2527724, 3138151, 3432305, 3369146, 3243009, 3501545, 3091254, 3025540, 3721359, 3172887, 2844660, 2290017, 2715587, 3233301, 3550498, 3134165, 3206080, 2755232]
+shaded median_ns=3163965 p95_ns=3753629
+uniform ns [28654, 19407, 19938, 14297, 27081, 11602, 25227, 13706, 31930, 12012, 26350, 19517, 20949, 9288, 22653, 12012, 16982, 6202, 11893, 3487, 24065, 9278, 14427, 6231, 24176, 5801, 21621, 10249, 23845, 8416]
+uniform median_ns=15704 p95_ns=28654
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 1.19s
+
+   Doc-tests view_wgpu
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
