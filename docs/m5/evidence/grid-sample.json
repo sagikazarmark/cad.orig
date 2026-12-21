@@ -1,0 +1,124 @@
+[
+ {
+  "action": "backup",
+  "ms": 0.9000000953674316
+ },
+ {
+  "action": "remove",
+  "revision": 3,
+  "ms": 62,
+  "dispatch": 0.5,
+  "worker": 43.5,
+  "solid": 33,
+  "mesh": 0.09999990463256836,
+  "upload": 0.5,
+  "submit": 0.7000000476837158,
+  "misses": 0,
+  "uploaded": 288,
+  "triangles": 8992,
+  "hits": 4,
+  "builds": 0,
+  "uploads": 0,
+  "violations": []
+ },
+ {
+  "action": "divided copy",
+  "revision": 4,
+  "ms": 348.09999990463257,
+  "dispatch": 0.5,
+  "worker": 337.7999999523163,
+  "solid": 307.89999985694885,
+  "mesh": 21.40000009536743,
+  "upload": 0.39999985694885254,
+  "submit": 0.40000009536743164,
+  "misses": 1,
+  "uploaded": 103000,
+  "triangles": 11132,
+  "hits": 4,
+  "builds": 1,
+  "uploads": 5,
+  "violations": []
+ },
+ {
+  "action": "backup",
+  "ms": 0.6999998092651367
+ },
+ {
+  "action": "Four pockets",
+  "revision": 5,
+  "ms": 293.2999999523163,
+  "dispatch": 0.39999985694885254,
+  "worker": 284.7999999523163,
+  "solid": 257.2999999523163,
+  "mesh": 22.899999856948853,
+  "upload": 0.10000014305114746,
+  "submit": 0.2999999523162842,
+  "misses": 1,
+  "uploaded": 72,
+  "triangles": 2140,
+  "hits": 0,
+  "builds": 1,
+  "uploads": 0,
+  "violations": []
+ },
+ {
+  "action": "backup",
+  "ms": 0.39999985694885254
+ },
+ {
+  "action": "backup",
+  "ms": 0.5
+ },
+ {
+  "action": "Drawer plate",
+  "revision": 8,
+  "ms": 180.29999995231628,
+  "dispatch": 0.09999990463256836,
+  "worker": 162,
+  "solid": 126.60000014305115,
+  "mesh": 30.399999856948853,
+  "upload": 0.10000014305114746,
+  "submit": 0.39999985694885254,
+  "misses": 1,
+  "uploaded": 72,
+  "triangles": 3212,
+  "hits": 0,
+  "builds": 1,
+  "uploads": 0,
+  "violations": []
+ },
+ {
+  "action": "backup",
+  "ms": 0.40000009536743164
+ },
+ {
+  "action": "backup",
+  "ms": 0.6000001430511475
+ },
+ {
+  "action": "restart layout",
+  "revision": 11,
+  "ms": 69.40000009536743,
+  "dispatch": 0.2999999523162842,
+  "worker": 54.5,
+  "solid": 46.09999990463257,
+  "mesh": 0,
+  "upload": 0.40000009536743164,
+  "submit": 0.40000009536743164,
+  "misses": 0,
+  "uploaded": 360,
+  "triangles": 11132,
+  "hits": 5,
+  "builds": 0,
+  "uploads": 0,
+  "violations": []
+ },
+ {
+  "action": "backup",
+  "ms": 0.6000001430511475
+ },
+ {
+  "action": "backup",
+  "ms": 1.2000000476837158
+ }
+]

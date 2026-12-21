@@ -42,8 +42,24 @@ for part,v in geometry["native"]["volumes"].items():
     assert v>0 and abs(geometry["worker"]["volumes"][part]-v)<.001
 assert geometry["native"]["bounds"]==geometry["worker"]["bounds"]
 print("Geometry:",geometry["native"]["fit"])
-assert {"drag","undo","shared divider","fork","snapshot","plate snapshot","local edit","bundle","export"}<=set(group(read("grid-tour")))
-assert {"change","old edit"}<=set(group(read("rollback/grid-rollback")))
+def actions(name, required):
+    rows=read(name)
+    assert required<=set(group(rows))
+    assert all(not row.get("violations") for row in rows)
+
+actions("grid-tour",{"drag","offset drag","turn double","copy turned","undo","shared divider",
+                     "fork","snapshot","plate snapshot","local edit","bundle","export"})
+actions("rollback/grid-rollback",{"change","old edit","new model","back to rack"})
+actions("grid-sample" if len(sys.argv)==1 else "sample/grid-sample",
+        {"divided copy","Four pockets","Drawer plate","restart layout"})
+if len(sys.argv)==1:
+    actions("grid-third",{"create","fork"})
+    assert read("project/restart")["remaining"]==0
+    files=read("payload")
+    for path,before in files["base"].items():
+        after=files["candidate"][path]
+        assert before["sha256"]!=after["sha256"]
+        print(path,"raw / gzip byte deltas",*(after[k]-before[k] for k in ("raw","gzip9")))
 
 def grid_soak(folder):
     rows=read("grid-soak",folder)

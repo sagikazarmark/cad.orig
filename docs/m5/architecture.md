@@ -46,8 +46,11 @@ versioned lookup still work. `Entry` is private, with no plugin ABI.
 `just m5-third` takes a tracked archive, adds [one module](../../examples/third.rs)
 and one registration, then exercises the new `Lab` family. The Rust test
 derives a fork and parses the project. The CLI lists the model, rejects an
-out-of-range lift and makes a STEP and ZIP with counts. Chromium mounts
-the default Schemaform editor and opens a v2 fork. The script contains the
+out-of-range lift and makes a STEP and ZIP with counts. The JSON from
+`quantities` matches the exported BOM. [Chromium](evidence/grid-third.json)
+chooses Create → Lab, uses the default Schemaform editor, rejects 21 mm,
+accepts 6 mm and opens a v2 fork. Both kernel and headless fork tests
+passed. The script contains the
 only registration edits; the installed catalog never includes Test stand.
 Custom grid and rack controls are opt-in Rust adapters under Studio
 `assembly`; the generic placement form remains Dioform. The Create menu,
@@ -85,3 +88,25 @@ after removal of a preceding sibling. Reordering generates separate order
 differences. The rack retains its existing `/bays` and `/bay_order`
 paths. This normalization only runs for comparison. Project bytes, conflict
 tokens and part cache keys keep the original ordered data.
+
+## What stays product-specific
+
+The compiled catalog and the Studio editor map are separate so a generator
+can build headlessly. `assembly::custom` in Studio chooses Grid or Rack;
+the default branch renders `ParameterForm`. The special editors own their
+placement logic and colors. An ordinary registered family gets no
+interactive grid or custom icons. Studio still chooses the initially
+expanded family, Gridfinity's short dimension labels, the rack return
+button text and the rack coupon help. The component inspector asks the
+same reference-only predicate as the assembly validator. It offers basic
+primitives for addition, plus STEP import. A fork exposes product parts
+for placement and attachment; edit bin dimensions in the source layout
+and fork again to obtain a different part. The assembly never follows
+a later change to that source.
+
+The stand used the default `Build` path, which reconstructed its parts
+on the fork. This exercise proves dispatch and persistence only. Authors
+who need reuse across the layout and its fork should also implement
+`build_cached` by delegating to the expanded assembly with the supplied
+cache, as PS1 does. Restore the normal binary pair and CLI after any
+experiment using shared compiler outputs.

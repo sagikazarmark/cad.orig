@@ -105,6 +105,13 @@ combined UI measurement. [Storage trade-offs](storage.md).
 |---|---:|---:|
 |First M5 run|8,847,736 / 3,003,129|23,006,498 / 6,647,572|
 |With ordered comparison|8,847,259 / 3,002,983|23,007,599 / 6,647,452|
+|Final multi-cell drag|8,847,965 / 3,003,167|23,007,564 / 6,647,463|
+
+From the M4.5 baseline: +113,961 raw / +45,878 gzip for Studio,
++603,049 / +156,259 for the worker. CSS 277,900 / 43,314 → 278,101 /
+43,364. The larger worker accounts for 77% of the added compressed
+Wasm bytes. [Release file fingerprints](evidence/payload.json) identify
+the frozen and final pairs measured here. Neither includes the test stand.
 
 ## Live M4 and M4.5 controls
 

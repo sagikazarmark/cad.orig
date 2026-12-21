@@ -1,0 +1,36 @@
+{
+  "base": {
+    "studio/studio_bg.wasm": {
+      "raw": 8734004,
+      "gzip9": 2957289,
+      "sha256": "9f48c3527cbb911ff6c062ad5d6a5bf40e3a15f4928d7154b5d53b2e3012f372"
+    },
+    "cad/cad_worker_bg.wasm": {
+      "raw": 22404515,
+      "gzip9": 6491204,
+      "sha256": "357caef1bcb517f7529a0547e14f889bd15c66544313d8c55f303fde13c02b71"
+    },
+    "studio/app.css": {
+      "raw": 277900,
+      "gzip9": 43314,
+      "sha256": "4b10db325be2f20243b4e378501a3e424f27d375dc8dd172e08caf691d9d5841"
+    }
+  },
+  "candidate": {
+    "studio/studio_bg.wasm": {
+      "raw": 8847965,
+      "gzip9": 3003167,
+      "sha256": "a6f0abab71c72afa2a6a6800990c9e7087ece29ccf66ede0fbefc380035c7572"
+    },
+    "cad/cad_worker_bg.wasm": {
+      "raw": 23007564,
+      "gzip9": 6647463,
+      "sha256": "6f792f90773ea6e43e9793a7f56abf8b5b024a3002d7073484a331f7f3398e88"
+    },
+    "studio/app.css": {
+      "raw": 278101,
+      "gzip9": 43364,
+      "sha256": "7a6289b91be18dc310eb23ec97cb621e9bf1241a348f2dc5da935bbb5a4bb772"
+    }
+  }
+}

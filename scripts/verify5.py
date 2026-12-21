@@ -109,6 +109,9 @@ def check(path):
         assert [o["id"] for o in manifest["instances"]]==["plate","a","b","c","d"]
         qty=json.loads(z.read("bom.json"))
         assert qty==json.loads(Path("examples/gridfinity-bom.json").read_text())
+        assert manifest["gridfinity"]==qty and "prototype_parts" not in manifest
+        assert z.read("bom.txt").decode()==manifest["bom_text"]
+        assert "prototype" not in manifest["formats"]
         local={key:step(z,f"parts/{key}.step",1)[0] for key in parts}
         base=local["plate"]
         for x in [21,63,105]:
