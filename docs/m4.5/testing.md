@@ -15,8 +15,10 @@ just summary                   # historical only
 just project-summary           # archived M4.5 samples only
 npm ci
 just project-native
+just project-lint              # also included in project-build
 just project-build
 just project-browser           # matching dist + native cad required
+just project-firefox           # additional Linux restart and conflict check
 ```
 
 For the full replay freeze a matching **pre-project** Studio and worker
@@ -39,7 +41,7 @@ Full builds and runs the native, lint, UI and worker steps, then
 and optionally `PROFILE_DIST` to the latter. `scripts/profile35.sh`
 builds the instrumented UI next to a copy of the specified worker.
 The [CI workflow](../../.github/workflows/projects.yaml) selects the
-native and offline recipes. No remote run is implied.
+native, lint and offline recipes. No remote run is implied.
 
 ## What to inspect
 
@@ -56,7 +58,8 @@ native and offline recipes. No remote run is implied.
   history isolation, a mixed eight-document backup, repeated import,
   migration, CLI round trips, dark narrow layout and keyboard focus.
   The resulting `compare.png` and `narrow.png` show synthetic inputs.
-* `failures` (also in smoke) holds IDB completion callbacks, defers one
+* `failures` (also in smoke) opens the panel with the startup list read
+  still pending, holds IDB completion callbacks, defers one
   worker preview response, changes active identity and trashes a document during
   pending work. It checks stale responses, actual two-tab CAS, delayed
   reload, stale writes after deletion, session rescue, corrupt head,
@@ -71,6 +74,13 @@ native and offline recipes. No remote run is implied.
   verifies Ctrl+S followed by a rejected Schemaform value. The attached
   plate uses the M3 projected handle path to distinguish a held preview
   from the one accepted move at release.
+* [Firefox](../../scripts/firefox45.mjs) uses stock Firefox and geckodriver
+  under Xvfb with a fresh temporary profile. It creates a project and
+  duplicate via the UI, supplying default values for the test prompts.
+  It starts another browser process on the same profile and compares
+  backups. A concurrent reorder wins over a stale switch. It checks
+  both the rescue download and the saved winner after reload.
+  This additional recipe does not require the independent CAD readers.
 * [Geometry reader](../../scripts/verify45.py) uses the M4 analytical
   sections, OCP world poses/volumes, lib3mf build items, STL triangles,
   GLB normals and exclusion checks on the two worker bundles and two
@@ -80,8 +90,9 @@ native and offline recipes. No remote run is implied.
   private backup and its absence from an active-only download, loose
   STEP and nested coupon ZIP entries. Binary STEP equality is unnecessary.
 * `soak`, `baseline` and `bench`: see [measurements](measurements.md).
-  To run one driver, set `RESULTS`, prepare `"$PYTHON" scripts/fixture35.py
-  "$RESULTS"` and run `node scripts/projects45.mjs MODE DIST`. Give
+  To run one driver, set `RESULTS`, prepare the fixture with
+  `"$PYTHON" scripts/fixture35.py "$RESULTS"` and run
+  `node scripts/projects45.mjs MODE DIST`. Give
   soak the allocator distribution and baseline the old one.
 
 ## Separate legacy gates

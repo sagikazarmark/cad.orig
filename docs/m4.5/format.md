@@ -49,7 +49,17 @@ run=$(mktemp -d)
 ```
 
 Pack accepts explicit standalone paths and optional `--name`. Output
-filenames are fixed. List and pack identify documents without printing
+filenames are fixed. Pack and extract use a new or empty directory and
+reject symlink components, `..` and `fixtures`. Select a live document
+by its full ID; restore a trashed entry in Studio before extraction.
+List and pack identify documents without printing
 labels or parameters. Use `--json` for stdout success (0), stderr
 diagnostics (1); usage errors exit 2. Existing `generate --json`,
 manifests and full bundles still disclose the active design.
+
+The sample has a shifted **Editable assembly** active. Its ID ends in
+`04`; the last command should report five solids. To reproduce the
+coupon from your own backup, activate Nominal, choose Fit coupon, save
+and download the updated project. Pass the Nominal ID from `project
+list` to `project extract` and run the same `generate` command in a
+fresh directory. `assembly.step` then contains four solids.

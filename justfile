@@ -13,15 +13,21 @@ project-native:
     scripts/verified.sh cargo build --locked --release -p cad-cli --bin cad
     python3 scripts/native45.py
 
-project-build:
+project-lint:
     cargo fmt --all --check
     scripts/verified.sh cargo clippy --locked --release -p generators -p cad-cli --all-targets -- -D warnings
     cargo clippy --locked --release --target wasm32-unknown-unknown -p studio -- -D warnings
+
+project-build: project-lint
     sh scripts/ui.sh studio
     sh scripts/worker.sh
+    ACTION=clippy sh scripts/worker.sh
 
 project-browser:
     sh scripts/check45.sh smoke
+
+project-firefox:
+    env -u VK_DRIVER_FILES -u VK_ICD_FILENAMES xvfb-run -a -s '-screen 0 1600x1100x24' node scripts/firefox45.mjs
 
 project-full:
     just project-native

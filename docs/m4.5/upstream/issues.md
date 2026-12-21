@@ -15,8 +15,10 @@ The relevant existing reports are open:
 * [Dioform #152](https://github.com/sagikazarmark/dioform/issues/152)
   0.11.0, main `6cd1a7dd`. Keep keyed conversions.
 
-Schemaform main `29513acb` matches the earlier 0.10.0 review. The new
-project panel uses native buttons with the existing DaisyUI styles.
+Schemaform main `29513acb` matches the earlier 0.10.0 review. The startup
+race was local: a list refresh invalidated the pending restore in Studio.
+Delaying the same callback reproduced the Firefox symptom on Chromium.
+The project panel uses native buttons with the existing DaisyUI styles.
 The injected IDB exceptions, intentionally damaged input, browser
 download throttling during automation and variable browser storage
 usage provide no new minimal upstream reproducer. No private inputs

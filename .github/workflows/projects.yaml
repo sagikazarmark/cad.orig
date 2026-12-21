@@ -4,9 +4,12 @@ on:
     paths:
       - crates/**
       - Cargo.*
+      - rust-toolchain.toml
       - scripts/*45.*
+      - scripts/verified.sh
+      - scripts/occt.*
       - docs/m4.5/evidence/**
-      - examples/rack.cadproject.json
+      - examples/**
       - justfile
       - .github/workflows/projects.yaml
 permissions:
@@ -15,11 +18,12 @@ jobs:
   exchange:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: just@1.59.0
       - run: just project-native
+      - run: just project-lint
       - run: just project-summary
