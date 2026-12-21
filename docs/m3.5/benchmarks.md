@@ -91,6 +91,37 @@ work took a median 83.94% of candidate time. A shared change still costs
 roughly 1.6 s. Keep the current cache behavior: observed reuse is correct
 and there is no evidence here for a new invalidation strategy.
 
+### Historical control · separate 283-edit workload
+
+The [historical runner](../../scripts/workload3.sh) replays the original
+order, first M3 then candidate, with different clearance ranges in each
+direction. It uses 20 fresh browser sessions per revision, with the last
+warm page carrying all edits, downloads and selections. These single
+runs are excluded from the balanced totals. All 283 requests agreed
+in order, configuration, instances, volumes, triangle counts and cache
+records. The sizes of all 40 downloaded STEPs agreed.
+
+| Path | n per build | [M3](evidence/historical/base.json.gz) | [Candidate](evidence/historical/candidate.json.gz) |
+|---|---:|---:|---:|
+| Cold navigation | 20 | 804.65 / 835.90 | 797.10 / 829.40 |
+| Warm navigation | 20 | 637.00 / 653.90 | 630.15 / 667.40 |
+| 7 → 8 | 20 | 775.10 / 814.40 | 786.60 / 817.00 |
+| 8 → 7 | 20 | 775.20 / 819.70 | 773.55 / 815.10 |
+| Both directions | 40 | 775.20 / 819.70 | 782.20 / 817.00 |
+| Shared clearance | 40 | 1603.25 / 1693.90 | 1615.70 / 1693.50 |
+| Return to A | 40 | 84.55 / 94.70 | 81.70 / 86.40 |
+| STEP click → download anchor | 40 | 163.50 / 178.00 | 160.75 / 172.10 |
+| Selection → last of three submissions | 20 | 11.30 / 11.80 | 11.25 / 11.70 |
+
+Neither run exceeded one second on any one-bay edit. Candidate solid
+p95 was 688.0 / 685.1 ms for 7 → 8 / 8 → 7, compared with 682.4 /
+692.7 ms on the baseline. Both builds had 343 solid builds and mesh
+misses, 122 solid and mesh hits and 106 solid evictions. Across edits
+and downloads, peak UI capacity was 21,364,736 → 20,447,232 bytes,
+worker capacity peaked at 90,374,144 in both and unsynchronised JS
+heap peaks were 19,276,028 → 14,365,657. Use the separate live profile
+to assess retention.
+
 ### Payload
 
 | Delivered resource | M3 raw / gzip-9 bytes | Candidate raw / gzip-9 bytes |
@@ -132,6 +163,84 @@ real capture, then cancel. These reduce automation overhead and change
 the motion; they are excluded from target scoring. Each backend also has
 a separate short compositor trace. Raw display directory suffix `0`
 means three views, `1` means one. The `trace` directories are diagnostics.
+
+### Motion results · WebGL2 passes, WebGPU misses on Xvfb
+
+[Raw samples and host snapshots](evidence/display). All 4,800 real
+moves matched in every active view, 300 per row and 240 submission
+intervals per view per row. All 960 releases dispatched once with three
+solid and mesh hits. No dispatches while held, new geometry uploads,
+solid rebuilds or measured inverse-cycle drift. Each active device wrote
+217,152 bytes of instance data from initial scene through the last
+release, including warm-up and history controls. Worker capacity was
+9,306,112 bytes throughout. All cases ran serially on Chromium 157.
+
+* **H:** headless WebGL2 via NVIDIA ANGLE Vulkan.
+* **G:** same backend headed on Xvfb, 1600 × 1100 × 24.
+* **W:** WebGPU on that virtual display, NVIDIA Ampere. Used
+  `--hide-scrollbars --enable-unsafe-webgpu --enable-features=Vulkan
+  --ignore-gpu-blocklist --use-angle=vulkan --use-vulkan=native`.
+  An earlier headless NVIDIA WebGPU smoke on an interim build reported
+  device loss during import. It contributes no timing or release verdict.
+* **S:** headless WebGPU via Google SwiftShader. Requested unsafe WebGPU
+  and SwiftShader, Vulkan feature, SwiftShader Vulkan and ANGLE Vulkan.
+  H and G hid WebGPU. All modes used `--enable-precise-memory-info`.
+
+DPR ≈1. H, W and S used 742 × 362 + two 370 × 241 canvases or a single
+742 × 605 (606 for W). G used 727 × 362 + two 363 × 241 or 727 × 606.
+The host had no physical display active; no verified refresh or VRR.
+The GPU was in P8 at the mode snapshots (16.84–17.13 W), with CPU
+governor `powersave`. Idle rAF was close to a 60 Hz cadence. The
+snapshots do not describe sustained power or thermal limits.
+
+| Three views | Input | Active rAF | Main | Top | Front | Move → all | Release → all |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| H translate | 16.60/16.80 | 16.60/18.10 | 16.50/17.20 | 16.50/17.00 | 16.50/17.00 | 4.00/4.80 | 37.60/39.80 |
+| H rotate | 16.70/16.80 | 16.60/17.70 | 16.50/17.00 | 16.60/17.00 | 16.60/17.10 | 3.40/4.00 | 37.70/41.70 |
+| G translate | 16.70/17.30 | 16.60/17.90 | 16.50/17.30 | 16.60/17.40 | 16.60/17.40 | 3.90/4.70 | 37.70/41.40 |
+| G rotate | 16.60/17.30 | 16.60/17.70 | 16.50/17.50 | 16.55/17.40 | 16.50/17.40 | 3.30/4.20 | 38.20/40.90 |
+| W translate | 49.35/53.30 | 47.50/52.50 | 49.15/52.80 | 49.10/52.90 | 49.10/52.80 | 3.40/4.40 | 53.45/62.10 |
+| W rotate | 48.20/51.20 | 46.60/50.70 | 48.20/51.30 | 48.10/51.20 | 48.10/51.20 | 2.70/3.40 | 51.15/59.70 |
+| S translate | 36.15/57.30 | 34.20/56.60 | 36.25/56.70 | 36.00/56.90 | 36.25/56.80 | 3.90/5.60 | 50.95/71.70 |
+| S rotate | 31.10/37.40 | 30.30/37.50 | 31.00/36.90 | 30.95/36.70 | 30.95/36.60 | 3.40/4.80 | 48.90/68.80 |
+
+| Single view | Input | Active rAF | Main | Move → main | Release → main |
+|---|---:|---:|---:|---:|---:|
+| H translate | 16.70/16.80 | 16.60/17.60 | 16.60/17.10 | 2.30/3.00 | 36.00/36.70 |
+| H rotate | 16.70/16.80 | 16.60/17.50 | 16.60/16.90 | 2.10/2.70 | 35.90/37.10 |
+| G translate | 16.70/17.40 | 16.60/18.00 | 16.60/17.40 | 2.40/3.00 | 35.90/37.60 |
+| G rotate | 16.70/17.20 | 16.70/17.50 | 16.60/17.20 | 2.10/2.60 | 35.90/38.00 |
+| W translate | 45.30/49.20 | 44.20/48.90 | 45.20/48.90 | 2.10/2.70 | 47.00/54.20 |
+| W rotate | 44.60/49.00 | 43.80/48.20 | 44.30/48.50 | 1.90/2.40 | 45.45/57.70 |
+| S translate | 30.20/36.70 | 29.20/36.00 | 30.05/37.10 | 2.60/3.80 | 41.20/62.40 |
+| S rotate | 27.70/33.00 | 27.35/32.60 | 27.65/32.50 | 2.20/3.10 | 38.25/60.50 |
+
+The paced controls produced 95 translation and 96 rotation submissions
+per view. The following table shows the largest p95 across active views.
+The offline report includes the paced input and per-view distributions.
+
+| Mode | Idle rAF (three) | Idle rAF (single) | Paced translate p95 three / single | Paced rotate p95 three / single |
+|---|---:|---:|---:|---:|
+| H | 16.70/16.80 | 16.70/16.70 | 16.90 / 16.80 | 17.20 / 16.80 |
+| G | 16.40/17.30 | 16.50/17.50 | 17.40 / 17.40 | 17.40 / 17.40 |
+| W | 16.30/17.50 | 16.50/17.60 | 50.10 / 45.10 | 51.30 / 49.40 |
+| S | 16.70/16.80 | 16.70/16.80 | 33.40 / 25.70 | 18.40 / 17.00 |
+
+The WebGPU miss on Xvfb persists with one camera and with the page
+generating its own inputs. Input spacing, active rAF and submission
+intervals rise together. Per-move CPU latency remains small once the
+event arrives. Automation overhead or duplicate geometry alone cannot
+explain these observations. No individual GPU, compositor, browser or
+library defect is isolated. SwiftShader also missed except for the
+single-view rotation. Keep the existing backend defaults.
+
+**Presentation remains unverified.** Across whole diagnostic sessions,
+H/G/W/S reported 561/557/462/493 `Display::DrawAndSwap` events but only
+10/93/47/7 `FramePresented` events. Relative timestamps are archived
+without raw traces. These sparse events span navigation, waiting and
+multiple surfaces. The trace gaps have no reliable one-to-one mapping
+to the measured submissions. For a physical result use the
+[attended procedure](testing.md#physical-display-replay-and-capture).
 
 ## Scale method
 

@@ -1,0 +1,6 @@
+Mon Dec 21 09:33:48 AM UTC 2026
+Linux 7.3.5 x86_64
+mode=software session=tty wayland= refresh=unverified
+name, driver_version, pstate, display_active, power.draw [W]
+NVIDIA GeForce RTX 3060, 595.112.07, P8, Disabled, 17.13 W
+powersave
