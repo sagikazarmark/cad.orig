@@ -196,6 +196,29 @@ fn pixels() {
         assert_eq!(pipe.metrics().frame.instances.allocations, 0);
         assert_eq!(pipe.metrics().frame.geometry.bytes, 1104);
     }
+
+    // At equal depth LessEqual makes the last occurrence win. Use a
+    // distinct face stream for B and independently allocated A' geometry.
+    // Check the actual center pixel, independent of the uncached path.
+    pipe.set_uncached(false);
+    let mut a = scene.bodies()[0].clone();
+    a.color = [1., 0., 0.];
+    let mut b = a.clone();
+    b.instance = InstanceId(1);
+    b.color = [0., 1., 0.];
+    std::sync::Arc::make_mut(&mut b.mesh).faces.fill(77);
+    let mut copy = a.clone();
+    copy.mesh = std::sync::Arc::new(Packet::fixed());
+    copy.instance = InstanceId(2);
+    copy.color = [0., 0., 1.];
+    let overlap = Scene::new(vec![a, b, copy]).unwrap();
+    let top = Pose::oriented(Orientation::Top).view(&overlap, 1., Projection::Orthographic);
+    pipe.upload_scene(&device, &queue, &overlap).unwrap();
+    let pixels = render(&mut pipe, &top, None, false, false);
+    let i = (128 * 256 + 128) * 4;
+    assert_eq!(&pixels[i..i + 2], &[0, 0]);
+    assert!(pixels[i + 2] > 100);
+    assert_eq!(pipe.metrics().frame.instances.uploads, 2);
 }
 
 #[test]

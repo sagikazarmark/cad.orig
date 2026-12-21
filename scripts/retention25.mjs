@@ -145,6 +145,22 @@ with ZipFile(sys.argv[1]) as z:
           last = next;
         }
       }
+      // Start a click on the plate and replace the scene before release.
+      // Submit via the DOM to keep the real pointer captured by the canvas.
+      await row('base');
+      await field('x').fill('1.9');
+      const canvas = p.locator('canvas').nth(1);
+      const area = await canvas.boundingBox();
+      await p.mouse.move(area.x+area.width/2,area.y+area.height/2);
+      await p.mouse.down();
+      await edit(()=>p.getByRole('button',{name:'Apply',exact:true}).evaluate(el=>el.click()));
+      await p.mouse.up();
+      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      log.stale = await frames(p);
+      assert(log.stale.every(f=>!f.hit));
+      await p.mouse.click(area.x+area.width/2,area.y+area.height/2);
+      await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(el=>
+        JSON.parse(el.dataset.frame).hit?.instance===0));
     }
     assert.deepEqual(errors,[]);
   } finally {

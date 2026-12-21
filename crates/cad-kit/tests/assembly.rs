@@ -50,6 +50,12 @@ fn placed_bounds_pick_and_sharing() {
     assert!(Arc::ptr_eq(&b[0].mesh, &b[1].mesh));
     assert!(Arc::ptr_eq(&b[0].mesh, &b[2].mesh));
     assert_ne!(b[0].rotation, b[2].rotation);
+    let legacy = preview::Packet::decode(&b[0].encode_legacy_packet()).unwrap();
+    assert_eq!(legacy.bounds[0], [-2., 0., 0.]);
+    assert!(legacy.bounds[1][0].abs() < 1e-6);
+    assert_eq!(legacy.bounds[1][1..], [4., 1.]);
+    assert_eq!(legacy.encode(), b[1].encode_legacy_packet());
+    assert_eq!(b[2].mesh.encode(), b[2].encode_legacy_packet());
     let t = b[0].tessellation.unwrap();
     assert_eq!((t.linear, t.angular, t.relative_linear), (0.1, 0.3, false));
     assert_eq!(scene.bounds(), [[-2., 0., 0.], [24., 4., 1.]]);

@@ -60,6 +60,26 @@ impl Body {
         Mat3::from_cols_array_2d(&self.rotation).as_dmat3()
     }
 
+    /// Single-mesh clients expect the original oriented, untranslated packet.
+    /// Studio uses Scene::encode and retains the local mesh instead.
+    pub fn encode_legacy_packet(&self) -> Vec<u8> {
+        if self.rotation == Self::IDENTITY {
+            return self.mesh.encode();
+        }
+        let rotation = self.matrix();
+        let mut mesh = (*self.mesh).clone();
+        for p in mesh
+            .positions
+            .iter_mut()
+            .chain(&mut mesh.normals)
+            .chain(mesh.edges.iter_mut().flatten())
+        {
+            *p = (rotation * Vec3::from(*p).as_dvec3()).as_vec3().to_array();
+        }
+        mesh.bounds = crate::bounds(&mesh.positions);
+        mesh.encode()
+    }
+
     fn world_bounds(&self) -> Result<[Vec3; 2], String> {
         let shift = Vec3::from(self.translation).as_dvec3();
         let [lo, hi] = if self.rotation == Self::IDENTITY {

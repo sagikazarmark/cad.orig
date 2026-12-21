@@ -58,9 +58,16 @@ struct Group {
     instances: Vec<InstanceData>,
 }
 
-fn groups(scene: &Scene) -> Vec<Group> {
-    // Keep first-seen draw order, including for non-consecutive repeats.
+#[derive(Debug, PartialEq)]
+struct Run {
+    slot: usize,
+    first: u32,
+    count: u32,
+}
+
+fn groups(scene: &Scene) -> (Vec<Group>, Vec<Run>) {
     let mut groups: Vec<Group> = Vec::new();
+    let mut runs: Vec<Run> = Vec::new();
     for b in scene.bodies().iter().filter(|b| b.visible) {
         let source = Source {
             mesh: b.mesh.clone(),
@@ -76,6 +83,18 @@ fn groups(scene: &Scene) -> Vec<Group> {
                 });
                 groups.len() - 1
             });
+        // Only consecutive occurrences can share a draw at equal depth.
+        if let Some(last) = runs.last_mut()
+            && last.slot == slot
+        {
+            last.count += 1;
+        } else {
+            runs.push(Run {
+                slot,
+                first: groups[slot].instances.len() as u32,
+                count: 1,
+            });
+        }
         groups[slot].instances.push(InstanceData {
             rotation: b.rotation,
             translation: b.translation,
@@ -83,7 +102,7 @@ fn groups(scene: &Scene) -> Vec<Group> {
             ids: [b.mesh.revision, b.part.0, b.instance.0],
         });
     }
-    groups
+    (groups, runs)
 }
 
 // Current draws stay resident regardless of size. Bound the *additional*
@@ -98,27 +117,48 @@ struct Entry<G> {
     bytes: u64,
 }
 
+enum Prepared<'a> {
+    Reuse(usize),
+    Upload(Streams<'a>),
+}
+
 // Active groups first; older entries follow in most recently used order.
 // Stage a replacement so a failed upload leaves the last scene usable.
 fn prepare<G: Clone>(
     previous: &[Entry<G>],
     groups: &[Group],
     uncached: bool,
+    limit: u64,
     stats: &mut Counters,
-    mut upload: impl FnMut(&Packet) -> Result<(G, u64), String>,
+    mut upload: impl FnMut(&Packet, Streams<'_>) -> (G, u64),
 ) -> Result<Vec<Entry<G>>, String> {
     let mut entries = Vec::with_capacity(groups.len());
     let mut used = vec![false; previous.len()];
+    // Validate the final stream sizes (including seam splits and generated
+    // edges) for every miss before the first queue write.
+    let mut staged = Vec::with_capacity(groups.len());
     for group in groups {
-        let (geometry, bytes) =
-            if !uncached && let Some(i) = previous.iter().position(|e| e.source == group.source) {
+        check_size("instances", &group.instances, limit)?;
+        if !uncached && let Some(i) = previous.iter().position(|e| e.source == group.source) {
+            staged.push(Prepared::Reuse(i));
+        } else {
+            let streams = Streams::new(&group.source.mesh);
+            streams.check(limit)?;
+            staged.push(Prepared::Upload(streams));
+        }
+    }
+    for (group, prepared) in groups.iter().zip(staged) {
+        let (geometry, bytes) = match prepared {
+            Prepared::Reuse(i) => {
                 used[i] = true;
                 stats.hits += 1;
                 (previous[i].geometry.clone(), previous[i].bytes)
-            } else {
+            }
+            Prepared::Upload(streams) => {
                 stats.misses += 1;
-                upload(&group.source.mesh)?
-            };
+                upload(&group.source.mesh, streams)
+            }
+        };
         // Refresh the CPU reference on hits to avoid pinning an old revision.
         entries.push(Entry {
             source: group.source.clone(),
@@ -144,6 +184,16 @@ fn prepare<G: Clone>(
     Ok(entries)
 }
 
+fn check_size<T>(label: &str, data: &[T], limit: u64) -> Result<(), String> {
+    let size = size_of_val(data) as u64;
+    if size == 0 || size > limit {
+        return Err(format!(
+            "{label}: invalid buffer size {size} (limit {limit})"
+        ));
+    }
+    Ok(())
+}
+
 struct Streams<'a> {
     positions: Cow<'a, [Point]>,
     normals: Cow<'a, [Point]>,
@@ -153,6 +203,21 @@ struct Streams<'a> {
 }
 
 impl<'a> Streams<'a> {
+    fn check(&self, limit: u64) -> Result<(), String> {
+        check_size("positions", &self.positions, limit)?;
+        check_size("normals", &self.normals, limit)?;
+        check_size("faces", &self.faces, limit)?;
+        check_size("indices", &self.triangles, limit)?;
+        if !self.lines.is_empty() {
+            check_size("lines", &self.lines, limit)?;
+        }
+        if self.triangles.len() > u32::MAX as usize / 3 || self.lines.len() > u32::MAX as usize / 2
+        {
+            return Err("draw count exceeds u32".into());
+        }
+        Ok(())
+    }
+
     fn new(p: &'a Packet) -> Self {
         // WebGL2 has no portable per-primitive ID. Borrow the original streams
         // unless an index belongs to multiple faces; split just those seams.
@@ -207,6 +272,7 @@ struct Geometry {
 pub(super) struct Batches {
     entries: Vec<Entry<Geometry>>,
     instances: Vec<(Buffer, u32)>,
+    runs: Vec<Run>,
 }
 
 impl Batches {
@@ -218,24 +284,33 @@ impl Batches {
         metrics.inactive_packet_bytes = inactive.iter().map(|e| e.source.packet_bytes()).sum();
     }
 
+    fn slice(&self, run: &Run) -> wgpu::BufferSlice<'_> {
+        // WebGL2 requires first_instance = 0. Offset the binding instead.
+        let stride = size_of::<InstanceData>() as u64;
+        let start = u64::from(run.first) * stride;
+        self.instances[run.slot]
+            .0
+            .slice(start..start + u64::from(run.count) * stride)
+    }
+
     pub fn draw(&self, pass: &mut RenderPass<'_>) {
-        for (entry, (instances, count)) in self.entries.iter().zip(&self.instances) {
-            let g = &entry.geometry;
+        for run in &self.runs {
+            let g = &self.entries[run.slot].geometry;
             pass.set_vertex_buffer(0, g.positions.slice(..));
-            pass.set_vertex_buffer(1, instances.slice(..));
+            pass.set_vertex_buffer(1, self.slice(run));
             pass.set_vertex_buffer(2, g.normals.slice(..));
             pass.set_vertex_buffer(3, g.faces.slice(..));
             pass.set_index_buffer(g.indices.slice(..), IndexFormat::Uint32);
-            pass.draw_indexed(0..g.count, 0, 0..*count);
+            pass.draw_indexed(0..g.count, 0, 0..run.count);
         }
     }
 
     pub fn draw_lines(&self, pass: &mut RenderPass<'_>) {
-        for (entry, (instances, count)) in self.entries.iter().zip(&self.instances) {
-            if let Some((lines, n)) = &entry.geometry.lines {
+        for run in &self.runs {
+            if let Some((lines, n)) = &self.entries[run.slot].geometry.lines {
                 pass.set_vertex_buffer(0, lines.slice(..));
-                pass.set_vertex_buffer(1, instances.slice(..));
-                pass.draw(0..*n, 0..*count);
+                pass.set_vertex_buffer(1, self.slice(run));
+                pass.draw(0..*n, 0..run.count);
             }
         }
     }
@@ -244,24 +319,12 @@ impl Batches {
 struct Upload<'a> {
     device: &'a Device,
     queue: &'a Queue,
-    limit: u64,
     writes: crate::Writes,
 }
 
 impl Upload<'_> {
-    fn buffer<T: Pod>(
-        &mut self,
-        label: &str,
-        data: &[T],
-        usage: BufferUsages,
-    ) -> Result<Buffer, String> {
+    fn buffer<T: Pod>(&mut self, label: &str, data: &[T], usage: BufferUsages) -> Buffer {
         let size = size_of_val(data) as u64;
-        if size == 0 || size > self.limit {
-            return Err(format!(
-                "{label}: invalid buffer size {size} (limit {})",
-                self.limit
-            ));
-        }
         let buffer = self.device.create_buffer(&BufferDescriptor {
             label: Some(label),
             size,
@@ -271,29 +334,28 @@ impl Upload<'_> {
         self.queue
             .write_buffer(&buffer, 0, bytemuck::cast_slice(data));
         self.writes.write(size, true);
-        Ok(buffer)
+        buffer
     }
 
-    fn geometry(&mut self, mesh: &Packet) -> Result<(Geometry, u64), String> {
+    fn geometry(&mut self, s: Streams<'_>) -> (Geometry, u64) {
         let start = self.writes.bytes;
-        let s = Streams::new(mesh);
         let vertex = BufferUsages::VERTEX;
         let geometry = Geometry {
-            positions: self.buffer("positions", &s.positions, vertex)?,
-            normals: self.buffer("normals", &s.normals, vertex)?,
-            faces: self.buffer("faces", &s.faces, vertex)?,
-            indices: self.buffer("indices", &s.triangles, BufferUsages::INDEX)?,
+            positions: self.buffer("positions", &s.positions, vertex),
+            normals: self.buffer("normals", &s.normals, vertex),
+            faces: self.buffer("faces", &s.faces, vertex),
+            indices: self.buffer("indices", &s.triangles, BufferUsages::INDEX),
             count: (s.triangles.len() * 3) as u32,
             lines: if s.lines.is_empty() {
                 None
             } else {
                 Some((
-                    self.buffer("lines", &s.lines, vertex)?,
+                    self.buffer("lines", &s.lines, vertex),
                     (s.lines.len() * 2) as u32,
                 ))
             },
         };
-        Ok((geometry, self.writes.bytes - start))
+        (geometry, self.writes.bytes - start)
     }
 }
 
@@ -308,19 +370,17 @@ pub(super) fn upload(
     let mut upload = Upload {
         device,
         queue,
-        limit: device.limits().max_buffer_size,
         writes: Default::default(),
     };
-    let groups = groups(scene);
-    if groups
-        .iter()
-        .any(|g| size_of_val(g.instances.as_slice()) as u64 > upload.limit)
-    {
-        return Err("instance buffer exceeds device limit".into());
-    }
-    let entries = prepare(&previous.entries, &groups, uncached, &mut stats, |p| {
-        upload.geometry(p)
-    })?;
+    let (groups, runs) = groups(scene);
+    let entries = prepare(
+        &previous.entries,
+        &groups,
+        uncached,
+        device.limits().max_buffer_size,
+        &mut stats,
+        |_, streams| upload.geometry(streams),
+    )?;
     stats.geometry = std::mem::take(&mut upload.writes);
     // All fallible mesh preparation is complete. Instance slots have no
     // identity: rewrite the entire slot and reuse only exact-size buffers.
@@ -334,12 +394,19 @@ pub(super) fn upload(
             upload.writes.write(buffer.size(), false);
             buffer.clone()
         } else {
-            upload.buffer("instances", &g.instances, BufferUsages::VERTEX)?
+            upload.buffer("instances", &g.instances, BufferUsages::VERTEX)
         };
         instances.push((buffer, count));
     }
     stats.instances = upload.writes;
-    Ok((Batches { entries, instances }, stats))
+    Ok((
+        Batches {
+            entries,
+            instances,
+            runs,
+        },
+        stats,
+    ))
 }
 
 #[cfg(test)]
@@ -391,7 +458,15 @@ mod tests {
             body(4, mesh),
         ])
         .unwrap();
-        let batches = groups(&scene);
+        let (batches, runs) = groups(&scene);
+        assert_eq!(
+            runs,
+            [Run {
+                slot: 0,
+                first: 0,
+                count: 3
+            }]
+        );
         assert_eq!(batches.len(), 1);
         assert_eq!(batches[0].instances.len(), 3);
         let last = batches[0].instances[2];
@@ -406,9 +481,14 @@ mod tests {
         uncached: bool,
     ) -> (Vec<Entry<u32>>, Counters) {
         let mut stats = Counters::default();
-        let entries = prepare(previous, &groups(scene), uncached, &mut stats, |p| {
-            Ok((p.revision, 1024))
-        })
+        let entries = prepare(
+            previous,
+            &groups(scene).0,
+            uncached,
+            u64::MAX,
+            &mut stats,
+            |p, _| (p.revision, 1024),
+        )
         .unwrap();
         (entries, stats)
     }
@@ -433,7 +513,7 @@ mod tests {
         assert_eq!((stats.misses, stats.hits), (0, 1));
         assert_eq!(second[0].geometry, 0);
         assert!(Arc::ptr_eq(&second[0].source.mesh, &moved.bodies()[0].mesh));
-        let data = groups(&moved)[0].instances[1];
+        let data = groups(&moved).0[0].instances[1];
         assert_eq!(data.ids, [7, 42, 1]);
         assert_eq!(data.rotation, b.rotation);
         assert_eq!(data.color, b.color);
@@ -452,7 +532,7 @@ mod tests {
         a.visible = false;
         b.visible = false;
         let hidden = Scene::new(vec![a, b]).unwrap();
-        assert!(groups(&hidden).is_empty());
+        assert!(groups(&hidden).0.is_empty());
         let (idle, stats) = submit(&redo, &hidden, false);
         assert_eq!(stats, Counters::default());
         let (_, stats) = submit(&idle, &edited, false);
@@ -509,14 +589,47 @@ mod tests {
         let (entries, stats) = submit(&entries, &Scene::new(vec![]).unwrap(), false);
         assert_eq!(stats.evictions, 1);
         assert_eq!(submit(&entries, &original, false).1.misses, 1);
-        let failed = prepare(
-            &entries,
-            &groups(&original),
-            false,
-            &mut Counters::default(),
-            |_| Err("failure".into()),
-        );
-        assert!(failed.is_err());
         assert_eq!(entries.len(), MAX_INACTIVE);
+    }
+
+    #[test]
+    fn interleaved_groups_and_late_size_failure() {
+        let a = Scene::single(Packet::fixed()).bodies()[0].clone();
+        let mut b = a.clone();
+        b.instance = InstanceId(1);
+        Arc::make_mut(&mut b.mesh).edges = vec![[[0.; 3], [1.; 3]]; 13];
+        let mut copy = a.clone();
+        copy.instance = InstanceId(2);
+        copy.mesh = Arc::new(Packet::fixed());
+        let scene = Scene::new(vec![a, b, copy]).unwrap();
+        let (groups, runs) = groups(&scene);
+        assert_eq!(groups.len(), 2);
+        assert_eq!(
+            runs,
+            [
+                Run {
+                    slot: 0,
+                    first: 0,
+                    count: 1
+                },
+                Run {
+                    slot: 1,
+                    first: 0,
+                    count: 1
+                },
+                Run {
+                    slot: 0,
+                    first: 1,
+                    count: 1
+                },
+            ]
+        );
+        // A's largest stream is 288 bytes; only B's final lines exceed it.
+        let mut stats = Counters::default();
+        let failed = prepare::<()>(&[], &groups, false, 288, &mut stats, |_, _| {
+            panic!("queue write before preflight completed")
+        });
+        assert!(failed.is_err_and(|e| e.starts_with("lines:")));
+        assert_eq!(stats, Counters::default());
     }
 }

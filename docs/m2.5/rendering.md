@@ -78,6 +78,16 @@ on every worker round trip.
   is counted on the first frame. Camera and selection draws skip scene
   upload. The uncached control skips cross-scene geometry lookup and
   history, keeping identical instancing, shaders and uniform behavior.
+* Both triangle and line passes follow visible occurrence order. In A, B,
+  A′, the two identical meshes share geometry and one instance buffer.
+  Separate draws bind slices of that buffer with first instance zero for
+  WebGL2. Only consecutive occurrences of a group share a draw, preserving
+  the last colour at equal depth.
+* Before any queue writes, the renderer checks every instance buffer and
+  stages all missing streams, including split vertices and derived lines,
+  to check final sizes and draw counts. A rejected size leaves the prior
+  scene and counters intact. Scratch arrays for misses can coexist during
+  preflight.
 
 ## Bounds, picking and lifetime
 
@@ -140,3 +150,6 @@ linear traversal and a separately transformed mesh. [Cache tests](../../crates/v
 cover independent copies, hidden bodies, undo/redo, failed preparation,
 both eviction limits and changes to individual streams or settings under
 stable IDs and bounds.
+The order regression checks the centre pixel of three coplanar occurrences
+against the last occurrence's colour. The size regression rejects an
+oversized final edge stream before the first group's upload callback.

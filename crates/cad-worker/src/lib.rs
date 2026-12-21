@@ -81,7 +81,7 @@ impl Job {
         let [body] = self.0.scene.bodies() else {
             return Err("Expected one preview body".into());
         };
-        Ok(body.mesh.encode())
+        Ok(body.encode_legacy_packet())
     }
     pub fn manifest(&self) -> String {
         self.0.manifest.to_string()
