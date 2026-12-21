@@ -42,7 +42,8 @@ just m5-full
 
 `m5-full` rebuilds, runs `scripts/check5.sh full` with fresh outputs,
 then verifies the results offline. It includes both timing controls, the
-mixed-version race and an allocator build. With matching artifacts,
+portable project, bridge checks, mixed-version race and an allocator
+build. With matching artifacts,
 `DIST` selects a release, `PROFILE_DIST` selects a separate build made
 with `sh scripts/profile35.sh "$dest" "$DIST"`. `just m5-browser`,
 `m5-bench` and `m5-soak` run the individual Chromium stages. Specify
@@ -129,3 +130,30 @@ Another overlapping build lost a dependency during rustdoc. Rebuild the
 affected targets if reusing archives; keep separate output paths and
 avoid sharing writable caches across concurrent builds. Use a fresh
 profile and keep the baseline binaries immutable.
+
+## Which build passed which checks
+
+* The baseline CLI and both sides of the browser pair were frozen before
+  implementation. `project-full` used the distinct `2da8921` control.
+  The M4 smoke, `project-full` and isolated legacy runs covered the first
+  implementation. The full M5 replay used the ordered-comparison build.
+* After the multi-cell drag and inspector changes, the disposable
+  [third-family run](evidence/grid-third.json) reused the native compiler
+  cache serially and compiled the container worker in its own directory.
+  The normal rebuild restored all nine public catalog entries and excluded
+  Test stand. The Studio and worker fingerprints are in
+  [payload.json](evidence/payload.json).
+* The final `m5-check` ran all current CLI, reader, [tour](evidence/grid-tour.json),
+  [sample](evidence/grid-sample.json) and storage checks. `project-browser`
+  and `m5-compat` passed again. Both independent geometry reports matched
+  the preceding run. `m5-rollback` and `m5-cross` passed on the rebuilt
+  pair. Firefox under Xvfb logged DRI3 and debug renderer warnings and an
+  internal URL-classifier message. Its storage and editing assertions
+  passed. The browser checks have different coverage: Chromium checks
+  manufacturing downloads, Firefox and WebKit check project editing,
+  saves and recovery.
+* The full command gained the separate sample and bridge checks after the
+  timed run. In the first replay the allocator script reused the tour's
+  `backup.json` path after verification. A separate `soak-backup.json`
+  now keeps the synthetic sentinel backup available for reader replays.
+  No baseline or application project was overwritten.

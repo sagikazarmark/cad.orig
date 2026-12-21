@@ -30,7 +30,7 @@ Choose optional function pointers and fixed names instead.
 * Third family budget: one generator module and registration in generators
   lib.rs, optional new component registration in assembly.rs if new local
   shapes are required, optional Studio editor. Zero persistence, worker,
-  CLI logic or generic export edits. Exercise an assembly family reusing
+   CLI logic or generic export edits. Exercise an assembly family reusing
    existing components and the default editor. Rebuild all clients together.
 
 ## Implementation and extension exercise
@@ -50,8 +50,8 @@ out-of-range lift and makes a STEP and ZIP with counts. The JSON from
 `quantities` matches the exported BOM. [Chromium](evidence/grid-third.json)
 chooses Create → Lab, uses the default Schemaform editor, rejects 21 mm,
 accepts 6 mm and opens a v2 fork. Both kernel and headless fork tests
-passed. The script contains the
-only registration edits; the installed catalog never includes Test stand.
+passed. The script contains the only registration edits; the installed
+catalog never includes Test stand.
 Custom grid and rack controls are opt-in Rust adapters under Studio
 `assembly`; the generic placement form remains Dioform. The Create menu,
 project and engine do not interpret a schema as executable code.
