@@ -253,9 +253,11 @@ async function exercise(p,cdp) {
   }
   async function resize(width,height,deviceScaleFactor) {
     await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor,mobile:false});
-    await p.waitForFunction(dpr => devicePixelRatio===dpr && probe.views().every(panel => {
+    // Headed Chromium on Xvfb can report 1.499999996 for a 1.5 override.
+    await p.waitForFunction(dpr => Math.abs(devicePixelRatio-dpr)<1e-6 && probe.views().every(panel => {
       const canvas = panel.querySelector('canvas'), rect = canvas.getBoundingClientRect();
-      return canvas.width===Math.round(rect.width*dpr) && canvas.height===Math.round(rect.height*dpr);
+      return canvas.width===Math.round(rect.width*devicePixelRatio) &&
+        canvas.height===Math.round(rect.height*devicePixelRatio);
     }),deviceScaleFactor);
     await p.evaluate(() => probe.settle());
     log.checks.push({name:'Resize',width,height,deviceScaleFactor});
@@ -462,7 +464,12 @@ try {
     log.pass = true;
   } catch (e) {
     log.failure = e.stack;
-    log.last = await page.evaluate(() => ({engine:probe.engine(),frames:probe.frames(),
+      log.last = await page.evaluate(() => ({engine:probe.engine(),frames:probe.frames(),
+        dpr:devicePixelRatio,viewport:[innerWidth,innerHeight],
+        canvases:probe.views().map(panel=>{
+          const c=panel.querySelector('canvas'),rect=c.getBoundingClientRect();
+          return {pixels:[c.width,c.height],css:[rect.width,rect.height]};
+        }),
       trace:probe.trace,traffic:probe.traffic,violations:probe.violations,
       trial:probe.trial()?.textContent,alerts:[...document.querySelectorAll('[role=alert]')].map(e => e.textContent)}))
       .catch(() => null);

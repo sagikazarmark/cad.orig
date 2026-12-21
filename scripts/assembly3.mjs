@@ -83,7 +83,18 @@ try {
   await p.addInitScript(()=>{
     window.buildCount=0;
     window.Worker=class extends Worker {
-      postMessage(d,...args){if(d.kind==='build')window.buildCount++;super.postMessage(d,...args);}
+      postMessage(d,...args){
+        if(d.kind==='build'){
+          window.buildCount++;
+          if(window.rejectPlacement) {
+            window.rejectPlacement=false;
+            const design=JSON.parse(d.design);
+            design.parameters.instances[0].translation[0]=1001;
+            d={...d,design:JSON.stringify(design)};
+          }
+        }
+        super.postMessage(d,...args);
+      }
     };
   });
   await p.setViewportSize({width:1500,height:960});
@@ -205,6 +216,28 @@ try {
   chain.instances.forEach(({pose:{translation:[x,y,z]}},i)=>
     close(shifted.instances[i].pose.translation,[x,y+dy,z]));
   await commit('undo chain motion',()=>click('Undo'),true);
+  // Reject the outgoing request in the actual worker. The UI's temporary
+  // frame must disappear while the previous accepted bounds remain pickable.
+  const prior=await engine(), priorViews=await frames(p);
+  await p.evaluate(()=>window.rejectPlacement=true);
+  await p.mouse.move(...origin);
+  await p.mouse.down();
+  await p.mouse.move(origin[0]+40,origin[1]-30,{steps:10});
+  await p.waitForSelector('[data-trial=true]');
+  assert(await p.locator('#model').evaluate(e=>!!e.closest('[inert]')));
+  assert(await p.locator('[data-instance=upper]').evaluate(e=>!!e.closest('[inert]')));
+  await p.mouse.up();
+  await p.waitForFunction(views=>{
+    const e=JSON.parse(document.querySelector('main').dataset.engine);
+    return e.failure==='Modeling' && [...document.querySelectorAll('section')].every((el,i)=>{
+      const f=JSON.parse(el.dataset.frame);
+      return f.revision===views[i].revision && JSON.stringify(f.bounds)===JSON.stringify(views[i].bounds);
+    });
+  },priorViews);
+  assert.equal((await engine()).accepted,prior.accepted);
+  assert(await p.isDisabled('#export') && await p.isDisabled('#bundle'));
+  const repaired=await commit('undo worker-rejected drag',()=>click('Undo'),true);
+  assert.deepEqual(repaired.configuration,chain.configuration);
   await p.click('#handles');
   const child=chain.configuration.parameters.instances.find(i=>i.attachment &&
     chain.configuration.parameters.instances.some(j=>j.id===i.attachment.parent && j.attachment));

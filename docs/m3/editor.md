@@ -59,3 +59,19 @@ leaves the previous accepted scene and disables export. Use Undo or
 repair the rejected design. Cancellation discards the trial; no history
 or CAD job is created. History retains up to 64 snapshots. Reload clears
 history, temporary visibility and selection.
+
+## Inspection
+
+**Measure** on the assembly panel hides movement handles. Choose two
+named anchors on the current row, select another row between points,
+or pick surfaces directly in any assembled view. The A and B markers
+and XYZ readout are in world millimetres. Delta is B minus A. Two
+analytic anchor origins give the Euclidean distance between resolved
+frames. A surface click uses the displayed triangle hit and makes the
+result a mesh estimate. Three decimal places are display precision only.
+The next pick restarts the pair. End measurement or change the document
+to clear both points. Measurements do not enter history or trigger builds.
+
+For relationships to a local file, see [STEP references](references.md).
+Use the [CLI interference report](interference.md) for explicit solid
+checks. A centre distance cannot establish clearance.

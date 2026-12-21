@@ -332,6 +332,57 @@ async function checkResize(p, wait, capture, revision, result, filename) {
   samples.topPick = picked.views.map(({frame}) => ({hit:frame.hit,uploaded:frame.uploaded}));
 }
 
+// Opt in so the same driver can still replay earlier static releases.
+async function assembly(p, root, result, filename) {
+  await p.resize(1500,1000);
+  await p.goto(`${root}/studio/?model=assembly&multi&debug`);
+  const ready = revision => until('three assembly frames',async()=>{
+    const s = await p.evaluate(state);
+    if (s.failure) throw Error(s.status);
+    return s.ready && s.views.length===3 && s.revision>revision && s;
+  });
+  const first=await ready(0);
+  result.adapter=first.adapter;
+  assert.equal(first.config.model_version,2);
+  await p.click('#handles');
+  await until('assembly handles',()=>p.evaluate(()=>document.querySelectorAll('[data-handle]').length>=6));
+  await p.click('[data-instance="spacer-left"]');
+  const action=async label=>{
+    const buttons=await p.evaluate(()=>Array.from(document.querySelectorAll('.inputs button'),(b,i)=>{
+      b.dataset.testAction=i;
+      return b.textContent.trim();
+    }));
+    assert(buttons.includes(label),label);
+    await p.click(`[data-test-action="${buttons.indexOf(label)}"]`);
+  };
+  await action('Attach');
+  await until('anchor selection',()=>p.evaluate(()=>document.querySelector('#parent-anchor')?.value));
+  await p.evaluate(()=>{
+    for (const [id,value] of [['child-anchor','bottom_center'],['parent-anchor','left_hole']]) {
+      const el=document.getElementById(id);
+      el.value=value;
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+  });
+  await action('Preview alignment');
+  await until('locked preview',()=>p.evaluate(()=>document.querySelectorAll('[data-marker]').length===3 &&
+    document.querySelector('#export').disabled && document.querySelector('#save').disabled));
+  await action('Confirm attachment');
+  const linked=await ready(first.revision);
+  result.attachment=linked.config.parameters.instances[1].attachment;
+  assert.deepEqual(result.attachment,{parent:'base',parent_anchor:'left_hole',child_anchor:'bottom_center'});
+  await p.click('[data-instance="base"]');
+  await p.click('#measure');
+  await p.click('[data-measure="left_hole"]');
+  await p.click('[data-measure="right_hole"]');
+  result.measurement=await until('measurement',()=>p.evaluate(()=>{
+    const text=document.querySelector('#distance')?.textContent;
+    return text?.includes('48.000 mm') && text;
+  }));
+  assert.equal((await p.evaluate(state)).revision,linked.revision);
+  fs.writeFileSync(`${filename}.png`,await p.screenshot());
+}
+
 fs.mkdirSync(out, {recursive:true});
 const server = await serve();
 try {
@@ -353,6 +404,11 @@ try {
             console.error(name, model, e);
             process.exitCode = 1;
           }
+        }
+        if (process.env.M3==='1') {
+          report.assembly={};
+          await assembly(p,server.root,report.assembly,`${base}-assembly`);
+          console.log(name,'assembly passed');
         }
       });
     } catch (e) {
