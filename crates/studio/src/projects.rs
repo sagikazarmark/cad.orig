@@ -328,18 +328,26 @@ impl Desk {
         let ticket = (state.peek().read_epoch, *self.editor.import_id.peek());
         spawn_forever(async move {
             let response = JsFuture::from(storage("list", "", &JsValue::NULL, "", "")).await;
-            if list != state.peek().list_epoch {
+            // Opening the panel requests a fresher list. It must not cancel
+            // startup restore; an explicit selection or edit invalidates its
+            // separate read ticket below.
+            let latest = list == state.peek().list_epoch;
+            if !latest && !startup {
                 return;
             }
             let parsed = response.ok().and_then(|v| {
                 serde_json::from_str::<(String, Vec<(String, String)>)>(&v.as_string()?).ok()
             });
             let Some((last, names)) = parsed else {
-                state.write().notice =
-                    "Storage unavailable · use session only and download a backup".into();
+                if latest {
+                    state.write().notice =
+                        "Storage unavailable · use session only and download a backup".into();
+                }
                 return;
             };
-            state.write().names = names;
+            if latest {
+                state.write().names = names;
+            }
             if startup
                 && !last.is_empty()
                 && self.current(ticket)

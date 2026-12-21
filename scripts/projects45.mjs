@@ -249,6 +249,17 @@ async function failures(){
   await open();
   const [a,b]=await docs();
   const start=await backup('start');
+  // Opening the launcher while startup enumeration is pending must refresh
+  // its list without cancelling restoration of the active project.
+  await p.addInitScript(()=>{if(location.search.includes('holdList'))window.hold='readonly';});
+  await p.goto(server.root+'/studio/?debug&holdList');
+  await p.waitForFunction(()=>window.resume);
+  await p.evaluate(()=>{window.hold=null;});
+  await open();
+  await button('Previous save').waitFor();
+  await p.evaluate(()=>window.resume());
+  await saved();await ready();
+  assert.deepEqual(await backup(),start);
   await close();
   await p.fill('#bay-slot','5.');
   await p.dispatchEvent('#bay-slot','keydown',{key:'Escape',isComposing:true});
