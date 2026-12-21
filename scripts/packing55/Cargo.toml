@@ -1,0 +1,21 @@
+[workspace]
+
+[package]
+name = "packing55"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib","rlib"]
+
+[features]
+default=["max","atlas"]
+max=["dep:binpack2d"]
+atlas=["dep:crunch"]
+
+[dependencies]
+binpack2d={version="=1.0.1",optional=true}
+crunch={version="=0.5.3",optional=true}
+
+[profile.release]
+strip=true

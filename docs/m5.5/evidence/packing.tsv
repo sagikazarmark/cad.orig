@@ -1,0 +1,69 @@
+case	method	median_us	p95_us	plates	missing	mm2	bounds_mm
+ps1	Shelf	0.40	2.29	1	[]	20959	214.5x172.5
+ps1	Edge	0.52	0.55	1	[]	20959	219x130
+ps1	Max	0.73	0.85	1	[]	20959	219x134.5
+ps1	Atlas	0.96	1.13	1	[]	20959	214.5x130.5
+coupon	Shelf	0.30	0.38	1	[]	2477	125x60
+coupon	Edge	0.42	0.47	1	[]	2477	35x97
+coupon	Max	0.53	0.60	1	[]	2477	60x112
+coupon	Atlas	0.74	0.80	1	[]	2477	20x162
+squares	Shelf	1.76	3.67	2	[]	55112	227.5x227.5+227.5x88
+squares	Edge	9.26	13.53	2	[]	55112	227.5x227.5+227.5x88
+squares	Max	3.43	4.27	2	[]	55112	227.5x227.5+134.5x227.5
+squares	Atlas	7.75	7.99	2	[]	55112	227.5x227.5+227.5x134.5
+mix	Shelf	3.95	5.14	2	[]	54456.7008	243.18x243.58+242.18x167.56
+mix	Edge	17.21	19.21	2	[]	54456.7008	245.83x245.25+63.77x141.91
+mix	Max	9.50	16.17	2	[]	54456.7008	245.76x245.86+101.1x166.42
+mix	Atlas	28.26	37.14	2	[]	54456.7008	234.41x242.13+127.88x243.16
+rails	Shelf	5.83	7.92	5	[]	14080	241x241+241x241+241x241+241x241+241x220
+rails	Edge	11.50	12.27	1	[]	14080	220x219
+rails	Max	4.56	5.37	1	[]	14080	220x219
+rails	Atlas	11.00	11.27	1	[]	14080	241x241
+key	Shelf	0.25	0.36	1	[]	648	64x12
+key	Edge	0.31	0.34	1	[]	648	18x46
+key	Max	0.36	0.40	1	[]	648	64x12
+key	Atlas	0.48	0.52	1	[]	648	64x12
+duplicates	Shelf	0.03	0.05	duplicate_rejected
+duplicates	Edge	0.03	0.03	duplicate_rejected
+duplicates	Max	0.03	0.03	duplicate_rejected
+duplicates	Atlas	0.03	0.03	duplicate_rejected
+rotate	Shelf	0.12	0.14	1	[]	3200	40x80
+rotate	Edge	0.13	0.15	1	[]	3200	40x80
+rotate	Max	0.14	0.16	1	[]	3200	40x80
+rotate	Atlas	0.17	0.20	1	[]	3200	40x80
+locked	Shelf	0.07	0.07	0	[0]	0	
+locked	Edge	0.07	0.07	0	[0]	0	
+locked	Max	0.07	0.07	0	[0]	0	
+locked	Atlas	0.11	0.11	0	[0]	0	
+pin	Shelf	14.22	20.77	2	[]	54456.7008	244.89x245.32+229.91x133.12
+pin	Edge	15.25	16.61	2	[]	54456.7008	244.89x245.32+200.06x89.64
+pin	Max	15.75	16.75	2	[]	54456.7008	244.89x245.32+122.58x239.1
+pin	Atlas	17.87	18.84	2	[]	54456.7008	244.89x245.32+242.46x112.01
+keepout	Shelf	16.17	17.98	2	[]	54456.7008	244.89x245.32+148.92x170.27
+keepout	Edge	16.51	17.27	2	[]	54456.7008	244.89x245.32+148.92x170.27
+keepout	Max	16.63	16.85	2	[]	54456.7008	244.89x245.32+148.92x170.27
+keepout	Atlas	16.05	16.94	2	[]	54456.7008	244.89x245.32+148.92x170.27
+exact	Shelf	0.09	0.12	1	[]	60516	246x246
+exact	Edge	0.10	0.11	1	[]	60516	246x246
+exact	Max	0.10	0.11	1	[]	60516	246x246
+exact	Atlas	0.13	0.14	1	[]	60516	246x246
+over	Shelf	0.10	0.15	0	[0]	0	
+over	Edge	0.11	0.15	0	[0]	0	
+over	Max	0.11	0.15	0	[0]	0	
+over	Atlas	0.15	0.19	0	[0]	0	
+rail420	Shelf	0.11	0.13	0	[0]	0	
+rail420	Edge	0.11	0.14	0	[0]	0	
+rail420	Max	0.11	0.14	0	[0]	0	
+rail420	Atlas	0.15	0.18	0	[0]	0	
+height	Shelf	0.04	0.04	0	[0]	0	
+height	Edge	0.04	0.04	0	[0]	0	
+height	Max	0.04	0.04	0	[0]	0	
+height	Atlas	0.04	0.04	0	[0]	0	
+two	Shelf	0.15	0.20	2	[]	33800	130x130+130x130
+two	Edge	0.18	0.19	2	[]	33800	130x130+130x130
+two	Max	0.22	0.24	2	[]	33800	130x130+130x130
+two	Atlas	0.30	0.34	2	[]	33800	130x130+130x130
+alternating	Shelf	3.33	4.04	2	[]	23040	240x243+3x240
+alternating	Edge	6.15	6.42	2	[]	23040	240x243+3x240
+alternating	Max	4.80	5.18	2	[]	23040	240x243+3x240
+alternating	Atlas	10.81	10.99	2	[]	23040	240x243+3x240
