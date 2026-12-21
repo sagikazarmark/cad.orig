@@ -85,16 +85,27 @@ try {
     log.distance=await p.innerText('#distance');
     assert.match(log.distance,/Analytic · 0\.000 mm/);
     await p.click('#measure');
-    await p.getByRole('checkbox',{name:'Show STEP reference'}).click();
+    const show=p.getByRole('checkbox',{name:'Show STEP reference'});
+    await show.focus();await p.keyboard.press('Space');
+    assert(!await show.isChecked());
     await p.selectOption('#format','manifest');
+    log.warned=[];
     for (const width of [390,1500]) {
       await p.setViewportSize({width,height:960});
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       for(const [control,warning] of [['save','source-save'],['bundle','source-export'],['export','source-export']]) {
         assert.equal(await p.getAttribute('#'+control,'aria-describedby'),warning);
         const el=p.locator('#'+warning);
         assert(await el.isVisible());
         assert.match(await el.innerText(),/private headers.*hidden.*reference-only/);
         assert(await el.evaluate(e=>e.scrollWidth<=e.clientWidth));
+        log.warned.push({width,control,warning});
+      }
+      if(width===390) {
+        await p.locator('#save').focus();
+        const [dl]=await Promise.all([p.waitForEvent('download'),p.keyboard.press('Enter')]);
+        assert.deepEqual(JSON.parse(await readFile(await dl.path())),attached.configuration);
+        await dl.delete();
       }
     }
     await save('#export','manifest.json');
@@ -109,9 +120,23 @@ try {
   }
   await save('#save','reference.json');
   await save('#bundle','reference.zip');
-  await change('undo',()=>button('Undo').click());
+  const undone=await change('undo',()=>button('Undo').click());
+  if(audit) {
+    assert.deepEqual(undone.configuration.parameters.definitions,attached.configuration.parameters.definitions);
+    assert.deepEqual((await change('redo',()=>button('Redo').click())).configuration,attached.configuration);
+    await change('undo again',()=>button('Undo').click());
+  }
   const restored=await change('reopen',()=>p.setInputFiles('#import',`${out}/reference.json`));
   assert.deepEqual(restored.configuration,attached.configuration);
+  if(audit) {
+    const invalid=structuredClone(restored.configuration);
+    invalid.parameters.definitions.at(-1).component.parameters.sha256='0'.repeat(64);
+    await p.setInputFiles('#import',{name:'changed.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(invalid))});
+    await p.waitForFunction(()=>document.querySelector('.inputs [role=alert]')?.innerText.includes('sha256'));
+    assert.deepEqual((await ready()).configuration,attached.configuration);
+    await change('replace',()=>p.setInputFiles('#import','examples/attached.json'),false);
+    assert.equal(await p.locator('#source-save,#source-export').count(),0);
+  }
   assert(log.requests.every(([method,url])=>method==='GET' && url.startsWith(server.root+'/')));
   assert.deepEqual(errors,[]);
   log.pass=true;

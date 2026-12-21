@@ -29,6 +29,7 @@ async function run(name) {
   const design=fixture(name);
   const {page:p,browser,errors}=await session({noGpu:process.env.NO_GPU==='1'});
   const cdp=await p.context().newCDPSession(p);
+  const tree=process.env.HEAP_CLASSES==='1';
   const log={name,steps,browser:browser.version(),samples:[],started:new Date().toISOString()};
   const save=()=>fs.writeFileSync(`${root}/${name}.json`,JSON.stringify(log)+'\n');
   const button=name=>p.getByRole('button',{name,exact:true});
@@ -71,8 +72,26 @@ async function run(name) {
     });
     assert(mem.undo+mem.redo<=64);
     if(phase==='fresh') assert.equal(mem.undo+mem.redo+mem.historyBytes,0);
-    log.samples.push({phase,commits:count,...mem,heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,
-      dom:await cdp.send('Memory.getDOMCounters')});
+    const sample={phase,commits:count,...mem,heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,
+      dom:await cdp.send('Memory.getDOMCounters')};
+    if(tree && phase==='cycle' && [200,600,1000,2000,5000].includes(count)) {
+      // Retain totals by V8 node type only; never save snapshot strings.
+      const chunks=[];
+      const push=({chunk})=>chunks.push(chunk);
+      cdp.on('HeapProfiler.addHeapSnapshotChunk',push);
+      await cdp.send('HeapProfiler.takeHeapSnapshot',{reportProgress:false});
+      cdp.off('HeapProfiler.addHeapSnapshotChunk',push);
+      const {nodes,snapshot:{meta}}=JSON.parse(chunks.join(''));
+      const fields=meta.node_fields, types=meta.node_types[fields.indexOf('type')];
+      sample.classes={};
+      for(let j=0;j<nodes.length;j+=fields.length) {
+        const type=types[nodes[j+fields.indexOf('type')]];
+        const entry=sample.classes[type]??={count:0,bytes:0};
+        entry.count++;
+        entry.bytes+=nodes[j+fields.indexOf('self_size')];
+      }
+    }
+    log.samples.push(sample);
     save();
     console.log(name,phase,count,mem.live,mem.count,mem.historyBytes);
   }
@@ -181,6 +200,21 @@ async function run(name) {
     }
     baseline=null;
     await p.setInputFiles('#import','examples/chain.json');await ready();await sample('fresh');
+    if(process.env.REPLACE) {
+      log.replacements=[];
+      for(let i=1;i<=100;i++) {
+        await p.setInputFiles('#import',{name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(design))});
+        await ready();await check();
+        await p.click('[data-instance="spacer-left"]');
+        await p.click('[data-instance="base"]');
+        await p.setInputFiles('#import','examples/chain.json');await ready();
+        assert.deepEqual(await p.evaluate(()=>probe.engine().manifest.configuration),read('examples/chain.json'));
+        if(i===1||i%10===0) {
+          await sample('fresh');
+          log.replacements.push({round:i,...log.samples.pop()});
+        }
+      }
+    }
     log.finished=new Date().toISOString();
     log.pass=true;
   } catch(e) {log.failure=e.stack;throw e;}

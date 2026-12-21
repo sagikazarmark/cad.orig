@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 const out=process.env.RESULTS||'out/m35', cad=`${process.env.CARGO_TARGET_DIR||'target'}/release/cad`;
 const server=await serve(process.argv[2]);
 const rows=[];
+fs.mkdirSync(out,{recursive:true});
 function assembly(n,deep) {
   const design=JSON.parse(fs.readFileSync('examples/attached.json'));
   const {instances,definitions}=design.parameters;
@@ -57,7 +58,7 @@ async function exercise(n,deep) {
     await p.setInputFiles('#import',{name:'scale.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(design))});
     const start=await ready(), initial=start.e.manifest;
     assert.deepEqual(initial.configuration,design);
-    const row={name,n,device:await diagnostics(p),ms:[],resident:start.f.residentBytes,entries:start.f.entries,
+    const row={name,n,device:await diagnostics(p),ms:[],moveMs:[],resident:start.f.residentBytes,entries:start.f.entries,
       triangles:start.f.triangles,worker:start.e.capacity,uploads:start.f.total.geometry};
     await p.click(`[data-instance="${design.parameters.instances.at(-1).id}"]`);
     await p.waitForFunction(i=>probe.frames()[0].hit?.instance===i,n-1);
@@ -74,7 +75,16 @@ async function exercise(n,deep) {
     for(let i=0;i<20;i++) {
       const box=await p.evaluate(hit,'tx');
       const [[x,y]]=pathFor(box,current.f.bounds,current.e.manifest.instances[0].pose,0,false,false,i%2?-5:5,1);
-      await p.mouse.move(box.x,box.y);await p.mouse.down();await p.mouse.move(x,y);await p.mouse.up();
+      await p.mouse.move(box.x,box.y);await p.mouse.down();await p.mouse.move(x,y);
+      const move=await p.evaluate(async()=>{
+        await probe.settle();
+        const {trace,traffic}=probe;
+        if(traffic.length||!probe.trial()) throw Error('unexpected dispatch during drag');
+        return trace.views[0].at(-1).submitted-trace.inputs[0].at;
+      });
+      assert(move>=0);
+      row.moveMs.push(move);
+      await p.mouse.up();
       current=await ready();
       const at=await p.evaluate(()=>{const t=probe.trace.pointerup;probe.trace=null;return t;});
       row.ms.push(current.f.submitted-at);
@@ -96,6 +106,11 @@ async function exercise(n,deep) {
     assert.deepEqual(restored.e.manifest.instances,current.e.manifest.instances);
     const [zip]=await Promise.all([p.waitForEvent('download'),p.click('#bundle')]);
     await zip.saveAs(`${out}/${name}.zip`);
+    const worker=JSON.parse(execFileSync('python3',['-c',
+      'from zipfile import ZipFile;import sys;print(ZipFile(sys.argv[1]).read("manifest.json").decode())',`${out}/${name}.zip`]));
+    assert.deepEqual(worker.instances,current.e.manifest.instances);
+    assert.equal(worker.export.build.length,n);
+    row.instanceWrites=current.f.total.instances.bytes-start.f.total.instances.bytes;
     const cli=JSON.parse(execFileSync(cad,['generate',`${out}/${name}.json`,'--out',`${out}/${name}`,'--format','step','--json']));
     assert.deepEqual(cli.instances,current.e.manifest.instances);
     assert.equal(JSON.parse(execFileSync(cad,['inspect',`${out}/${name}/assembly.step`,'--json'])).solids,n);
