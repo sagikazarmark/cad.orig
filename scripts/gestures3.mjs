@@ -9,14 +9,15 @@ const smoke = process.env.SMOKE === '1';
 const out = process.env.RESULTS || `out/gestures3${smoke ? '-smoke' : ''}`;
 const fixture = 'examples/attached.json';
 const design = JSON.parse(await readFile(fixture));
-const route = '/studio/?model=assembly&multi&debug';
+const single = process.env.SINGLE==='1';
+const route = '/studio/?model=assembly&debug'+(single?'':'&multi');
 const log = {date:new Date().toISOString(), route, fixture, smoke, args, cpu:os.cpus()[0].model,
   headed:process.env.HEADED === '1', noGpu:process.env.NO_GPU === '1',
   traffic:[], downloads:[], checks:[], gestures:[], drift:[], retained:[]};
 
 // Keep only the current gesture in the page heap. Both clocks are performance.now()
 // in the page; MutationObserver delivery time is never used as submission time.
-function observe() {
+export function observe() {
   const b = window.probe = {
     traffic:[], violations:[],
     engine:() => JSON.parse(document.querySelector('main')?.dataset.engine || 'null'),
@@ -40,7 +41,13 @@ function observe() {
         const handle = ev.target.closest('[data-handle]')?.dataset.handle;
         if (!handle) return;
         b.held = true;
-        b.trace = {handle, id:ev.pointerId, x:ev.clientX, y:ev.clientY, inputs:[], views:[[],[],[]]};
+        b.trace = {handle, id:ev.pointerId, x:ev.clientX, y:ev.clientY, inputs:[], views:b.views().map(()=>[]), raf:[]};
+        requestAnimationFrame(function tick() {
+          if (b.held && b.trace && b.trace.raf.length<500) {
+            b.trace.raf.push(performance.now());
+            requestAnimationFrame(tick);
+          }
+        });
       }
       const t = b.trace;
       if (!t || t.id !== ev.pointerId) return;
@@ -77,7 +84,7 @@ function observe() {
 
 // Sample actual SVG geometry in CSS pixels. A group's child, the stroke of a
 // path, or a small filled grip can all be the only reachable part of a handle.
-function hit(handle) {
+export function hit(handle) {
   const panel = probe.views()[0];
   const selector = `[data-handle="${handle}"]`;
   for (const root of panel.querySelectorAll(selector)) {
@@ -118,7 +125,7 @@ const rotate = (v,xyz) => xyz.reduce((w,d,i) => turn(w,i,d),v);
 // Independent orthographic projection for the default fitted isometric camera.
 // Recompute the scale after every commit: the fixed reference changes the bounds.
 // Invert the projected ring plane once, then walk a circular arc in part space.
-function pathFor(box, bounds, pose, axis, local, rotation, delta, count=5) {
+export function pathFor(box, bounds, pose, axis, local, rotation, delta, count=5) {
   const {x,y,left,top,width,height,aspect} = box;
   const size = 1.07*Math.hypot(...sub(bounds[1],bounds[0]))/Math.min(1,aspect);
   const project = ([x,y,z]) => [(x+y)/Math.sqrt(2)*width/(size*aspect),
@@ -185,8 +192,10 @@ function summary() {
     geometryBytes:log.final.map((f,i) => f.total.geometry.bytes-log.initial[i].total.geometry.bytes)};
   for (const [name,prefix] of [['translation','t'],['rotation','r']]) {
     const rows = log.gestures.filter(g => g.handle.startsWith(prefix));
-    const frameMs = [0,1,2].map(i => stats(rows.flatMap(g => intervals(g.views[i].map(f => f.submitted)))));
+    const frameMs = log.initial.map((_,i) => stats(rows.flatMap(g => intervals(g.views[i].map(f => f.submitted)))));
     result[name] = {gestures:rows.length, builds:rows.filter(g => g.build).length,
+      inputMs:stats(rows.flatMap(g=>intervals(g.inputs.map(m=>m.at)))),
+      rafMs:stats(rows.flatMap(g=>intervals(g.raf))),
       mainFrameMs:frameMs[0], topFrameMs:frameMs[1], frontFrameMs:frameMs[2],
       below33msP95:frameMs.every(f => f.p95<33),
       moveToAllViewsMs:stats(rows.flatMap(g => g.latencies)),
@@ -206,12 +215,12 @@ async function exercise(p,cdp) {
     return traffic;
   };
   async function ready(after=0) {
-    await p.waitForFunction(after => {
+    await p.waitForFunction(({after,count}) => {
       const e = probe.engine(), frames = probe.frames();
       return e?.failure || (e?.can_export && e.accepted>after && e.accepted===e.revision &&
         !probe.trial() && probe.controls().every(el => el && !el.disabled) &&
-        frames.length===3 && frames.every(f => f?.revision===e.accepted));
-    },after);
+        frames.length===count && frames.every(f => f?.revision===e.accepted));
+    },{after,count:single?1:3});
     const {engine,frames} = await p.evaluate(() => ({engine:probe.engine(),frames:probe.frames()}));
     assert(!engine.failure,engine.status);
     assert.equal(engine.accepted,engine.manifest.revision);
@@ -423,6 +432,14 @@ async function exercise(p,cdp) {
   await history('Undo',rotated);
   await history('Undo',design);
   log.device = await diagnostics(p);
+  log.canvases = await p.evaluate(()=>Array.from(document.querySelectorAll('canvas'),c=>[c.width,c.height]));
+  log.idle = await p.evaluate(async ()=>{
+    const times=[];
+    for(let i=0;i<121;i++) await new Promise(resolve=>requestAnimationFrame(()=>{
+      times.push(performance.now());resolve();
+    }));
+    return times;
+  });
   await retained();
   // Every four gestures return to the start without using history. Alternate
   // world and local translations of a rotated plate, exercising all six handles.
@@ -499,8 +516,10 @@ async function exercise(p,cdp) {
   assert.deepEqual(log.errors,[]);
 }
 
+let server;
+if (import.meta.main) {
 await mkdir(out,{recursive:true});
-const server = await serve(process.argv[2]);
+server = await serve(process.argv[2]);
 try {
   const {page,browser,errors} = await session({noGpu:log.noGpu});
   log.browser = browser.version();
@@ -530,4 +549,5 @@ try {
 } finally {
   server.close();
   await writeFile(`${out}/gestures.json`,JSON.stringify(log)+'\n');
+}
 }

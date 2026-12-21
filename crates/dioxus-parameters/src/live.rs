@@ -330,6 +330,8 @@ fn BoundParameters(
     let defaults = spec.defaults.parameters;
     let presets = spec.presets;
     let placeholder = use_signal(|| None::<usize>);
+    let preset_value = use_hook(|| ReadSignal::from(placeholder));
+    let preset_binding = crate::use_select_binding(None);
     let switch = form.clone();
     let has_advanced = spec.schema["properties"]
         .as_object()
@@ -343,7 +345,7 @@ fn BoundParameters(
                     NativeSelect::<usize> {
                         class:"flex-1", aria_label:"Preset",placeholder:"Preset",
                         options:presets.iter().enumerate().map(|(i,(s,_))|NativeSelectOption::new(i,s)).collect(),
-                        value:Some(ReadSignal::from(placeholder)),
+                        value:Some(preset_value), binding:preset_binding,
                         on_change:move |next:Option<usize>| if let Some(i)=next {
                             switch.reinitialize(presets[i].1.parameters.clone()).unwrap();
                         }

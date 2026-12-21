@@ -3,6 +3,10 @@ name="studio"
 version="0.1.0"
 edition="2024"
 
+[features]
+profile-memory=[]
+profile-stacks=["profile-memory"]
+
 [dependencies]
 parameters.workspace=true
 generators.workspace=true

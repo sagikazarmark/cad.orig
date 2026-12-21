@@ -1,5 +1,7 @@
 mod assembly;
 mod files;
+#[cfg(feature = "profile-memory")]
+mod memory;
 mod views;
 
 use cad_runtime::{FailureKind, use_cad_engine};
@@ -44,6 +46,8 @@ fn app() -> Element {
         d
     });
     let model = use_memo(move || Some(design.read().model.clone()));
+    let model_value = use_hook(|| ReadSignal::from(model));
+    let model_binding = dioxus_parameters::use_select_binding(None);
     let mut message = use_signal(String::new);
     let mut import_id = use_signal(|| 0u64);
     let multi = use_signal(|| query().has("multi"));
@@ -57,6 +61,9 @@ fn app() -> Element {
     let generation = use_signal(|| 0u32);
     let mut target = use_signal(|| Some(String::new()));
     let mut dark = use_signal(|| query().get("theme").as_deref() == Some("dark"));
+    let dark_value = use_memo(move || Some(dark()));
+    let exploded_value = use_memo(move || Some(exploded()));
+    let enabled = use_signal(|| false);
     let mut revision_key = use_signal(|| 0usize);
     let mut submitted = use_signal(|| None);
     let editor = assembly::Editor {
@@ -97,6 +104,13 @@ fn app() -> Element {
     };
     let current = design();
     let assembling = current.model == "assembly";
+    let embedded = assembling
+        && current.parameters["definitions"]
+            .as_array()
+            .is_some_and(|defs| {
+                defs.iter()
+                    .any(|d| d["component"]["model"] == "step-reference")
+            });
     let spec = catalog
         .iter()
         .find(|s| s.id == current.model)
@@ -185,7 +199,7 @@ fn app() -> Element {
                 }
                 NativeSelect {
                     id: "model", aria_label: "Generator", class: "min-w-0 flex-1 font-semibold md:max-w-64",
-                    options: models, value: ReadSignal::from(model),
+                    options: models, value: model_value, binding:model_binding,
                     on_change: move |next: Option<String>| {
                         if let Some(s) = catalog.iter().find(|s| Some(s.id) == next.as_deref()) {
                             editor.reset();
@@ -225,6 +239,7 @@ fn app() -> Element {
                     }
                     Button {
                         id: "save", size: ButtonSize::Sm, disabled: !valid,
+                        aria_describedby: embedded.then_some("source-save"),
                         onclick: move |_| {
                             if files::save(&design()).is_err() {
                                 message.set("Could not save this configuration".into());
@@ -235,7 +250,7 @@ fn app() -> Element {
                     Toggle {
                         id: "theme", class: "btn-square ml-auto", size: ToggleSize::Sm,
                         title: "Switch theme", aria_label: "Switch theme",
-                        pressed: Some(dark()), on_pressed_change: move |on| dark.set(on),
+                        pressed: dark_value, disabled:enabled, on_pressed_change: move |on| dark.set(on),
                         svg { "aria-hidden": "true", class: "size-4", view_box: "0 0 24 24",
                             fill: "none", stroke: "currentColor", stroke_width: 2, stroke_linecap: "round",
                             if dark() {
@@ -245,6 +260,11 @@ fn app() -> Element {
                                 path { d: "M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z" }
                             }
                         }
+                    }
+                }
+                if embedded {
+                    p { id:"source-save", role:"status", class:"w-full rounded-field bg-warning text-warning-content px-2 py-1 text-xs",
+                        "Save JSON includes original STEP text and private headers, even for hidden or reference-only parts."
                     }
                 }
             }
@@ -314,7 +334,7 @@ fn app() -> Element {
                         h2 { class: "text-base font-semibold tracking-tight", "Assembly" }
                         if parts.len() > 1 {
                             Toggle {
-                                id: "explode", size: ToggleSize::Sm, pressed: Some(exploded()),
+                                id: "explode", size: ToggleSize::Sm, pressed: exploded_value, disabled:enabled,
                                 class: "aria-pressed:bg-primary aria-pressed:text-primary-content",
                                 on_pressed_change: move |on| exploded.set(on),
                                 "Exploded view"
@@ -334,7 +354,7 @@ fn app() -> Element {
                         Button { size: ButtonSize::Sm, onclick: move |_| selection.set(None), "Clear selection" }
                     }
                 }
-                views::ExportPanel { engine, ready, parts, target }
+                views::ExportPanel { engine, ready, parts, target, embedded }
             }
             footer {
                 class: "col-span-full flex max-h-28 min-h-[42px] items-center gap-2 overflow-auto border-y border-base-300 bg-base-100 px-4 py-2 text-xs",

@@ -53,7 +53,9 @@ try {
     if(buffer.length<256)await p.waitForFunction(()=>document.querySelector('.inputs [role=alert]')?.innerText.includes('/step'));
     assert.equal((await ready()).revision,initial.revision);
   }
-  const source='examples/asymmetric.step';
+  const source=process.env.M35_FIXTURE||'examples/asymmetric.step';
+  const audit=!!process.env.M35_FIXTURE;
+  assert.equal(await p.locator('#source-save,#source-export').count(),0);
   const imported=await change('import',()=>p.setInputFiles('#reference',source),false);
   const fixture=imported.configuration.parameters.definitions.at(-1);
   const id=imported.configuration.parameters.instances.at(-1).id;
@@ -75,6 +77,36 @@ try {
   const pose=attached.instances[1].pose;
   [...pose.translation,...pose.rotation].forEach((v,i)=>assert(Math.abs(v-[47,-6,14,30,0,90][i])<1e-8));
   assert.equal(await p.locator(`#target option[value="${fixture.id}"]`).count(),0);
+  if(audit) {
+    await p.click('#measure');
+    await p.click('[data-measure="bottom_center"]');
+    await p.click(`[data-instance="${id}"]`);
+    await p.click('[data-measure="manual"]');
+    log.distance=await p.innerText('#distance');
+    assert.match(log.distance,/Analytic · 0\.000 mm/);
+    await p.click('#measure');
+    await p.getByRole('checkbox',{name:'Show STEP reference'}).click();
+    await p.selectOption('#format','manifest');
+    for (const width of [390,1500]) {
+      await p.setViewportSize({width,height:960});
+      for(const [control,warning] of [['save','source-save'],['bundle','source-export'],['export','source-export']]) {
+        assert.equal(await p.getAttribute('#'+control,'aria-describedby'),warning);
+        const el=p.locator('#'+warning);
+        assert(await el.isVisible());
+        assert.match(await el.innerText(),/private headers.*hidden.*reference-only/);
+        assert(await el.evaluate(e=>e.scrollWidth<=e.clientWidth));
+      }
+    }
+    await save('#export','manifest.json');
+    await p.selectOption('#target','spacer');
+    await save('#export','part-manifest.json');
+    await p.selectOption('#target','*');
+    for(const ext of ['step','glb','3mf','stl']) {
+      await p.selectOption('#format',ext);
+      assert.equal(await p.getAttribute('#export','aria-describedby'),null);
+      await save('#export','assembly.'+ext);
+    }
+  }
   await save('#save','reference.json');
   await save('#bundle','reference.zip');
   await change('undo',()=>button('Undo').click());

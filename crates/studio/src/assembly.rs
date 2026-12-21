@@ -1,10 +1,7 @@
 //! Editor for the approved component registry. Only accepted document
 //! snapshots enter history; selections never retain topology across revisions.
 use cad_runtime::CadEngine;
-use daisy::components::{
-    button::{Button, ButtonSize},
-    checkbox::{Checkbox, CheckboxSize, CheckboxState},
-};
+use daisy::components::button::{Button, ButtonSize};
 use dioxus::{prelude::*, web::WebEventExt};
 use dioxus_parameters::{
     ParameterForm,
@@ -17,6 +14,7 @@ use generators::assembly::{
     v2::{Document, Occurrence},
 };
 use parameters::{Design, Parameters};
+use std::rc::Rc;
 use wasm_bindgen::JsCast;
 
 mod interaction;
@@ -25,7 +23,23 @@ use interaction::{Action, Tools};
 pub use interaction::{Overlay, Trial};
 pub use measure::{Measure, Measurement};
 
-type Snapshot = (Design, String);
+// Only history uses this representation. Keep the validated digest and frame
+// in the design; restore the original text before exposing it to any consumer.
+struct Snapshot {
+    design: Design,
+    selected: String,
+    sources: Vec<(usize, Rc<String>)>,
+}
+
+impl Snapshot {
+    fn restore(mut self) -> (Design, String) {
+        for (i, text) in self.sources {
+            self.design.parameters["definitions"][i]["component"]["parameters"]["step"] =
+                Rc::unwrap_or_clone(text).into();
+        }
+        (self.design, self.selected)
+    }
+}
 
 #[derive(Default)]
 pub struct Session {
@@ -45,6 +59,53 @@ pub struct Session {
 }
 
 impl Session {
+    fn capture(&self, mut design: Design, selected: String) -> Snapshot {
+        let mut sources: Vec<(usize, Rc<String>)> = Vec::new();
+        for (i, def) in design.parameters["definitions"]
+            .as_array_mut()
+            .expect("validated assembly")
+            .iter_mut()
+            .enumerate()
+        {
+            let Some(step) = def.pointer_mut("/component/parameters/step") else {
+                continue;
+            };
+            if let serde_json::Value::String(text) = step {
+                let shared = sources
+                    .iter()
+                    .chain(
+                        self.undo
+                            .iter()
+                            .rev()
+                            .chain(self.redo.iter().rev())
+                            .flat_map(|s| &s.sources),
+                    )
+                    .find(|(_, s)| s.as_ref() == text)
+                    .map(|(_, s)| s.clone())
+                    .unwrap_or_else(|| Rc::new(std::mem::take(text)));
+                *step = serde_json::Value::Null;
+                sources.push((i, shared));
+            }
+        }
+        Snapshot {
+            design,
+            selected,
+            sources,
+        }
+    }
+
+    #[cfg(feature = "profile-memory")]
+    fn retained(&self) -> usize {
+        let mut seen = std::collections::HashSet::new();
+        self.undo
+            .iter()
+            .chain(&self.redo)
+            .flat_map(|s| &s.sources)
+            .filter(|(_, s)| seen.insert(Rc::as_ptr(s)))
+            .map(|(_, s)| s.len())
+            .sum()
+    }
+
     fn snapshot(&mut self, before: Snapshot, gesture: Option<String>) {
         if gesture.is_none() || gesture != self.gesture {
             if self.undo.len() == 64 {
@@ -177,7 +238,7 @@ impl Editor {
     fn history(mut self, redo: bool) {
         let (next, id) = {
             let mut s = self.session.write();
-            let old = (self.design.peek().clone(), s.selected.clone());
+            let old = s.capture(self.design.peek().clone(), s.selected.clone());
             let Some(snapshot) = (if redo { s.redo.pop() } else { s.undo.pop() }) else {
                 return;
             };
@@ -188,7 +249,7 @@ impl Editor {
             }
             s.gesture = None;
             s.epoch += 1;
-            snapshot
+            snapshot.restore()
         };
         self.select(id);
         self.show(next, true);
@@ -342,9 +403,11 @@ impl Editor {
         if next == *self.design.peek() {
             return;
         }
-        self.session
-            .write()
-            .snapshot((self.design.peek().clone(), selected.id), gesture);
+        let before = self
+            .session
+            .peek()
+            .capture(self.design.peek().clone(), selected.id);
+        self.session.write().snapshot(before, gesture);
         if !param {
             self.session.write().epoch += 1;
             self.select(id);
@@ -362,6 +425,13 @@ enum Change {
     Independent,
     Reference,
     Remove,
+}
+
+fn history_bytes(_session: &Session) -> Option<String> {
+    #[cfg(feature = "profile-memory")]
+    return Some(_session.retained().to_string());
+    #[cfg(not(feature = "profile-memory"))]
+    None
 }
 
 #[component]
@@ -415,6 +485,9 @@ pub fn Inspector(mut editor: Editor) -> Element {
     rsx! {
         div {class:"grid gap-3",
             div {class:"flex gap-2",
+                "data-undo":cfg!(feature="profile-memory").then(||state.undo.len().to_string()),
+                "data-redo":cfg!(feature="profile-memory").then(||state.redo.len().to_string()),
+                "data-source":history_bytes(&state),
                 Button {size:ButtonSize::Sm, disabled:blocked || state.undo.is_empty(), onclick:move |_|editor.history(false), "Undo"}
                 Button {size:ButtonSize::Sm, disabled:blocked || state.redo.is_empty(), onclick:move |_|editor.history(true), "Redo"}
             }
@@ -518,10 +591,10 @@ pub fn Instances(mut editor: Editor, mesh: Option<Geometry>) -> Element {
                         face:preview::FaceId(b.mesh.faces[0]),triangle:0,distance:0.,position:[0.;3]});
                 rsx!{
                     div {key:"{id}",class:"flex gap-2 min-w-0 items-center",style:"margin-left:{depth.min(4)*10}px",
-                        Checkbox {size:CheckboxSize::Sm,aria_label:"Show {item.name}",
-                            value:Some(if visible {CheckboxState::Checked}else{CheckboxState::Unchecked}),
-                            on_change:move |s| {
-                                if s==CheckboxState::Unchecked {
+                        input {r#type:"checkbox",class:"checkbox checkbox-sm",aria_label:"Show {item.name}",
+                            checked:visible,
+                            onchange:move |event| {
+                                if !event.checked() {
                                     editor.hidden.write().push(check.clone());
                                     if active {editor.selection.set(None);}
                                 }else{editor.hidden.write().retain(|v|v!=&check);}

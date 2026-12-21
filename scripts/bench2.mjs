@@ -208,6 +208,46 @@ async function* exercise(p, data, save) {
     assert.equal(c.solid_misses, 2-hits);
     assert.equal(c.mesh_misses, 2-hits);
   };
+  if (command==='balanced') {
+    // Two passes, reversed starting device. 19 intervening distinct
+    // clearances evict BOTH halves even with a 16-entry LRU. Never rely
+    // on that assumption: verify every transition below. Smoke uses
+    // unique clearances too, so it tests the same eviction contract.
+    const seed=Number(process.env.SEED||0);
+    data.seed=seed;
+    const count=smoke?8:20;
+    const seen=new Map();
+    const shape=s=>[s.configuration,s.instances,s.volumes,s.frame.triangles];
+    for(let i=-2;i<2*count;i++) {
+      const direction=(i+2+seed+Number(i>=count))%2;
+      const a=direction?'nuc8':'nuc7', b=direction?'nuc7':'nuc8';
+      if(current.configuration.parameters.device!==a) {
+        await field('position','device',a);
+        if(i>-2) checkRack(2);
+      }
+      const gap=i<0?.45+i*.01:(105+8*((7*i+seed)%count))/1000;
+      const label=s=>i<0?'prime '+s:s;
+      await field(label('shared'),'side_clearance',gap);
+      checkRack(0);
+      const first=current;
+      await field(label(`${a} → ${b}`),'device',b);
+      checkRack(1);
+      assert.equal(current.volumes[1],first.volumes[1]);
+      assert.notEqual(current.volumes[0],first.volumes[0]);
+      if(i>=count) {
+        const [left,right]=seen.get(gap);
+        assert.deepEqual(shape(first),right);
+        assert.deepEqual(shape(current),left);
+      } else if(i>=0) seen.set(gap,[shape(first),shape(current)]);
+      await field(label('cached'),'device',a);
+      checkRack(2);
+      assert.deepEqual(shape(first),shape(current));
+      data.load.push(os.loadavg());
+      save();
+      yield `matched ${i}`;
+    }
+    return;
+  }
   // Each A has a new shared clearance. B can reuse the right holder, but
   // cannot have seen this left holder. Only the return to A repeats both.
   for (const [a,b] of [['nuc7','nuc8'], ['nuc8','nuc7']]) {
@@ -258,7 +298,8 @@ async function* run(version, source, output) {
   const data = {version, date:new Date().toISOString(), n, args, node:process.version,
     noGpu:process.env.NO_GPU === '1', headed:process.env.HEADED === '1',
     host:[os.platform(), os.release(), os.arch(), os.cpus()[0].model, os.totalmem()],
-    startups:[], edits:[], exports:[], selections:[]};
+     startups:[], edits:[], exports:[], selections:[]};
+  if(command==='balanced') data.load=[];
   const save = () => fs.writeFileSync(`${out}/results.json`, JSON.stringify(data)+'\n');
   const root = process.cwd();
   try {
@@ -272,7 +313,7 @@ async function* run(version, source, output) {
     }
     const server = await serve(`${scratch}/dist`);
     try {
-      for (let i=0; i<n; i++) {
+      for (let i=command==='balanced'?n-1:0; i<n; i++) {
         const {browser,page:p,errors} = await session({noGpu:data.noGpu});
         const pair = {browser:browser.version(), errors};
         data.startups.push(pair);
@@ -319,7 +360,7 @@ async function* run(version, source, output) {
   } finally {
     fs.rmSync(scratch, {recursive:true, force:true});
   }
-  fs.writeFileSync(`${out}/summary.md`, summary(data));
+  if(command!=='balanced') fs.writeFileSync(`${out}/summary.md`, summary(data));
 }
 
 function stats(rows, metric, target) {
@@ -519,7 +560,10 @@ function summary(...runs) {
   return lines.join('\n')+'\n';
 }
 
-if (command === 'summary') {
+if (command === 'balanced') {
+  assert(source && after);
+  for await (const _ of run('m2.5',source,after)) { /* isolated browser */ }
+} else if (command === 'summary') {
   process.stdout.write(summary(...[source,after].filter(Boolean).map(read)));
 } else if (command === 'pair') {
   assert(source && after);

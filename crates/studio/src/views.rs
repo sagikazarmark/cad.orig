@@ -1,7 +1,6 @@
 use cad_runtime::{CadEngine, ExportFormat};
 use daisy::components::{
     button::{Button, ButtonColor, ButtonSize},
-    checkbox::{Checkbox, CheckboxColor, CheckboxSize, CheckboxState},
     join::Join,
     label::{Label, LabelAppearance},
     native_select::{NativeSelect, NativeSelectOption, NativeSelectSize},
@@ -31,6 +30,8 @@ pub fn Controls(
     // Keep a pick through consecutive arrow presses on classic native selects.
     // Once orbit/pan/zoom changes the pose, the same preset can be picked again.
     let mut standard = use_signal(|| None::<Orientation>);
+    let standard_value = use_hook(|| ReadSignal::from(standard));
+    let standard_binding = dioxus_parameters::use_select_binding(None);
     use_effect(move || {
         if let Some(view) = standard()
             && camera() != Pose::oriented(view)
@@ -53,7 +54,7 @@ pub fn Controls(
                 NativeSelect {
                     id: "orientation", class: "join-item w-28", aria_label: "Standard view",
                     placeholder: "View", size: NativeSelectSize::Sm, options: choices.to_vec(),
-                    value: ReadSignal::from(standard),
+                    value: standard_value, binding:standard_binding,
                     on_change: move |next: Option<Orientation>| {
                         if let Some(view) = next {
                             camera.set(Pose::oriented(view));
@@ -212,12 +213,12 @@ pub fn Parts(
                     .collect::<Vec<_>>().join(" × ");
                 rsx! {
                     div { class: "part flex min-w-0 items-center gap-2",
-                        Checkbox {
-                            size: CheckboxSize::Sm, color: CheckboxColor::Primary,
+                        input {
+                            r#type:"checkbox",class:"checkbox checkbox-sm checkbox-primary",
                             title: "Show {name}", aria_label: "Show {name}",
-                            value: Some(if visible { CheckboxState::Checked } else { CheckboxState::Unchecked }),
-                            on_change: move |state| {
-                                if state == CheckboxState::Unchecked {
+                            checked:visible,
+                            onchange: move |event| {
+                                if !event.checked() {
                                     hidden.write().push(i);
                                     if selected { selection.set(None); }
                                 } else {
@@ -252,10 +253,14 @@ pub fn Parts(
 pub fn ExportPanel(
     engine: CadEngine,
     ready: bool,
+    embedded: bool,
     parts: Vec<Value>,
     mut target: Signal<Option<String>>,
 ) -> Element {
     let mut format = use_signal(|| ExportFormat::Step);
+    let target_value = use_hook(|| ReadSignal::from(target));
+    let target_binding = dioxus_parameters::use_select_binding(None);
+    let format_binding = dioxus_parameters::use_select_binding(Some(ExportFormat::Step));
     // NativeSelect reserves "" for its placeholder. "*" cannot be a part ID.
     let mut targets = vec![NativeSelectOption::new(String::new(), "Full assembly").form_value("*")];
     for p in parts.iter().filter(|p| p["reference"] == false) {
@@ -278,7 +283,7 @@ pub fn ExportPanel(
                 Label { html_for: "target", appearance: LabelAppearance::None, class: "text-xs font-medium", "Geometry" }
                 NativeSelect {
                     id: "target", class: "w-full min-w-0", size: NativeSelectSize::Sm,
-                    options: targets, value: ReadSignal::from(target), disabled: !ready,
+                    options: targets, value: target_value, binding:target_binding, disabled: !ready,
                     on_change: move |next| target.set(next),
                 }
             }
@@ -286,14 +291,20 @@ pub fn ExportPanel(
                 Label { html_for: "format", appearance: LabelAppearance::None, class: "text-xs font-medium", "Format" }
                 NativeSelect {
                     id: "format", class: "w-full min-w-0", size: NativeSelectSize::Sm,
-                    options: formats.to_vec(), default_value: ExportFormat::Step,
+                    options: formats.to_vec(), binding:format_binding,
                     on_change: move |next| {
                         if let Some(ext) = next { format.set(ext); }
                     },
                 }
             }
+            if embedded {
+                p { id:"source-export", role:"status", class:"rounded-field bg-warning text-warning-content p-2 text-xs",
+                    "ZIP and Manifest include original STEP text and private headers, even for hidden or reference-only parts. For manufacturing only, select STL or 3MF and use Download."
+                }
+            }
             Button {
                 id: "export", class: "primary", color: ButtonColor::Primary, disabled: !ready,
+                aria_describedby: (embedded && format()==ExportFormat::Manifest).then_some("source-export"),
                 onclick: move |_| engine.export(format(), target().filter(|id| !id.is_empty())),
                 svg { class: "size-4", "aria-hidden": "true", view_box: "0 0 24 24", fill: "none",
                     stroke: "currentColor", stroke_width: 2, stroke_linecap: "round", stroke_linejoin: "round",
@@ -303,6 +314,7 @@ pub fn ExportPanel(
             }
             Button {
                 id: "bundle", size: ButtonSize::Sm, disabled: !ready,
+                aria_describedby: embedded.then_some("source-export"),
                 onclick: move |_| engine.export(ExportFormat::Zip, None),
                 "All files · ZIP"
             }
