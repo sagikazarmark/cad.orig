@@ -17,3 +17,11 @@ gh issue view 26 --repo eftech93/dioxus-storage --json state,url,title
 See [prior review](../../m4.5/upstream/issues.md) for existing binding
 reports. Missing strict options or an incompatible major version alone
 doesn't establish a defect.
+
+The mismatched Studio during the comparison change involved shared local
+compiler outputs from different archives. No standalone upstream compiler
+failure established. The first invalid rack move during mixed-version
+testing selected the wrong bay; specifying B in both tabs resolved it.
+No new viewport, form, OCCT or slicer defect was demonstrated. Keep the
+existing controlled inputs and explicit bindings until their prior removal
+tests pass. No upstream code changes.

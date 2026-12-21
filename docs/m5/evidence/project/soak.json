@@ -1,0 +1,172 @@
+[
+ {
+  "i": 100,
+  "live": 2305933,
+  "blocks": 18809,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 40,
+  "worker": 40828928,
+  "stored": 2762,
+  "db": 651567,
+  "heap": 4052596,
+  "dom": {
+   "documents": 3,
+   "nodes": 1332,
+   "jsEventListeners": 60
+  }
+ },
+ {
+  "i": 200,
+  "live": 2305775,
+  "blocks": 18809,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 40,
+  "worker": 40828928,
+  "stored": 2762,
+  "db": 1291424,
+  "heap": 4087576,
+  "dom": {
+   "documents": 3,
+   "nodes": 1332,
+   "jsEventListeners": 60
+  }
+ },
+ {
+  "i": 300,
+  "live": 2305726,
+  "blocks": 18809,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 40,
+  "worker": 40828928,
+  "stored": 2766,
+  "db": 1932587,
+  "heap": 4120096,
+  "dom": {
+   "documents": 3,
+   "nodes": 1332,
+   "jsEventListeners": 60
+  }
+ },
+ {
+  "i": 400,
+  "live": 2305888,
+  "blocks": 18809,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 40,
+  "worker": 40828928,
+  "stored": 2766,
+  "db": 2574327,
+  "heap": 4120008,
+  "dom": {
+   "documents": 3,
+   "nodes": 1332,
+   "jsEventListeners": 60
+  }
+ },
+ {
+  "i": 500,
+  "live": 2305763,
+  "blocks": 18809,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 40,
+  "worker": 40828928,
+  "stored": 2766,
+  "db": 3216064,
+  "heap": 4134800,
+  "dom": {
+   "documents": 3,
+   "nodes": 1332,
+   "jsEventListeners": 60
+  }
+ },
+ {
+  "i": 600,
+  "live": 2305859,
+  "blocks": 18809,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 40,
+  "worker": 40828928,
+  "stored": 2766,
+  "db": 943258,
+  "heap": 4146184,
+  "dom": {
+   "documents": 3,
+   "nodes": 1332,
+   "jsEventListeners": 60
+  }
+ },
+ {
+  "i": 700,
+  "live": 2305860,
+  "blocks": 18809,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 40,
+  "worker": 40828928,
+  "stored": 2766,
+  "db": 1584998,
+  "heap": 4148616,
+  "dom": {
+   "documents": 3,
+   "nodes": 1332,
+   "jsEventListeners": 60
+  }
+ },
+ {
+  "i": 800,
+  "live": 2305771,
+  "blocks": 18809,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 40,
+  "worker": 40828928,
+  "stored": 2766,
+  "db": 2226731,
+  "heap": 4150368,
+  "dom": {
+   "documents": 3,
+   "nodes": 1332,
+   "jsEventListeners": 60
+  }
+ },
+ {
+  "i": 900,
+  "live": 2305771,
+  "blocks": 18809,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 40,
+  "worker": 40828928,
+  "stored": 2766,
+  "db": 2868471,
+  "heap": 4151508,
+  "dom": {
+   "documents": 3,
+   "nodes": 1332,
+   "jsEventListeners": 60
+  }
+ },
+ {
+  "i": 1000,
+  "live": 2305880,
+  "blocks": 18809,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 40,
+  "worker": 40828928,
+  "stored": 2767,
+  "db": 3510210,
+  "heap": 4152452,
+  "dom": {
+   "documents": 3,
+   "nodes": 1332,
+   "jsEventListeners": 60
+  }
+ }
+]

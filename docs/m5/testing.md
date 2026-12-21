@@ -72,7 +72,9 @@ normal CLI afterward. Always give its container a separate worker target.
   focus, invalid keyboard moves, remove, drag, undo twice, shared and
   single edits, variant, comparison, restart, fork, separate documents,
   copies of saved bins and plates, inactive synthetic STEP, narrow dark
-  mode and downloads. An export must correspond to the accepted revision.
+  mode and downloads. Hold a real height preview through Undo and release
+  it late. The active design and saved copy must match the final revision;
+  neither export button may accept stale geometry.
   The existing `project-full` tests cover deferred IDB and generation,
   failure, abrupt termination and rescue. See [storage](storage.md).
 * `verify5.py` uses OCP on actual ZIP members from separate native and
@@ -92,3 +94,22 @@ normal CLI afterward. Always give its container a separate worker target.
 * `summary5.py` rechecks [sanitized observations](evidence/) and calculates
   median and nearest-rank p95. It cannot regenerate CAD or catch a visual
   regression. Use the actual browser and reader stages for that.
+
+## Compatibility results
+
+The frozen pre-edit CLI matched all six historical discovery records
+after filtering additive fields, plus each schema, default, preset and
+description. Rack materialization was equal. `m5-compat` compared 18
+non-trashed document extractions across four actual synthetic M4.5
+backups (`portable`, `mixed`, `pair`, `reimported`) and confirmed that
+the old CLI rejects the new model IDs. The independent reimport
+[fork and coupon report](evidence/project/geometry.json) was identical
+before and after. The M4 reader also passed rack field, fit, swap,
+coupon, fork, 32-occurrence control and coupon privacy checks.
+
+One shared-cache build returned an old Studio with array-index comparison
+despite current Rust tests. The browser comparison assertion caught it.
+Another overlapping build lost a dependency during rustdoc. Rebuild the
+affected targets if reusing archives; keep separate output paths and
+avoid sharing writable caches across concurrent builds. Use a fresh
+profile and keep the baseline binaries immutable.

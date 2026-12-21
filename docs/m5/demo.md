@@ -4,6 +4,9 @@ Follow the [localhost setup](../../README.md#local-quickstart). Use the
 same browser profile, host and port throughout. This is a private nominal
 fit experiment. Keep projects, loose files, exports and backups local.
 
+[Create menu](evidence/create.png) · [Desktop](evidence/desktop.png) ·
+[360 px, dark](evidence/narrow.png)
+
 1. **Start.** In Studio, choose **Create → Gridfinity → Gridfinity layout**,
    or [open the layout](http://127.0.0.1:8785/studio/?model=gridfinity-layout).
    Choose **Projects → New local project**, name it Drawer, call the
