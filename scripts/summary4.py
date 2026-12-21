@@ -20,6 +20,7 @@ geometry=read("geometry")
 for case,count in zip(["default","swapped","fit","coupon","fork","scale"],[5,5,5,4,5,21]):
     assert geometry[case]["solids"]==count and geometry[case]["units"]=="mm"
 assert geometry["fit"]["volume_mm3"]==geometry["fork"]["volume_mm3"]
+assert [(b[0],b[3]) for b in geometry["boundary_decks_mm"]]==[(.5,14.5),(205.5,219.5),(405.5,419.5)]
 assert geometry["slicer_manifold"]==4
 prev=-5
 for part, (x,y,z,X,Y,Z) in geometry["coupon"]["bed"]:
@@ -46,7 +47,11 @@ print("200→1000: live bytes, blocks, UI and worker capacities, DOM nodes")
 for s in soak["samples"][1:]:
     print(s["i"],s["live"],s["blocks"],s["ui"],s["worker"],s["dom"]["nodes"])
 for mode in ["plain","synthetic","fill"]:
-    print(mode,"DOM nodes:",[s["nodes"] for s in read("cancel") if s["mode"]==mode])
+    control=[s for s in read("cancel") if s["mode"]==mode]
+    assert [s["i"] for s in control]==list(range(0,1301,100))
+    nodes=[s["nodes"] for s in control]
+    assert max(nodes[-4:])-min(nodes[-4:])<=16,mode
+    print(mode,"DOM nodes:",nodes)
 bench=read("bench")
 assert bench["finished"]
 print(bench["browser"],bench["display"]["backend"])
