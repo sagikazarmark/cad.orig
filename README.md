@@ -8,6 +8,10 @@ review [design attribution and redistribution blockers](docs/m1/distribution.md)
 before sharing. These are unqualified mechanical designs. Check the fit tray,
 clearance coupon and fasteners before committing to a full print.
 
+[Local projects · five-minute demo](docs/m4.5/demo.md) ·
+[Crash recovery](docs/m4.5/recovery.md) ·
+[Project files and CLI](docs/m4.5/format.md) ·
+[M4.5 decision](docs/m4.5/decision.md) ·
 [Dioxus Viewport · M4.25 staging decision](docs/m4.25/decision.md) ·
 [Modular subrack · private M4 study](docs/m4/demo.md) · [M4 decision](docs/m4/decision.md) ·
 [M4 replay](docs/m4/testing.md) · [Fit test card](docs/m4/test-card.md) ·
@@ -60,6 +64,15 @@ Use **Save JSON** and **Open JSON** for the editable design. Select a part
 in **Export** for one printable copy. **All files · ZIP** includes the
 configuration, manifest, assembly and individual files. See [coordinates
 and formats](docs/m1/exports.md) before placing prints.
+
+Use **Projects → New local project** to retain independent copies in this
+browser. Wait for **Saved locally**. Return via
+[Studio](http://127.0.0.1:8785/studio/) on the same origin and profile.
+Model links start a standalone session. Browser data can be cleared.
+**Download private backup** includes all documents, trash and original
+STEP headers. To avoid persistence use **New session**. See the
+[project replay](docs/m4.5/testing.md) and
+[sample](examples/rack.cadproject.json).
 
 For the [modular subrack](docs/m4/demo.md), the field export includes
 oversize study solids. Keep the compact configuration, materialized

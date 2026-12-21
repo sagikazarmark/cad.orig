@@ -29,6 +29,9 @@ for group in ["baseline","timings"]:
             print(case,key,len(nums),f"{median(nums):.2f}/{nums[math.ceil(.95*len(nums))-1]:.2f}")
 samples=read("soak")
 assert [s["i"] for s in samples]==list(range(100,1001,100))
+reopened=read("restart")
+assert reopened["remaining"]==0 and len(reopened["db"])==3
+print("Three restarts, then local removal:",reopened)
 start=samples[1]
 for s in samples[1:]:
     print(s["i"],s["live"],s["blocks"],s["stored"],s["db"],s["heap"])

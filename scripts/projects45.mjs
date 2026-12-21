@@ -225,6 +225,15 @@ async function story(){
   const round=await backup('native-round');
   same(round,read(native));
   assert.equal(cli('validate',`${root}/native-round.json`).count,3);
+  cli('pack','examples/subrack-coupon.json',`${root}/embedded.json`,'--out',`${root}/privacy`);
+  const pair=`${root}/privacy/project.cadproject.json`;
+  await load(pair);
+  await p.waitForFunction(()=>document.querySelectorAll('[data-document]').length===2);
+  await saved();await ready();
+  same(await backup('pair'),read(pair));
+  await close();await download('prototype','pair.zip');await ready();
+  await download('export','pair.step');await ready();
+  await download('bundle','pair-source.zip');await ready();
   console.log('Multiple forks, trash, undo, mixed models and native round trip passed');
 }
 
@@ -232,6 +241,8 @@ async function failures(){
   await launch('races','?model=modular-subrack&debug');
   await create();
   await duplicate('Other');
+  await fit(27,57,34);
+  await open();
   const [a,b]=await docs();
   const start=await backup('start');
   await close();
@@ -257,6 +268,8 @@ async function failures(){
   await saved();await ready();
   const after=await backup('late');
   assert.equal(after.active,b);
+  assert.equal(await p.inputValue('#channel_dmm'),'27');
+  assert.equal(await p.evaluate(()=>probe.engine().manifest.configuration.parameters.fit.channel_dmm),27);
   assert(after.documents[0].trashed);
   assert.deepEqual(JSON.parse((await record(start.id)).body),after);
   assert.deepEqual(await p.evaluate(()=>probe.violations),[]);
@@ -281,6 +294,16 @@ async function failures(){
   }
   await p.evaluate(()=>window.fault=null);
   await click('Reload saved');await saved();
+  assert.equal((await backup()).documents[1].name,'Other');
+  // Crash the renderer after a confirmed write and a deliberately aborted edit.
+  await p.evaluate(()=>window.fault='abort');
+  answers.push('Interrupted');await click('Rename document');await status('Storage unavailable');
+  const client=await context.newCDPSession(p);
+  const crashed=p.waitForEvent('crash');
+  void client.send('Page.crash').catch(()=>{});
+  await crashed;
+  await p.close();
+  await page();await saved();await open();
   assert.equal((await backup()).documents[1].name,'Other');
   const good=await record(start.id);
   for(const [input,msg] of [[file('future',{...start,project_version:6}),'/project_version'],
@@ -410,6 +433,24 @@ async function soak(){
     assert.equal(row.frames,1);
   }
   console.log('Mixed actions completed',samples.at(-1));
+  const end=await backup('end');
+  const cycles=[];
+  for(let i=0;i<3;i++){
+    await launch('soak');
+    await saved();await ready();
+    assert.deepEqual(await backup('restart'),end);
+    const client=await context.newCDPSession(p);
+    const quota=await client.send('Storage.getUsageAndQuota',{origin:server.root});
+    cycles.push(quota.usageBreakdown.find(v=>v.storageType==='indexeddb').usage);
+  }
+  await click('Trash document');await saved();
+  const reduced=await backup('reduced');
+  assert.equal(reduced.documents.filter(d=>!d.trashed).length,1);
+  await click('Remove local project and recovery');await status('Session only');
+  assert.equal(await record(original.id),undefined);
+  await launch('soak');await ready();
+  assert.equal(await p.locator('#save-status').count(),0);
+  write('restart',{db:cycles,remaining:0});
 }
 
 async function benchmark(baseline){

@@ -5,6 +5,14 @@ from zipfile import ZipFile
 from verify4 import audit, cad, inspect, root
 
 result = {}
+pair = json.loads((root/"pair.json").read_bytes())
+assert len(pair["documents"])==2 and pair["active"]==pair["documents"][0]["id"]
+assert b"M35_HEADER_9fa6bc" in (root/"pair.json").read_bytes()
+assert b"M35_HEADER_" not in (root/"pair.step").read_bytes()
+with ZipFile(root/"pair-source.zip") as bundle:
+    for member in bundle.namelist():
+        assert b"M35_HEADER_" not in bundle.read(member)
+audit(root/"pair.zip",root/"pair-source.zip",marked=False)
 audit(root/"private-check.zip",root/"coupon.zip",marked=False)
 mixed = json.loads((root/"mixed.json").read_bytes())
 embedded = mixed["documents"][-1]
