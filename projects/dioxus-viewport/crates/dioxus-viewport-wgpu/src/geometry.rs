@@ -1,7 +1,7 @@
 use crate::{Counters, Metrics};
 use bytemuck::{Pod, Zeroable};
+use dioxus_viewport_core::{Packet, Scene, Tessellation};
 use std::{borrow::Cow, collections::HashMap, sync::Arc};
-use viewport_core::{Packet, Scene, Tessellation};
 use wgpu::{Buffer, BufferDescriptor, BufferUsages, Device, IndexFormat, Queue, RenderPass};
 
 type Point = [f32; 3];
@@ -412,7 +412,7 @@ pub(super) fn upload(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use viewport_core::{Body, InstanceId, PartId};
+    use dioxus_viewport_core::{Body, InstanceId, PartId};
 
     #[test]
     fn borrow_streams_except_shared_face_seams() {

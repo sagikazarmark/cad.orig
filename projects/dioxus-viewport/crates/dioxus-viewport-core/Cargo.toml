@@ -1,5 +1,5 @@
 [package]
-name = "viewport-core"
+name = "dioxus-viewport-core"
 description = "Indexed 3D meshes, rigid scenes, cameras and accelerated picking"
 version.workspace = true
 edition.workspace = true

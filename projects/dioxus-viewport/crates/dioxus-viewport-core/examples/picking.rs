@@ -1,6 +1,8 @@
 //! CPU-only timing and exhaustive parity probe. Run in release mode; stdout is CSV.
+use dioxus_viewport_core::{
+    Body, InstanceId, Orientation, Packet, PartId, Pose, Projection, Scene,
+};
 use std::{hint::black_box, sync::Arc};
-use viewport_core::{Body, InstanceId, Orientation, Packet, PartId, Pose, Projection, Scene};
 
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;

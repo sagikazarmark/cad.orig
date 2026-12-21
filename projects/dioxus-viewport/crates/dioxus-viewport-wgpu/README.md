@@ -1,4 +1,4 @@
-# viewport-wgpu
+# dioxus-viewport-wgpu
 
 Use wgpu **26.0.1**. The host chooses a native backend, owns `Device`,
 `Queue` and a single-sample color `TextureView`, and presents after

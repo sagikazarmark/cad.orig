@@ -1,6 +1,6 @@
 use super::*;
+use dioxus_viewport_core::{InstanceId, Orientation, Packet, Pose, Projection};
 use std::{hint::black_box, time::Instant};
-use viewport_core::{InstanceId, Orientation, Packet, Pose, Projection};
 
 fn device() -> (Device, Queue) {
     let instance = Instance::new(&InstanceDescriptor {
@@ -175,7 +175,7 @@ fn pixels() {
     }
     baked.bounds = [[-60., 0., 0.], [0., 90., 38.]];
     moved.mesh = std::sync::Arc::new(baked);
-    moved.rotation = viewport_core::Body::IDENTITY;
+    moved.rotation = dioxus_viewport_core::Body::IDENTITY;
     let reference = Scene::new(vec![moved]).unwrap();
     let cam = Pose::default().view(&rotated, 1., Projection::Orthographic);
     let selected = rotated.pick(&cam, 0.5, 0.5).unwrap();
@@ -237,7 +237,7 @@ fn selection_cost() {
             revision: p.revision,
             part: scene.bodies()[0].part,
             instance: InstanceId(0),
-            face: viewport_core::FaceId(1),
+            face: dioxus_viewport_core::FaceId(1),
             position: [0.; 3],
             distance: 0.,
             triangle: 2,

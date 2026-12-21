@@ -1,4 +1,4 @@
-use viewport_core::{Body, InstanceId, Packet, PartId, Scene};
+use dioxus_viewport_core::{Body, InstanceId, Packet, PartId, Scene};
 
 #[test]
 fn ordinary_triangles() {

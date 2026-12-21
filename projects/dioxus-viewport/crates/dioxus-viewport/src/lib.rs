@@ -1,13 +1,13 @@
 //! A Dioxus Web host. Scene identity controls uploads; each mount owns its surface.
-pub use viewport_core::{Hit, Orientation, Pose, Projection, Scene};
-pub use viewport_wgpu::{Counters, Metrics, Writes};
+pub use dioxus_viewport_core::{Hit, Orientation, Pose, Projection, Scene};
+pub use dioxus_viewport_wgpu::{Counters, Metrics, Writes};
 
 /// Scene inputs and interaction events for a Web component.
 pub mod prelude {
     #[cfg(target_arch = "wasm32")]
     pub use super::{Geometry, Viewport};
     pub use super::{Gizmo, Hit, Manipulation, Marker, Orientation, Pose, Projection, Scene};
-    pub use viewport_core::{Body, FaceId, InstanceId, Packet as Mesh, PartId};
+    pub use dioxus_viewport_core::{Body, FaceId, InstanceId, Packet as Mesh, PartId};
 }
 
 #[cfg(any(target_arch = "wasm32", test))]

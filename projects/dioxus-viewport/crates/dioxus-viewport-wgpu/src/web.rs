@@ -1,8 +1,8 @@
 use super::{Pipeline, Style};
+use dioxus_viewport_core::{Camera, Scene};
 use gloo_events::EventListener;
 use js_sys::{Function, Promise, Reflect};
 use std::sync::{Arc, OnceLock};
-use viewport_core::{Camera, Scene};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{EventTarget, HtmlCanvasElement, WebGl2RenderingContext};

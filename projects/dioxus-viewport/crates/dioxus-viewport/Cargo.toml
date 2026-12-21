@@ -15,13 +15,13 @@ default-target = "wasm32-unknown-unknown"
 
 [features]
 default = ["webgpu", "webgl"]
-webgpu = ["viewport-wgpu/webgpu"]
-webgl = ["viewport-wgpu/webgl"]
-stl = ["viewport-core/stl"]
+webgpu = ["dioxus-viewport-wgpu/webgpu"]
+webgl = ["dioxus-viewport-wgpu/webgl"]
+stl = ["dioxus-viewport-core/stl"]
 
 [dependencies]
-viewport-core.workspace = true
-viewport-wgpu.workspace = true
+dioxus-viewport-core.workspace = true
+dioxus-viewport-wgpu.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 dioxus = { workspace = true, features = ["web", "mounted"] }

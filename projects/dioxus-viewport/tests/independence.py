@@ -17,14 +17,16 @@ for manifest in ["Cargo.toml", "demo/Cargo.toml"]:
                 if "path" in dep:
                     assert Path(dep["path"]).resolve().is_relative_to(root), dep["name"]
 for target in ["host-tuple","wasm32-unknown-unknown"]:
-    for package in ["viewport-core","viewport-wgpu","dioxus-viewport"]:
+    for package in ["dioxus-viewport-core","dioxus-viewport-wgpu","dioxus-viewport"]:
         tree = subprocess.check_output(["cargo","tree","--locked","-p",package,"-e","normal",
             "--target",target,"--prefix","none","--format","{p}"],text=True)
         names = {line.split()[0] for line in tree.splitlines()}
         print(target,package,len(names),"packages")
-        if package == "viewport-core":
+        if package == "dioxus-viewport-core":
             assert names.isdisjoint({"bincode","wgpu","web-sys","wasm-bindgen"})
         if package != "dioxus-viewport":
-            assert not any(n.startswith("dioxus") for n in names)
+            assert not any(n.startswith("dioxus") and n not in {
+                package, "dioxus-viewport-core"
+            } for n in names)
         if package == "dioxus-viewport" and target.startswith("wasm"):
-            assert {"dioxus","wgpu","viewport-wgpu","viewport-core"} <= names
+            assert {"dioxus","wgpu","dioxus-viewport-wgpu","dioxus-viewport-core"} <= names

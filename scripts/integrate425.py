@@ -31,20 +31,20 @@ if sys.argv[2] == "candidate":
         '"crates/dioxus-viewport", "projects/dioxus-viewport"]')
     text = text.replace('default-members = ["crates/preview"]', 'default-members = ["crates/studio"]')
     text = text.replace('path="crates/preview"',
-        f'package="viewport-core",path="{project}/crates/viewport-core",features=["wire","stl"]')
+        f'package="dioxus-viewport-core",path="{project}/crates/dioxus-viewport-core",features=["wire","stl"]')
     manifest.write_text(text)
     for package in ["lab", "studio", "native", "demo"]:
         manifest = Path("crates", package, "Cargo.toml")
         text = manifest.read_text().replace('"../dioxus-viewport"',
             f'"../../{project}/crates/dioxus-viewport"')
         text = text.replace('path="../view-wgpu"',
-            f'package="viewport-wgpu",path="../../{project}/crates/viewport-wgpu"')
+            f'package="dioxus-viewport-wgpu",path="../../{project}/crates/dioxus-viewport-wgpu"')
         manifest.write_text(text)
     for path in map(Path, ["scripts/ui.sh", "scripts/profile35.sh"]):
-        path.write_text(path.read_text().replace("package.preview.", "package.viewport-core."))
+        path.write_text(path.read_text().replace("package.preview.", "package.dioxus-viewport-core."))
     run("cargo", "metadata", "--offline", "--format-version", "1", stdout=sp.DEVNULL)
     data = json.loads(sp.check_output(["cargo", "metadata", "--locked", "--format-version", "1"]))
-    expected = {"viewport-core", "viewport-wgpu", "dioxus-viewport"}
+    expected = {"dioxus-viewport-core", "dioxus-viewport-wgpu", "dioxus-viewport"}
     stack = [p for p in data["packages"] if p["name"] in expected | {"preview", "view-wgpu"}]
     assert len(stack) == 3 and {p["name"] for p in stack} == expected
     for p in stack:

@@ -1,5 +1,5 @@
 [package]
-name = "viewport-wgpu"
+name = "dioxus-viewport-wgpu"
 description = "Cached wgpu rendering of rigid 3D scenes with optional browser surfaces"
 version.workspace = true
 edition.workspace = true
@@ -19,7 +19,7 @@ webgpu=["wgpu/webgpu"]
 webgl=["wgpu/webgl"]
 
 [dependencies]
-viewport-core.workspace = true
+dioxus-viewport-core.workspace = true
 bytemuck={version="1",features=["derive"]}
 wgpu.workspace=true
 
@@ -32,4 +32,4 @@ wasm-bindgen-futures="0.4"
 
 [target.'cfg(not(target_arch="wasm32"))'.dev-dependencies]
 pollster="0.4"
-viewport-core = { workspace = true, features = ["wire"] }
+dioxus-viewport-core = { workspace = true, features = ["wire"] }

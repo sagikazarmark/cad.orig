@@ -15,8 +15,8 @@ mod web;
 pub use web::Web;
 
 use bytemuck::{Pod, Zeroable};
+use dioxus_viewport_core::{Camera, Hit, Scene};
 use geometry::{Batches, InstanceData};
-use viewport_core::{Camera, Hit, Scene};
 use wgpu::*;
 
 #[derive(Clone, Copy, Debug, Default)]

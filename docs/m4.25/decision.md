@@ -43,8 +43,9 @@ the disposable builds. No application edits or data conversions to undo.
 
 ## What stays local
 
-The candidate uses provisional `dioxus-viewport`, `viewport-core` and
-`viewport-wgpu` names. The three original directories, parent Cargo
+The candidate uses provisional `dioxus-viewport`, `dioxus-viewport-core` and
+`dioxus-viewport-wgpu` names. The original measurements predate the
+shared prefix on the two lower layers. The three original directories, parent Cargo
 files and historical reports are unchanged. The nested project includes
 its own development shell, workflows and unpublished demo.
 Copy that directory alone if a later handoff is authorized. The parent

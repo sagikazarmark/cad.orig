@@ -1,4 +1,4 @@
-# viewport-core
+# dioxus-viewport-core
 
 Construct a `Packet::indexed(positions, triangles, normals)` with one unit
 normal per vertex. `Scene::try_single(packet)` validates inputs and builds a

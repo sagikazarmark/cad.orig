@@ -23,7 +23,7 @@ backend, smallest shareable input, expected and actual output in bug reports.
   Cargo packaging. Cargo stages workspace dependencies together.
 - `just test-platform` additionally requires a Vulkan loader and adapter.
   The Linux shell provides the loader; install a driver on the host.
-  `cargo run --locked --release -p viewport-core --example picking` writes
+  `cargo run --locked --release -p dioxus-viewport-core --example picking` writes
   indexed vs exhaustive ray results as CSV.
 - Production builds use `dx bundle` in `demo/`. No external model, font,
   stylesheet or service is required. The demo has no upload endpoint.
@@ -35,7 +35,7 @@ WGSL, verify dependency and generated bundle notices, review package
 contents and test the declared Rust floor. The wedge, triangle, grid and
 binary facet are generated in source. No external model or font is shipped.
 Check package names again and set verified repository metadata before
-publishing, in order: `viewport-core`, `viewport-wgpu`, `dioxus-viewport`.
+publishing, in order: `dioxus-viewport-core`, `dioxus-viewport-wgpu`, `dioxus-viewport`.
 No automated publishing. For future hosting, separately review the disabled
 workflow, configure a protected environment, an approved Worker route and
 Cloudflare STS federation. Keep the literal disable guard until authorized.

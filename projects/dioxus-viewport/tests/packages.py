@@ -24,6 +24,6 @@ for package in data["packages"]:
             assert all(p not in text for p in ("/home/", "/Users/", "/tmp/", "file://")), file
             files.add(file)
         assert {"LICENSE-MIT","LICENSE-APACHE","README.md","src/lib.rs"} <= files
-        if name == "viewport-wgpu":
+        if name == "dioxus-viewport-wgpu":
             assert "src/mesh.wgsl" in files
         print(stem, len(files), "files verified")

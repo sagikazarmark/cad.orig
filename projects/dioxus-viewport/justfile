@@ -24,7 +24,7 @@ clippy:
     cargo clippy --manifest-path demo/Cargo.toml --locked --target wasm32-unknown-unknown -- -D warnings
 
 test:
-    cargo test --locked -p viewport-core
+    cargo test --locked -p dioxus-viewport-core
     cargo test --locked --workspace --all-features
 
 [env("RUSTDOCFLAGS", "-D warnings")]
@@ -34,10 +34,10 @@ doc:
 
 build:
     cargo build --locked --workspace
-    cargo build --locked -p viewport-wgpu --no-default-features
+    cargo build --locked -p dioxus-viewport-wgpu --no-default-features
 
 build-wasm:
-    cargo build --locked -p viewport-core --target wasm32-unknown-unknown
+    cargo build --locked -p dioxus-viewport-core --target wasm32-unknown-unknown
     cargo build --locked -p dioxus-viewport --example triangle --target wasm32-unknown-unknown
 
 test-features:
@@ -45,7 +45,7 @@ test-features:
     set -eu
     log=$(mktemp)
     trap 'rm -f "$log"' EXIT
-    for crate in viewport-wgpu dioxus-viewport; do
+    for crate in dioxus-viewport-wgpu dioxus-viewport; do
       for features in webgl webgpu webgpu,webgl; do
         cargo check --locked --target wasm32-unknown-unknown -p "$crate" --no-default-features --features "$features"
       done
@@ -70,7 +70,7 @@ package:
     python3 tests/packages.py
 
 test-platform:
-    cargo test --locked --release -p viewport-wgpu --features wgpu/vulkan --lib -- --ignored --nocapture --test-threads=1
+    cargo test --locked --release -p dioxus-viewport-wgpu --features wgpu/vulkan --lib -- --ignored --nocapture --test-threads=1
 
 [group("deployment")]
 [working-directory("demo")]

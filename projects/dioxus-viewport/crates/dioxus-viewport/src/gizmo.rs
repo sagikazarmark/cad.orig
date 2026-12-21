@@ -1,6 +1,6 @@
 use crate::{Manipulation, Pose, Projection};
+use dioxus_viewport_core::Camera;
 use std::f64::consts::{PI, TAU};
-use viewport_core::Camera;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Framing {

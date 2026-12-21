@@ -1,7 +1,10 @@
 # Naming and conventions · 2026-12-21
 
 Use **Dioxus Viewport**, future repository and facade `dioxus-viewport`,
-`viewport-core` and `viewport-wgpu`. The three
+`dioxus-viewport-core` and `dioxus-viewport-wgpu`. The shared prefix
+identifies the package family. The lower layers have no Dioxus dependency.
+
+The original naming survey used shorter names. The three
 [facade](https://crates.io/api/v1/crates/dioxus-viewport),
 [core](https://crates.io/api/v1/crates/viewport-core) and
 [renderer](https://crates.io/api/v1/crates/viewport-wgpu) records and
@@ -12,7 +15,7 @@ research user agent worked. Both spellings returned 404 in the
 [docs.rs](https://docs.rs/dioxus-viewport). No hits in the
 [GitHub Rust repository search](https://github.com/search?q=%22dioxus-viewport%22+OR+%22viewport-wgpu%22+OR+%22viewport-core%22+language%3Arust&type=repositories).
 This is point-in-time negative evidence only. Recheck ownership, aliases,
-reserved names and confusion before publication. Fallback stem
+reserved names and confusion before publication. The chosen stem
 `dioxus-viewport-{core,wgpu}` also absent from index and docs.
 
 Never use [viewport](https://crates.io/crates/viewport) (0.0.0, terminal).

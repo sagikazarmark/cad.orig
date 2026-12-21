@@ -7,8 +7,8 @@ the package names are provisional.
 | Crate | Use it for |
 | --- | --- |
 | [dioxus-viewport](crates/dioxus-viewport) | Web canvas, gestures, linked views, axes, markers and transform handles |
-| [viewport-core](crates/viewport-core) | Rigid instances, cameras and accelerated ray picking on native and wasm32 |
-| [viewport-wgpu](crates/viewport-wgpu) | Cached wgpu 26.0.1 drawing into a supplied target, or a browser surface |
+| [dioxus-viewport-core](crates/dioxus-viewport-core) | Rigid instances, cameras and accelerated ray picking on native and wasm32 |
+| [dioxus-viewport-wgpu](crates/dioxus-viewport-wgpu) | Cached wgpu 26.0.1 drawing into a supplied target, or a browser surface |
 
 ## Quick start
 
@@ -44,7 +44,7 @@ fn app() -> Element {
 
 For dynamic input, present errors from both constructors and keep the last
 valid scene. Use counterclockwise winding, unit normals, Z up, right-handed
-coordinates and millimetres. The prelude's `Mesh` is `viewport_core::Packet`.
+coordinates and millimetres. The prelude's `Mesh` is `dioxus_viewport_core::Packet`.
 `indexed` assigns face IDs from zero in triangle order. `Mesh::new` takes
 explicit revision and face IDs, so several triangles can highlight together.
 Set `mesh.edges = mesh.feature_edges()` before sharing to show boundaries
@@ -91,7 +91,7 @@ information, `onframe` reports CPU submission times and counters, and
 `uncached` disables cross-scene retention for a mount. Submission does
 not measure presentation.
 
-Native applications can host the [pipeline](crates/viewport-wgpu/README.md)
+Native applications can host the [pipeline](crates/dioxus-viewport-wgpu/README.md)
 directly. There is no Dioxus Native or Desktop component in this workspace.
 No CSS toolkit, JavaScript package, worker or network service is required
 by the component.
