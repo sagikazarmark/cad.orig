@@ -134,3 +134,70 @@ Median backup and stored-record sizes matched exactly: 1,098.5 and
 method](../m4.5/measurements.md) and [rack method](../m4/testing.md).
 The first pass exposed slower rack and project timings. Background
 activity differed, so these numbers alone cannot assign a cause.
+
+## Serial repeat
+
+`just m5-full` completed with the same frozen M4.5 pair and an M5 build
+with ordered comparison. The drivers ran sequentially in fresh profiles.
+No concurrent legacy release. This was a working machine; local checks
+including a Clippy pass and independent readers ran during the campaign.
+These results precede the final change to how the grid handles dragging
+and duplication of long bins and the inspector's reference toggle.
+[Second samples](evidence/repeat/) · 20 per action, median / p95 in ms.
+
+|Historical operation|M4.5|M5|
+|---|---:|---:|
+|Rack load|1174.05 / 1244.90|1180.60 / 1268.30|
+|Rack move|31.70 / 36.80|32.40 / 36.60|
+|Swap|31.25 / 34.70|32.05 / 45.10|
+|Fit|431.75 / 458.70|431.35 / 481.10|
+|Device|33.95 / 36.30|34.20 / 42.10|
+|Coupon|81.20 / 96.30|82.25 / 109.90|
+|Coupon ZIP|95.50 / 100.20|91.05 / 101.30|
+|Small project Apply|33.65 / 36.30|34.80 / 37.00|
+|Small save|194.20 / 232.60|195.20 / 212.60|
+|Small switch then rebuild¹|32.90 / 35.50|33.10 / 35.20|
+|Heavy Apply|31.10 / 40.00|31.15 / 38.90|
+|Heavy save|229.90 / 548.50|225.95 / 290.30|
+|Heavy switch then rebuild¹|27.10 / 34.20|28.00 / 33.10|
+|Heavy previous save|18.15 / 22.90|16.35 / 19.70|
+
+¹ From active-button change to matching frame. The preceding click to
+button change measured 6.00 / 7.70 → 5.80 / 7.10 for small and
+6.20 / 7.70 → 6.00 / 8.10 for heavy.
+
+The broad slowdown in the first run did not recur. Keep the higher
+p95 values visible: swap grew 10.4 ms, including 5.2 ms in the worker.
+Neither build made new solids or immutable uploads on swap or move.
+Coupon p95 increased 13.6 ms, with a solid phase of 50.0 → 68.4 ms
+and the same four builds and 20 uploads. A p95 of 20 samples excludes
+the slowest; the largest heavy acknowledgements were 1,212.4 and
+516.5 ms respectively. Do not rely on a timer for safe closure.
+
+|Grid event|Total|Worker|Solid|Mesh|
+|---|---:|---:|---:|---:|
+|Cold layout|1039.55 / 1084.10|1022.15 / 1064.90|906.15 / 941.60|103.05 / 112.00|
+|Local preview|9.70 / 10.50|—|—|—|
+|Drop|55.15 / 57.50|40.55 / 44.70|33.20 / 37.30|0 / 0|
+|Turn|48.40 / 61.10|39.50 / 43.30|32.50 / 35.50|0 / 0|
+|Undo|46.50 / 49.80|38.20 / 41.10|31.45 / 34.50|0 / 0.10|
+|Raise|256.30 / 278.90|241.80 / 260.90|219.95 / 238.50|14.30 / 16.80|
+|Divide|263.40 / 294.20|249.80 / 276.40|226.90 / 249.00|16.10 / 17.70|
+|Fork|49.45 / 63.20|40.15 / 43.80|32.10 / 35.90|0 / 0.10|
+|3MF download|59.05 / 62.40|—|—|—|
+
+Every move, turn, undo, fork and return reused the solids and meshes
+with zero immutable uploads. A drop spent 0.40 / 0.50 ms in dispatch,
+0.20 / 0.30 ms uploading and 0.40 / 0.50 ms submitting. Each height or
+divider edit built one solid and uploaded five buffers. Cold construction
+and rebuilding one recipe dominate the wait.
+
+The [second grid soak](evidence/repeat/grid-soak.json) measured
+1,675,806 → 1,675,887 live bytes (+81; maximum deviation 109),
+16,113 blocks, 125 listeners, 1,082 nodes, unchanged worker capacity
+and GPU counters, +109,528 JS heap bytes and +2 body bytes. The browser
+reclaimed space twice during the run. Both soaks meet the declared gate.
+The [older rack soak](../m4.5/measurements.md) began at 2,021,120 live
+bytes and 13,086 blocks at 200 actions. The M5 rack run began 284,655
+bytes and 3,023 blocks higher. That fixed cost includes a larger catalog
+and UI; no individual allocation source was isolated.

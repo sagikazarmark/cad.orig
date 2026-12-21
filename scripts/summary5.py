@@ -10,8 +10,8 @@ if not __debug__:
     raise SystemExit("Require assertions")
 root = Path(sys.argv[1] if len(sys.argv)>1 else "docs/m5/evidence")
 
-def read(name):
-    return json.loads((root/(name+".json")).read_text())
+def read(name, folder=root):
+    return json.loads((folder/(name+".json")).read_text())
 
 def group(rows):
     out = defaultdict(list)
@@ -44,33 +44,40 @@ assert geometry["native"]["bounds"]==geometry["worker"]["bounds"]
 print("Geometry:",geometry["native"]["fit"])
 assert {"drag","undo","shared divider","fork","snapshot","plate snapshot","local edit","bundle","export"}<=set(group(read("grid-tour")))
 assert {"change","old edit"}<=set(group(read("rollback/grid-rollback")))
-rows=read("grid-soak")
-assert [r["i"] for r in rows]==list(range(100,1001,100))
-start=rows[1]
-for r in rows[1:]:
-    assert r["undo"]==r["marks"]==0 and r["frames"]==1
-    assert r["uploads"]==start["uploads"] and r["resident"]==start["resident"]
-    assert r["dom"]["jsEventListeners"]==start["dom"]["jsEventListeners"]
-    assert r["entries"]==start["entries"] and r["worker"]==start["worker"]
-    assert abs(r["live"]-start["live"])<=65536 and abs(r["blocks"]-start["blocks"])<=256
-    assert abs(r["stored"]-start["stored"])<64
-print("200 → 1,000", {k:rows[-1][k]-start[k] for k in ("live","blocks","heap","stored","db","worker")})
-grid=group(read("grid-bench"))
-assert {"preview","layout","move","rotate","height","divider","undo","fork","export"}<=grid.keys()
-print(read("display")["adapter"])
-print("median/p95 ms · total, dispatch, worker, solid, mesh, upload, submit; counts · hits, misses, builds, uploads")
-for name,cases in grid.items():
-    print(name,len(cases),stats(cases),end=" ")
-    if "worker" in cases[0]:
-        print(*(stats(cases,k) for k in ["dispatch","worker","solid","mesh","upload","submit","hits","misses","builds","uploads"]),end="")
-        assert all(not c["violations"] for c in cases)
-    if name in ("preview","move","rotate","undo","fork","return"):
-        assert all(c["uploads"]+c["builds"]+c.get("misses",0)==0 for c in cases)
-    if name in ("height","divider"):
-        assert all((c["hits"],c["misses"],c["builds"],c["uploads"])==(3,1,1,5) for c in cases)
-    print()
-for file in ("timings","bench"):
-    a,b=(read(f"{version}/{file}") for version in ("base","candidate"))
+
+def grid_soak(folder):
+    rows=read("grid-soak",folder)
+    assert [r["i"] for r in rows]==list(range(100,1001,100))
+    start=rows[1]
+    for r in rows[1:]:
+        assert r["undo"]==r["marks"]==0 and r["frames"]==1
+        assert r["uploads"]==start["uploads"] and r["resident"]==start["resident"]
+        assert r["dom"]==start["dom"]
+        assert r["entries"]==start["entries"] and r["worker"]==start["worker"]
+        assert abs(r["live"]-start["live"])<=65536 and abs(r["blocks"]-start["blocks"])<=256
+        assert abs(r["stored"]-start["stored"])<64
+    print("200 → 1,000", {k:rows[-1][k]-start[k] for k in ("live","blocks","heap","stored","db","worker")})
+
+def grid_timings(folder):
+    grid=group(read("grid-bench",folder))
+    assert {"preview","layout","move","rotate","height","divider","undo","fork","export"}<=grid.keys()
+    display=read("display",folder)
+    assert display==read("candidate/timings",folder)["display"]
+    print(display["adapter"])
+    print("median/p95 ms · total, dispatch, worker, solid, mesh, upload, submit; counts · hits, misses, builds, uploads")
+    for name,cases in grid.items():
+        print(name,len(cases),stats(cases),end=" ")
+        if "worker" in cases[0]:
+            print(*(stats(cases,k) for k in ["dispatch","worker","solid","mesh","upload","submit","hits","misses","builds","uploads"]),end="")
+            assert all(not c["violations"] for c in cases)
+        if name in ("preview","move","rotate","undo","fork","return"):
+            assert all(c["uploads"]+c["builds"]+c.get("misses",0)==0 for c in cases)
+        if name in ("height","divider"):
+            assert all((c["hits"],c["misses"],c["builds"],c["uploads"])==(3,1,1,5) for c in cases)
+        print()
+
+def controls(folder,file):
+    a,b=(read(f"{version}/{file}",folder) for version in ("base","candidate"))
     for k in ["cpu","browser","display","args"]:
         assert a[k]==b[k],(k,a[k],b[k])
     print(file,a["cpu"],a["browser"],a["display"]["pixels"])
@@ -84,3 +91,10 @@ for file in ("timings","bench"):
         assert before.keys()==after.keys()
         for event,cases in before.items():
             print(event,stats(cases),stats(after[event]))
+
+for folder in [root,root/"repeat"] if len(sys.argv)==1 else [root]:
+    print("Samples:",folder)
+    grid_soak(folder)
+    grid_timings(folder)
+    controls(folder,"timings")
+    controls(folder,"bench")
