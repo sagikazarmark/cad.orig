@@ -1,0 +1,597 @@
+{
+  "browser": "157.0.8103.78",
+  "errors": [],
+  "checks": [
+    "Three-way picking, list highlight, visibility, camera and exploded view without builds",
+    "Invalid placement, interrupted export, dirty selection change and cross-field rejection",
+    "Shared edits, coalesced undo, redo, make independent, add, duplicate and remove",
+    "20 placement-only edits, exports, JSON reopen, rejected import and cold restart"
+  ],
+  "placements": [
+    {
+      "revision": 15,
+      "ms": 63,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.3000001907348633,
+        "solid": 4.699999809265137,
+        "mesh": 0,
+        "packet": 0.6000001430511475,
+        "total": 5.6000001430511475
+      },
+      "uploadTotals": [
+        85592,
+        85592,
+        85592
+      ]
+    },
+    {
+      "revision": 16,
+      "ms": 74.5,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.7999999523162842,
+        "solid": 1.9000000953674316,
+        "mesh": 0,
+        "packet": 1.4000000953674316,
+        "total": 4.1000001430511475
+      },
+      "uploadTotals": [
+        85880,
+        85880,
+        85880
+      ]
+    },
+    {
+      "revision": 17,
+      "ms": 60.299999952316284,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.40000009536743164,
+        "solid": 10.099999904632568,
+        "mesh": 0,
+        "packet": 0.5999999046325684,
+        "total": 11.099999904632568
+      },
+      "uploadTotals": [
+        86168,
+        86168,
+        86168
+      ]
+    },
+    {
+      "revision": 18,
+      "ms": 65.90000009536743,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.40000009536743164,
+        "solid": 3.3999998569488525,
+        "mesh": 0,
+        "packet": 2,
+        "total": 5.799999952316284
+      },
+      "uploadTotals": [
+        86456,
+        86456,
+        86456
+      ]
+    },
+    {
+      "revision": 19,
+      "ms": 56,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.2999999523162842,
+        "solid": 2,
+        "mesh": 0,
+        "packet": 0.40000009536743164,
+        "total": 2.700000047683716
+      },
+      "uploadTotals": [
+        86744,
+        86744,
+        86744
+      ]
+    },
+    {
+      "revision": 20,
+      "ms": 55.799999952316284,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.3000001907348633,
+        "solid": 1.7999999523162842,
+        "mesh": 0,
+        "packet": 0.5999999046325684,
+        "total": 2.700000047683716
+      },
+      "uploadTotals": [
+        87032,
+        87032,
+        87032
+      ]
+    },
+    {
+      "revision": 21,
+      "ms": 60.200000047683716,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.39999985694885254,
+        "solid": 4.6000001430511475,
+        "mesh": 0,
+        "packet": 0.5,
+        "total": 5.5
+      },
+      "uploadTotals": [
+        87320,
+        87320,
+        87320
+      ]
+    },
+    {
+      "revision": 22,
+      "ms": 65.89999985694885,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.40000009536743164,
+        "solid": 3.0999999046325684,
+        "mesh": 0,
+        "packet": 0.6000001430511475,
+        "total": 4.1000001430511475
+      },
+      "uploadTotals": [
+        87608,
+        87608,
+        87608
+      ]
+    },
+    {
+      "revision": 23,
+      "ms": 61.90000009536743,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.40000009536743164,
+        "solid": 1.9000000953674316,
+        "mesh": 0,
+        "packet": 0.39999985694885254,
+        "total": 2.700000047683716
+      },
+      "uploadTotals": [
+        87896,
+        87896,
+        87896
+      ]
+    },
+    {
+      "revision": 24,
+      "ms": 56.39999985694885,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.20000004768371582,
+        "solid": 1.9000000953674316,
+        "mesh": 0,
+        "packet": 3.299999952316284,
+        "total": 5.400000095367432
+      },
+      "uploadTotals": [
+        88184,
+        88184,
+        88184
+      ]
+    },
+    {
+      "revision": 25,
+      "ms": 62.5,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.40000009536743164,
+        "solid": 1.9000000953674316,
+        "mesh": 0,
+        "packet": 0.5999999046325684,
+        "total": 2.9000000953674316
+      },
+      "uploadTotals": [
+        88472,
+        88472,
+        88472
+      ]
+    },
+    {
+      "revision": 26,
+      "ms": 58.40000009536743,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.3000001907348633,
+        "solid": 5,
+        "mesh": 0,
+        "packet": 0.39999985694885254,
+        "total": 5.700000047683716
+      },
+      "uploadTotals": [
+        88760,
+        88760,
+        88760
+      ]
+    },
+    {
+      "revision": 27,
+      "ms": 57.10000014305115,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.2999999523162842,
+        "solid": 1.7000000476837158,
+        "mesh": 0,
+        "packet": 1.2999999523162842,
+        "total": 3.299999952316284
+      },
+      "uploadTotals": [
+        89048,
+        89048,
+        89048
+      ]
+    },
+    {
+      "revision": 28,
+      "ms": 64.79999995231628,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.5,
+        "solid": 1.6000001430511475,
+        "mesh": 0,
+        "packet": 0.5999999046325684,
+        "total": 2.700000047683716
+      },
+      "uploadTotals": [
+        89336,
+        89336,
+        89336
+      ]
+    },
+    {
+      "revision": 29,
+      "ms": 72,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.2999999523162842,
+        "solid": 1.7999999523162842,
+        "mesh": 0,
+        "packet": 0.5,
+        "total": 2.5999999046325684
+      },
+      "uploadTotals": [
+        89624,
+        89624,
+        89624
+      ]
+    },
+    {
+      "revision": 30,
+      "ms": 64.5,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.2999999523162842,
+        "solid": 6,
+        "mesh": 0,
+        "packet": 0.5,
+        "total": 6.799999952316284
+      },
+      "uploadTotals": [
+        89912,
+        89912,
+        89912
+      ]
+    },
+    {
+      "revision": 31,
+      "ms": 63.299999952316284,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.39999985694885254,
+        "solid": 5.700000047683716,
+        "mesh": 0,
+        "packet": 0.6000001430511475,
+        "total": 6.700000047683716
+      },
+      "uploadTotals": [
+        90200,
+        90200,
+        90200
+      ]
+    },
+    {
+      "revision": 32,
+      "ms": 66.39999985694885,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.20000004768371582,
+        "solid": 6.6000001430511475,
+        "mesh": 0,
+        "packet": 0.5999999046325684,
+        "total": 7.400000095367432
+      },
+      "uploadTotals": [
+        90488,
+        90488,
+        90488
+      ]
+    },
+    {
+      "revision": 33,
+      "ms": 61,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.2999999523162842,
+        "solid": 1.6000001430511475,
+        "mesh": 0,
+        "packet": 0.5,
+        "total": 2.4000000953674316
+      },
+      "uploadTotals": [
+        90776,
+        90776,
+        90776
+      ]
+    },
+    {
+      "revision": 34,
+      "ms": 65.30000019073486,
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 3,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 142736
+      },
+      "worker": {
+        "validation": 0.2999999523162842,
+        "solid": 2.700000047683716,
+        "mesh": 0.10000014305114746,
+        "packet": 1.2999999523162842,
+        "total": 4.400000095367432
+      },
+      "uploadTotals": [
+        91064,
+        91064,
+        91064
+      ]
+    }
+  ],
+  "device": {
+    "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+    "adapter": {
+      "vendor": "google",
+      "architecture": "swiftshader",
+      "id": "",
+      "description": ""
+    },
+    "dpr": 1,
+    "pixels": [
+      742,
+      362
+    ],
+    "css": [
+      742,
+      362
+    ],
+    "navigatorGPU": true
+  },
+  "plateControl": {
+    "height": "40px",
+    "radius": "4px",
+    "border": "solid",
+    "label": "Spacing (mm)"
+  }
+}

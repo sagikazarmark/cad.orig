@@ -37,6 +37,11 @@ export async function placement(page) {
 
   await name.press('Tab');
   assert(await x.evaluate(node => document.activeElement === node));
+  assert(await x.evaluate(node => {
+    const s = getComputedStyle(node);
+    return node.matches(':focus-visible') &&
+      ((s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== 'none');
+  }), 'Missing visible keyboard focus on X');
   for (const draft of ['', '-', '1e', 'NaN', 'inf', '1e999', '1.']) {
     await invalid(x, draft);
     await state(true, initial);
@@ -54,6 +59,10 @@ export async function placement(page) {
   assert.equal(await x.inputValue(), '1.05');
   await x.pressSequentially('00');
   assert.equal(await x.inputValue(), '1.0500');
+  await x.press('ArrowLeft');
+  await x.press('0');
+  assert.equal(await x.evaluate(e => e.selectionStart), 6);
+  assert.equal(await x.inputValue(), '1.05000');
   await x.press('Tab');
   assert.equal(await x.inputValue(), '1.05');
   await x.fill('0');

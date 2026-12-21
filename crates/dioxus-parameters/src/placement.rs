@@ -69,25 +69,10 @@ fn parse_number(raw: &str) -> Result<f64, &'static str> {
 }
 
 type Axis = FieldPath<Placement, f64>;
-type Spelling = Signal<Option<(Axis, String)>>;
 
 #[component]
-fn Quantity(
-    form: FormHandle<Placement>,
-    path: Axis,
-    label: String,
-    mut spelling: Spelling,
-) -> Element {
-    // Dioform preserves parse failures. Keep the focused spelling for successful
-    // parses too: formatting "1.0" to "1" would turn the next "5" into "15".
-    let field = path.clone();
-    let binding = use_number_with(&form, path.clone(), parse_number, move |value| {
-        spelling
-            .read()
-            .as_ref()
-            .filter(|(active, _)| *active == field)
-            .map_or_else(|| value.to_string(), |(_, raw)| raw.clone())
-    });
+fn Quantity(form: FormHandle<Placement>, path: Axis, label: String) -> Element {
+    let binding = use_number_with(&form, path, parse_number, f64::to_string).format_on_focus_exit();
     rsx! {
         InputField {
             context: binding,
@@ -97,8 +82,6 @@ fn Quantity(
             r#type: "text",
             inputmode: "decimal",
             required: true,
-            on_change: move |raw| spelling.set(Some((path.clone(), raw))),
-            on_focus_exit: move |_| spelling.set(None),
         }
     }
 }
@@ -113,7 +96,6 @@ pub fn PlacementForm(
 ) -> Element {
     let form = use_form_handle(move || editor(value));
     let fields = Placement::fields();
-    let mut spelling: Spelling = use_signal(|| None);
     let mut dirty = use_signal(|| false);
     let mut report = move |changed| {
         if *dirty.peek() != changed {
@@ -125,7 +107,6 @@ pub fn PlacementForm(
     let apply = form.clone();
     let cancel = form.clone();
     let mut discard = move || {
-        spelling.set(None);
         cancel.reset();
         cancel.validate_initialization();
         report(false);
@@ -154,7 +135,6 @@ pub fn PlacementForm(
                     let mut next = snapshot.into_value();
                     next.name = next.name.trim().to_owned();
                     apply.finish_submission_success();
-                    spelling.set(None);
                     apply.reinitialize(next.clone());
                     onapply.call(next);
                     report(false);
@@ -175,7 +155,7 @@ pub fn PlacementForm(
                     (fields.z(), "Z (mm)"),
                     (fields.rotation(), "Z rotation (°)"),
                 ] {
-                    Quantity { form: form.clone(), path, label, spelling }
+                    Quantity { form: form.clone(), path, label }
                 }
             }
             div { class: "flex flex-wrap justify-end gap-2",
@@ -291,6 +271,30 @@ mod tests {
                 assert!(form.can_submit());
             }
         }
+    }
+
+    #[test]
+    fn focused_decimal_does_not_survive_replacement() {
+        let form = editor(sample());
+        let x = form
+            .number_with(Placement::fields().x(), parse_number, f64::to_string)
+            .format_on_focus_exit();
+        for raw in ["-1.", "-1.0", "-1.05", "-1.050"] {
+            x.on_input(raw);
+            assert_eq!(x.value(), raw);
+        }
+        x.on_commit();
+        assert_eq!(x.value(), "-1.050");
+        x.on_focus_exit();
+        assert_eq!(x.value(), "-1.05");
+        x.on_input("-1.0500");
+        x.set_value(-1.05);
+        assert_eq!(x.value(), "-1.05");
+        x.on_input("-");
+        x.on_focus_exit();
+        assert_eq!(x.value(), "-");
+        form.reset();
+        assert_eq!(x.value(), "0");
     }
 
     #[test]

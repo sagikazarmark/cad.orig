@@ -97,9 +97,12 @@ try {
   await control('count_in/accent').check();
   await expect('count_in/accent',true);
   assert.deepEqual((await read()).count_in,{beats:4,accent:true});
-  await button('Remove Count in').click();
+  await button('Clear Count in').click();
   await expect('count_in',null);
   assert(await control('count_in/beats').isHidden());
+  await button('Remove Count in').click();
+  await page.waitForFunction(() => !('count_in' in JSON.parse(document.querySelector('pre').textContent).parameters));
+  assert(await enable.isVisible());
   check('Enum, conditional retention, optional object, semantic error and keyboard toggles');
 
   await button('Add Exercises item').click();
@@ -113,6 +116,8 @@ try {
   await valid(false);
   await button('Move Exercises item at position 2 up').press('Enter');
   await expect('exercises/0/name','Arpeggios');
+  await expect('exercises/0/duration','8.');
+  await valid(false);
   assert(await second.evaluate(row => row === document.querySelector('[data-array-item]')));
   assert.equal(await control('exercises/0/duration').inputValue(),'8.');
   await page.locator('[data-path="/exercises/0/duration"] [data-blocking=true]').first().waitFor();

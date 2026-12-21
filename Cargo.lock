@@ -1805,9 +1805,9 @@ dependencies = [
 
 [[package]]
 name = "dioform"
-version = "0.10.0"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "de7a697430d69f0bb69502eefbe12da3410a8b19f519ef8e88a340b293f67e71"
+checksum = "8b6abef7ff376470eadefd92540356ebc255bc99df86c4a318cb78ccc87368a6"
 dependencies = [
  "dioform-core",
  "dioform-derive",
@@ -1822,15 +1822,15 @@ dependencies = [
 
 [[package]]
 name = "dioform-core"
-version = "0.10.0"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0ee94230c165f7ee8fc06d2317ea93ee0de2d0ce41d99aa349599daa257a9546"
+checksum = "115a8f9dd27ddb289f4aa603b0baead3719ccdb310f2fcef243e9101d04625a9"
 
 [[package]]
 name = "dioform-derive"
-version = "0.10.0"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "862197a9ad8ae1b34391236e6cac17da2310b7c1edb7d74b65aed38e3accff43"
+checksum = "3db51bd584c62000e526b37b253b22540882fbf5b3cac7d461d4fb7bc6fee1b3"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1966,7 +1966,7 @@ checksum = "96007ed6cbad951dfed82d83c581aabd95bc591f351f5666d454ddbe7845b324"
 [[package]]
 name = "dioxus-daisyui-components"
 version = "0.1.0"
-source = "git+https://github.com/sagikazarmark/dioxus-daisyui-components?rev=bc4656cef841c87b4483c05aa407de0e34aecf64#bc4656cef841c87b4483c05aa407de0e34aecf64"
+source = "git+https://github.com/sagikazarmark/dioxus-daisyui-components?rev=c96d8371c1b8e63e4f001d82fb1f7bd1a4ec5615#c96d8371c1b8e63e4f001d82fb1f7bd1a4ec5615"
 dependencies = [
  "dioxus",
  "dioxus-field",
@@ -2757,9 +2757,9 @@ dependencies = [
 
 [[package]]
 name = "fancy-regex"
-version = "0.20.2"
+version = "0.21.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0a2e16b9a584b602f1e0e5e22c30ca0906786088c27500653e432d086def8b53"
+checksum = "f4c0c707940e9d2a4b631e00c38ca68e562893adadfb411ec81e4dad22e052f2"
 dependencies = [
  "bit-set 0.8.0",
  "regex-automata",
@@ -3274,11 +3274,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd"
 dependencies = [
  "cfg-if",
- "js-sys",
  "libc",
  "r-efi 5.3.0",
  "wasip2",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -4405,9 +4403,9 @@ dependencies = [
 
 [[package]]
 name = "jsonschema"
-version = "0.65.0"
+version = "0.66.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d9bcaf4377b58ea1100d926fb8eb86426bd6ec2e2dba8fe6fd2ffcbebdbf4049"
+checksum = "4c61a58bdc092eb91bc2b8753f82109b0a317b892cc74da6e56141375da9326b"
 dependencies = [
  "ahash",
  "bytecount",
@@ -4415,7 +4413,6 @@ dependencies = [
  "email_address",
  "fancy-regex",
  "fraction",
- "getrandom 0.3.4",
  "itoa",
  "jsonschema-graph",
  "jsonschema-macros",
@@ -4436,9 +4433,9 @@ dependencies = [
 
 [[package]]
 name = "jsonschema-graph"
-version = "0.65.0"
+version = "0.66.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1b933a381d46fa64864c0f9ed8655bb9d57def0cd41345002e03364fca17f731"
+checksum = "ad5e5b98294f58c524d65562fed8c6d50c6326f4d85bccebe2407e96a004a393"
 dependencies = [
  "ahash",
  "jsonschema-value",
@@ -4448,9 +4445,9 @@ dependencies = [
 
 [[package]]
 name = "jsonschema-macros"
-version = "0.65.0"
+version = "0.66.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "48efc26c9e22ea794554748a4a5efa73fc2c8c6f2b63bb13348ec5d5a4d3556d"
+checksum = "a76675e51df106bfada4f8a7fea9afeffc9604b7a25a79adc34e14efbae54d76"
 dependencies = [
  "jsonschema-macros-core",
  "proc-macro2",
@@ -4458,9 +4455,9 @@ dependencies = [
 
 [[package]]
 name = "jsonschema-macros-core"
-version = "0.65.0"
+version = "0.66.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bb6ed3484db3d731c53e92a99318b8f32ac5680843f9f4e087f70e929dd72fd8"
+checksum = "294c4e3f8facc9cfdfb8782e7f63eb2748be44098fd41fa4e6642f01d1954517"
 dependencies = [
  "fancy-regex",
  "indexmap",
@@ -4478,23 +4475,22 @@ dependencies = [
 
 [[package]]
 name = "jsonschema-regex"
-version = "0.65.0"
+version = "0.66.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "723d58cb08051f479662f756ae2ed535afd0314bcc0381631f5a863c7d4268ed"
+checksum = "f85528c391db0b0197f06b8ebae6e75896619651f94af94d0328488bbda0cad5"
 dependencies = [
  "regex-syntax",
 ]
 
 [[package]]
 name = "jsonschema-value"
-version = "0.65.0"
+version = "0.66.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3bf0874ee12e88106e6ff7e09563af209e45a16deca387eac7cd54e30345cbe5"
+checksum = "2a339befdd8d68a7f4c4d0a68cd31daf31808a292395a9a48d193c7cd02fa066"
 dependencies = [
  "ahash",
  "bytecount",
  "fraction",
- "getrandom 0.3.4",
  "memchr",
  "num-bigint 0.4.8",
  "num-traits",
@@ -6903,13 +6899,12 @@ dependencies = [
 
 [[package]]
 name = "referencing"
-version = "0.65.0"
+version = "0.66.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "78ac21c72f1472ef75c8e9dda4102edc47b74103543e22244bacd186f1e117a2"
+checksum = "cfcf808dd79a497cf7fac45f1035de324b0a5e2b1da251f63bc7aef1590e6fd5"
 dependencies = [
  "ahash",
  "fluent-uri",
- "getrandom 0.3.4",
  "hashbrown 0.17.2",
  "itoa",
  "micromap",
@@ -7200,9 +7195,9 @@ dependencies = [
 
 [[package]]
 name = "schemaform"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4e929e61ae50d2748bcfab524491c903107db6ea5dbe949551ce2f173efe1790"
+checksum = "e59ff3ab17d7d2e4d5dbead85f96a6a45320a21db62003c408f439778bb3164b"
 dependencies = [
  "jsonptr",
  "jsonschema",
@@ -7216,9 +7211,9 @@ dependencies = [
 
 [[package]]
 name = "schemaform-dioxus"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b0d75d0d1d931ef0bc8083544b06133f6cfb59739d50915999b4f614c167a0b"
+checksum = "bf9845a638572a50385855262326b5297fad6af1a51d29e50a6192bcc93af06b"
 dependencies = [
  "dioxus",
  "dioxus-core",

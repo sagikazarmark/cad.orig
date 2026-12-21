@@ -1,0 +1,20 @@
+dioform-core v0.10.0
+dioform-derive v0.10.0 (proc-macro)
+dioform v0.10.0
+dioxus-core v0.7.10
+dioxus-core v0.7.10 (*)
+dioxus-daisyui-components v0.1.0 (https://github.com/sagikazarmark/dioxus-daisyui-components?rev=bc4656cef841c87b4483c05aa407de0e34aecf64#bc4656ce)
+dioxus-daisyui-components v0.1.0 (https://github.com/sagikazarmark/dioxus-daisyui-components?rev=bc4656cef841c87b4483c05aa407de0e34aecf64#bc4656ce) (*)
+dioxus-field v0.9.0
+dioxus-field v0.9.0 (*)
+dioxus-hooks v0.7.10
+dioxus-hooks v0.7.10 (*)
+dioxus-primitives v0.0.1 (https://github.com/DioxusLabs/components?rev=8db95e8d6e024f3181547100ba74724db0793780#8db95e8d)
+dioxus-signals v0.7.10
+dioxus-signals v0.7.10 (*)
+dioxus v0.7.10
+dioxus v0.7.10 (*)
+schemaform-dioxus v0.9.0
+schemaform-dioxus v0.9.0 (*)
+schemaform v0.9.0
+schemaform v0.9.0 (*)

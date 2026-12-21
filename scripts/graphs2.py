@@ -9,6 +9,12 @@ def graph(package, wasm=True):
     if wasm:
         args += ["--target", "wasm32-unknown-unknown"]
     lines = subprocess.check_output(args, text=True).splitlines()
+    # Cargo appends the source to Git packages. Compare full identities so
+    # the same version from Git and crates.io cannot pass as a single type.
+    for crate in ("dioform", "dioform-core", "dioxus-field", "schemaform",
+                  "schemaform-dioxus", "dioxus-daisyui-components", "dioxus"):
+        sources = {line for line in lines if line.startswith(crate + " ")}
+        assert len(sources) <= 1, (package, sources)
     return {tuple(line.split()[:2]) for line in lines}
 
 

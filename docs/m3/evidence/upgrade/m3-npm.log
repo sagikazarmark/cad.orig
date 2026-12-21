@@ -1,0 +1,15 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 12.1ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 12.8ms
+
+added 32 packages, and audited 39 packages in 759ms
+
+8 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node scripts/build-from-source.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.

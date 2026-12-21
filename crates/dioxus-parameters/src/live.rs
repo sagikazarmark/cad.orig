@@ -107,17 +107,11 @@ fn step_text(n: f64) -> String {
 }
 
 pub fn draft(form: &FormHandle, template: &Design) -> Result<Design, HandleError> {
-    let reader = form.reader();
-    let state = reader.read()?;
-    let mut parameters = reader.form_data()?;
-    for issue in state.findings {
-        if let FindingProjection::Parse { target, .. } = issue
-            && let Some(reader) = form.node(target)?
-            && let Some(node) = reader.read()?
-            && let (Some(path), Some(text)) = (node.binding, node.edit_buffer)
-            && let Some(slot) = parameters.pointer_mut(path.as_str())
-        {
-            *slot = Value::String(text);
+    let snapshot = form.reader().snapshot()?;
+    let mut parameters = snapshot.form_data;
+    for edit in snapshot.blocked_edits {
+        if let Some(slot) = parameters.pointer_mut(edit.binding.as_str()) {
+            *slot = Value::String(edit.text);
         }
     }
     // Schemaform retains arbitrary decimal spelling. Use the same binary64
@@ -145,6 +139,35 @@ pub fn normalize_numbers(value: &mut Value) {
 }
 
 struct Live;
+impl FixedObjectRenderer for Live {
+    fn fixed_object(&self, cx: FixedObjectContext) -> Element {
+        let p = cx.presentation;
+        let inactive = p
+            .presence
+            .iter()
+            .any(|a| a.kind == AffordanceKind::Materialize);
+        rsx! {
+            fieldset {
+                id:p.element_id.clone(), tabindex:"-1", class:"grid gap-2 min-w-0",
+                aria_invalid:p.invalid, aria_describedby:p.described_by(),
+                legend {class:"font-semibold", "{p.label}"}
+                {p.present_help()}
+                {p.present_findings()}
+                if let Some(value) = &p.incompatible_value { output {"{value}"} }
+                if !p.presence.is_empty() {
+                    div { class:"flex flex-wrap gap-2",
+                        for action in &p.presence {
+                            Button {key:"{action.id}", id:action.id.clone(), r#type:"button",
+                                size:daisy::components::button::ButtonSize::Sm,
+                                onclick:{let a=action.clone();move |_|a.invoke()}, "{action.label}"}
+                        }
+                    }
+                }
+                div {hidden:inactive, class:"grid gap-2 min-w-0", {cx.children}}
+            }
+        }
+    }
+}
 impl ShellRenderer for Live {
     fn shell(&self, cx: ShellContext) -> Element {
         rsx! {
@@ -173,13 +196,6 @@ fn schema(spec: &Spec) -> Value {
             return;
         };
         for (key, field) in properties {
-            // Schemaform 0.9 represents optional objects by absence.
-            if field["type"]
-                .as_array()
-                .is_some_and(|a| a.contains(&json!("object")) && a.contains(&Value::from("null")))
-            {
-                field["type"] = "object".into();
-            }
             annotate(field);
             let label = key.replace('_', " ");
             let mut chars = label.chars();
@@ -198,13 +214,6 @@ fn schema(spec: &Spec) -> Value {
     }
     annotate(&mut schema);
     schema
-}
-
-fn seed(mut data: Value) -> Value {
-    if let Some(object) = data.as_object_mut() {
-        object.retain(|_, v| !v.is_null());
-    }
-    data
 }
 
 fn definition(spec: &Spec) -> FormDefinition {
@@ -234,6 +243,7 @@ fn configuration() -> RenderConfiguration {
         .structure(
             kit::structure()
                 .with_shell(Live)
+                .with_fixed_object(Live)
                 .with_collection(DaisyuiCollection::default()),
         )
         .localizer(Arc::new(Live))
@@ -267,7 +277,7 @@ fn BoundParameters(
     external: Vec<Diagnostic>,
 ) -> Element {
     let definition = use_hook(|| definition(&spec));
-    let form = use_form(definition, seed(value.parameters.clone())).expect("validated seed");
+    let form = use_form(definition, value.parameters.clone()).expect("validated seed");
     let bound = use_hook(|| {
         use FindingVisibility::Immediate;
         form.set_finding_visibility(FindingVisibilityPolicy::new(Immediate, Immediate))
@@ -276,15 +286,7 @@ fn BoundParameters(
     });
     let observed = form.clone();
     let template = spec.defaults.clone();
-    let current = use_memo(move || {
-        let mut d = draft(&observed, &template).expect("mounted form");
-        for (k, v) in template.parameters.as_object().unwrap() {
-            if v.is_null() && d.parameters.get(k).is_none() {
-                d.parameters[k] = Value::Null;
-            }
-        }
-        d
-    });
+    let current = use_memo(move || draft(&observed, &template).expect("mounted form"));
     let mut advanced = use_signal(|| false);
     use_context_provider(|| Hints {
         schema: schema(&spec),
@@ -325,7 +327,7 @@ fn BoundParameters(
                 .expect("current diagnostics");
         },
     ));
-    let defaults = seed(spec.defaults.parameters);
+    let defaults = spec.defaults.parameters;
     let presets = spec.presets;
     let placeholder = use_signal(|| None::<usize>);
     let switch = form.clone();
@@ -343,7 +345,7 @@ fn BoundParameters(
                         options:presets.iter().enumerate().map(|(i,(s,_))|NativeSelectOption::new(i,s)).collect(),
                         value:Some(ReadSignal::from(placeholder)),
                         on_change:move |next:Option<usize>| if let Some(i)=next {
-                            switch.reinitialize(seed(presets[i].1.parameters.clone())).unwrap();
+                            switch.reinitialize(presets[i].1.parameters.clone()).unwrap();
                         }
                     }
                 }
@@ -394,7 +396,7 @@ fn catalog_compiles_with_defaults_and_presets() {
     {
         let definition = definition(&spec);
         for d in std::iter::once(&spec.defaults).chain(spec.presets.iter().map(|p| &p.1)) {
-            let mut form = definition.create_form(seed(d.parameters.clone())).unwrap();
+            let mut form = definition.create_form(d.parameters.clone()).unwrap();
             assert!(
                 matches!(
                     form.prepare_submission().into_parts().1,

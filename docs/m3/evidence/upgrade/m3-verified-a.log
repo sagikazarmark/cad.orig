@@ -1,0 +1,131 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 32.7ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 13.2ms
+    Blocking waiting for file lock on build directory
+   Compiling dioxus-parameters v0.1.0 (/home/mark/Projects/cad/crates/dioxus-parameters)
+    Finished `release` profile [optimized] target(s) in 20.44s
+     Running unittests src/lib.rs (target/release/build/cad-runtime/7241426901bfa5ca/out/cad_runtime-7241426901bfa5ca)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/scheduler.rs (target/release/build/cad-runtime/30a033fea33e7e6a/out/scheduler-30a033fea33e7e6a)
+
+running 14 tests
+test all_scene_instances_belong_to_one_revision ... ok
+test busy_build_coalesces_and_stale_error_cannot_abort_current_work ... ok
+test cancel_draft_never_revives_an_interrupted_download_or_rebuilds ... ok
+test committed_choice_skips_typing_delay_but_cannot_overtake_a_flight ... ok
+test incomplete_design_never_starts_or_replays_a_build ... ok
+test edits_while_starting_only_send_the_latest_after_debounce ... ok
+test invalid_input_clears_pending_and_supersedes_active_even_after_revert ... ok
+test no_stale_download_before_or_after_dispatch ... ok
+test part_exports_require_a_matching_target ... ok
+test last_good_survives_malformed_and_failed_builds_and_retry ... ok
+test rejected_build_can_be_corrected_in_place_but_traps_require_new_worker ... ok
+test restart_during_export_never_replays_download ... ok
+test same_revision_duplicate_export_and_wrong_format ... ok
+test timeout_during_start_build_or_export_requires_explicit_retry ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/dioxus-parameters/8cdda4654bb32cfa/out/dioxus_parameters-8cdda4654bb32cfa)
+
+running 6 tests
+test placement::tests::focused_decimal_does_not_survive_replacement ... ok
+test placement::tests::dioform_number_spelling_and_submit_preflight ... ok
+test placement::tests::parsed_drafts_block_submission_without_changing_the_typed_value ... ok
+test placement::tests::placement_validates_each_field_including_initial_values ... ok
+test live::schemaform_resolves_local_references_in_an_extension_schema ... ok
+test live::catalog_compiles_with_defaults_and_presets ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/forms.rs (target/release/build/dioxus-parameters/e2d9b9ea79defd2a/out/forms-e2d9b9ea79defd2a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/generators/a55977c59756d311/out/generators-a55977c59756d311)
+
+running 6 tests
+test washer::inclusive_radial_wall ... ok
+test rack::tests::presets_and_conflicts ... ok
+test assembly::tests::sample_and_registry_round_trip ... ok
+test enclosure::tests::configurations_and_field_diagnostics ... ok
+test assembly::tests::limits_and_references ... ok
+test assembly::tests::nested_errors_retain_field_path_and_code ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/parameters/81b04e3455fe5606/out/parameters-81b04e3455fe5606)
+
+running 1 test
+test tests::typed_roundtrip_and_nested_limits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cad_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dioxus_parameters
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests generators
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests parameters
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Checking dioxus-parameters v0.1.0 (/home/mark/Projects/cad/crates/dioxus-parameters)
+    Checking studio v0.1.0 (/home/mark/Projects/cad/crates/studio)
+    Finished `release` profile [optimized] target(s) in 1.06s
+forms PASS {
+  browser: '157.0.8103.78',
+  route: '/forms/',
+  checks: [
+    'Standalone defaults, no GPU or worker',
+    'Partial drafts, fractional typing, integer, bounds, warning, keyboard slider and repair',
+    'Conditional numeric field and slider disabled together; value retained',
+    'Enum, conditional retention, optional object, semantic error and keyboard toggles',
+    'List insertion, nested error and repair, stable reordering with invalid text, removal, minItems',
+    'Advanced disclosure and custom field',
+    'Preset, external replacement of invalid draft and reset',
+    '320px width and console'
+  ],
+  errors: [],
+  desktop: { client: 460, scroll: 460, page: 1280, window: 1280 },
+  mobile: { client: 248, scroll: 248, page: 320, window: 320 },
+  pass: true
+}
+Washer and placement PASS
+PASS Three-way picking, list highlight, visibility, camera and exploded view without builds
+PASS Invalid placement, interrupted export, dirty selection change and cross-field rejection
+PASS Shared edits, coalesced undo, redo, make independent, add, duplicate and remove
+PASS 20 placement-only edits, exports, JSON reopen, rejected import and cold restart
+{"strict":true,"csp":"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-uo1wwCXOyDrGWpGdb+lWJIbJywv1g/igaWT26e+5Sw4=' 'sha256-+X037mCzri7KPr6WF4ddoWxbvGmY/QmmOr6u5OZGXW8='","browser":"157.0.8103.78","errors":["EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'wasm-unsafe-eval' 'sha256-uo1wwCXOyDrGWpGdb+lWJIbJywv1g/igaWT26e+5Sw4=' 'sha256-+X037mCzri7KPr6WF4ddoWxbvGmY/QmmOr6u5OZGX
+{"strict":false,"csp":"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-uo1wwCXOyDrGWpGdb+lWJIbJywv1g/igaWT26e+5Sw4=' 'sha256-+X037mCzri7KPr6WF4ddoWxbvGmY/QmmOr6u5OZGXW8=' 'unsafe-eval'","browser":"157.0.8103.78","errors":[],"preset":"repeated after invalid edit; placeholder and focus restored","formsViolations":[],"view":"Front, reset, Front, orbit, classic ArrowDown twice; same pixels and focus","offline":{"name":"面板","x":-1.05},"durations":[0.125,0.375],"studioViolations":[]}
+PASS external diagnostic, stale export gate and repair
+PASS /forms/
+PASS /studio/?model=nuc-rackmount
+PASS /studio/?model=enclosure
+PASS /studio/?model=enclosure&multi
+PASS /studio/?model=washer
+PASS /studio/?model=nuc-gauge
+PASS /studio/?model=assembly&multi
+PASS /auto/?bench

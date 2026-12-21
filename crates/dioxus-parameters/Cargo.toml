@@ -6,10 +6,10 @@ edition = "2024"
 [dependencies]
 dioxus.workspace = true
 daisy.workspace = true
-dioform = { version = "=0.10.0", features = ["dioxus-field"] }
+dioform = { version = "=0.11.0", features = ["dioxus-field"] }
 dioxus-field = "=0.9.0"
-schemaform = "=0.9.0"
-schemaform-dioxus = "=0.9.0"
+schemaform = "=0.10.0"
+schemaform-dioxus = "=0.10.0"
 generators.workspace = true
 parameters.workspace = true
 serde_json.workspace = true

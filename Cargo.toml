@@ -9,7 +9,7 @@ serde = {version="1",features=["derive"]}
 serde_json = "1"
 wasm-bindgen = "=0.2.130"
 dioxus = {version="=0.7.10",default-features=false,features=["minimal"]}
-daisy = {package="dioxus-daisyui-components",git="https://github.com/sagikazarmark/dioxus-daisyui-components",rev="bc4656cef841c87b4483c05aa407de0e34aecf64"}
+daisy = {package="dioxus-daisyui-components",git="https://github.com/sagikazarmark/dioxus-daisyui-components",rev="c96d8371c1b8e63e4f001d82fb1f7bd1a4ec5615"}
 wgpu = {version="=26.0.1",default-features=false,features=["std","wgsl"]}
 bincode = "1.3.3"
 schemars = {version="=1.2.3",features=["preserve_order"]}

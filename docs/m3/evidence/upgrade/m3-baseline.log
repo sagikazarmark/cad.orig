@@ -1,0 +1,91 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 13.6ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 11.7ms
+    Finished `release` profile [optimized] target(s) in 0.80s
+     Running unittests src/lib.rs (target/release/build/cad-runtime/7241426901bfa5ca/out/cad_runtime-7241426901bfa5ca)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/scheduler.rs (target/release/build/cad-runtime/30a033fea33e7e6a/out/scheduler-30a033fea33e7e6a)
+
+running 14 tests
+test cancel_draft_never_revives_an_interrupted_download_or_rebuilds ... ok
+test busy_build_coalesces_and_stale_error_cannot_abort_current_work ... ok
+test all_scene_instances_belong_to_one_revision ... ok
+test committed_choice_skips_typing_delay_but_cannot_overtake_a_flight ... ok
+test incomplete_design_never_starts_or_replays_a_build ... ok
+test no_stale_download_before_or_after_dispatch ... ok
+test edits_while_starting_only_send_the_latest_after_debounce ... ok
+test last_good_survives_malformed_and_failed_builds_and_retry ... ok
+test part_exports_require_a_matching_target ... ok
+test invalid_input_clears_pending_and_supersedes_active_even_after_revert ... ok
+test restart_during_export_never_replays_download ... ok
+test same_revision_duplicate_export_and_wrong_format ... ok
+test rejected_build_can_be_corrected_in_place_but_traps_require_new_worker ... ok
+test timeout_during_start_build_or_export_requires_explicit_retry ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/dioxus-parameters/af0f76e5f95b6449/out/dioxus_parameters-af0f76e5f95b6449)
+
+running 5 tests
+test placement::tests::dioform_number_spelling_and_submit_preflight ... ok
+test placement::tests::parsed_drafts_block_submission_without_changing_the_typed_value ... ok
+test placement::tests::placement_validates_each_field_including_initial_values ... ok
+test live::schemaform_resolves_local_references_in_an_extension_schema ... ok
+test live::catalog_compiles_with_defaults_and_presets ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/forms.rs (target/release/build/dioxus-parameters/632bcaa336ff29fe/out/forms-632bcaa336ff29fe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/generators/a55977c59756d311/out/generators-a55977c59756d311)
+
+running 6 tests
+test washer::inclusive_radial_wall ... ok
+test assembly::tests::sample_and_registry_round_trip ... ok
+test rack::tests::presets_and_conflicts ... ok
+test enclosure::tests::configurations_and_field_diagnostics ... ok
+test assembly::tests::limits_and_references ... ok
+test assembly::tests::nested_errors_retain_field_path_and_code ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/parameters/81b04e3455fe5606/out/parameters-81b04e3455fe5606)
+
+running 1 test
+test tests::typed_roundtrip_and_nested_limits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cad_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dioxus_parameters
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests generators
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests parameters
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

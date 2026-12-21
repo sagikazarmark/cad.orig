@@ -1,0 +1,8 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 182ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 11.3ms
+Verified occt-8_0_2_rev0-wasm32_unknown_unknown.tar.xz SHA-256 a706e9dafc33ed12ad981bb41ec907f2432b6e5b656cd8bd4fb32bf812ae58d5
+    Updating git repository `https://github.com/sagikazarmark/dioxus-daisyui-components`
+    Updating crates.io index
+    Finished `release` profile [optimized] target(s) in 6.62s
