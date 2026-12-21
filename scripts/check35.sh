@@ -41,6 +41,8 @@ if [ "$mode" != smoke ]; then
     mkdir "$root/replacement"
     cp "$root/drilled.step" "$root/replacement/"
     NO_GPU=1 RESULTS="$root/replacement" REPLACE=1 STEPS=8 node scripts/soak35.mjs "$profile" embedded
+    cp "$root/replacement/embedded.json" "$root/memory/after-replacement.json"
+    python3 scripts/summary35.py "$root"
 fi
 if [ "$mode" = soak ]; then exit; fi
 TOUR=1 NO_GPU=1 RESULTS="$root/tour" node scripts/assembly3.mjs "$release"

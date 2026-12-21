@@ -58,7 +58,7 @@ async function run(name) {
     }
     return r;
   }
-  async function sample(phase) {
+  async function sample(phase,round) {
     await p.evaluate(()=>probe.settle());
     await cdp.send('HeapProfiler.collectGarbage');
     const mem=await p.evaluate(async ()=>{
@@ -74,9 +74,10 @@ async function run(name) {
     assert(mem.undo+mem.redo<=64);
     if(!process.env.BASELINE) assert.equal(mem.marks+mem.measures,0,'unexpected persistent User Timing entries');
     if(phase==='fresh') assert.equal(mem.undo+mem.redo+mem.historyBytes,0);
-    const sample={phase,commits:count,...mem,heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,
+    const sample={phase,commits:count,round,...mem,heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,
       dom:await cdp.send('Memory.getDOMCounters')};
-    if(tree && phase==='cycle' && [200,600,1000,2000,5000].includes(count)) {
+    if(tree && ((phase==='cycle' && [200,600,1000,2000,5000].includes(count)) ||
+                [1,100,200,300,400,500].includes(round))) {
       // Retain totals by V8 node type only; never save snapshot strings.
       const chunks=[];
       const push=({chunk})=>chunks.push(chunk);
@@ -99,7 +100,8 @@ async function run(name) {
       }
       if(process.env.LOCAL_TYPES) console.log(count,[...native].sort((a,b)=>b[1]-a[1]).slice(0,25));
     }
-    log.samples.push(sample);
+    if(round) log.replacements.push(sample);
+    else log.samples.push(sample);
     save();
     console.log(name,phase,count,mem.live,mem.count,mem.historyBytes);
   }
@@ -210,17 +212,16 @@ async function run(name) {
     await p.setInputFiles('#import','examples/chain.json');await ready();await sample('fresh');
     if(process.env.REPLACE) {
       log.replacements=[];
-      for(let i=1;i<=100;i++) {
+      const rounds=Number(process.env.REPLACEMENTS||100);
+      assert(Number.isInteger(rounds) && rounds>=100 && rounds%10===0);
+      for(let i=1;i<=rounds;i++) {
         await p.setInputFiles('#import',{name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(design))});
         await ready();await check();
         await p.click('[data-instance="spacer-left"]');
         await p.click('[data-instance="base"]');
         await p.setInputFiles('#import','examples/chain.json');await ready();
         assert.deepEqual(await p.evaluate(()=>probe.engine().manifest.configuration),read('examples/chain.json'));
-        if(i===1||i%10===0) {
-          await sample('fresh');
-          log.replacements.push({round:i,...log.samples.pop()});
-        }
+        if(i===1||i%10===0) await sample('fresh',i);
       }
     }
     log.finished=new Date().toISOString();

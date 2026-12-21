@@ -62,10 +62,12 @@ async function mesh(p,url,test) {
   await p.keyboard.down('Shift');await p.mouse.down();
   await p.mouse.move(c.x+250,c.y+140,{steps:5});await p.mouse.up();await p.keyboard.up('Shift');
   await p.mouse.wheel(0,-95);
-  await p.setViewportSize({width:980,height:660});
+  // Change viewport and DPR together. A preceding Playwright resize issues
+  // a competing metrics override and can leave only the DPR=1 resize event.
   const cdp=await p.context().newCDPSession(p);
   await cdp.send('Emulation.setDeviceMetricsOverride',{width:980,height:660,deviceScaleFactor:1.5,mobile:false});
-  await p.waitForFunction(()=>Math.abs(document.querySelector('canvas').height-660*.68*1.5)<2);
+  await p.waitForFunction(()=>innerWidth===980 && innerHeight===660 &&
+    Math.abs(devicePixelRatio-1.5)<1e-6 && Math.abs(document.querySelector('canvas').height-660*.68*1.5)<2);
   test.resized=await diagnostics(p);
   assert.equal((await frames(p))[0].uploads,1);
   const fixture='M0-rust-cad-dioxus/fixtures/nuc-v2/NUC7-v2-gauge.stl';

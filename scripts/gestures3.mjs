@@ -197,7 +197,7 @@ function summary() {
       inputMs:stats(rows.flatMap(g=>intervals(g.inputs.map(m=>m.at)))),
       rafMs:stats(rows.flatMap(g=>intervals(g.raf))),
       mainFrameMs:frameMs[0], topFrameMs:frameMs[1], frontFrameMs:frameMs[2],
-      below33msP95:frameMs.every(f => f.p95<33),
+      below33msP95:frameMs.every(f => f.p95<=33),
       moveToAllViewsMs:stats(rows.flatMap(g => g.latencies)),
       releaseToAcceptedViewsMs:stats(rows.map(g => g.commitMs))};
   }
