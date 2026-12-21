@@ -1,0 +1,7 @@
+Mon Dec 21 09:25:43 AM UTC 2026
+Linux 7.3.5 x86_64
+2.04 4.07 9.56
+powersave
+name, driver_version, pstate, power.draw [W], display_active
+NVIDIA GeForce RTX 3060, 595.112.07, P8, 17.06 W, Disabled
+Mon Dec 21 09:27:40 AM UTC 2026
