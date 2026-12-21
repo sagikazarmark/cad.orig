@@ -1,0 +1,129 @@
+# Dioxus Viewport
+
+Orbit, inspect and position indexed triangles in Dioxus Web. The scene and
+renderer also work independently. This is a local development workspace;
+the package names are provisional.
+
+| Crate | Use it for |
+| --- | --- |
+| [dioxus-viewport](crates/dioxus-viewport) | Web canvas, gestures, linked views, axes, markers and transform handles |
+| [viewport-core](crates/viewport-core) | Rigid instances, cameras and accelerated ray picking on native and wasm32 |
+| [viewport-wgpu](crates/viewport-wgpu) | Cached wgpu 26.0.1 drawing into a supplied target, or a browser surface |
+
+## Quick start
+
+In a new Web app next to this directory, add:
+
+```toml
+[dependencies]
+dioxus = { version = "=0.7.10", default-features = false, features = ["minimal", "web"] }
+dioxus-viewport = { path = "../dioxus-viewport/crates/dioxus-viewport" }
+```
+
+Use the [complete triangle example](crates/dioxus-viewport/examples/triangle.rs)
+as `src/main.rs` and run `dx serve --platform web`. The viewport fills its
+parent. Set a height explicitly, including on grid or flex ancestors that
+would otherwise collapse.
+
+```rust
+use dioxus::prelude::*;
+use dioxus_viewport::prelude::*;
+
+fn app() -> Element {
+    let geometry = use_hook(|| {
+        let mesh = Mesh::indexed(
+            vec![[0.,0.,0.], [3.,0.,0.], [1.,2.,0.]],
+            vec![[0,1,2]],
+            vec![[0.,0.,1.]; 3],
+        ).expect("valid triangle");
+        Geometry::from(Scene::try_single(mesh).expect("valid scene"))
+    });
+    rsx! { div { style: "height: 80vh", Viewport { mesh: geometry } } }
+}
+```
+
+For dynamic input, present errors from both constructors and keep the last
+valid scene. Use counterclockwise winding, unit normals, Z up, right-handed
+coordinates and millimetres. The prelude's `Mesh` is `viewport_core::Packet`.
+`indexed` assigns face IDs from zero in triangle order. `Mesh::new` takes
+explicit revision and face IDs, so several triangles can highlight together.
+Set `mesh.edges = mesh.feature_edges()` before sharing to show boundaries
+and sharp creases. Enable `stl` for `Mesh::binary_stl`.
+
+## Interaction
+
+- Drag to orbit, Shift-drag to pan, wheel to zoom, click a face to select
+  and click empty space to clear. Omit `camera` and `selection` for local
+  state. Supply `Signal<Pose>` and `Signal<Option<Hit>>` for controlled
+  state. Share either signal across views. `Pose::fit` preserves orientation;
+  `Pose::oriented` resets to a preset. Choose `Projection::Perspective` or
+  the default orthographic view.
+- Build `Body::new(shared_arc, InstanceId(i), PartId(p))` for each copy.
+  IDs are unsigned integers; instances must be unique. Keep mesh revision,
+  part and face keys meaningful within a selection lifetime and clear
+  selection on replacement. Visibility and RGB are per instance. Apply the
+  three local rotation columns first, then translate in world mm.
+  `Scene::reposition` takes absolute poses in body order including hidden
+  instances. It shares mesh data and triangle indexes. Exact rotated
+  bounds scan vertices; untranslated local bounds are cached.
+- `Geometry` compares `Rc<Scene>` identity. Reuse it across renders. Rebuild
+  only for a new immutable scene. Camera and selection changes redraw
+  without uploading geometry. Keep the same `Arc` for repeated meshes.
+- Pass `Gizmo` and `onmanipulate` together. Save the original on `Begin`,
+  set `locked` on every linked canvas, apply each `Move` total to that
+  original, commit once on `End`, restore on `Cancel`, then unlock. Deltas
+  use world mm or right-handed degrees about the indicated starting axis;
+  snap rounds to 1 mm or 15°. Orthonormal axes are world directions.
+  Escape, resize, blur and lost capture can cancel. Nearly end-on handles
+  disappear; orbit or provide numeric controls. `Marker` uses the same
+  coordinates without intercepting input. See [the demo](demo/src/main.rs).
+
+## Platforms and diagnostics
+
+The Web component requires HTTPS or localhost for WebGPU. Default features
+try WebGPU first, then WebGL2 if adapter/device acquisition fails. With
+`default-features = false`, choose `webgpu` or `webgl`. No backend on
+wasm32 is an explicit build error. Each canvas owns its surface and cache;
+remount with a fresh key after context or device loss. Errors appear in
+the canvas container. A device failure after binding a canvas can require
+another draw to surface. For diagnostics only, `onready` reports backend
+information, `onframe` reports CPU submission times and counters, and
+`uncached` disables cross-scene retention for a mount. Submission does
+not measure presentation.
+
+Native applications can host the [pipeline](crates/viewport-wgpu/README.md)
+directly. There is no Dioxus Native or Desktop component in this workspace.
+No CSS toolkit, JavaScript package, worker or network service is required
+by the component.
+
+## Development
+
+Use Rust 1.100.1 with rustfmt, Clippy and `wasm32-unknown-unknown`, just
+1.59.0, Node 24 with npm, Python 3.11+, dx 0.7.10, wasm-bindgen-cli 0.2.130
+and Chromium. See [Contributing](CONTRIBUTING.md) for setup and commands.
+
+```sh
+just --list
+just check
+just demo-build
+python3 -m http.server 8080 --bind 127.0.0.1 --directory demo/dist/public
+```
+
+Open <http://127.0.0.1:8080/>. The sample and local binary STLs (4 MiB
+maximum) are shown twice in three linked views. Imports stay in the tab.
+`demo/` has its own lockfile. Serve the production bundle at the origin
+root with `application/wasm` for `.wasm`. The inert Cloudflare Workers
+static-assets configuration has no route or account. Publishing, preview
+uploads and deployment are outside normal verification.
+
+## License
+
+Original code is offered under either [MIT](LICENSE-MIT) or
+[Apache-2.0](LICENSE-APACHE) at your option. Confirm the
+[release checklist](CONTRIBUTING.md) before distribution.
+
+### Contribution
+
+Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in the work by you, as defined in the Apache-2.0
+license, shall be dual licensed as above, without additional terms or conditions.
