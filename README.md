@@ -8,6 +8,8 @@ review [design attribution and redistribution blockers](docs/m1/distribution.md)
 before sharing. These are unqualified mechanical designs. Check the fit tray,
 clearance coupon and fasteners before committing to a full print.
 
+[Modular subrack · private M4 study](docs/m4/demo.md) · [M4 decision](docs/m4/decision.md) ·
+[M4 replay](docs/m4/testing.md) · [Fit test card](docs/m4/test-card.md) ·
 [M3.5 decision](docs/m3.5/decision.md) · [Replay](docs/m3.5/testing.md) ·
 [Memory](docs/m3.5/memory.md) · [Benchmarks](docs/m3.5/benchmarks.md) ·
 [Upstream issues](docs/m3.5/upstream/issues.md) ·
@@ -42,6 +44,7 @@ before hosting.
 
 |Open on localhost|Try|
 |---|---|
+|[Modular subrack · experimental](http://127.0.0.1:8785/studio/?model=modular-subrack)|Move B by 5 mm, swap and repack, change the fit, then select **Fit coupon** for the short test plate. Full-width parts exceed A1.|
 |[Assembly · experimental](http://127.0.0.1:8785/studio/?model=assembly&multi)|Select the left spacer, change its thickness and watch both copies update. Choose **Make independent** to change one.|
 |[Forms](http://127.0.0.1:8785/forms/)|Edit a nested practice plan without loading OCCT or the renderer.|
 |[Washer and placement](http://127.0.0.1:8785/forms/?washer)|Compare a live Schemaform editor with the typed Dioform placement editor. [Migration](docs/m2/migration.md).|
