@@ -46,7 +46,8 @@ fit experiment. Keep projects, loose files, exports and backups local.
    [recovery](../m4.5/recovery.md) before clearing site data.
 5. **Copy snapshots.** In a separate session import the
    [sample project](../../examples/gridfinity.cadproject.json) via Projects.
-   In the layout remove c, then copy the divided bin snapshot. A copied
+   In **Six-cell layout** remove c, then choose **Copy Four pockets**
+   to put a divided bin in the empty cell. A copied
    plate must contain the occupied cells. Edit a snapshot or its source
    independently. For a new bin use **Create → Gridfinity bin**; keep
    `PS1`, set width/depth in cells and height in 7 mm units. See

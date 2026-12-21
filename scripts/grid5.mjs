@@ -93,11 +93,49 @@ async function download(id,file){
   const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#'+id)]);
   if(file)await dl.saveAs(`${root}/${file}`);
   samples.push({action:id,ms:await p.evaluate(()=>probe.anchor-probe.input)});
-  await ready();
+  // A project backup is available even while an unfinished form blocks CAD.
+  if(id!=='backup')await ready();
 }
 async function create(){
   await open();names.push('Drawer','Original');await click('New local project');
   await saved();await ready();await close();
+}
+async function sample(){
+  const file='examples/gridfinity.cadproject.json', source=read(file);
+  await start('?model=washer&debug');await ready();await open();
+  await p.getByLabel('Import project',{exact:true}).setInputFiles(file);
+  await saved();await ready();
+  const imported=await backup();
+  assert.notEqual(imported.id,source.id);
+  assert.deepEqual(imported,{...source,id:imported.id});
+  await close();await p.click('#cell-0-1');
+  await accept('remove',()=>click('Remove'),true);
+  await accept('divided copy',()=>click('Copy Four pockets · gridfinity-bin snapshot'));
+  await saved();
+  const copy=await backup();
+  const layout=copy.documents[0].design;
+  assert.deepEqual(layout.parameters.bins.at(-1).bin,source.documents[3].design.parameters);
+  for(const [index,field,bad,good] of [[3,'rows',0,3],[2,'width',7,4]]){
+    const doc=source.documents[index];
+    await accept(doc.name,()=>p.click(`[data-document="${doc.id}"]`));
+    await saved();await close();
+    const input=p.locator(`input[name="/${field}"]`);
+    await input.fill(String(bad));
+    await p.locator('#export:disabled').waitFor();
+    await p.getByText(/unfinished draft/).first().waitFor();
+    assert.deepEqual((await backup()).documents[index].design,doc.design);
+    await close();
+    await input.fill(String(good));await ready();await saved();
+    const changed=await backup();
+    assert.equal(changed.documents[index].design.parameters[field],good);
+    assert.deepEqual(changed.documents[0].design,layout);
+  }
+  await accept('restart layout',()=>p.click(`[data-document="${source.active}"]`));
+  await saved();
+  const final=await backup();
+  await start();await saved();await ready();
+  assert.deepEqual(await backup(),final);
+  assert.deepEqual((await engine()).manifest.configuration,layout);
 }
 async function backup(){
   const file=mode==='soak'?'soak-backup.json':'backup.json';
@@ -366,7 +404,7 @@ async function third(){
   assert.equal((await engine()).manifest.configuration.model,'assembly');
 }
 try{
-  await ({tour,rollback,third,bench,soak})[mode]();
+  await ({tour,sample,rollback,third,bench,soak})[mode]();
   assert.deepEqual(errors,[]);write();console.log(mode,'passed',root);
 }catch(e){
   if(p&&!p.isClosed()){

@@ -56,6 +56,10 @@ for kind in ("bin","baseplate","layout"):
         assert p.returncode==1 and (b"/bins/3/x" if x==1 else b"/bins/2/x") in p.stderr,p
 sample="examples/gridfinity.cadproject.json"
 assert run("project","validate",sample)
-run("project","extract",sample,json.loads(Path(sample).read_text())["active"],"--out",root/"extracted")
-assert json.loads((root/"extracted/design.json").read_text())==run("defaults","gridfinity-layout")
+project=run("project","list",sample)
+assert project["active"]==project["documents"][0]["id"]
+for doc,name in zip(project["documents"],("layout","bin","baseplate","divided"),strict=True):
+    dest=root/("extracted-"+name)
+    run("project","extract",sample,doc["id"],"--out",dest)
+    assert json.loads((dest/"design.json").read_text())==json.loads(Path(f"examples/gridfinity-{name}.json").read_text())
 print("CLI: discovery, layout, quantities, fork, contact, penetration, rejection, project passed")

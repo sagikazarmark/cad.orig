@@ -17,7 +17,8 @@ just summary project-summary m5-summary       # offline historical checks
 npm ci
 just m5-native project-native project-build
 just m5-examples                             # CLI only
-just m5-check                                # CLI, Chromium and readers
+just m5-check                                # CLI, Chromium, readers and sample
+just m5-sample                               # only the portable project in Chromium
 just m5-cross                                # Firefox/Geckodriver and WPE, Xvfb
 just m5-third                                # tracked HEAD, separate compiler targets
 ```
@@ -78,6 +79,12 @@ normal CLI afterward. Always give its container a separate worker target.
   neither export button may accept stale geometry.
   The existing `project-full` tests cover deferred IDB and generation,
   failure, abrupt termination and rescue. See [storage](storage.md).
+* `grid5.mjs sample`: import the portable four-document project as a
+  separate local copy, place a divided bin, open its source and the plate,
+  enter invalid values in each Schemaform and check that backups retain
+  the last accepted values. Correct both inputs, switch back and restart.
+  The layout must retain its own original plate and copied bin parameters.
+  The CLI extracts each of the four documents and compares to loose JSON.
 * `verify5.py` uses OCP on actual ZIP members from separate native and
   worker executions. It transfers all roots, checks millimetres, topology,
   solid count, world bounds and positive-volume intersection, shoots rays
