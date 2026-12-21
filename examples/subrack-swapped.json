@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "model": "modular-subrack",
+  "model_version": 1,
+  "parameters": {
+    "frame": "Printed4U",
+    "fit": {
+      "channel_dmm": 28,
+      "nut_dmm": 59,
+      "bore_dmm": 36,
+      "provenance": "v0.2 nominal"
+    },
+    "bays": [
+      {
+        "id": "b",
+        "label": "B",
+        "slot": 0,
+        "slots": 6,
+        "device": "Wide26",
+        "retention": "S"
+      },
+      {
+        "id": "a",
+        "label": "A",
+        "slot": 6,
+        "slots": 5,
+        "device": "Standard20",
+        "retention": "S"
+      }
+    ],
+    "coupon": false
+  }
+}

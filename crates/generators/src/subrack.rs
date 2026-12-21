@@ -175,6 +175,7 @@ pub struct Allocation {
     pub bay: String,
     pub interval_mm: [i32; 2],
     pub guide_x_mm: Option<f64>,
+    pub seated_top_mm: Option<u8>,
 }
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Report {
@@ -182,6 +183,9 @@ pub struct Report {
     pub frame: Frame,
     pub stack_mm: [f64; 3],
     pub field_mm: i32,
+    pub side_clearance_mm: f64,
+    pub roof_clearance_mm: f64,
+    pub rail_ligament_mm: f64,
     pub fit: Fit,
     pub profile: String,
     pub coupon: bool,
@@ -450,6 +454,7 @@ impl Subrack {
                 bay: b.id.clone(),
                 interval_mm: [5 * b.slot, 5 * end],
                 guide_x_mm: (!filler).then_some((5 * b.slot) as f64 + 7.5),
+                seated_top_mm: (!filler).then_some(if b.device == Device::Empty { 5 } else { 115 }),
             });
         }
         check(
@@ -636,6 +641,9 @@ impl Subrack {
                 frame,
                 stack_mm,
                 field_mm: 420,
+                side_clearance_mm: f64::from(channel - 24) / 20.,
+                roof_clearance_mm: 0.3,
+                rail_ligament_mm: f64::from(50 - bore) / 10.,
                 fit: self.fit.clone(),
                 profile: self.fit.code(),
                 coupon: self.coupon,
