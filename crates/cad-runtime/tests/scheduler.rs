@@ -489,6 +489,7 @@ fn threaded_native_build_and_exports() {
         (ExportFormat::ThreeMf, None),
         (ExportFormat::Zip, None),
         (ExportFormat::Manifest, None),
+        (ExportFormat::Stock, None),
         (ExportFormat::Step, Some("gauge".into())),
     ] {
         assert!(s.export(ext, part));
@@ -503,8 +504,33 @@ fn threaded_native_build_and_exports() {
             ExportFormat::Step => assert!(a.bytes.starts_with(b"ISO-10303-21")),
             ExportFormat::Stl => assert!(preview::Packet::binary_stl(&a.bytes).is_ok()),
             ExportFormat::Glb => assert!(a.bytes.starts_with(b"glTF")),
-            ExportFormat::ThreeMf | ExportFormat::Zip | ExportFormat::Prototype => {
+            ExportFormat::ThreeMf
+            | ExportFormat::Zip
+            | ExportFormat::Prototype
+            | ExportFormat::Plate
+            | ExportFormat::Plates => {
                 assert!(a.bytes.starts_with(b"PK"))
+            }
+            ExportFormat::Stock => {
+                let stock: generators::prepare::Stock = serde_json::from_slice(&a.bytes).unwrap();
+                assert_eq!(stock.parts.len(), 1);
+                let mut plan = generators::prepare::Plan::seed(&stock, "test".into(), 1);
+                plan.arrange(&stock, None).unwrap();
+                for (format, plate) in [
+                    (ExportFormat::Plate, Some(1u32)),
+                    (ExportFormat::Plates, None),
+                ] {
+                    let request = serde_json::to_string(&(&plan, plate)).unwrap();
+                    assert!(s.export(format, Some(request)));
+                    tx.send(s.poll(0).unwrap()).unwrap();
+                    let (ticket, result) = rx.recv_timeout(Duration::from_secs(15)).unwrap();
+                    assert!(
+                        s.receive(ticket, || result)
+                            .unwrap()
+                            .bytes
+                            .starts_with(b"PK")
+                    );
+                }
             }
             ExportFormat::Manifest => {
                 let exported: serde_json::Value = serde_json::from_slice(&a.bytes).unwrap();
