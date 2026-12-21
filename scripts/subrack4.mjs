@@ -98,6 +98,18 @@ async function tour(){
   await shot('default');
   await click('Isolate bays');
   assert.equal(await p.locator('.part input:not(:checked)').count(),3);
+  const span=()=>p.locator('.measure').first().innerText();
+  const startSpan=await span();
+  await p.click('[data-bay=b]');
+  await p.fill('#bay-slot','6');
+  await p.waitForFunction(()=>!probe.engine().can_export && probe.frames()[0].submitted>=probe.input);
+  assert.equal(parseFloat(await span()),parseFloat(startSpan)+5);
+  assert.equal(await p.evaluate(()=>probe.traffic.length),0);
+  assert.equal(await p.evaluate(()=>probe.frames()[0].total.geometry.uploads),geometry);
+  await shot('draft');
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(()=>probe.engine().can_export);
+  assert.equal(await span(),startSpan);
   await download('bundle','default.zip');
   await click('Show all parts');
   await p.click('[data-bay=b]');
@@ -135,6 +147,8 @@ async function tour(){
   assert.equal(edited.configuration.parameters.bays[2].label,'Spare');
   await accept('remove',()=>click('Remove'));
   await accept('coupon',()=>click('Fit coupon'));
+  await p.locator('#prototype').scrollIntoViewIfNeeded();
+  await shot('coupon');
   await p.fill('#provenance','M4_PRIVATE_SENTINEL');
   await accept('record',()=>click('Apply'),true);
   await download('bundle','coupon.zip');
@@ -153,6 +167,7 @@ async function tour(){
   assert.equal(position(shifted,'a-device')[0],47.5);
   await accept('undo fork',()=>click('Undo'),true);
   await accept('redo fork',()=>click('Redo'),true);
+  await shot('fork');
   await download('save','fork.json');
   await download('source','source.json');
   assert.deepEqual(read(`${root}/source.json`),source);

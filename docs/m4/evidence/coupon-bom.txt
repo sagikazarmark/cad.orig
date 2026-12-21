@@ -1,0 +1,14 @@
+PRIVATE · Modular subrack v0.2 · Reinforced3U · P1-derived coupon · mm
+C28-N59-D36 · v0.2 nominal (unverified)
+
+Qty  Role  Part  Notes
+  1  printable  key  Flat base down, rib up.
+  1  printable  slide  Channel down; inspect bridge.
+  1  printable  rail-gauge  Flat face down.
+  1  printable  head  Pocket up.
+  1  purchased  DIN 562 M3  5.5 × 5.5 × 1.8 mm thin square nut; measure first.
+  1  purchased  M3 screw  Gauge only: M3 × 8 trial, exposed tip. Keep clear.
+
+Cool. Slide from plain end. Seat nut by hand. Cover pocket with gauge and gently start screw.
+Nominal fit only. No load or retention qualification.
+P1-derived screen only, not P2. Field settings retained for return.

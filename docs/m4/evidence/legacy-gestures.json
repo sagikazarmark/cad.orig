@@ -1,0 +1,287 @@
+{
+  "smoke": false,
+  "device": {
+    "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+    "adapter": {
+      "vendor": "google",
+      "architecture": "swiftshader",
+      "id": "",
+      "description": ""
+    },
+    "dpr": 1,
+    "pixels": [
+      742,
+      362
+    ],
+    "css": [
+      742,
+      362
+    ],
+    "navigatorGPU": true
+  },
+  "browser": "157.0.8103.78",
+  "gestures": 120,
+  "retained": [
+    {
+      "gestures": 0,
+      "ui": 4456448,
+      "worker": 9371648,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4050004,
+        "totalSize": 4603904,
+        "embedderHeapUsedSize": 3099000,
+        "backingStorageSize": 219370
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1253,
+        "jsEventListeners": 67
+      }
+    },
+    {
+      "gestures": 20,
+      "ui": 4587520,
+      "worker": 9371648,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4137372,
+        "totalSize": 4603904,
+        "embedderHeapUsedSize": 4044416,
+        "backingStorageSize": 219391
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1253,
+        "jsEventListeners": 67
+      }
+    },
+    {
+      "gestures": 40,
+      "ui": 4718592,
+      "worker": 9371648,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4187768,
+        "totalSize": 4603904,
+        "embedderHeapUsedSize": 4244192,
+        "backingStorageSize": 219234
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1253,
+        "jsEventListeners": 67
+      }
+    },
+    {
+      "gestures": 60,
+      "ui": 4980736,
+      "worker": 9371648,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4194104,
+        "totalSize": 4603904,
+        "embedderHeapUsedSize": 4334344,
+        "backingStorageSize": 219379
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1302,
+        "jsEventListeners": 67
+      }
+    },
+    {
+      "gestures": 80,
+      "ui": 5046272,
+      "worker": 9371648,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4213908,
+        "totalSize": 4866048,
+        "embedderHeapUsedSize": 4263704,
+        "backingStorageSize": 219395
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1302,
+        "jsEventListeners": 67
+      }
+    },
+    {
+      "gestures": 100,
+      "ui": 5046272,
+      "worker": 9371648,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4219720,
+        "totalSize": 4866048,
+        "embedderHeapUsedSize": 4526448,
+        "backingStorageSize": 219238
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1302,
+        "jsEventListeners": 67
+      }
+    },
+    {
+      "gestures": 120,
+      "ui": 5046272,
+      "worker": 9371648,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4220776,
+        "totalSize": 4866048,
+        "embedderHeapUsedSize": 4222808,
+        "backingStorageSize": 219382
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1302,
+        "jsEventListeners": 67
+      }
+    }
+  ],
+  "cancellations": [
+    "Escape",
+    "pointercancel",
+    "lostpointercapture"
+  ],
+  "timing": "ms, pointer event capture to CPU submission; no GPU completion or display measurement",
+  "maxDriftMm": 0,
+  "maxDriftBasisError": 0,
+  "buildsDuringDrag": 0,
+  "solidBuilds": 0,
+  "geometryUploads": [
+    0,
+    0,
+    0
+  ],
+  "geometryBytes": [
+    0,
+    0,
+    0
+  ],
+  "translation": {
+    "gestures": 60,
+    "builds": 60,
+    "inputMs": {
+      "n": 240,
+      "median": 35.85000002384186,
+      "p95": 57.09999990463257,
+      "max": 70.59999990463257
+    },
+    "rafMs": {
+      "n": 513,
+      "median": 33.69999980926514,
+      "p95": 56.89999985694885,
+      "max": 71
+    },
+    "mainFrameMs": {
+      "n": 240,
+      "median": 35.949999928474426,
+      "p95": 56.700000047683716,
+      "max": 72.30000019073486
+    },
+    "topFrameMs": {
+      "n": 240,
+      "median": 35.85000002384186,
+      "p95": 56.59999990463257,
+      "max": 71.79999995231628
+    },
+    "frontFrameMs": {
+      "n": 240,
+      "median": 35.950000047683716,
+      "p95": 56.59999990463257,
+      "max": 72.10000014305115
+    },
+    "below33msP95": false,
+    "moveToAllViewsMs": {
+      "n": 300,
+      "median": 4,
+      "p95": 5.200000047683716,
+      "max": 20.5
+    },
+    "releaseToAcceptedViewsMs": {
+      "n": 60,
+      "median": 51.199999928474426,
+      "p95": 79.5,
+      "max": 85.39999985694885
+    }
+  },
+  "rotation": {
+    "gestures": 60,
+    "builds": 60,
+    "inputMs": {
+      "n": 240,
+      "median": 31,
+      "p95": 35.59999990463257,
+      "max": 41.700000047683716
+    },
+    "rafMs": {
+      "n": 510,
+      "median": 30.40000009536743,
+      "p95": 37.39999985694885,
+      "max": 53.10000014305115
+    },
+    "mainFrameMs": {
+      "n": 240,
+      "median": 30.850000143051147,
+      "p95": 36.5,
+      "max": 41.700000047683716
+    },
+    "topFrameMs": {
+      "n": 240,
+      "median": 30.90000009536743,
+      "p95": 36.5,
+      "max": 41.40000009536743
+    },
+    "frontFrameMs": {
+      "n": 240,
+      "median": 30.90000009536743,
+      "p95": 36.700000047683716,
+      "max": 41.59999990463257
+    },
+    "below33msP95": false,
+    "moveToAllViewsMs": {
+      "n": 300,
+      "median": 3.4000000953674316,
+      "p95": 4.700000047683716,
+      "max": 6.099999904632568
+    },
+    "releaseToAcceptedViewsMs": {
+      "n": 60,
+      "median": 50.10000002384186,
+      "p95": 71.79999995231628,
+      "max": 79
+    }
+  }
+}

@@ -1,0 +1,46 @@
+Selected lines from check35 release on b63a6cc; test results prefixed with build target, local paths omitted.
+cad-cli: test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+cad-kit: test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+cad-kit: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+cad-kit: test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+cad-runtime: test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+dioxus-parameters: test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+generators: test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.07s
+model: test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+parameters: test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+CLI checks passed
+cad-runtime: test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+dioxus-parameters: test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+generators: test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+parameters: test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+cad-kit: test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+cad-kit: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+cad-kit: test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test tests::pixels ... ignored, requires --features wgpu/vulkan and an available Vulkan adapter
+test tests::selection_cost ... ignored, release microbenchmark; requires --features wgpu/vulkan and Vulkan
+view-wgpu: test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Private STL fixtures absent; running synthetic preview suite without legacy unit tests and picking example
+preview: test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+dioxus-viewport: test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Matching embedded reference, poses and manufactured solid count
+rack: native/worker parity passed
+enclosure: native/worker parity passed
+washer: native/worker parity passed
+nuc-gauge: native/worker parity passed
+nuc8: native/worker parity passed
+assembly: native/worker parity passed
+edited: native/worker parity passed
+All five reports match M1 except for input ZIP hashes.
+enclosure: manifold and facet checks passed; toolpath checks skipped by SLICER_INFO_ONLY.
+assembly: manifold and facet checks passed; toolpath checks skipped by SLICER_INFO_ONLY.
+attached: independent poses, STEP, GLB and print checks passed
+chain: independent poses, STEP, GLB and print checks passed
+edited: independent poses, STEP, GLB and print checks passed
+Edited native/worker parity passed
+Reference orientation and exclusion passed
+firefox enclosure passed
+firefox nuc-rackmount passed
+firefox assembly passed
+webkit enclosure passed
+webkit nuc-rackmount passed
+webkit assembly passed
