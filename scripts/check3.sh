@@ -4,6 +4,7 @@ set -eu
 unset RESULTS
 sh scripts/check25.sh
 cargo test --locked --release -p dioxus-viewport
+cargo clippy --locked --release -p dioxus-viewport --all-targets -- -D warnings
 cargo clippy --locked --release --target wasm32-unknown-unknown -p dioxus-viewport -- -D warnings
 node scripts/findings3.mjs
 node scripts/assembly3.mjs
@@ -12,7 +13,7 @@ node scripts/payload3.mjs >out/payload3.json
 cad="${CARGO_TARGET_DIR:-target}/release/cad"
 "$cad" interference examples/attached.json --json >out/interference.json
 run=$(mktemp -d out/reference3.XXXXXXXX)
-"$cad" generate out/reference3/reference.json --format zip --out "$run/edited"
+"$cad" generate out/reference3/reference.json --format step --out "$run/edited"
 "$cad" inspect "$run/edited/assembly.step" --json >out/reference3/inspect.json
 python3 - "$run/edited" <<'PY'
 import json

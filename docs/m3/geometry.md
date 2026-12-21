@@ -49,6 +49,13 @@ and `out/m3-browser`, respectively. Fresh CLI exports stay under unique
   offset puts the **bottom** rim on the upper spacer. Its origin is
   (18, −4, 6) mm and its local +X points along world +Z.
 
+* [Imported STEP](../../scripts/verify_reference3.py): confirm that the
+  clipped wedge is absent from manufactured geometry and its washer
+  bottom centre is `(12,24,15)` mm with normal `(0,-1,4)/√17`. With
+  `out/reference3` from the browser test (`M3_REFERENCE` overrides),
+  separately check its saved configuration and worker bundle against
+  the manual frame at `(47,-6,14)` with extrinsic angles `(30,0,90)`.
+
 ## Independent measurements
 
 [verify3.py](../../scripts/verify3.py) constructs basis vectors by

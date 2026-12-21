@@ -23,4 +23,13 @@ else
     verify edited "$browser/edited.json"
     echo "No edited.zip: verified the saved JSON in the CLI only"
 fi
+"$cad" generate examples/reference.json --format zip --out "$run/reference"
+refs=${M3_REFERENCE:-out/reference3}
+set -- "$run/reference/bundle.zip"
+if [ -f "$refs/reference.zip" ]; then
+    "$cad" generate "$refs/reference.json" --format zip --out "$run/imported"
+    set -- "$@" "$refs/reference.zip" "$run/imported/bundle.zip"
+fi
+"$py" scripts/verify_reference3.py "$@" >"$results/reference.json"
+echo "Reference orientation and exclusion passed"
 echo "M3 reports: $results"

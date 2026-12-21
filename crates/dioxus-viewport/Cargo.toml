@@ -11,6 +11,8 @@ webgl = ["view-wgpu/webgl"]
 [dependencies]
 preview.workspace = true
 view-wgpu = { path = "../view-wgpu", default-features = false }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
 dioxus = { workspace = true, features = ["web", "mounted"] }
 wasm-bindgen.workspace = true
 gloo-render = "0.3.1"
