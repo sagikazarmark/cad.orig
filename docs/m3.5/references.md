@@ -83,3 +83,17 @@ known dimensions, anchor error and interference classification. Inspect
 exports privately as above. Do not retain source, filenames, screenshots,
 hashes, browser profiles, manifests, paths or model-specific logs in
 shared evidence. The automatic audit is only for the public synthetic part.
+
+## Release result
+
+The [Chromium run](evidence/reference/results.json) passed all six
+control/width checks with the part hidden. Pressing Enter on Save at
+390 px produced the expected JSON. The observed page requests were
+local GETs. Invalid digest left the design intact. Reimport of the
+manufacturing STEP failed with `found 3` at revision 11, leaving revision
+10 accepted. Undo, the exact-limit import and its undo reached revision
+14. The [independent audit](evidence/audit.json) passed on the browser
+and native files. Both recovered the expected bore centre and axis and
+three print copies; overlap was 65.14928555 mm³. Neither geometry set
+contained the header sentinel. Original source was recovered from every
+expected JSON location. Test files and downloads stay outside the archive.
