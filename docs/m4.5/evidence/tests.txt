@@ -1,0 +1,78 @@
+baseline45.log
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 1.23s
+OCP + lib3mf native/worker parity; prototype audit and slicer import passed
+
+native45last.log
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+Project CLI exchange, redaction, limits, migration and fresh destinations passed
+
+restore45full.log
+Restart, independent variants, reimport and downloads passed
+Multiple forks, trash, undo, mixed models and native round trip passed
+Schemaform draft isolation and 20 held pointer moves, one accepted release passed
+Late work, IME, conflict, damaged records, rollback, quota and session rescue passed
+Matched reimported fork and nominal coupon: OCP, lib3mf, STL, GLB and privacy
+Archived samples checked. Inspect trends separately.
+
+ff45.log
+Firefox 160.0.1 restart, stale writer, rescue and winning backup passed
+
+legacy45restore.log
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.95s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+PASS matching worker after protocol mismatch; fresh revision and exports restored
+PASS real WebGL context loss, export remains enabled, fresh canvas recovered
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Private STL fixtures absent; running synthetic preview suite without legacy unit tests and picking example
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Matching embedded reference, poses and manufactured solid count
+All five reports match M1 except for input ZIP hashes.
+assembly: manifold and facet checks passed; toolpath checks skipped by SLICER_INFO_ONLY.
+Edited native/worker parity passed
+Reference orientation and exclusion passed
+firefox enclosure passed
+firefox nuc-rackmount passed
+firefox assembly passed
+webkit enclosure passed
+webkit nuc-rackmount passed
+webkit assembly passed
+
+config45restore.log
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 1.47s
+OCP + lib3mf native/worker parity; prototype audit and slicer import passed
+Source, nested geometry, washer frame, solid counts, limits and recovery passed
+chain-32 passed
+wide-32 passed
+Nominal prototype SHA-256: 5b5bf2b8433e247a5d6a886ab5f3cd339c0eeb2a82a259b7ddbdfb0375902322
+Geometry: six pairs; coupon bounds [['key', [0, 0, 0, 20.0, 60.0, 6.0]], ['slide', [25.0, 0, 0, 45.0, 32.0, 5.0]], ['rail-gauge', [50.0, 0, 0, 110.0, 10.0, 2.0]], ['head', [115.0, 0, 0, 125.0, 8.0, 3.7]]]
+Default contacts 12 unresolved 0
+
+M4 tour 27 samples
+M4 soak 10 samples
+{'i': 200, 'live': 2153018, 'blocks': 15814, 'undo': 64, 'ui': 8388608, 'worker': 40632320}
+{'i': 1000, 'live': 2153059, 'blocks': 15814, 'undo': 64, 'ui': 8388608, 'worker': 40632320}
+M4 bench 360 samples
+9f48c3527cbb911ff6c062ad5d6a5bf40e3a15f4928d7154b5d53b2e3012f372  dist/studio/studio_bg.wasm
+357caef1bcb517f7529a0547e14f889bd15c66544313d8c55f303fde13c02b71  dist/cad/cad_worker_bg.wasm
+4e4c56a51508f0c084836049639f0aba65e54b8e430266bfe7cb9e50c24ff1ff  out/profile45restore/studio/studio_bg.wasm
+faade9c2be089ce4ca042bf3e41aeea423ba49cb2a26b192cc636ca8a97271cb  out/base45-dist/studio/studio_bg.wasm

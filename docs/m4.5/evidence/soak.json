@@ -1,0 +1,172 @@
+[
+  {
+    "i": 100,
+    "live": 2021090,
+    "blocks": 13086,
+    "undo": 0,
+    "frames": 1,
+    "uploads": 40,
+    "worker": 40632320,
+    "stored": 2762,
+    "db": 652141,
+    "heap": 4032168,
+    "dom": {
+      "documents": 3,
+      "nodes": 1308,
+      "jsEventListeners": 60
+    }
+  },
+  {
+    "i": 200,
+    "live": 2021120,
+    "blocks": 13086,
+    "undo": 0,
+    "frames": 1,
+    "uploads": 40,
+    "worker": 40632320,
+    "stored": 2762,
+    "db": 1291998,
+    "heap": 4070980,
+    "dom": {
+      "documents": 3,
+      "nodes": 1308,
+      "jsEventListeners": 60
+    }
+  },
+  {
+    "i": 300,
+    "live": 2021056,
+    "blocks": 13086,
+    "undo": 0,
+    "frames": 1,
+    "uploads": 40,
+    "worker": 40632320,
+    "stored": 2766,
+    "db": 1933161,
+    "heap": 4103548,
+    "dom": {
+      "documents": 3,
+      "nodes": 1308,
+      "jsEventListeners": 60
+    }
+  },
+  {
+    "i": 400,
+    "live": 2021172,
+    "blocks": 13086,
+    "undo": 0,
+    "frames": 1,
+    "uploads": 40,
+    "worker": 40632320,
+    "stored": 2766,
+    "db": 2574896,
+    "heap": 4104216,
+    "dom": {
+      "documents": 3,
+      "nodes": 1308,
+      "jsEventListeners": 60
+    }
+  },
+  {
+    "i": 500,
+    "live": 2021055,
+    "blocks": 13086,
+    "undo": 0,
+    "frames": 1,
+    "uploads": 40,
+    "worker": 40632320,
+    "stored": 2766,
+    "db": 3216636,
+    "heap": 4117376,
+    "dom": {
+      "documents": 3,
+      "nodes": 1308,
+      "jsEventListeners": 60
+    }
+  },
+  {
+    "i": 600,
+    "live": 2021083,
+    "blocks": 13086,
+    "undo": 0,
+    "frames": 1,
+    "uploads": 40,
+    "worker": 40632320,
+    "stored": 2766,
+    "db": 944578,
+    "heap": 4130748,
+    "dom": {
+      "documents": 3,
+      "nodes": 1308,
+      "jsEventListeners": 60
+    }
+  },
+  {
+    "i": 700,
+    "live": 2021220,
+    "blocks": 13086,
+    "undo": 0,
+    "frames": 1,
+    "uploads": 40,
+    "worker": 40632320,
+    "stored": 2766,
+    "db": 1586317,
+    "heap": 4131840,
+    "dom": {
+      "documents": 3,
+      "nodes": 1308,
+      "jsEventListeners": 60
+    }
+  },
+  {
+    "i": 800,
+    "live": 2021124,
+    "blocks": 13086,
+    "undo": 0,
+    "frames": 1,
+    "uploads": 40,
+    "worker": 40632320,
+    "stored": 2766,
+    "db": 2228050,
+    "heap": 4133784,
+    "dom": {
+      "documents": 3,
+      "nodes": 1308,
+      "jsEventListeners": 60
+    }
+  },
+  {
+    "i": 900,
+    "live": 2020999,
+    "blocks": 13086,
+    "undo": 0,
+    "frames": 1,
+    "uploads": 40,
+    "worker": 40632320,
+    "stored": 2766,
+    "db": 2869790,
+    "heap": 4132820,
+    "dom": {
+      "documents": 3,
+      "nodes": 1308,
+      "jsEventListeners": 60
+    }
+  },
+  {
+    "i": 1000,
+    "live": 2021049,
+    "blocks": 13086,
+    "undo": 0,
+    "frames": 1,
+    "uploads": 40,
+    "worker": 40632320,
+    "stored": 2767,
+    "db": 3511530,
+    "heap": 4135380,
+    "dom": {
+      "documents": 3,
+      "nodes": 1308,
+      "jsEventListeners": 60
+    }
+  }
+]

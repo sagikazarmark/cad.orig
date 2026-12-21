@@ -31,6 +31,14 @@ different Cargo targets if building concurrently. Run times in isolation.
 export BASE_DIST=/absolute/path/to/baseline/dist
 export RESULTS=$(mktemp -d "$PWD/out/projects.XXXXXXXX")
 just project-full
+# Optional repeat on an idle machine after the other gates finish.
+mkdir "$RESULTS/quiet"
+(
+  export RESULTS="$RESULTS/quiet"
+  "$PYTHON" scripts/fixture35.py "$RESULTS"
+  node scripts/projects45.mjs baseline "$BASE_DIST"
+  node scripts/projects45.mjs bench dist
+)
 python3 scripts/summary45.py "$RESULTS"
 unset RESULTS
 just summary

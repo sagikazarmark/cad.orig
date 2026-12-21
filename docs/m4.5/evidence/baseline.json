@@ -1,0 +1,206 @@
+{
+  "cpu": "AMD Ryzen 5 5500",
+  "platform": "linux",
+  "args": [
+    "--enable-precise-memory-info"
+  ],
+  "browser": "157.0.8103.78",
+  "display": {
+    "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: navigator.gpu missing",
+    "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+    "dpr": 1,
+    "pixels": [
+      835,
+      765
+    ],
+    "css": [
+      835,
+      765
+    ],
+    "navigatorGPU": false
+  },
+  "small": [
+    {
+      "download_ms": 0.5999999046325684,
+      "bytes": 600,
+      "apply_ms": 43.59999990463257
+    },
+    {
+      "download_ms": 0.09999990463256836,
+      "bytes": 600,
+      "apply_ms": 48.299999952316284
+    },
+    {
+      "download_ms": 0.20000004768371582,
+      "bytes": 600,
+      "apply_ms": 52
+    },
+    {
+      "download_ms": 0.09999990463256836,
+      "bytes": 600,
+      "apply_ms": 41.30000019073486
+    },
+    {
+      "download_ms": 0.09999990463256836,
+      "bytes": 600,
+      "apply_ms": 38.40000009536743
+    },
+    {
+      "download_ms": 0.20000004768371582,
+      "bytes": 600,
+      "apply_ms": 39
+    },
+    {
+      "download_ms": 0.20000004768371582,
+      "bytes": 600,
+      "apply_ms": 37.59999990463257
+    },
+    {
+      "download_ms": 0.20000004768371582,
+      "bytes": 600,
+      "apply_ms": 41.59999990463257
+    },
+    {
+      "download_ms": 0.10000014305114746,
+      "bytes": 600,
+      "apply_ms": 45.5
+    },
+    {
+      "download_ms": 0.20000004768371582,
+      "bytes": 600,
+      "apply_ms": 48.799999952316284
+    },
+    {
+      "download_ms": 0.20000004768371582,
+      "bytes": 601,
+      "apply_ms": 37
+    },
+    {
+      "download_ms": 0.20000004768371582,
+      "bytes": 601,
+      "apply_ms": 40.09999990463257
+    },
+    {
+      "download_ms": 0.20000004768371582,
+      "bytes": 601,
+      "apply_ms": 43.200000047683716
+    },
+    {
+      "download_ms": 0.20000004768371582,
+      "bytes": 601,
+      "apply_ms": 42.39999985694885
+    },
+    {
+      "download_ms": 0,
+      "bytes": 601,
+      "apply_ms": 49.799999952316284
+    },
+    {
+      "download_ms": 0.10000014305114746,
+      "bytes": 601,
+      "apply_ms": 36.700000047683716
+    },
+    {
+      "download_ms": 0.20000004768371582,
+      "bytes": 601,
+      "apply_ms": 43.799999952316284
+    },
+    {
+      "download_ms": 0.09999990463256836,
+      "bytes": 601,
+      "apply_ms": 40.799999952316284
+    },
+    {
+      "download_ms": 0.10000014305114746,
+      "bytes": 601,
+      "apply_ms": 39.200000047683716
+    },
+    {
+      "download_ms": 0.10000014305114746,
+      "bytes": 601,
+      "apply_ms": 39.09999990463257
+    }
+  ],
+  "heavy": [
+    {
+      "download_ms": 1.4000000953674316,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.7000000476837158,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.7000000476837158,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 1.2000000476837158,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.7000000476837158,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.7999999523162842,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 1.2999999523162842,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 1,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.5,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.9000000953674316,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.5,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.7999999523162842,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 1,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.7999999523162842,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.5999999046325684,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.5,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.5,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.8999998569488525,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.6000001430511475,
+      "bytes": 81254
+    },
+    {
+      "download_ms": 0.9000000953674316,
+      "bytes": 81254
+    }
+  ]
+}
