@@ -14,5 +14,5 @@
 .parameter-form .schemaform-fixed-object { @apply grid gap-2; }
 .parameter-form .schemaform-fixed-object > legend { @apply font-semibold; }
 .parameter-form :is([data-materialize],[data-remove-value]) { @apply btn btn-sm; }
-.parameter-form .schemaform-fixed-object:has(> [data-materialize]) > [data-path] { display: none; }
+.parameter-form .schemaform-fixed-object:has(> .schemaform-presence-actions > [data-materialize]) > [data-path] { display: none; }
 .parameter-form [data-array-item] .schemaform-fixed-object > legend { @apply sr-only; }

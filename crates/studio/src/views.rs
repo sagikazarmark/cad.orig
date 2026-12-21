@@ -28,12 +28,13 @@ pub fn Controls(
     mut perspective: Signal<bool>,
     mut multi: Signal<bool>,
 ) -> Element {
-    // View is a command: after orbiting, picking the same orientation again
-    // must work. Restore the placeholder without remounting a focused select.
+    // Keep a pick through consecutive arrow presses on classic native selects.
+    // Once orbit/pan/zoom changes the pose, the same preset can be picked again.
     let mut standard = use_signal(|| None::<Orientation>);
     use_effect(move || {
-        if let Some(view) = standard() {
-            camera.set(Pose::oriented(view));
+        if let Some(view) = standard()
+            && camera() != Pose::oriented(view)
+        {
             standard.set(None);
         }
     });
@@ -52,7 +53,13 @@ pub fn Controls(
                 NativeSelect {
                     id: "orientation", class: "join-item w-28", aria_label: "Standard view",
                     placeholder: "View", size: NativeSelectSize::Sm, options: choices.to_vec(),
-                    value: ReadSignal::from(standard), on_change: move |next| standard.set(next),
+                    value: ReadSignal::from(standard),
+                    on_change: move |next: Option<Orientation>| {
+                        if let Some(view) = next {
+                            camera.set(Pose::oriented(view));
+                        }
+                        standard.set(next);
+                    },
                 }
                 Button {
                     id: "fit", class: "join-item", size: ButtonSize::Sm,

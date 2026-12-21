@@ -82,7 +82,9 @@ try {
   assert.equal((await read()).sound,'Woodblock');
   assert(await tempo.isDisabled() && await slider.isDisabled());
   const enable = button('Add Count in');
+  assert(await control('count_in/beats').isHidden());
   await enable.press('Space');
+  assert(await control('count_in/beats').isVisible());
   await valid(false);
   await page.locator('[data-finding="count.silent"]').first().waitFor();
   await control('metronome').check();
@@ -97,6 +99,7 @@ try {
   assert.deepEqual((await read()).count_in,{beats:4,accent:true});
   await button('Remove Count in').click();
   await expect('count_in',null);
+  assert(await control('count_in/beats').isHidden());
   check('Enum, conditional retention, optional object, semantic error and keyboard toggles');
 
   await button('Add Exercises item').click();
