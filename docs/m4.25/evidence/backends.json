@@ -1,0 +1,354 @@
+[
+  {
+    "build": "webgl",
+    "opts": {
+      "noGpu": true
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768",
+      "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": false
+    },
+    "resized": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768",
+      "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+      "dpr": 1.5,
+      "pixels": [
+        920,
+        673
+      ],
+      "css": [
+        613,
+        449
+      ],
+      "navigatorGPU": false
+    },
+    "pass": true
+  },
+  {
+    "build": "webgpu",
+    "opts": {
+      "noGpu": false
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "id": "",
+        "description": ""
+      },
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": true
+    },
+    "resized": {
+      "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "id": "",
+        "description": ""
+      },
+      "dpr": 1.5,
+      "pixels": [
+        920,
+        673
+      ],
+      "css": [
+        613,
+        449
+      ],
+      "navigatorGPU": true
+    },
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {
+      "noGpu": false
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "id": "",
+        "description": ""
+      },
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": true
+    },
+    "resized": {
+      "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "id": "",
+        "description": ""
+      },
+      "dpr": 1.5,
+      "pixels": [
+        920,
+        673
+      ],
+      "css": [
+        613,
+        449
+      ],
+      "navigatorGPU": true
+    },
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {
+      "noGpu": true
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: navigator.gpu missing",
+      "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": false
+    },
+    "resized": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: navigator.gpu missing",
+      "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+      "dpr": 1.5,
+      "pixels": [
+        920,
+        673
+      ],
+      "css": [
+        613,
+        449
+      ],
+      "navigatorGPU": false
+    },
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {
+      "nullAdapter": true
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: adapter: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl not requested, webgpu found no adapters",
+      "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": true
+    },
+    "resized": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: adapter: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl not requested, webgpu found no adapters",
+      "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+      "dpr": 1.5,
+      "pixels": [
+        920,
+        673
+      ],
+      "css": [
+        613,
+        449
+      ],
+      "navigatorGPU": true
+    },
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {
+      "rejectDevice": true
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: device: JsValue(Error: injected device failure Error: injected device failure at GPUAdapter.requestDevice (<anonymous>:3:58) at __wbg_requestDevice_1b8f321791aa8b00 (http://127.0.0.1:40137/auto/lab.js:1892:30) at lab.wasm.<wgpu[51fee446c69a731f]::backend::webgpu::webgpu_sys::gen_GpuAdapter::GpuAdapter>::request_device_with_descriptor::__wbg_requestDevice_1b8f321791aa8b00 externref shim (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[7551]:0x34d16e) at lab.wasm.<wgpu[51fee446c69a731f]::backend::webgpu::WebAdapter as wgpu[51fee446c69a731f]::dispatch::AdapterInterface>::request_device (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[889]:0xdd393) at lab.wasm.<wgpu[51fee446c69a731f]::api::adapter::Adapter>::request_device (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[6057]:0x33a246) at lab.wasm.<viewport_wgpu[8e3b4b6e1e1e80f2]::web::Web>::connect::{closure#0} (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[903]:0xea152) at lab.wasm.dioxus_viewport[99dfb8aafc5dd1e5]::web::Viewport::{closure#23}::{closure#0} (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[982]:0x125902) at lab.wasm.<dioxus_viewport[99dfb8aafc5dd1e5]::web::Viewport::{closure#23}::{closure#0} as dioxus_core[d4c0f62716c718f2]::events::SpawnIfAsync<dioxus_core[d4c0f62716c718f2]::events::AsyncMarker>>::spawn::{closure#0} (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[5677]:0x33208a) at lab.wasm.<dioxus_core[d4c0f62716c718f2]::runtime::Runtime>::handle_task_wakeup (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[1912]:0x22a037) at lab.wasm.<dioxus_core[d4c0f62716c718f2]::virtual_dom::VirtualDom>::poll_tasks (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[839]:0xa8117))",
+      "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": true
+    },
+    "resized": {
+      "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: device: JsValue(Error: injected device failure Error: injected device failure at GPUAdapter.requestDevice (<anonymous>:3:58) at __wbg_requestDevice_1b8f321791aa8b00 (http://127.0.0.1:40137/auto/lab.js:1892:30) at lab.wasm.<wgpu[51fee446c69a731f]::backend::webgpu::webgpu_sys::gen_GpuAdapter::GpuAdapter>::request_device_with_descriptor::__wbg_requestDevice_1b8f321791aa8b00 externref shim (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[7551]:0x34d16e) at lab.wasm.<wgpu[51fee446c69a731f]::backend::webgpu::WebAdapter as wgpu[51fee446c69a731f]::dispatch::AdapterInterface>::request_device (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[889]:0xdd393) at lab.wasm.<wgpu[51fee446c69a731f]::api::adapter::Adapter>::request_device (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[6057]:0x33a246) at lab.wasm.<viewport_wgpu[8e3b4b6e1e1e80f2]::web::Web>::connect::{closure#0} (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[903]:0xea152) at lab.wasm.dioxus_viewport[99dfb8aafc5dd1e5]::web::Viewport::{closure#23}::{closure#0} (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[982]:0x125902) at lab.wasm.<dioxus_viewport[99dfb8aafc5dd1e5]::web::Viewport::{closure#23}::{closure#0} as dioxus_core[d4c0f62716c718f2]::events::SpawnIfAsync<dioxus_core[d4c0f62716c718f2]::events::AsyncMarker>>::spawn::{closure#0} (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[5677]:0x33208a) at lab.wasm.<dioxus_core[d4c0f62716c718f2]::runtime::Runtime>::handle_task_wakeup (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[1912]:0x22a037) at lab.wasm.<dioxus_core[d4c0f62716c718f2]::virtual_dom::VirtualDom>::poll_tasks (http://127.0.0.1:40137/auto/lab_bg.wasm:wasm-function[839]:0xa8117))",
+      "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+      "dpr": 1.5,
+      "pixels": [
+        920,
+        673
+      ],
+      "css": [
+        613,
+        449
+      ],
+      "navigatorGPU": true
+    },
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {
+      "noGpu": true,
+      "noGl": true
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "alert": "WebGL2 unavailable: canvas: Failed to create surface for any enabled backend: {Gl: InstanceError { message: \"canvas.getContext() returned null; webgl2 not available or canvas already in use\", source: None }}; fallback after WebGPU: navigator.gpu missing; check browser graphics support",
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {},
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "id": "",
+        "description": ""
+      },
+      "dpr": 1,
+      "pixels": [
+        898,
+        264
+      ],
+      "css": [
+        898,
+        264
+      ],
+      "navigatorGPU": true
+    },
+    "cycles": 20,
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {},
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "id": "",
+        "description": ""
+      },
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": true
+    },
+    "pass": true
+  },
+  {
+    "build": "webgpu",
+    "opts": {
+      "noGpu": true
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "gpuError": "WebGPU unavailable: navigator.gpu missing; use HTTPS/localhost or a WebGL2 build",
+    "pass": true
+  },
+  {
+    "build": "webgpu",
+    "opts": {},
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "diagnostics": {
+      "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "id": "",
+        "description": ""
+      },
+      "dpr": 1,
+      "pixels": [
+        898,
+        544
+      ],
+      "css": [
+        898,
+        544
+      ],
+      "navigatorGPU": true
+    },
+    "deviceLoss": "WebGPU device lost: Device was destroyed.; remount viewport",
+    "pass": true
+  },
+  {
+    "build": "auto",
+    "opts": {
+      "noGpu": true
+    },
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "pass": true
+  }
+]

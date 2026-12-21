@@ -58,6 +58,17 @@ get written confirmation for the copied source/shader and review all
 third-party obligations including generated JS/WASM and notices before
 public distribution. See [prior distribution limits](../m1/distribution.md).
 
+The 381-package library workspace metadata snapshot has license fields
+throughout, including alternatives and combined obligations. In particular
+review the Unicode terms on ICU and unicode-ident, BSD terms on
+subtle, CC0 on hexf-parse, ISC on untrusted, Zlib on const_format and
+slotmap and CDLA-Permissive-2.0 on webpki-roots. Review the actual
+target-specific dependency trees and copied code separately from build
+tools, npm tests and platform-only dependencies. This metadata pass
+cannot establish which texts the final Web bundle must carry. No OCCT
+dependency or SDK archive enters these packages; the older private
+application distribution issues still apply to the integration builds.
+
 Treat changes on either side as explicit review work. Compare `git diff
 f7115d5 -- crates/{preview,view-wgpu,dioxus-viewport}` and the corresponding
 candidate commits since `73feec5`; inspect `git diff --no-index` per pair.

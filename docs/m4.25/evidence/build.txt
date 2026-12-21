@@ -1,0 +1,90 @@
+check2.log:
+cargo fmt --all --check
+cargo fmt --manifest-path demo/Cargo.toml --check
+cargo clippy --workspace --locked --all-targets --all-features -- -D warnings
+cargo clippy --workspace --locked --target wasm32-unknown-unknown --all-features --lib -- -D warnings
+cargo clippy --manifest-path demo/Cargo.toml --locked --target wasm32-unknown-unknown -- -D warnings
+cargo test --locked -p viewport-core
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+cargo test --locked --workspace --all-features
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+cargo doc --locked --workspace --all-features --no-deps
+cargo doc --locked --workspace --all-features --target wasm32-unknown-unknown --no-deps
+cargo build --locked --workspace
+cargo build --locked -p viewport-wgpu --no-default-features
+cargo build --locked -p viewport-core --target wasm32-unknown-unknown
+cargo build --locked -p dioxus-viewport --example triangle --target wasm32-unknown-unknown
+error: enable webgpu or webgl for a browser render target
+error: enable webgpu or webgl for a browser render target
+host-tuple viewport-core 23 packages
+host-tuple viewport-wgpu 65 packages
+host-tuple dioxus-viewport 66 packages
+wasm32-unknown-unknown viewport-core 23 packages
+wasm32-unknown-unknown viewport-wgpu 54 packages
+wasm32-unknown-unknown dioxus-viewport 145 packages
+dx bundle --locked --release --platform web --fullstack false --debug-symbols false --out-dir dist
+157.0.8103.78 demo rendered via WebGL2; reload and local-only checks passed
+cargo package --locked --workspace --list
+warning: manifest has no documentation, homepage or repository
+warning: manifest has no documentation, homepage or repository
+warning: manifest has no documentation, homepage or repository
+cargo package --locked --workspace
+warning: manifest has no documentation, homepage or repository
+warning: manifest has no documentation, homepage or repository
+warning: manifest has no documentation, homepage or repository
+Compiling viewport-core v0.1.0 ($STAGE/isolated/target/package/viewport-core-0.1.0)
+Compiling viewport-core v0.1.0
+Compiling viewport-wgpu v0.1.0 ($STAGE/isolated/target/package/viewport-wgpu-0.1.0)
+Compiling viewport-wgpu v0.1.0
+Compiling dioxus-viewport v0.1.0 ($STAGE/isolated/target/package/dioxus-viewport-0.1.0)
+dioxus-viewport-0.1.0 11 files verified
+viewport-core-0.1.0 11 files verified
+viewport-wgpu-0.1.0 12 files verified
+external.log:
+Compiling viewport-core v0.1.0 ($STAGE/tmp.ZqwxQ2sR6M/viewport/crates/viewport-core)
+Compiling viewport-wgpu v0.1.0 ($STAGE/tmp.ZqwxQ2sR6M/viewport/crates/viewport-wgpu)
+Compiling dioxus-viewport v0.1.0 ($STAGE/tmp.ZqwxQ2sR6M/viewport/crates/dioxus-viewport)
+Compiling triangle v0.0.0 ($STAGE/tmp.ZqwxQ2sR6M/consumer)
+Finished `release` profile [optimized] target(s) in 51.74s
+157.0.8103.78 triangle rendered via WebGL2; reload and local-only checks passed
+candidate-ui.log:
+Compiling viewport-core v0.1.0 ($STAGE/candidate/projects/dioxus-viewport/crates/viewport-core)
+Compiling viewport-wgpu v0.1.0 ($STAGE/candidate/projects/dioxus-viewport/crates/viewport-wgpu)
+Compiling dioxus-viewport v0.1.0 ($STAGE/candidate/projects/dioxus-viewport/crates/dioxus-viewport)
+Compiling studio v0.1.0 ($STAGE/candidate/crates/studio)
+Finished `release` profile [optimized] target(s) in 1m 28s
+Compiling viewport-core v0.1.0 ($STAGE/candidate/projects/dioxus-viewport/crates/viewport-core)
+Compiling viewport-wgpu v0.1.0 ($STAGE/candidate/projects/dioxus-viewport/crates/viewport-wgpu)
+Compiling dioxus-viewport v0.1.0 ($STAGE/candidate/projects/dioxus-viewport/crates/dioxus-viewport)
+Finished `release` profile [optimized] target(s) in 32.33s
+Compiling viewport-wgpu v0.1.0 ($STAGE/candidate/projects/dioxus-viewport/crates/viewport-wgpu)
+Compiling dioxus-viewport v0.1.0 ($STAGE/candidate/projects/dioxus-viewport/crates/dioxus-viewport)
+Finished `release` profile [optimized] target(s) in 32.19s
+Compiling viewport-core v0.1.0 ($STAGE/candidate/projects/dioxus-viewport/crates/viewport-core)
+Compiling viewport-wgpu v0.1.0 ($STAGE/candidate/projects/dioxus-viewport/crates/viewport-wgpu)
+Compiling dioxus-viewport v0.1.0 ($STAGE/candidate/projects/dioxus-viewport/crates/dioxus-viewport)
+Finished `release` profile [optimized] target(s) in 5.20s
+candidate-worker2.log:
+Compiling viewport-core v0.1.0 (/work/projects/dioxus-viewport/crates/viewport-core)
+Compiling cad-worker v0.1.0 (/work/crates/cad-worker)
+Finished `release` profile [optimized] target(s) in 7.96s
+test-native.log:
+Finished `release` profile [optimized] target(s) in 27.35s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.57s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

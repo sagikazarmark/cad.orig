@@ -1,0 +1,147 @@
+{
+  "browser": "157.0.8103.78",
+  "errors": [],
+  "steps": [
+    {
+      "name": "move before import",
+      "revision": 2,
+      "builds": 2
+    },
+    {
+      "name": "open v1",
+      "revision": 3,
+      "builds": 3
+    },
+    {
+      "name": "attach left",
+      "revision": 4,
+      "builds": 4
+    },
+    {
+      "name": "attach right",
+      "revision": 5,
+      "builds": 5
+    },
+    {
+      "name": "spacing 52",
+      "revision": 6,
+      "builds": 6
+    },
+    {
+      "name": "thickness 6",
+      "revision": 7,
+      "builds": 7
+    },
+    {
+      "name": "snapped drag",
+      "revision": 8,
+      "builds": 8
+    },
+    {
+      "name": "undo drag",
+      "revision": 9,
+      "builds": 9
+    },
+    {
+      "name": "redo drag",
+      "revision": 10,
+      "builds": 10
+    },
+    {
+      "name": "restore for offset",
+      "revision": 11,
+      "builds": 11
+    },
+    {
+      "name": "offset",
+      "revision": 12,
+      "builds": 12
+    },
+    {
+      "name": "undo offset",
+      "revision": 13,
+      "builds": 13
+    },
+    {
+      "name": "noncommuting XYZ and translation",
+      "revision": 14,
+      "builds": 14
+    },
+    {
+      "name": "detach in place",
+      "revision": 15,
+      "builds": 15
+    },
+    {
+      "name": "undo detach",
+      "revision": 16,
+      "builds": 16
+    },
+    {
+      "name": "redo detach",
+      "revision": 17,
+      "builds": 17
+    },
+    {
+      "name": "reopen",
+      "revision": 18,
+      "builds": 18
+    },
+    {
+      "name": "three-level chain",
+      "revision": 19,
+      "builds": 19
+    },
+    {
+      "name": "move chain on rotated local X",
+      "revision": 20,
+      "builds": 20
+    },
+    {
+      "name": "undo chain motion",
+      "revision": 21,
+      "builds": 21
+    },
+    {
+      "name": "undo worker-rejected drag",
+      "revision": 23,
+      "builds": 23
+    },
+    {
+      "name": "narrow open",
+      "revision": 24,
+      "builds": 24
+    },
+    {
+      "name": "narrow apply",
+      "revision": 25,
+      "builds": 25
+    },
+    {
+      "name": "narrow undo",
+      "revision": 26,
+      "builds": 26
+    },
+    {
+      "name": "narrow reopen",
+      "builds": 26
+    }
+  ],
+  "device": {
+    "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: navigator.gpu missing",
+    "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+    "dpr": 1,
+    "pixels": [
+      870,
+      458
+    ],
+    "css": [
+      870,
+      458
+    ],
+    "navigatorGPU": false
+  },
+  "distance": "A (anchor) -26.000, 0.000, 6.000\nB (anchor) 26.000, 0.000, 6.000\n\u0394XYZ 52.000, 0.000, 0.000\nAnalytic \u00b7 52.000 mm",
+  "estimate": "A (mesh) 0.000, 0.110, 6.000\nB (anchor) 26.000, 0.000, 6.000\n\u0394XYZ 26.000, -0.110, 0.000\nMesh estimate \u00b7 26.000 mm",
+  "pass": true
+}

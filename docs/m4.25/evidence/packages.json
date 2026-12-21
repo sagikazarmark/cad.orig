@@ -1,0 +1,54 @@
+{
+  "dioxus-viewport-0.1.0.crate": {
+    "bytes": 40788,
+    "sha256": "fb6644bab2f5ebfc0a53dc6e5838e515cc4ef23cedae192f4916489bbb728088",
+    "files": [
+      "dioxus-viewport-0.1.0/Cargo.lock",
+      "dioxus-viewport-0.1.0/Cargo.toml",
+      "dioxus-viewport-0.1.0/Cargo.toml.orig",
+      "dioxus-viewport-0.1.0/LICENSE-APACHE",
+      "dioxus-viewport-0.1.0/LICENSE-MIT",
+      "dioxus-viewport-0.1.0/README.md",
+      "dioxus-viewport-0.1.0/examples/triangle.rs",
+      "dioxus-viewport-0.1.0/src/gizmo.rs",
+      "dioxus-viewport-0.1.0/src/lib.rs",
+      "dioxus-viewport-0.1.0/src/web/overlay.rs",
+      "dioxus-viewport-0.1.0/src/web.rs"
+    ]
+  },
+  "viewport-core-0.1.0.crate": {
+    "bytes": 24591,
+    "sha256": "b8049bbc951e8aa050c52897469421ff759e0c7212c20bec5fede88a7cc2da43",
+    "files": [
+      "viewport-core-0.1.0/Cargo.lock",
+      "viewport-core-0.1.0/Cargo.toml",
+      "viewport-core-0.1.0/Cargo.toml.orig",
+      "viewport-core-0.1.0/LICENSE-APACHE",
+      "viewport-core-0.1.0/LICENSE-MIT",
+      "viewport-core-0.1.0/README.md",
+      "viewport-core-0.1.0/examples/picking.rs",
+      "viewport-core-0.1.0/src/lib.rs",
+      "viewport-core-0.1.0/src/scene.rs",
+      "viewport-core-0.1.0/tests/geometry.rs",
+      "viewport-core-0.1.0/tests/indexed.rs"
+    ]
+  },
+  "viewport-wgpu-0.1.0.crate": {
+    "bytes": 30282,
+    "sha256": "30a869d49c63de083ca99db8718c3d7a82c7397fffadad38575944cc8e511541",
+    "files": [
+      "viewport-wgpu-0.1.0/Cargo.lock",
+      "viewport-wgpu-0.1.0/Cargo.toml",
+      "viewport-wgpu-0.1.0/Cargo.toml.orig",
+      "viewport-wgpu-0.1.0/LICENSE-APACHE",
+      "viewport-wgpu-0.1.0/LICENSE-MIT",
+      "viewport-wgpu-0.1.0/README.md",
+      "viewport-wgpu-0.1.0/src/geometry.rs",
+      "viewport-wgpu-0.1.0/src/lib.rs",
+      "viewport-wgpu-0.1.0/src/mesh.wgsl",
+      "viewport-wgpu-0.1.0/src/metrics.rs",
+      "viewport-wgpu-0.1.0/src/tests.rs",
+      "viewport-wgpu-0.1.0/src/web.rs"
+    ]
+  }
+}

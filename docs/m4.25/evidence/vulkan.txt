@@ -1,0 +1,7 @@
+test tests::pixels ... AdapterInfo { name: "NVIDIA GeForce RTX 3060", vendor: 4318, device: 9476, device_type: DiscreteGpu, driver: "NVIDIA", driver_info: "595.112.07", backend: Vulkan }
+test tests::selection_cost ... AdapterInfo { name: "NVIDIA GeForce RTX 3060", vendor: 4318, device: 9476, device_type: DiscreteGpu, driver: "NVIDIA", driver_info: "595.112.07", backend: Vulkan }
+shaded median_ns=3131 p95_ns=3827
+uniform median_ns=2304 p95_ns=3266
+shaded median_ns=1921653 p95_ns=2006552
+uniform median_ns=5615 p95_ns=9337
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.85s

@@ -1,0 +1,40 @@
+{
+  "start": "ready",
+  "invalid": [
+    [
+      "modeling",
+      "/bays/1/slot"
+    ],
+    [
+      "modeling",
+      "/bays/1/slot"
+    ],
+    [
+      "modeling",
+      "/bays/1/retention"
+    ],
+    [
+      "modeling",
+      "/bays/1/retention"
+    ],
+    [
+      "modeling",
+      "/bays/1/id"
+    ]
+  ],
+  "oversize": "error",
+  "warm": {
+    "solid_hits": 8,
+    "solid_misses": 0,
+    "solid_builds": 0,
+    "mesh_hits": 8,
+    "mesh_misses": 0,
+    "evictions": 0,
+    "mesh_evictions": 0,
+    "entries": 8,
+    "mesh_entries": 8,
+    "mesh_bytes": 1266016
+  },
+  "same": true,
+  "reference": "assembly.reference"
+}
