@@ -1,0 +1,16 @@
+{
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "os": "Linux",
+  "arch": "x86_64",
+  "libc": [
+    "glibc",
+    "2.44"
+  ],
+  "cpu": "AMD Ryzen 5 5500",
+  "base": "78309fcdea99e786a17674e8d791828deab48ed8",
+  "sha256": {
+    "scripts/profile25-probes.rs": "43d12d2b338f9358202528200aae0fdd3bb00f11b65f0afe5d89c7dc3f3e456c",
+    "scripts/profile25.py": "498b8e7c4addf7f160488caeaa6b77d37efb990565b2b5e4adffa95b1cae36b2",
+    "scripts/profile25.rs": "5ca8435120d46fb8898470df271719fdfc3531bc3b13a6e381320de37291e2dc"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "cad/cad_worker": {
+    "named": {
+      "bytes": 25124097,
+      "gzip9": 7052627,
+      "sha256": "55e48082b128a5d6bdd7fe1e9b0e635577b1e15d04b4156debc209849853574c"
+    },
+    "stripped": {
+      "bytes": 22072004,
+      "gzip9": 6396024,
+      "sha256": "a6a7a450a3adab915c76a1c1c73374c779e269ba6f61ec195ad9289ab7c2cbdc"
+    }
+  }
+}
