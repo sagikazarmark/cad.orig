@@ -232,16 +232,31 @@ def mounting_plate(p, solid):
     planes, cylinders = surfaces(solid)
     assert sorted(cylinders["z"]) == [rounded((u, 0, radius, 0, h)) for u in (-pitch/2, pitch/2)]
     # The two notch walls distinguish +X,+Y from the other three corners.
-    assert rounded((x-9, y-5, 0, x-9, y, h)) in planes
-    assert rounded((x-9, y-5, 0, x, y-5, h)) in planes
+    assert rounded((x-9, y-5, 0, x-9, y, h)) in planes, "missing +X,+Y notch wall"
+    assert rounded((x-9, y-5, 0, x, y-5, h)) in planes, "missing +X,+Y notch wall"
     close([measure(solid)["volume_mm3"]], [(4*x*y-9*5-2*math.pi*radius**2)*h])
     return dict(width_mm=2*x, depth_mm=2*y, thickness_mm=h, spacing_mm=pitch,
                 bore_mm=2*radius, notch_mm=[9, 5])
 
 
-def assembly_components(design, manifest):
+def comparable_design(design):
+    """Compare v1 with Studio's lossless migration; keep reports in their original versions."""
+    if design["model"] != "assembly":
+        return design
+    doc = design["parameters"]
+    instances = []
+    for source in doc["instances"]:
+        item = source.copy()
+        if design["model_version"] == 1:
+            item["rotation"] = [0, 0, item["rotation"]]
+        item.setdefault("attachment", None)
+        instances.append(item)
+    return dict(design, model_version=2, parameters=dict(doc, instances=instances))
+
+
+def assembly_components(design, manifest, world=None):
     """Bind the export to the saved document before using any manifest poses or flags."""
-    assert design["model_version"] == 1
+    assert design["model_version"] in (1, 2)
     doc = design["parameters"]
     components = {}
     for d, part in zip(doc["definitions"], manifest["parts"], strict=True):
@@ -257,7 +272,15 @@ def assembly_components(design, manifest):
         seen.add(item["id"])
         assert item["name"] == source["name"]
         assert manifest["parts"][item["part"]]["id"] == source["definition"]
-        assert item["pose"] == {"translation": source["translation"], "rotation": [0, 0, source["rotation"]]}
+        if design["model_version"] == 1:
+            assert "attachment" not in source
+            assert item["pose"] == {"translation": source["translation"], "rotation": [0, 0, source["rotation"]]}
+        elif source.get("attachment") is not None:
+            assert world is not None, "Use verify3.py for attached assemblies"
+            close(matrix(item["pose"]), world[source["id"]], 1e-9)
+        else:
+            assert len(source["rotation"]) == 3
+            assert item["pose"] == {"translation": source["translation"], "rotation": source["rotation"]}
     return components
 
 
@@ -276,8 +299,10 @@ def reference_extents(component, pose):
     p = component["parameters"]
     if component["model"] == "washer":
         r = p["outside_diameter"]/2
-        x, y, z = pose[9:]
-        return [(x-r, y-r, z), (x+r, y+r, z+p["thickness"])]
+        # A tilted circle projects to radius r*hypot(local X_i, local Y_i) on axis i.
+        radius = [r*math.hypot(pose[i], pose[i+3]) for i in range(3)]
+        return [tuple(x+sign*d for x, d in zip(apply(pose, (0, 0, h)), radius))
+                for h, sign in product((0, p["thickness"]), (-1, 1))]
     x, y = p["width"]/2, p["depth"]/2
     outline = [(-x, -y), (x, -y), (x, y-5), (x-9, y), (-x, y)]
     return [apply(pose, (u, v, h)) for (u, v), h in product(outline, (0, p["thickness"]))]
@@ -472,7 +497,7 @@ def plate(meshes, items, parts):
         yield name, points, rounded(b)
 
 
-def glb(data, meshes, instances, parts):
+def glb(data, meshes, instances, parts, check_normals=False):
     """Decode the single baked glTF mesh; compare every indexed corner in CAD coordinates."""
     magic, version, size, j, kind = struct.unpack_from("<4sIII4s", data)
     assert (magic, version, size, kind) == (b"glTF", 2, len(data), b"JSON") and j % 4 == 0
@@ -520,13 +545,20 @@ def glb(data, meshes, instances, parts):
             points, faces = meshes[name]
             expected = [apply(pose, p) for p in points]
             for triangle in faces:
-                for i in triangle:
-                    j, = next(indices)
+                corners = [next(indices)[0] for _ in triangle]
+                for i, j in zip(triangle, corners):
                     assert math.dist(vertices[j], expected[i]) < 5e-5, (name, vertices[j], expected[i])
+                if check_normals:
+                    # The plate and washer have flat faces and finely tessellated cylinders.
+                    a, b, c = (positions[j] for j in corners)
+                    x, y, z = (p-q for p, q in zip(b, a))
+                    u, v, w = (p-q for p, q in zip(c, a))
+                    n = (y*w-z*v, z*u-x*w, x*v-y*u)
+                    assert all(math.sumprod(normals[j], n) > .99*math.hypot(*n) for j in corners)
         assert next(indices, None) is None
 
 
-def verify(archive, wrapper):
+def verify(archive, wrapper, expected_poses=None, placed_solids=None):
     design = json.loads(archive.read("config.json"))
     m = json.loads(archive.read("manifest.json"))
     assert design == m["configuration"] and design["format_version"] == 1 and design["model_version"] > 0
@@ -538,8 +570,10 @@ def verify(archive, wrapper):
     assert len(definitions) == len(m["parts"]) and all(re.fullmatch("[a-z0-9-]+", n) for n in definitions)
     parts = {k: v for k, v in definitions.items() if not v["reference"]}
     assert parts and {i["part"] for i in m["instances"]} == set(range(len(definitions)))
-    components = assembly_components(design, m) if design["model"] == "assembly" else None
-    instances = [(m["parts"][i["part"]]["id"], matrix(i["pose"])) for i in m["instances"]]
+    components = assembly_components(design, m, expected_poses) if design["model"] == "assembly" else None
+    instances = [(m["parts"][i["part"]]["id"],
+                  matrix(i["pose"]) if expected_poses is None else expected_poses[i["id"]])
+                 for i in m["instances"]]
     assert m["triangles"] == sum(definitions[k]["triangles"] for k, _ in instances)
     printable = [(k, pose) for k, pose in instances if k in parts]
     expected = ["config.json", "manifest.json", "assembly.step", "assembly.glb", "assembly.3mf"]
@@ -569,6 +603,8 @@ def verify(archive, wrapper):
             assert component_dimensions(components[name], solid, pose) == checks[name]
         world["part"] = name
         placed.append(world)
+        if placed_solids is not None:
+            placed_solids.append(solid)
     corners = [s["bounds_mm"][i:i+3] for s in placed for i in (0, 3)]
     for name, pose in references:
         if components:
@@ -588,7 +624,7 @@ def verify(archive, wrapper):
     bed = [dict(part=k, bounds_mm=b) for k, _, b in plate(meshes, items, parts)]
     for world, (name, pose) in zip(placed, printable):
         close(bounds([apply(pose, p) for p in meshes[name][0]]), world["bounds_mm"], .03)
-    glb(archive.read("assembly.glb"), meshes, printable, parts)
+    glb(archive.read("assembly.glb"), meshes, printable, parts, check_normals=expected_poses is not None)
     for name, part in parts.items():
         local = metrics[name]
         volume = local["volume_mm3"]
@@ -653,7 +689,7 @@ def vertex_delta(points, other):
 
 
 def compare(a, b, points, other_points):
-    assert a["design"] == b["design"], "Bundles must describe the same Design"
+    assert comparable_design(a["design"]) == comparable_design(b["design"]), "Bundles must describe the same Design"
     for key in ("dimensions", "references", "instances", "build"):
         assert a[key] == b[key], (key, a[key], b[key])
     assert a["parts"].keys() == b["parts"].keys()

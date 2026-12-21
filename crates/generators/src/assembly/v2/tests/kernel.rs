@@ -134,7 +134,7 @@ fn check_glb(bytes: &[u8]) -> anyhow::Result<()> {
     let start = 28 + len + view["byteOffset"].as_u64().unwrap_or(0) as usize;
     let size = view["byteLength"].as_u64().unwrap() as usize;
     let mut rims = [0; 2];
-    for vertex in bytes[start..start + size].chunks_exact(12) {
+    for vertex in bytes[start..start + size].as_chunks::<12>().0 {
         let [x, z, neg_y] = std::array::from_fn(|i| {
             f32::from_le_bytes(vertex[4 * i..4 * i + 4].try_into().unwrap()) * 1000.
         });

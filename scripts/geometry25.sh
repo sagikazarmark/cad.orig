@@ -9,6 +9,8 @@ for id in rack enclosure washer nuc-gauge nuc8; do
 done
 "$cad" generate examples/mount.json --format zip --out "$run/sample"
 "$cad" generate "$assembly/edited.json" --format zip --out "$run/edited"
-RESULTS="${RESULTS:-$run/reports}" sh scripts/geometry2.sh "$run" out/studio \
+# Keep the CLI sample at v1. The checker verifies Studio's free v2 migration.
+RESULTS="${RESULTS:-$run/reports}" sh scripts/geometry2.sh "$run" "${STUDIO:-out/studio}" \
     "$run/sample/bundle.zip" "$assembly/mount.zip" \
     "$run/edited/bundle.zip" "$assembly/edited.zip"
+echo "Seven-case reports: ${RESULTS:-$run/reports}"

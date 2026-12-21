@@ -36,6 +36,8 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+from scripts.verify1 import comparable_design
+
 results, native, worker, *assemblies = map(Path, sys.argv[1:])
 baseline = Path("docs/m1/evidence")
 for name in ("rack", "enclosure", "washer", "nuc-gauge", "nuc8"):
@@ -59,7 +61,7 @@ if assemblies:
         # Replay the placement-only edit in scripts/assembly2.mjs.
         mount["parameters"]["instances"][0].update(name="Rotated base", rotation=17, translation=[2, 0, 0])
         cli, browser = reports("edited")
-        assert cli["design"] == mount
+        assert comparable_design(cli["design"]) == comparable_design(mount)
         assert cli["cache"]["solid_builds"] == 3 and browser["cache"]["solid_builds"] == 0
         assert browser["cache"]["mesh_hits"] == 3
         for original, moved in zip(sample, (cli, browser), strict=True):
