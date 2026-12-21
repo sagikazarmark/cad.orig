@@ -57,7 +57,7 @@ native and offline recipes. No remote run is implied.
   migration, CLI round trips, dark narrow layout and keyboard focus.
   The resulting `compare.png` and `narrow.png` show synthetic inputs.
 * `failures` (also in smoke) holds IDB completion callbacks, defers one
-  worker request, changes active identity and trashes a document during
+  worker preview response, changes active identity and trashes a document during
   pending work. It checks stale responses, actual two-tab CAS, delayed
   reload, stale writes after deletion, session rescue, corrupt head,
   future format, quota exception, real transaction abort after the final

@@ -78,12 +78,16 @@ async function launch(profile,route){
       const hold=window.hold===this.mode;
       return complete.set.call(this,hold?()=>{window.resume=fn;}:fn);
     }});
-    const worker=Worker.prototype.postMessage;
-    Worker.prototype.postMessage=function(data,...rest){
-      if(window.late&&data.kind==='build'){
-        window.late=false;
-        window.reply=()=>worker.call(this,data,...rest);
-      }else worker.call(this,data,...rest);
+    window.Worker=class extends Worker{
+      constructor(...args){
+        super(...args);
+        this.addEventListener('message',e=>{
+          if(!window.late||JSON.parse(e.data.meta||'{}').kind!=='preview')return;
+          e.stopImmediatePropagation();
+          window.late=false;
+          window.reply=()=>this.dispatchEvent(new MessageEvent('message',{data:e.data}));
+        },true);
+      }
     };
   });
   await page(route);
@@ -264,12 +268,15 @@ async function failures(){
   await click('Trash document');
   assert(await p.isDisabled('#export'));
   await status('Saving');
+  await close();
+  await p.selectOption('#channel_dmm','29');await p.click('#rack-apply');
+  assert(await p.isDisabled('#export'));
   await p.evaluate(()=>{window.hold=null;window.resume();window.reply();});
   await saved();await ready();
   const after=await backup('late');
   assert.equal(after.active,b);
-  assert.equal(await p.inputValue('#channel_dmm'),'27');
-  assert.equal(await p.evaluate(()=>probe.engine().manifest.configuration.parameters.fit.channel_dmm),27);
+  assert.equal(await p.inputValue('#channel_dmm'),'29');
+  assert.equal(await p.evaluate(()=>probe.engine().manifest.configuration.parameters.fit.channel_dmm),29);
   assert(after.documents[0].trashed);
   assert.deepEqual(JSON.parse((await record(start.id)).body),after);
   assert.deepEqual(await p.evaluate(()=>probe.violations),[]);
@@ -381,6 +388,15 @@ async function failures(){
   await p.keyboard.press('Control+s');await status('Conflict');
   assert.equal(await record(live),undefined);
   assert.equal((await backup()).documents[0].design.parameters.bays[0].label,'After delete');
+  await launch('typing','?model=washer&debug');
+  await create();await close();
+  await p.fill('input[name="/bore"]','5.8');await status('Unsaved');
+  await p.keyboard.press('Control+s');await saved();
+  await p.fill('input[name="/bore"]','11');await status('unfinished draft');
+  const valid=await backup('valid');
+  assert.equal(valid.documents[0].design.parameters.bore,5.8);
+  await p.reload();await saved();await ready();
+  assert.equal(await p.inputValue('input[name="/bore"]'),'5.8');
   console.log('Late work, IME, conflict, damaged records, rollback, quota and session rescue passed');
 }
 
