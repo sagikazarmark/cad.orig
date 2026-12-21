@@ -1,0 +1,19 @@
+old schema Chromium 157.0.8103.78
+initial {"data":{"samples":[5,8]},"edits":[]} visible validation 0
+draft {"data":{"samples":[5,8]},"edits":[["InstanceIdentity { form: 1, node: 2, item: Some(ItemIdentity { form: 1, local: 1 }) }","/samples/0","5."]]} visible validation 0
+move {"data":{"samples":[8,5]},"edits":[["InstanceIdentity { form: 1, node: 2, item: Some(ItemIdentity { form: 1, local: 1 }) }","/samples/1","5."]]} visible validation 0
+repair {"data":{"samples":[8,5.25]},"edits":[]} visible validation 0
+minimum {"data":{"samples":[-1,5.25]},"edits":[]} visible validation 0
+blur {"data":{"samples":[-1,5.25]},"edits":[]} visible validation 1
+Reset {"data":{"samples":[5,8]},"edits":[]} visible validation 0
+Blocking {"data":{"samples":[5,8]},"edits":[]} visible validation 0
+Advisory {"data":{"samples":[5,8]},"edits":[]} visible validation 0
+optional {} [ 'Add options' ]
+add {"options":{}} [ 'Remove options' ]
+edit {"options":{"n":3}} [ 'Remove options' ]
+remove {} [ 'Add options' ]
+incompatible {"options":null} [ 'Replace options', 'Remove options' ]
+replace {"options":{}} [ 'Remove options' ]
+summary focused Amount; incomplete edit 3.
+read only: no actions
+strict nullable data schema cannot be represented: validation.type.ambiguous

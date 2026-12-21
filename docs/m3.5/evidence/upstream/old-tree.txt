@@ -1,0 +1,27 @@
+dioform
+dioform v0.10.0
+dioform-core v0.10.0
+dioform-derive v0.10.0 (proc-macro)
+dioxus v0.7.10
+dioxus-field v0.9.0
+serde_json v1.0.157
+wasm-bindgen v0.2.130
+schemaform
+ahash v0.8.17
+dioxus v0.7.10
+jsonschema v0.65.0
+schemaform v0.9.0
+schemaform-dioxus v0.9.0
+serde_json v1.0.157
+wasm-bindgen v0.2.130
+daisy
+ahash v0.8.17
+dioxus v0.7.10
+dioxus-daisyui-components v0.1.0 (https://github.com/sagikazarmark/dioxus-daisyui-components?rev=bc4656cef841c87b4483c05aa407de0e34aecf64#bc4656ce)
+dioxus-field v0.9.0
+dioxus-primitives v0.0.1 (https://github.com/DioxusLabs/components?rev=8db95e8d6e024f3181547100ba74724db0793780#8db95e8d)
+jsonschema v0.65.0
+schemaform v0.9.0
+schemaform-dioxus v0.9.0
+serde_json v1.0.157
+wasm-bindgen v0.2.130

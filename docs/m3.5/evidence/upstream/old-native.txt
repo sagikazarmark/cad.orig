@@ -1,0 +1,31 @@
+live
+Live { data: Object {"samples": Array [Number(5), Number(8)]}, blocked: [], visible_validation: 0, data_revision: DataRevision { form: 1, revision: 0 }, state_revision: StateRevision { form: 1, revision: 0 } }
+Live { data: Object {"samples": Array [Number(5), Number(8)]}, blocked: [(InstanceIdentity { form: 1, node: 2, item: Some(ItemIdentity { form: 1, local: 1 }) }, "/samples/0", "5.")], visible_validation: 0, data_revision: DataRevision { form: 1, revision: 0 }, state_revision: StateRevision { form: 1, revision: 1 } }
+Live { data: Object {"samples": Array [Number(8), Number(5)]}, blocked: [(InstanceIdentity { form: 1, node: 2, item: Some(ItemIdentity { form: 1, local: 1 }) }, "/samples/1", "5.")], visible_validation: 0, data_revision: DataRevision { form: 1, revision: 1 }, state_revision: StateRevision { form: 1, revision: 2 } }
+Live { data: Object {"samples": Array [Number(8), Number(5.25)]}, blocked: [], visible_validation: 0, data_revision: DataRevision { form: 1, revision: 2 }, state_revision: StateRevision { form: 1, revision: 3 } }
+Live { data: Object {"samples": Array [Number(8), Number(-1)]}, blocked: [], visible_validation: 0, data_revision: DataRevision { form: 1, revision: 3 }, state_revision: StateRevision { form: 1, revision: 4 } }
+Live { data: Object {"samples": Array [Number(8), Number(-1)]}, blocked: [], visible_validation: 1, data_revision: DataRevision { form: 1, revision: 3 }, state_revision: StateRevision { form: 1, revision: 5 } }
+Live { data: Object {"samples": Array [Number(8), Number(-1)]}, blocked: [], visible_validation: 0, data_revision: DataRevision { form: 1, revision: 3 }, state_revision: StateRevision { form: 1, revision: 6 } }
+Live { data: Object {"samples": Array [Number(8), Number(-1)]}, blocked: [], visible_validation: 1, data_revision: DataRevision { form: 1, revision: 3 }, state_revision: StateRevision { form: 1, revision: 7 } }
+Live { data: Object {"samples": Array [Number(5), Number(8)]}, blocked: [], visible_validation: 0, data_revision: DataRevision { form: 1, revision: 4 }, state_revision: StateRevision { form: 1, revision: 8 } }
+containers
+{} nullable/lenient=false valid=true ready=true
+{} nullable/lenient=true valid=true ready=false
+{"options":null} nullable/lenient=false valid=false ready=false
+{"options":null} nullable/lenient=true valid=true ready=false
+{"options":{}} nullable/lenient=false valid=true ready=true
+{"options":{}} nullable/lenient=true valid=true ready=false
+{"options":{"n":3}} nullable/lenient=false valid=true ready=true
+{"options":{"n":3}} nullable/lenient=true valid=true ready=false
+wire
+1: direct=Ok(Envelope { id: 7, event: Reading { sample: 1.0 } }) via Value=Ok(Envelope { id: 7, event: Reading { sample: 1.0 } })
+0.1: direct=Err(Error("invalid type: map, expected f64", line: 1, column: 38)) via Value=Ok(Envelope { id: 7, event: Reading { sample: 0.1 } })
+0.10: direct=Err(Error("invalid type: map, expected f64", line: 1, column: 39)) via Value=Err(Error("invalid type: map, expected f64", line: 0, column: 0))
+wire without forms
+1: direct=Ok(Envelope { id: 7, event: Reading { sample: 1.0 } }) via Value=Ok(Envelope { id: 7, event: Reading { sample: 1.0 } })
+0.1: direct=Ok(Envelope { id: 7, event: Reading { sample: 0.1 } }) via Value=Ok(Envelope { id: 7, event: Reading { sample: 0.1 } })
+0.10: direct=Ok(Envelope { id: 7, event: Reading { sample: 0.1 } }) via Value=Ok(Envelope { id: 7, event: Reading { sample: 0.1 } })
+wire with precision only
+1: direct=Ok(Envelope { id: 7, event: Reading { sample: 1.0 } }) via Value=Ok(Envelope { id: 7, event: Reading { sample: 1.0 } })
+0.1: direct=Err(Error("invalid type: map, expected f64", line: 1, column: 38)) via Value=Ok(Envelope { id: 7, event: Reading { sample: 0.1 } })
+0.10: direct=Err(Error("invalid type: map, expected f64", line: 1, column: 39)) via Value=Err(Error("invalid type: map, expected f64", line: 0, column: 0))

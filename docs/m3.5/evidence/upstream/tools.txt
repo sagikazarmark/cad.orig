@@ -1,0 +1,8 @@
+rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+wasm-bindgen 0.2.130
+v24.22.3
+11.19.1
+playwright 1.66.1
+tailwindcss 4.3.5
+daisyui 5.8.3
