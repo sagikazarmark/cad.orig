@@ -4,6 +4,8 @@ use cadrum::Solid;
 use clap::{Args, Parser, Subcommand};
 use parameters::{Design, Diagnostic, Spec};
 use serde_json::{Value, json};
+#[path = "cad/project.rs"]
+mod project;
 use std::{
     fs,
     io::Write,
@@ -24,6 +26,9 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Manage private .cadproject.json backups; outputs may include original STEP headers.
+    #[command(subcommand)]
+    Project(project::Action),
     /// List registered models.
     #[command(alias = "models")]
     List,
@@ -123,6 +128,7 @@ fn print_diagnostics(diagnostics: &[Diagnostic]) {
 
 fn run(cli: Cli) -> Checked<()> {
     match cli.command {
+        Command::Project(action) => project::run(action, cli.json)?,
         Command::List => {
             let catalog = generators::catalog();
             if cli.json {

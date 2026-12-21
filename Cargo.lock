@@ -773,6 +773,7 @@ dependencies = [
  "cadrum",
  "clap",
  "generators",
+ "getrandom 0.3.4",
  "model",
  "parameters",
  "serde_json",

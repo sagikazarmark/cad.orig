@@ -7,6 +7,12 @@ default:
 summary:
     sh scripts/check425.sh summary
 
+project-native:
+    cargo test --locked --release -p generators -p cad-runtime -p parameters
+    scripts/verified.sh cargo test --locked --release -p cad-cli --bin cad
+    scripts/verified.sh cargo build --locked --release -p cad-cli --bin cad
+    python3 scripts/native45.py
+
 standalone:
     sh scripts/check425.sh standalone
 

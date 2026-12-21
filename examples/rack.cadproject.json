@@ -1,0 +1,442 @@
+{
+  "project_version": 1,
+  "id": "00000000000000000000000000000000",
+  "name": "Rack experiments",
+  "active": "00000000000000000000000000000004",
+  "documents": [
+    {
+      "id": "00000000000000000000000000000001",
+      "name": "Nominal",
+      "design": {
+        "format_version": 1,
+        "model": "modular-subrack",
+        "model_version": 1,
+        "parameters": {
+          "frame": "Reinforced3U",
+          "fit": {
+            "channel_dmm": 28,
+            "nut_dmm": 59,
+            "bore_dmm": 36,
+            "provenance": "v0.2 nominal"
+          },
+          "bays": [
+            {
+              "id": "a",
+              "label": "A",
+              "slot": 0,
+              "slots": 5,
+              "device": "Standard20",
+              "retention": "S"
+            },
+            {
+              "id": "b",
+              "label": "B",
+              "slot": 5,
+              "slots": 6,
+              "device": "Wide26",
+              "retention": "S"
+            }
+          ],
+          "coupon": false
+        }
+      },
+      "revision": 1,
+      "trashed": false,
+      "origin": null
+    },
+    {
+      "id": "00000000000000000000000000000002",
+      "name": "Tight",
+      "design": {
+        "format_version": 1,
+        "model": "modular-subrack",
+        "model_version": 1,
+        "parameters": {
+          "frame": "Reinforced3U",
+          "fit": {
+            "channel_dmm": 27,
+            "nut_dmm": 57,
+            "bore_dmm": 34,
+            "provenance": "v0.2 nominal"
+          },
+          "bays": [
+            {
+              "id": "a",
+              "label": "A",
+              "slot": 0,
+              "slots": 5,
+              "device": "Standard20",
+              "retention": "S"
+            },
+            {
+              "id": "b",
+              "label": "B",
+              "slot": 5,
+              "slots": 6,
+              "device": "Wide26",
+              "retention": "S"
+            }
+          ],
+          "coupon": false
+        }
+      },
+      "revision": 2,
+      "trashed": false,
+      "origin": {
+        "kind": "variant",
+        "source": "00000000000000000000000000000001",
+        "revision": 1
+      }
+    },
+    {
+      "id": "00000000000000000000000000000003",
+      "name": "Loose",
+      "design": {
+        "format_version": 1,
+        "model": "modular-subrack",
+        "model_version": 1,
+        "parameters": {
+          "frame": "Reinforced3U",
+          "fit": {
+            "channel_dmm": 29,
+            "nut_dmm": 61,
+            "bore_dmm": 38,
+            "provenance": "v0.2 nominal"
+          },
+          "bays": [
+            {
+              "id": "a",
+              "label": "A",
+              "slot": 0,
+              "slots": 5,
+              "device": "Standard20",
+              "retention": "S"
+            },
+            {
+              "id": "b",
+              "label": "B",
+              "slot": 5,
+              "slots": 6,
+              "device": "Wide26",
+              "retention": "S"
+            }
+          ],
+          "coupon": false
+        }
+      },
+      "revision": 2,
+      "trashed": false,
+      "origin": {
+        "kind": "variant",
+        "source": "00000000000000000000000000000001",
+        "revision": 1
+      }
+    },
+    {
+      "id": "00000000000000000000000000000004",
+      "name": "Editable assembly",
+      "design": {
+        "format_version": 1,
+        "model": "assembly",
+        "model_version": 2,
+        "parameters": {
+          "definitions": [
+            {
+              "id": "front-rail",
+              "component": {
+                "format_version": 1,
+                "model": "subrack-part",
+                "model_version": 1,
+                "parameters": {
+                  "kind": "Rail",
+                  "bore": 38
+                }
+              },
+              "reference": false
+            },
+            {
+              "id": "bearing",
+              "component": {
+                "format_version": 1,
+                "model": "subrack-part",
+                "model_version": 1,
+                "parameters": {
+                  "kind": "Bearing",
+                  "frame": "Reinforced3U"
+                }
+              },
+              "reference": true
+            },
+            {
+              "id": "upper-band",
+              "component": {
+                "format_version": 1,
+                "model": "subrack-part",
+                "model_version": 1,
+                "parameters": {
+                  "kind": "Upper",
+                  "frame": "Reinforced3U"
+                }
+              },
+              "reference": true
+            },
+            {
+              "id": "guide",
+              "component": {
+                "format_version": 1,
+                "model": "subrack-part",
+                "model_version": 1,
+                "parameters": {
+                  "kind": "Guide",
+                  "nut": 61,
+                  "bore": 38
+                }
+              },
+              "reference": false
+            },
+            {
+              "id": "deck-25mm",
+              "component": {
+                "format_version": 1,
+                "model": "subrack-part",
+                "model_version": 1,
+                "parameters": {
+                  "kind": "Deck",
+                  "slots": 5,
+                  "channel": 29,
+                  "bore": 38
+                }
+              },
+              "reference": false
+            },
+            {
+              "id": "envelope-20mm",
+              "component": {
+                "format_version": 1,
+                "model": "subrack-part",
+                "model_version": 1,
+                "parameters": {
+                  "kind": "Device",
+                  "width": 20
+                }
+              },
+              "reference": true
+            },
+            {
+              "id": "deck-30mm",
+              "component": {
+                "format_version": 1,
+                "model": "subrack-part",
+                "model_version": 1,
+                "parameters": {
+                  "kind": "Deck",
+                  "slots": 6,
+                  "channel": 29,
+                  "bore": 38
+                }
+              },
+              "reference": false
+            },
+            {
+              "id": "envelope-26mm",
+              "component": {
+                "format_version": 1,
+                "model": "subrack-part",
+                "model_version": 1,
+                "parameters": {
+                  "kind": "Device",
+                  "width": 26
+                }
+              },
+              "reference": true
+            }
+          ],
+          "instances": [
+            {
+              "id": "rail",
+              "definition": "front-rail",
+              "name": "420 mm front rail",
+              "translation": [
+                5.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "id": "bearing",
+              "definition": "bearing",
+              "name": "Bearing study",
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "attachment": {
+                "parent": "rail",
+                "parent_anchor": "datum",
+                "child_anchor": "datum"
+              }
+            },
+            {
+              "id": "upper",
+              "definition": "upper-band",
+              "name": "Upper envelope",
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "attachment": {
+                "parent": "rail",
+                "parent_anchor": "datum",
+                "child_anchor": "datum"
+              }
+            },
+            {
+              "id": "a-guide",
+              "definition": "guide",
+              "name": "A \u00b7 guide",
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "attachment": {
+                "parent": "rail",
+                "parent_anchor": "first_guide",
+                "child_anchor": "datum"
+              }
+            },
+            {
+              "id": "a-deck",
+              "definition": "deck-25mm",
+              "name": "A \u00b7 carrier",
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "attachment": {
+                "parent": "a-guide",
+                "parent_anchor": "key",
+                "child_anchor": "datum"
+              }
+            },
+            {
+              "id": "a-device",
+              "definition": "envelope-20mm",
+              "name": "A \u00b7 device reference",
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "attachment": {
+                "parent": "a-deck",
+                "parent_anchor": "payload",
+                "child_anchor": "datum"
+              }
+            },
+            {
+              "id": "b-guide",
+              "definition": "guide",
+              "name": "B \u00b7 guide",
+              "translation": [
+                25.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "attachment": {
+                "parent": "rail",
+                "parent_anchor": "first_guide",
+                "child_anchor": "datum"
+              }
+            },
+            {
+              "id": "b-deck",
+              "definition": "deck-30mm",
+              "name": "B \u00b7 carrier",
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "attachment": {
+                "parent": "b-guide",
+                "parent_anchor": "key",
+                "child_anchor": "datum"
+              }
+            },
+            {
+              "id": "b-device",
+              "definition": "envelope-26mm",
+              "name": "B \u00b7 device reference",
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "attachment": {
+                "parent": "b-deck",
+                "parent_anchor": "payload",
+                "child_anchor": "datum"
+              }
+            }
+          ]
+        }
+      },
+      "revision": 2,
+      "trashed": false,
+      "origin": {
+        "kind": "fork",
+        "source": "00000000000000000000000000000003",
+        "revision": 2
+      }
+    }
+  ]
+}
