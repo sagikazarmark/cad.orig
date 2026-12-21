@@ -78,15 +78,22 @@ def slice_worker(name, path):
     with TemporaryDirectory(dir=results) as tmp:
         root = Path(tmp)
         (root / "assembly.3mf").write_bytes(data)
+        info_only = os.environ.get("SLICER_INFO_ONLY") == "1"
         args = ["--datadir", "data", "--threads", "2", "--dont-arrange", "--no-ensure-on-bed",
-                "--skirts", "0", "--gcode-label-objects", "octoprint", "--info",
-                "--export-gcode", "--output", "local.gcode", "assembly.3mf"]
+                "--skirts", "0", "--gcode-label-objects", "octoprint", "--info"]
+        if not info_only:
+            args += ["--export-gcode", "--output", "local.gcode"]
+        args.append("assembly.3mf")
         run = subprocess.run([os.environ.get("PRUSA_SLICER", "prusa-slicer"), *args],
                              cwd=root, stdout=subprocess.PIPE, text=True, check=True)
-        lines = (root / "local.gcode").read_text().splitlines()
+        if not info_only:
+            lines = (root / "local.gcode").read_text().splitlines()
     assert run.stdout.count("manifold = yes") == len(copies)
     facets = map(int, re.findall(r"number_of_facets = (\d+)", run.stdout))
     assert sorted(facets) == sorted(bundle["parts"][k]["triangles"] for k in copies)
+    if info_only:
+        print(f"{name}: manifold and facet checks passed; toolpath checks skipped by SLICER_INFO_ONLY.")
+        return
     active = None
     moves = Counter()
     for line in lines:

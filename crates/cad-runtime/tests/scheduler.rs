@@ -478,7 +478,9 @@ fn threaded_native_build_and_exports() {
             ExportFormat::Step => assert!(a.bytes.starts_with(b"ISO-10303-21")),
             ExportFormat::Stl => assert!(preview::Packet::binary_stl(&a.bytes).is_ok()),
             ExportFormat::Glb => assert!(a.bytes.starts_with(b"glTF")),
-            ExportFormat::ThreeMf | ExportFormat::Zip => assert!(a.bytes.starts_with(b"PK")),
+            ExportFormat::ThreeMf | ExportFormat::Zip | ExportFormat::Prototype => {
+                assert!(a.bytes.starts_with(b"PK"))
+            }
             ExportFormat::Manifest => {
                 let exported: serde_json::Value = serde_json::from_slice(&a.bytes).unwrap();
                 assert_eq!(exported["configuration"], s.manifest()["configuration"]);

@@ -93,6 +93,16 @@ pub fn generate_cached(
     let assembly = if design.model == "modular-subrack" {
         let layout = subrack::materialize(design)?;
         job.manifest["subrack"] = serde_json::json!(layout.report);
+        job.manifest["bom_text"] = layout.report.text().into();
+        if layout.report.coupon {
+            // Only compiled, constant names may enter the geometry-only export.
+            job.manifest["prototype_parts"] =
+                serde_json::json!(["key", "slide", "rail-gauge", "head"]);
+            job.manifest["formats"]
+                .as_array_mut()
+                .unwrap()
+                .push("prototype".into());
+        }
         fork = Design::new(&layout.document);
         &fork
     } else {

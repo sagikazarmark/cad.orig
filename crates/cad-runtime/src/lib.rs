@@ -27,6 +27,7 @@ pub enum ExportFormat {
     #[serde(rename = "3mf")]
     ThreeMf,
     Zip,
+    Prototype,
     Manifest,
 }
 
@@ -38,6 +39,7 @@ impl ExportFormat {
             Self::Glb => "glb",
             Self::ThreeMf => "3mf",
             Self::Zip => "zip",
+            Self::Prototype => "prototype",
             Self::Manifest => "manifest",
         }
     }
@@ -418,6 +420,7 @@ impl Scheduler {
                 let part = part.map_or_else(String::new, |p| format!("-{p}"));
                 let suffix = match ext {
                     ExportFormat::Manifest => "manifest.json",
+                    ExportFormat::Prototype => "prototype.zip",
                     _ => ext.extension(),
                 };
                 return Some(Artifact {

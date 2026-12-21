@@ -202,6 +202,29 @@ pub struct Line {
     pub role: &'static str,
     pub guidance: &'static str,
 }
+impl Report {
+    pub fn text(&self) -> String {
+        let mut s = format!(
+            "PRIVATE · Modular subrack {} · {:?} · {} · mm\n{} · {} (unverified)\n\nQty  Role  Part  Notes\n",
+            self.interface,
+            self.frame,
+            if self.coupon {
+                "P1-derived coupon"
+            } else {
+                "field study"
+            },
+            self.profile,
+            self.fit.provenance
+        );
+        for line in &self.bom {
+            s.push_str(&format!(
+                "{:>3}  {}  {}  {}\n",
+                line.quantity, line.role, line.part, line.guidance
+            ));
+        }
+        format!("{s}\n{}\n{}\n", self.order, self.warnings.join("\n"))
+    }
+}
 
 // Keep only dimensions that affect this particular solid in its cache key.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema, Default)]

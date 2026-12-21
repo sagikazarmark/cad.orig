@@ -325,6 +325,14 @@ fn export(job: &Job, out: &Path, formats: &[String]) -> Result<String> {
         }
         if ext == "zip" {
             save(out.join("bundle.zip"), ext, None)?;
+            if let Some(text) = job.manifest["bom_text"].as_str() {
+                fs::File::create_new(out.join("bom.txt"))?.write_all(text.as_bytes())?;
+                fs::File::create_new(out.join("bom.json"))?
+                    .write_all(&serde_json::to_vec_pretty(&job.manifest["subrack"])?)?;
+            }
+            if job.manifest["prototype_parts"].is_array() {
+                save(out.join("prototype.zip"), "prototype", None)?;
+            }
             continue;
         }
         save(out.join(format!("assembly.{ext}")), ext, None)?;

@@ -16,7 +16,7 @@ impl Job {
         match ext {
             "json" => Ok(serde_json::to_vec_pretty(&self.design)?),
             "step" => selection.step(),
-            "stl" | "glb" | "3mf" | "manifest" | "zip" => {
+            "stl" | "glb" | "3mf" | "manifest" | "zip" | "prototype" => {
                 // cadrum 0.9.3 cleans the triangulation after each successful
                 // mesh_shape call. Re-mesh once per definition, even for ZIP.
                 let meshes = selection
@@ -30,6 +30,10 @@ impl Job {
                 match ext {
                     "manifest" => selection.manifest(self, &meshes),
                     "zip" => selection.bundle(self, &meshes),
+                    "prototype" => {
+                        ensure!(part.is_none(), "Prototype requires the full specimen");
+                        selection.prototype(self, &meshes)
+                    }
                     _ => selection.geometry(ext, &meshes),
                 }
             }
@@ -184,6 +188,33 @@ impl<'a> Selection<'a> {
         Ok(serde_json::to_vec_pretty(&manifest)?)
     }
 
+    // Independent allowlist. No source ZIP copying, STEP headers, manifests,
+    // free-form labels or user-defined component IDs in the print package.
+    fn prototype(&self, job: &Job, meshes: &[Mesh]) -> Result<Vec<u8>> {
+        let ids = self
+            .parts
+            .iter()
+            .map(|p| safe_id(p))
+            .collect::<Result<Vec<_>>>()?;
+        ensure!(
+            job.manifest["prototype_parts"] == json!(ids)
+                && self.instances.len() == ids.len()
+                && self
+                    .instances
+                    .iter()
+                    .enumerate()
+                    .all(|(i, (part, _))| *part == i),
+            "No approved prototype plate for this job"
+        );
+        let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+        entry(&mut zip, "plate.3mf", &self.three_mf(meshes)?)?;
+        for ((part, mesh), id) in self.parts.iter().zip(meshes).zip(ids) {
+            let data = Self::single(part).geometry("stl", std::slice::from_ref(mesh))?;
+            entry(&mut zip, &format!("{id}.stl"), &data)?;
+        }
+        Ok(zip.finish()?.into_inner())
+    }
+
     fn bundle(&self, job: &Job, meshes: &[Mesh]) -> Result<Vec<u8>> {
         let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
         entry(
@@ -192,6 +223,14 @@ impl<'a> Selection<'a> {
             &serde_json::to_vec_pretty(&job.design)?,
         )?;
         entry(&mut zip, "manifest.json", &self.manifest(job, meshes)?)?;
+        if let Some(text) = job.manifest["bom_text"].as_str() {
+            entry(&mut zip, "bom.txt", text.as_bytes())?;
+            entry(
+                &mut zip,
+                "bom.json",
+                &serde_json::to_vec_pretty(&job.manifest["subrack"])?,
+            )?;
+        }
         for ext in ["step", "glb", "3mf"] {
             entry(
                 &mut zip,
