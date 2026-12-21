@@ -1,0 +1,131 @@
+--- a/daisy/check.mjs
++++ b/daisy/check.mjs
+@@ -44,14 +44,14 @@
+     const picked = mode === "effect" ? "" : "front";
+     await sample("Tab", "Free 0 0 0", "");
+     await key("ArrowDown");
+-    await sample("ArrowDown", "Free 0 0 1", "", "OPTION");
++    await sample("ArrowDown", "Free 0 0 0", "", "OPTION");
+     await key("Enter");
+-    await sample("Enter", "Front 1 1 2", picked);
++    await sample("Enter", "Front 1 1 0", picked);
+     await key("F2");
+-    await sample("F2", "Free 1 1 2", mode === "persistent" ? "front" : "");
++    await sample("F2", "Free 1 1 0", mode === "persistent" ? "front" : "");
+     await key("ArrowDown");
+     await key("Enter");
+-    await sample("ArrowDown+Enter", mode === "persistent" ? "Free 1 1 4" : "Front 2 2 4", picked);
++    await sample("ArrowDown+Enter", mode === "persistent" ? "Free 1 1 0" : "Front 2 2 0", picked);
+   }
+   await key("Tab");
+   const fixed = page.locator("#fixed");
+@@ -61,9 +61,9 @@
+   assert.deepEqual(await locked(), ["Side", "side", "side", true]);
+   for (const k of ["ArrowDown", "ArrowUp", "Enter"]) await key(k);
+   console.log("fixed model, DOM, form, focused:", await locked());
+-  assert.deepEqual(await locked(), ["Side", "front", "front", true]);
++  assert.deepEqual(await locked(), ["Side", "side", "side", true]);
+   await key("Tab");
+-  assert.deepEqual(await locked(), ["Side", "front", "front", false]);
++  assert.deepEqual(await locked(), ["Side", "side", "side", false]);
+   await key("Enter");
+   await key("Space");
+   assert.equal(await page.locator("#presses").textContent(), "2");
+@@ -101,8 +101,8 @@
+     assert.equal(await page.evaluate(() => document.activeElement.id), "effect");
+     const result = await first.evaluate(el => el.nextElementSibling.textContent);
+     console.log(...seq, "Tab:", result, "exits", exits);
+-    assert.equal(result, cancel ? "Free 0 0 4" : "Front 1 1 3");
+-    assert.deepEqual(exits, cancel ? [1, 2, 3, 4] : [1, 2, 3]);
++    assert.equal(result, cancel ? "Free 0 0 1" : "Front 1 1 1");
++    assert.deepEqual(exits, cancel ? [0, 0, 0, 1] : [0, 0, 1]);
+     assert.deepEqual(await page.evaluate(() => window.moves), [
+       ["SELECT", "OPTION", true],
+       ...(cancel ? [["OPTION", "OPTION", true]] : []),
+--- a/schemaform/containers.rs
++++ b/schemaform/containers.rs
+@@ -46,14 +46,12 @@
+
+ fn main() {
+     let nullable = schema(json!(["object", "null"]));
+-    let Err(CompileError::Capability(report)) = FormDefinition::compile(nullable.clone()) else {
+-        panic!("expected a capability error");
+-    };
+-    assert!(report.findings().any(|f| f.is_blocking()
+-        && f.instance_location().as_str() == "/options"
+-        && f.code() == "validation.type.ambiguous"));
+-    let analysis = FormDefinition::compiler(nullable).analyze().unwrap();
+-    assert!(analysis.capability_report().is_blocking());
++    let strict = FormDefinition::compile(nullable).unwrap();
++    let mut invalid = strict.create_form(json!({"options":{"n":"bad"}})).unwrap();
++    assert!(matches!(
++        invalid.prepare_submission().into_parts().1,
++        SubmissionOutcome::Blocked(_)
++    ));
+     let optional = FormDefinition::compile(schema(json!("object"))).unwrap();
+     for seed in [
+         json!({}),
+@@ -65,13 +63,13 @@
+         let mut dom = VirtualDom::new_with_props(app, (seed.clone(), matched.clone()));
+         dom.rebuild_in_place();
+         assert_eq!(*matched.0.lock().unwrap(), ["/options/n"]);
+-        for (lenient, definition) in [(false, &optional), (true, analysis.definition())] {
++        for (nullable, definition) in [(false, &optional), (true, &strict)] {
+             let mut form = definition.create_form(seed.clone()).unwrap();
+             let valid = matches!(
+                 form.view().validation_outcome(),
+                 ValidationOutcomeView::Valid
+             );
+-            assert_eq!(valid, lenient || seed.get("options") != Some(&Value::Null));
++            assert_eq!(valid, nullable || seed.get("options") != Some(&Value::Null));
+             let round_trip: Value =
+                 serde_json::from_slice(&serde_json::to_vec(form.form_data()).unwrap()).unwrap();
+             assert_eq!(round_trip, seed);
+@@ -82,8 +80,8 @@
+                 .children()
+                 .next()
+                 .unwrap();
+-            assert!(form.user().set_null(child).is_err());
+-            if !lenient {
++            if !nullable {
++                assert!(form.user().set_null(child).is_err());
+                 match seed.get("options") {
+                     None => {
+                         form.user().materialize(child).unwrap();
+@@ -96,25 +94,26 @@
+                     }
+                 }
+             } else {
+-                form.try_transact(|tx| {
+-                    tx.set(
+-                        &schemaform::JsonPointer::parse("/options").unwrap(),
+-                        json!({"n":9}),
+-                    );
+-                    Ok::<_, ()>(())
+-                })
+-                .unwrap();
++                if seed.get("options") != Some(&Value::Null) {
++                    form.user().set_null(child).unwrap();
++                    assert_eq!(form.form_data(), &json!({"options":null}));
++                }
++                form.user().materialize(child).unwrap();
++                assert_eq!(form.form_data(), &json!({"options":{}}));
++                if seed.get("options").is_some() {
++                    form.user().remove_value(child).unwrap();
++                }
+             }
+             assert_ne!(form.form_data(), &seed);
+             let _ = form.reset();
+             assert_eq!(form.form_data(), &seed);
+             let outcome = form.prepare_submission().into_parts().1;
+             let ready = matches!(outcome, SubmissionOutcome::Ready(_));
+-            assert_eq!(ready, valid && !lenient);
++            assert_eq!(ready, valid);
+             if let SubmissionOutcome::Ready(snapshot) = outcome {
+                 assert_eq!(snapshot.form_data(), &seed);
+             }
+-            println!("{seed} nullable/lenient={lenient} valid={valid} ready={ready}");
++            println!("{seed} nullable/strict={nullable} valid={valid} ready={ready}");
+         }
+     }
+

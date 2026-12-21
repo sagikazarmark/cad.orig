@@ -1,0 +1,26 @@
+new schema Chromium 157.0.8103.78
+initial {"blocking":false,"data":{"samples":[5,8]},"edits":[],"valid":true} visible validation 0
+draft {"blocking":true,"data":{"samples":[5,8]},"edits":[["InstanceIdentity { form: 1, node: 2, item: Some(ItemIdentity { form: 1, local: 1 }) }","/samples/0","5."]],"valid":true} visible validation 0
+move {"blocking":true,"data":{"samples":[8,5]},"edits":[["InstanceIdentity { form: 1, node: 2, item: Some(ItemIdentity { form: 1, local: 1 }) }","/samples/1","5."]],"valid":true} visible validation 0
+repair {"blocking":false,"data":{"samples":[8,5.25]},"edits":[],"valid":true} visible validation 0
+minimum {"blocking":true,"data":{"samples":[-1,5.25]},"edits":[],"valid":false} visible validation 0
+blur {"blocking":true,"data":{"samples":[-1,5.25]},"edits":[],"valid":false} visible validation 1
+Reset {"blocking":false,"data":{"samples":[5,8]},"edits":[],"valid":true} visible validation 0
+Blocking {"blocking":true,"data":{"samples":[5,8]},"edits":[],"valid":true} visible validation 0
+Advisory {"blocking":false,"data":{"samples":[5,8]},"edits":[],"valid":true} visible validation 0
+optional {} [ 'Add options' ]
+add {"options":{}} [ 'Remove options' ]
+edit {"options":{"n":3}} [ 'Remove options' ]
+remove {} [ 'Add options' ]
+incompatible {"options":null} [ 'Replace options', 'Remove options' ]
+replace {"options":{}} [ 'Remove options' ]
+summary focused Amount; incomplete edit 3.
+read only: no actions
+absent {} [ 'Add options', 'Clear options' ]
+reload {} [ 'Add options', 'Clear options' ]
+set-null {"options":null} [ 'Add options', 'Remove options' ]
+reload {"options":null} [ 'Add options', 'Remove options' ]
+materialize {"options":{}} [ 'Clear options', 'Remove options' ]
+reload {"options":{}} [ 'Clear options', 'Remove options' ]
+populate {"options":{"n":3}} [ 'Clear options', 'Remove options' ]
+reload {"options":{"n":3}} [ 'Clear options', 'Remove options' ]
