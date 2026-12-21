@@ -119,7 +119,10 @@ report failures to test recovery.
   [review stale source](evidence/browser/review.png), require exactly
   four retained IDs and one new root. Import the native two-plate project,
   switch, move and undo. Check [390 px](evidence/browser/narrow.png)
-  and [restricted rail](evidence/browser/oversize.png). No human usability,
+  and [restricted rail](evidence/browser/oversize.png). Download the
+  coupon, then open the synthetic marked project and hide a spacer.
+  Expect all three print occurrences, no STEP, and no private markers
+  in the decompressed plate. No human usability,
   touch or assistive technology qualification.
 * [Files](../../scripts/verify55.py): strict lib3mf and separate ZIP/XML
   traversal, positive manifold volume, connected vertex links, exact
