@@ -69,6 +69,7 @@ fn app() -> Element {
     let enabled = use_signal(|| false);
     let mut revision_key = use_signal(|| 0usize);
     let mut submitted = use_signal(|| None);
+    let mut original = use_signal(|| None::<Design>);
     let editor = assembly::Editor {
         design,
         session: use_signal(assembly::Session::default),
@@ -107,6 +108,8 @@ fn app() -> Element {
     };
     let current = design();
     let assembling = current.model == "assembly";
+    let rack = current.model == "modular-subrack";
+    let coupon = rack && current.parameters["coupon"] == true;
     let embedded = assembling
         && current.parameters["definitions"]
             .as_array()
@@ -126,11 +129,15 @@ fn app() -> Element {
         let hidden = hidden.read();
         let suppressed = editor.hidden.read();
         let spread = exploded() && scene.bodies().len() > 1;
-        if hidden.is_empty() && suppressed.is_empty() && !spread {
+        let rack_scene = design.read().model == "modular-subrack";
+        if hidden.is_empty() && suppressed.is_empty() && !spread && !rack_scene {
             return Some(Geometry(scene));
         }
         let source = engine.manifest();
         let mut bodies = scene.bodies().to_vec();
+        if rack_scene {
+            editor.highlight_rack(&source, &mut bodies);
+        }
         let [lo, hi] = scene.bounds();
         let offset = (hi[2] - lo[2]).max(10.) * 0.75;
         for b in &mut bodies {
@@ -187,7 +194,7 @@ fn app() -> Element {
             class: "studio bg-base-100 text-base-content text-sm",
             "data-theme": theme, "data-engine": info,
             onkeydown:move |event| {
-                if event.key()==Key::Escape && !event.is_composing() {editor.cancel();}
+                if event.key()==Key::Escape && !event.is_composing() {editor.cancel(); editor.cancel_rack();}
             },
             header {
                 inert:busy.then_some(""),
@@ -280,7 +287,24 @@ fn app() -> Element {
                     }
                 }
                 if assembling {
+                    if let Some(source)=original() {
+                        div {class:"mb-3 grid gap-1 text-xs",
+                            "Independent fork. Save your assembly before returning."
+                            button {id:"source",class:"btn btn-sm",onclick:move |_|{
+                                if files::save(&source).is_err(){message.set("Could not save source".into());}
+                            },"Download source JSON"}
+                            button {id:"return-rack",class:"btn btn-sm",onclick:move |_|{
+                                if let Some(d)=original(){editor.reset();edit(d,true);original.set(None);}
+                            },"Return to subrack"}
+                        }
+                    }
                     assembly::Inspector { editor }
+                } else if rack {
+                    assembly::Configurator {editor, ready, onfork:move |fork:Design|{
+                        original.set(Some(design()));
+                        editor.reset();
+                        edit(fork,true);
+                    }}
                 } else {
                     ParameterForm {
                         reset_id: revision_key(), spec: spec.clone(), value: current,
@@ -357,7 +381,7 @@ fn app() -> Element {
                         Button { size: ButtonSize::Sm, onclick: move |_| selection.set(None), "Clear selection" }
                     }
                 }
-                views::ExportPanel { engine, ready, parts, target, embedded }
+                views::ExportPanel { engine, ready, parts, target, embedded, rack, coupon }
             }
             footer {
                 class: "col-span-full flex max-h-28 min-h-[42px] items-center gap-2 overflow-auto border-y border-base-300 bg-base-100 px-4 py-2 text-xs",

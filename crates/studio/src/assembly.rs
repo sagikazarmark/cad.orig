@@ -19,9 +19,11 @@ use wasm_bindgen::JsCast;
 
 mod interaction;
 mod measure;
+mod subrack;
 use interaction::{Action, Tools};
 pub use interaction::{Overlay, Trial};
 pub use measure::{Measure, Measurement};
+pub use subrack::Configurator;
 
 // Only history uses this representation. Keep the validated digest and frame
 // in the design; restore the original text before exposing it to any consumer.
@@ -43,6 +45,7 @@ impl Snapshot {
 
 #[derive(Default)]
 pub struct Session {
+    rack_draft: Option<Design>,
     selected: String,
     undo: Vec<Snapshot>,
     redo: Vec<Snapshot>,
@@ -61,10 +64,12 @@ pub struct Session {
 impl Session {
     fn capture(&self, mut design: Design, selected: String) -> Snapshot {
         let mut sources: Vec<(usize, Rc<String>)> = Vec::new();
-        for (i, def) in design.parameters["definitions"]
-            .as_array_mut()
-            .expect("validated assembly")
-            .iter_mut()
+        for (i, def) in design
+            .parameters
+            .get_mut("definitions")
+            .and_then(|d| d.as_array_mut())
+            .into_iter()
+            .flatten()
             .enumerate()
         {
             let Some(step) = def.pointer_mut("/component/parameters/step") else {
@@ -164,7 +169,7 @@ impl Editor {
 
     pub fn pending(self) -> bool {
         let state = self.session.read();
-        state.invalid || state.placing || state.action != Action::Idle
+        state.rack_draft.is_some() || state.invalid || state.placing || state.action != Action::Idle
     }
 
     fn doc(self) -> Document {
@@ -194,6 +199,18 @@ impl Editor {
 
     pub fn pick(mut self, hit: Option<Hit>) {
         self.whole.set(false);
+        if self.design.peek().model == "modular-subrack"
+            && let Some(h) = hit
+        {
+            let m = self.engine.manifest();
+            if m["revision"] == h.revision
+                && let Some((id, _)) = m["instances"][h.instance.0 as usize]["id"]
+                    .as_str()
+                    .and_then(|id| id.split_once('-'))
+            {
+                self.session.write().selected = id.into();
+            }
+        }
         if self.design.peek().model != Document::ID || self.busy() {
             return;
         }
@@ -555,7 +572,7 @@ pub fn Inspector(mut editor: Editor) -> Element {
                 if count>1 {
                     Button {size:ButtonSize::Sm, onclick:move |_|editor.change(Change::Independent),"Make independent"}
                 }
-                Button {size:ButtonSize::Sm,disabled:imported, aria_pressed:"{def.reference}",onclick:move |_|editor.change(Change::Reference),"Reference only"}
+                Button {size:ButtonSize::Sm,disabled:imported || matches!(def.component.parameters["kind"].as_str(),Some("Device"|"Bearing"|"Upper")) && def.component.model=="subrack-part", aria_pressed:"{def.reference}",onclick:move |_|editor.change(Change::Reference),"Reference only"}
             }
             if referenced {p {class:"text-xs", "Detach children before removing this parent."}}
             if let Some(spec)=spec {fieldset {class:"grid min-w-0 gap-2 border-t border-base-300 pt-3",disabled:state.placing || state.action!=Action::Idle,
