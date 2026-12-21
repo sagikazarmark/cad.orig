@@ -1,0 +1,47 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 14.7ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 16.4ms
+
+added 32 packages in 694ms
+
+8 packages are looking for funding
+  run `npm fund` for details
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node scripts/build-from-source.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+Verified occt-8_0_2_rev0-wasm32_unknown_unknown.tar.xz SHA-256 a706e9dafc33ed12ad981bb41ec907f2432b6e5b656cd8bd4fb32bf812ae58d5
+   Compiling parameters v0.1.0 (/work/crates/parameters)
+   Compiling preview v0.1.0 (/work/crates/preview)
+   Compiling cad-kit v0.1.0 (/work/crates/cad-kit)
+   Compiling model v0.1.0 (/work/crates/model)
+   Compiling generators v0.1.0 (/work/crates/generators)
+   Compiling cad-worker v0.1.0 (/work/crates/cad-worker)
+    Finished `release` profile [optimized] target(s) in 6.46s
+≈ tailwindcss v4.3.5
+
+/*! 🌼 daisyUI 5.8.3 */
+Done in 277ms
+   Compiling preview v0.1.0 (./crates/preview)
+   Compiling parameters v0.1.0 (./crates/parameters)
+   Compiling generators v0.1.0 (./crates/generators)
+   Compiling view-wgpu v0.1.0 (./crates/view-wgpu)
+   Compiling dioxus-viewport v0.1.0 (./crates/dioxus-viewport)
+   Compiling dioxus-parameters v0.1.0 (./crates/dioxus-parameters)
+   Compiling cad-runtime v0.1.0 (./crates/cad-runtime)
+   Compiling studio v0.1.0 (./crates/studio)
+    Finished `release` profile [optimized] target(s) in 13.10s
+   Compiling dioxus-parameters v0.1.0 (./crates/dioxus-parameters)
+    Finished `release` profile [optimized] target(s) in 6.00s
+   Compiling preview v0.1.0 (./crates/preview)
+   Compiling parameters v0.1.0 (./crates/parameters)
+   Compiling view-wgpu v0.1.0 (./crates/view-wgpu)
+   Compiling cad-runtime v0.1.0 (./crates/cad-runtime)
+   Compiling dioxus-viewport v0.1.0 (./crates/dioxus-viewport)
+   Compiling lab v0.1.0 (./crates/lab)
+    Finished `release` profile [optimized] target(s) in 4.51s
+0ba401f6a98a4a9c828cc11c8b72385e377d25ef6c7531efed9155cd898e4f78  dist/cad/cad_worker_bg.wasm
+f499b8c50bbe7e8ed77c951df1ea0b542302dbd80842798aad899747e6ea3e8a  dist/studio/studio_bg.wasm
+aa368fee572c03f1b628fcdc22f3a1769ae0d639b6b42253e10e0e532821b40d  dist/forms/forms_bg.wasm
+a2337242b4fe05983c0a3936d7196d2b675f49ae87922678a583f065185a7109  dist/auto/lab_bg.wasm
