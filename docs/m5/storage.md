@@ -85,7 +85,11 @@ pub async fn direct(timer: js_sys::Function) -> bool {
 `just m5-rollback` creates a rack project on M4.5 in a disposable Chromium
 profile. M5 reopens it, wins a two-version write race, then M4.5 reopens
 and edits the winner. M5 reads that edit after a restart. Parsed backups
-match at each transfer. Keep the exact project format and body comparison
+match at each transfer. A second control adds a Gridfinity document,
+switches back to the rack and restarts M4.5. It refuses the unknown
+inactive model, opens no document and leaves the entire IDB record
+(including previous body and revision) unchanged. M5 then recovers the
+mixed project. Keep the exact project format and body comparison
 even when the revision matches. Recovery and deletion tests remain in
 `projects45.mjs`. Back up first and use a separate profile when testing a
 downgrade. Reconsider Rust IDB only after one implementation demonstrates

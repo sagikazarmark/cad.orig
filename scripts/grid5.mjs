@@ -220,6 +220,26 @@ async function rollback(){
   await close();await p.click('[data-bay=b]');await accept('old edit',()=>click('−5 mm'));await saved();
   const returned=await backup();
   await start();await saved();await ready();assert.deepEqual(await backup(),returned);
+  // An old build must refuse a new model even when the active document is
+  // familiar. Preserve both the record revision and the recovery body.
+  await close();await p.click('#create');
+  await accept('new model',()=>p.click('#create-gridfinity-layout'));await saved();
+  await open();await accept('back to rack',()=>p.locator('[data-document]').first().click());await saved();
+  const mixed=await backup();
+  assert.equal(mixed.documents.at(-1).design.model,'gridfinity-layout');
+  const readRecord=()=>p.evaluate(async id=>{
+    const done=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+    const db=await done(indexedDB.open('part-studio'));
+    try {return await done(db.transaction('projects').objectStore('projects').get(id));}
+    finally {db.close();}
+  },mixed.id);
+  const expected=await readRecord();
+  await start('?debug',true);
+  await ready();await open();
+  await p.getByText(/model\.unknown/).first().waitFor();
+  assert.equal(await p.locator('[data-document]').count(),0);
+  assert.deepEqual(await readRecord(),expected);
+  await start();await saved();await ready();assert.deepEqual(await backup(),mixed);
 }
 async function bench(){
   for(let i=0;i<20;i++){
