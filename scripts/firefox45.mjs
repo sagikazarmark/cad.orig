@@ -79,12 +79,19 @@ try{
     url+='/'+session.sessionId;
     assert.equal(session.capabilities['moz:profile'],profile);
     try{
-      await open(i?'':'?model=modular-subrack');
+      await open(i?'':process.env.GRID5?'?model=gridfinity-layout':'?model=modular-subrack');
       if(!i){
         await run(()=>{window.confirm=()=>true;window.prompt=(_,v)=>v;});
         await click('New local project');await status('Saved locally');
         await click('Duplicate document');await status('Saved locally');
         first=await download();
+        if(process.env.GRID5){
+          assert.equal(first.documents[0].design.model,'gridfinity-layout');
+          await run(()=>document.querySelector('#cell-0-1').click());
+          await click('Height +');await status('Saved locally');
+          first=await download();
+          assert.equal(first.documents[1].design.parameters.bins[2].bin.height,4);
+        }
         assert.equal(first.documents.length,2);
         assert.equal(first.active,first.documents[1].id);
       }else{

@@ -45,7 +45,7 @@ try{
   const start=await restart();
   const version=context.browser().version();
   start.on('dialog',dialog=>dialog.accept(dialog.defaultValue()));
-  await open(start,'?model=modular-subrack');
+  await open(start,process.env.GRID5?'?model=gridfinity-layout':'?model=modular-subrack');
   await button(start,'New local project').click();
   await status(start);
   await button(start,'Duplicate document').click();
@@ -55,7 +55,7 @@ try{
   const [a,b]=first.documents;
   assert.notEqual(a.id,b.id);
   assert.equal(first.active,b.id);
-  assert.deepEqual(a.design,JSON.parse(fs.readFileSync('examples/subrack.json')));
+  assert.deepEqual(a.design,JSON.parse(fs.readFileSync(process.env.GRID5?'examples/gridfinity-layout.json':'examples/subrack.json')));
   assert.deepEqual(b.design,a.design);
   const saved=await record(start,first.id);
   assert.deepEqual(JSON.parse(saved.body),first);
@@ -85,6 +85,13 @@ try{
   await open(reopened);
   assert.deepEqual(await backup(reopened),winner);
   assert.deepEqual(await record(reopened,first.id),changed);
+  if(process.env.GRID5){
+    await reopened.click('#close-projects');
+    await reopened.click('#cell-0-1');
+    await button(reopened,'Column +').click();await status(reopened);
+    const updated=JSON.parse((await record(reopened,first.id)).body);
+    assert.equal(updated.documents[0].design.parameters.bins[2].bin.columns,2);
+  }
   console.log('WebKit',version,'two restarts, stale writer, rescue, winning backup and previous save passed');
 }finally{
   await context?.close();

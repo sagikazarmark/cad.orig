@@ -2,9 +2,10 @@
 set -eu
 # Run serially. Only the two temporary generator files differ.
 base=$PWD
+mkdir -p out
 export OCCT_CACHE=${OCCT_CACHE:-$base/target/occt-cache}
-export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$base/target}
 dir=$(mktemp -d "$base/out/third.XXXXXXXX")
+export CARGO_TARGET_DIR=$dir/target
 git archive HEAD | tar xf - -C "$dir"
 cd "$dir"
 cp examples/third.rs crates/generators/src/third.rs
@@ -21,8 +22,12 @@ test -s demo/bom.json
 sed 's/"lift": 0/"lift": 21/' stand.json >invalid.json
 if "$cad" validate invalid.json; then exit 1; fi
 ln -s "$base/node_modules" node_modules
-mkdir -p target
-ln -s "$base/target/worker" target/worker
+mkdir -p target/worker
+# Reuse the SDK downloads. Keep the exercise's worker target separate:
+# the build container always sees the crate paths under /work.
+if [ -d "$base/target/worker/cargo" ]; then
+    cp -r "$base/target/worker/cargo" target/worker/
+fi
 sh scripts/ui.sh studio
 sh scripts/worker.sh
 node scripts/grid5.mjs third dist

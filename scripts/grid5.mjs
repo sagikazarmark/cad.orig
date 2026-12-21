@@ -1,6 +1,6 @@
 // Trusted local fixtures only. Every invocation creates a disposable profile.
 import {chromium} from 'playwright';
-import {serve,args} from './browser05.mjs';
+import {serve,args,diagnostics} from './browser05.mjs';
 import {observe} from './gestures3.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -66,14 +66,15 @@ async function accept(action,op,warm=false){
     if(e.failure)throw Error(e.status);
     const cache=e.manifest.cache;
     return {revision:e.accepted,ms:f.submitted-probe.input,dispatch:e.start-probe.input,
-      worker:e.build,solid:e.timings.solid,mesh:e.timings.mesh,upload:f.upload_ms,submit:f.submit_ms,
+      worker:e.build,solid:e.timings.solid,mesh:e.timings.mesh,upload:f.uploadMs,submit:f.submitMs,
+      misses:cache.mesh_misses,uploaded:f.uploaded,triangles:f.triangles,
       hits:cache.mesh_hits,builds:cache.solid_builds,uploads:f.total.geometry.uploads,
       violations:probe.violations.splice(0)};
   });
   row.uploads-=uploads;
   assert.equal(row.revision,prev+1,action);
   assert.deepEqual(row.violations,[]);
-  if(warm)assert.deepEqual([row.uploads,row.builds],[0,0],action);
+  if(warm)assert.deepEqual([row.uploads,row.builds,row.misses],[0,0,0],action);
   if(mode!=='soak')samples.push({action,...row});
 }
 async function download(id,file){
@@ -102,6 +103,11 @@ async function tour(){
   assert.equal(initial.parts.length,4);
   await create();
   await p.click('#cell-0-1');
+  await p.hover('#cell-1-1');
+  await p.locator('#grid-editor .btn-error').first().waitFor();
+  await p.focus('#cell-1-1');
+  assert.equal((await engine()).can_export,true);
+  await p.click('#cell-0-1');
   for(const [key,re] of [['ArrowRight',/Overlap/],['ArrowLeft',/Outside/]]){
     await p.keyboard.press(key);
     await p.getByText(re).first().waitFor();
@@ -114,9 +120,16 @@ async function tour(){
   await accept('undo',()=>click('Undo'),true);
   await accept('restore',()=>click('Undo'));
   assert.deepEqual((await engine()).manifest.configuration,initial.configuration);
+  await p.click('#cell-0-1');
+  await p.check('#grid-editor input[type=checkbox]');
+  await accept('shared divider',()=>click('Column +'));
+  assert.deepEqual((await engine()).manifest.configuration.parameters.bins.map(b=>b.bin.columns),[1,1,2,2]);
+  await accept('restore divider',()=>click('Undo'));
+  await p.uncheck('#grid-editor input[type=checkbox]');
   await saved();await open();
   names.push('Tall');await click('Duplicate document');await saved();await ready();await close();
   await p.click('#cell-0-1');await accept('height',()=>click('Height +'));await saved();
+  assert.deepEqual((await engine()).manifest.configuration.parameters.bins.map(b=>b.bin.height),[3,3,4,3]);
   await open();await p.locator('[data-compare]').first().click();
   assert.match(await p.innerText('#comparison'),/height/);
   const before=await backup();
@@ -143,6 +156,24 @@ async function tour(){
   await p.screenshot({path:`${root}/narrow.png`,fullPage:true});
   await start();await saved();await ready();
   assert.deepEqual((await backup()).documents[2],fork.documents[2]);
+  await close();
+  for(const name of ['divided','baseplate']){
+    await accept('saved '+name,()=>p.setInputFiles('#import',`examples/gridfinity-${name}.json`));
+    await saved();
+  }
+  await open();await accept('layout again',()=>p.locator('[data-document]').first().click());await close();
+  await p.click('#cell-0-1');
+  await accept('space',()=>click('Remove'));
+  await accept('snapshot',()=>p.getByRole('button',{name:/Copy .*gridfinity-bin snapshot/}).click());
+  const copied=(await engine()).manifest.configuration.parameters.bins.at(-1);
+  assert.deepEqual(copied.bin,read('examples/gridfinity-divided.json').parameters);
+  await accept('widen',()=>click('Plate +'));
+  await accept('plate snapshot',()=>p.getByRole('button',{name:/Copy .*gridfinity-baseplate snapshot/}).click());
+  await accept('local edit',()=>click('Height +'));await saved();
+  const edited=await backup();
+  assert.deepEqual(edited.documents.at(-2).design.parameters,copied.bin);
+  assert.equal(edited.documents[0].design.parameters.bins.at(-1).bin.height,4);
+  assert.deepEqual(edited.documents[2],fork.documents[2]);
 }
 async function rollback(){
   await start('?model=modular-subrack&debug',true);await ready();await create();
@@ -151,23 +182,120 @@ async function rollback(){
   const m5=p;
   await start('?debug',true,false);await saved();await ready();
   const old=p;p=m5;
+  await p.bringToFront();await p.click('[data-bay=b]');
   await accept('change',()=>click('+5 mm'));await saved();
   const winner=await backup();
-  p=old;await click('+5 mm');await p.waitForFunction(()=>document.querySelector('#save-status').textContent.includes('Conflict'));
+  p=old;await p.bringToFront();await p.click('[data-bay=b]');await click('+5 mm');await p.waitForFunction(()=>document.querySelector('#save-status').textContent.includes('Conflict'));
   await start();await saved();await ready();assert.deepEqual(await backup(),winner);
   await start('?debug',true);await saved();await ready();assert.deepEqual(await backup(),winner);
+  await close();await p.click('[data-bay=b]');await accept('old edit',()=>click('−5 mm'));await saved();
+  const returned=await backup();
+  await start();await saved();await ready();assert.deepEqual(await backup(),returned);
+}
+async function bench(){
+  for(let i=0;i<20;i++){
+    await start('?model=washer&debug',false,!i);
+    await ready();
+    if(!i)fs.writeFileSync(`${root}/display.json`,JSON.stringify(await diagnostics(p),null,2)+'\n');
+    await p.click('#create');
+    await accept('layout',()=>p.click('#create-gridfinity-layout'));
+    await p.click('#cell-0-1');
+    await accept('remove',()=>click('Remove'),true);
+    await p.click('#cell-1-1');
+    await p.evaluate(()=>{probe.traffic.length=0;});
+    await p.dispatchEvent('#cell-1-1','dragstart');
+    await p.evaluate(()=>{probe.input=performance.now();document.querySelector('#cell-0-1')
+      .dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true}));});
+    await p.waitForFunction(()=>!probe.engine().can_export && probe.frames()[0].submitted>=probe.input);
+    const preview=await p.evaluate(()=>({action:'preview',ms:probe.frames()[0].submitted-probe.input,
+      uploads:probe.frames()[0].frame.geometry.uploads,builds:probe.traffic.length}));
+    assert.equal(preview.uploads+preview.builds,0);
+    samples.push(preview);
+    await accept('move',()=>p.dispatchEvent('#cell-0-1','drop'),true);
+    await accept('rotate',()=>click('Move Rotate'),true);
+    await accept('undo',()=>click('Undo'),true);
+    await accept('height',()=>click('Height +'));
+    await accept('divider',()=>click('Column +'));
+    await accept('fork',()=>p.click('#grid-fork'),true);
+    await accept('return',()=>click('Return to layout'),true);
+    await p.selectOption('#target','bin-3');
+    await p.selectOption('#format','3mf');
+    await download('export');
+    write();await p.close();
+  }
+}
+async function soak(){
+  await start('?model=gridfinity-layout&debug');await ready();
+  await p.click('#cell-0-1');await accept('remove',()=>click('Remove'));
+  await create();await open();
+  names.push('Twin');await click('Duplicate document');await saved();await ready();
+  const cdp=await context.newCDPSession(p);
+  const project=await backup();samples.length=0;
+  for(let i=1;i<=1000;i++){
+    await p.evaluate(async i=>{
+      const wait=async f=>{
+        const start=performance.now();
+        while(!f()){if(performance.now()-start>12000)throw Error('settling '+i);await new Promise(requestAnimationFrame);}
+      };
+      const prev=probe.engine().revision;
+      const phase=i%10;
+      if(phase%5===0)document.querySelectorAll('[data-document]')[phase===5?0:1].click();
+      else{
+        const key=phase%5;
+        if(key===1){
+          document.querySelector('#cell-1-1').click();
+          await wait(()=>document.querySelector('#grid-editor').textContent.includes('Selected d'));
+        }
+        const target=['','←','Rotate','Undo','→'][key];
+        [...document.querySelectorAll('#grid-editor button')].find(el=>el.textContent===target).click();
+      }
+      await wait(()=>probe.engine().revision>prev);
+      document.querySelector('#save-now').click();
+      await wait(()=>probe.engine().can_export && probe.frames()[0]?.revision===prev+1 &&
+        document.querySelector('#save-status').textContent==='Saved locally');
+      if(probe.traffic.splice(0).filter(t=>t.kind==='build'&&t.revision>prev).length!==1 ||
+          probe.engine().manifest.cache.solid_builds || probe.violations.length)throw Error('unexpected geometry');
+    },i);
+    if(i%100)continue;
+    await p.evaluate(()=>probe.settle());
+    await cdp.send('HeapProfiler.collectGarbage');
+    const row=await p.evaluate(async id=>{
+      const m=await import('/studio/studio.js');
+      const read=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+      const db=await read(indexedDB.open('part-studio'));
+      const record=await read(db.transaction('projects').objectStore('projects').get(id));db.close();
+      const f=probe.frames()[0];
+      return {live:m.live_bytes(),blocks:m.live_count(),undo:+document.querySelector('#grid-editor').dataset.undo,
+        frames:probe.frames().length,uploads:f.total.geometry.uploads,worker:probe.engine().capacity,
+        entries:f.entries,resident:f.residentBytes,marks:performance.getEntriesByType('mark').length,
+        stored:record.body.length,project:JSON.parse(record.body)};
+    },project.id);
+    assert.equal(row.project.active,project.active);
+    for(const d of row.project.documents)assert.deepEqual(d.design,project.documents[0].design);
+    delete row.project;
+    const usage=await cdp.send('Storage.getUsageAndQuota',{origin:server.root});
+    samples.push({i,...row,db:usage.usageBreakdown.find(v=>v.storageType==='indexeddb')?.usage,
+      heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,dom:await cdp.send('Memory.getDOMCounters')});
+    write();
+  }
 }
 async function third(){
   await start('?model=test-stand&debug');await ready();
+  await p.click('#create');
+  assert.equal(await p.locator('#create-test-stand').count(),1);
+  await click('Back to design');
   await p.locator('.parameter-form input').first().waitFor();
   assert.equal((await engine()).manifest.configuration.model,'test-stand');
   await accept('fork',()=>click('Open as editable assembly'));
   assert.equal((await engine()).manifest.configuration.model,'assembly');
 }
 try{
-  await ({tour,rollback,third})[mode]();
+  await ({tour,rollback,third,bench,soak})[mode]();
   assert.deepEqual(errors,[]);write();console.log(mode,'passed',root);
 }catch(e){
-  console.error(samples.at(-1),await p.locator('output,[role=alert]').allTextContents());
-  await p.screenshot({path:`${root}/failure.png`,fullPage:true});throw e;
+  if(p&&!p.isClosed()){
+    console.error(samples.at(-1),await p.locator('output,[role=alert]').allTextContents());
+    await p.screenshot({path:`${root}/failure.png`,fullPage:true});
+  }
+  throw e;
 }finally{await context?.close();server.close();}

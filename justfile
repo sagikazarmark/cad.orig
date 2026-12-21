@@ -42,11 +42,13 @@ project-summary:
 
 m5-native:
     cargo test --locked --release -p generators
+    scripts/verified.sh cargo test --locked --release -p generators --features kernel
 
 m5-cli:
     scripts/verified.sh cargo build --locked --release -p cad-cli --bin cad
 
 m5-examples:
+    mkdir -p out
     python3 scripts/native5.py "$(mktemp -d "$PWD/out/m5-cli.XXXXXXXX")"
 
 m5-browser:
@@ -57,6 +59,19 @@ m5-rollback:
 
 m5-third:
     sh scripts/third5.sh
+
+m5-cross:
+    GRID5=1 just project-firefox project-webkit
+
+m5-check:
+    sh scripts/check5.sh smoke
+
+m5-full:
+    just m5-native project-native project-build
+    sh scripts/check5.sh full
+
+m5-summary:
+    python3 scripts/summary5.py
 
 legacy-release:
     SLICER_INFO_ONLY=1 sh scripts/check35.sh release

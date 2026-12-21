@@ -17,7 +17,7 @@ from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
 from OCP.GC import GC_MakeArcOfCircle
 from OCP.gp import gp_Pnt, gp_Vec, gp_Trsf
 from OCP.TopAbs import TopAbs_IN, TopAbs_OUT, TopAbs_SOLID
-from verify1 import box, close, measure, mesh_volume, package, plate, shapes, step, stl
+from verify1 import box, close, glb, matrix, measure, mesh_volume, package, plate, shapes, step, stl
 
 if not __debug__:
     raise SystemExit("Require assertions")
@@ -85,7 +85,11 @@ def check(path):
                             (84.25,.25,2,125.75,83.75,26.8),(.25,42.25,2,41.75,83.75,26.8),
                             (42.25,42.25,2,83.75,83.75,26.8)]):
             close(box(s),b,.01)
-        parts={p["id"]:p for p in json.loads(z.read("manifest.json"))["parts"]}
+        manifest=json.loads(z.read("manifest.json"))
+        assert manifest["configuration"]==json.loads(Path("examples/gridfinity-layout.json").read_text())
+        assert manifest["configuration"]==json.loads(z.read("config.json"))
+        parts={p["id"]:p for p in manifest["parts"]}
+        assert [o["id"] for o in manifest["instances"]]==["plate","a","b","c","d"]
         qty=json.loads(z.read("bom.json"))
         assert qty==json.loads(Path("examples/gridfinity-bom.json").read_text())
         local={key:step(z,f"parts/{key}.step",1)[0] for key in parts}
@@ -108,6 +112,9 @@ def check(path):
                 probe(s,delta>0,cx+19.55+delta,0,12)
                 probe(s,delta>0,cx+18.85+delta,0,22)
         meshes,items,_=package(z.read("assembly.3mf"),wrapper)
+        positions=[[0,0,0],[42,21,2],[105,42,2],[21,63,2],[63,63,2]]
+        copies=[(name,matrix({"rotation":[0]*3,"translation":xyz})) for name,xyz in zip(names,positions)]
+        glb(z.read("assembly.glb"),meshes,copies,parts,check_normals=True)
         assert [i[0] for i in items]==names
         list(plate(meshes,items,parts))
         beds={}
@@ -128,7 +135,40 @@ def check(path):
                 file.write_bytes(z.read(f"parts/{key}.3mf"))
                 report=subprocess.check_output(["prusa-slicer","--datadir",tmp,"--info",file],text=True)
                 assert "manifold = yes" in report,report
-        return dict(bounds=[box(s) for s in world],bed=beds,slicer_manifold=len(parts),fit=fit(local["bin-3"],base))
+        return dict(bounds=[box(s) for s in world],bed=beds,slicer_manifold=len(parts),
+                    volumes={k:measure(s)["volume_mm3"] for k,s in local.items()},fit=fit(local["bin-3"],base))
+
+def extra(root):
+    with ZipFile(root/"divided/bundle.zip") as z:
+        s,=step(z,"assembly.step",1)
+        for x in [-10,10]:
+            for y in [-10,10]:
+                probe(s,False,x,y,10)
+                probe(s,True,x,y,6.98)
+                probe(s,False,x,y,7.02)
+            for offset in [-.62,-.58,0,.58,.62]:
+                probe(s,abs(offset)<.6,x,offset,10)
+                probe(s,abs(offset)<.6,offset,x,10)
+        probe(s,True,0,0,17.98)
+        probe(s,False,0,0,18.02)
+        meshes,_,_=package(z.read("assembly.3mf"),wrapper)
+        assert abs(mesh_volume(*meshes["bin"])/measure(s)["volume_mm3"]-1)<.002
+    with ZipFile(root/"turned/bundle.zip") as z:
+        _,turned=step(z,"assembly.step",2)
+        close(box(turned),(.25,.25,2,41.75,83.75,26.8),.01)
+        meshes,items,_=package(z.read("assembly.3mf"),wrapper)
+        parts={p["id"]:p for p in json.loads(z.read("manifest.json"))["parts"]}
+        close(list(plate(meshes,items,parts))[-1][2],(131,0,0,214.5,41.5,24.8),.1)
+    with ZipFile(root/"worker.zip") as z:
+        assert package((root/"single.3mf").read_bytes(),wrapper)[:2]==package(z.read("parts/bin-3.3mf"),wrapper)[:2]
+    assert b"M5_PRIVATE" in (root/"backup.json").read_bytes()
 
 if __name__=="__main__":
-    print(json.dumps([check(Path(path)) for path in sys.argv[1:]],indent=2))
+    root=Path(sys.argv[1])
+    extra(root)
+    native=check(root/"native/bundle.zip")
+    worker=check(root/"worker.zip")
+    for k in native["volumes"]:
+        assert abs(native["volumes"][k]-worker["volumes"][k])<.001
+    (root/"geometry.json").write_text(json.dumps(dict(native=native,worker=worker),indent=2)+"\n")
+    print("OCP, GLB, STL, lib3mf, slicer --info, fit, turned and divided controls passed")

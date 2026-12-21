@@ -1,0 +1,78 @@
+"""Recheck M5 observations. Standard library only, no browser or network."""
+from collections import defaultdict
+import json
+import math
+from pathlib import Path
+from statistics import median
+import sys
+
+if not __debug__:
+    raise SystemExit("Require assertions")
+root = Path(sys.argv[1] if len(sys.argv)>1 else "docs/m5/evidence")
+
+def read(name):
+    return json.loads((root/(name+".json")).read_text())
+
+def group(rows):
+    out = defaultdict(list)
+    for r in rows:
+        out[r["action"]].append(r)
+    return out
+
+def stats(rows,key="ms"):
+    seq=sorted(r[key] for r in rows)
+    assert len(seq)>=20 and all(math.isfinite(x) and x>=0 for x in seq)
+    return f"{median(seq):.2f}/{seq[math.ceil(.95*len(seq))-1]:.2f}"
+
+geometry=read("geometry")
+for engine in ["native","worker"]:
+    result=geometry[engine]
+    assert len(result["bounds"])==5 and result["slicer_manifold"]==4
+    for test in ["S_plate","S_bin","stack","S_stack"]:
+        distance,volume,wrong=result["fit"][test]
+        assert 0<=distance<=.001 and 0<=volume<=.001 and wrong>.001
+    assert result["fit"]["oversized_mm3"]>.001
+    for bed in result["bed"].values():
+        assert bed[:3]==[0]*3 and max(bed)<=256
+for part,v in geometry["native"]["volumes"].items():
+    assert v>0 and abs(geometry["worker"]["volumes"][part]-v)<.001
+assert geometry["native"]["bounds"]==geometry["worker"]["bounds"]
+print("Geometry:",geometry["native"]["fit"])
+assert {"drag","undo","shared divider","fork","snapshot","plate snapshot","local edit","bundle","export"}<=set(group(read("grid-tour")))
+assert {"change","old edit"}<=set(group(read("rollback/grid-rollback")))
+rows=read("grid-soak")
+assert [r["i"] for r in rows]==list(range(100,1001,100))
+start=rows[1]
+for r in rows[1:]:
+    assert r["undo"]==r["marks"]==0 and r["frames"]==1
+    assert r["uploads"]==start["uploads"] and r["resident"]==start["resident"]
+    assert abs(r["live"]-start["live"])<=65536 and abs(r["blocks"]-start["blocks"])<=256
+    assert abs(r["stored"]-start["stored"])<64
+print("200 → 1,000", {k:rows[-1][k]-start[k] for k in ("live","blocks","heap","stored","db","worker")})
+grid=group(read("grid-bench"))
+assert {"preview","layout","move","rotate","height","divider","undo","fork","export"}<=grid.keys()
+print(read("display")["adapter"])
+print("median/p95 ms · total, dispatch, worker, solid, mesh, upload, submit; counts · hits, misses, builds, uploads")
+for name,cases in grid.items():
+    print(name,len(cases),stats(cases),end=" ")
+    if "worker" in cases[0]:
+        print(*(stats(cases,k) for k in ["dispatch","worker","solid","mesh","upload","submit","hits","misses","builds","uploads"]),end="")
+        assert all(not c["violations"] for c in cases)
+    if name in ("preview","move","rotate","undo","fork","return"):
+        assert all(c["uploads"]+c["builds"]+c.get("misses",0)==0 for c in cases)
+    print()
+for file in ("timings","bench"):
+    a,b=(read(f"{version}/{file}") for version in ("base","candidate"))
+    for k in ["cpu","browser","display","args"]:
+        assert a[k]==b[k],(k,a[k],b[k])
+    print(file,a["cpu"],a["browser"],a["display"]["pixels"])
+    if file=="timings":
+        for size in ("small","heavy"):
+            for key in a[size][0]:
+                print(size,key,stats(a[size],key),stats(b[size],key))
+    else:
+        assert a["finished"] and b["finished"]
+        before,after=group(a["samples"]),group(b["samples"])
+        assert before.keys()==after.keys()
+        for event,cases in before.items():
+            print(event,stats(cases),stats(after[event]))

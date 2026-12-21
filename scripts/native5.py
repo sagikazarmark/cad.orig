@@ -13,6 +13,9 @@ def run(*a):
     return json.loads(subprocess.check_output([cad,*a,"--json"]))
 
 catalog={s["id"]:s for s in run("list")}
+if not __debug__:
+    raise SystemExit("Require assertions")
+run("generate","examples/gridfinity-divided.json","--format","zip","--out",root/"divided")
 for kind in ("bin","baseplate","layout"):
     model="gridfinity-"+kind
     assert catalog[model]["family"]=="Gridfinity"
@@ -35,6 +38,12 @@ for kind in ("bin","baseplate","layout"):
     contact=run("interference",path)
     assert [p["status"] for p in contact["pairs"]].count("contact")==4,contact
     assert all(p["status"] in ("separation","contact") for p in contact["pairs"])
+    turned=run("defaults",model)
+    turned["parameters"]["bins"]=turned["parameters"]["bins"][:1]
+    turned["parameters"]["bins"][0]["turns"]=1
+    turned_path=root/"turned.json"
+    turned_path.write_text(json.dumps(turned))
+    run("generate",turned_path,"--format","zip","--out",root/"turned")
     fork["parameters"]["instances"][1]["translation"][2]=-0.5
     collision=root/"collision.json"
     collision.write_text(json.dumps(fork))
