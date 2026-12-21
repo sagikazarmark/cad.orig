@@ -4,7 +4,9 @@
 set -eu
 root=$PWD
 mkdir -p out
-dir=$(mktemp -d "$root/out/workload3.XXXXXXXX")
+dir=${HISTORICAL_DIR:-$(mktemp -d "$root/out/workload3.XXXXXXXX")}
+mkdir -p "$dir"
+dir=$(realpath "$dir")
 export NO_GPU=1
 for source in "$@"; do
   app=$(realpath "$source")

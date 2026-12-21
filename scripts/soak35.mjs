@@ -81,15 +81,21 @@ async function run(name) {
       cdp.on('HeapProfiler.addHeapSnapshotChunk',push);
       await cdp.send('HeapProfiler.takeHeapSnapshot',{reportProgress:false});
       cdp.off('HeapProfiler.addHeapSnapshotChunk',push);
-      const {nodes,snapshot:{meta}}=JSON.parse(chunks.join(''));
+      const {nodes,strings,snapshot:{meta}}=JSON.parse(chunks.join(''));
       const fields=meta.node_fields, types=meta.node_types[fields.indexOf('type')];
       sample.classes={};
+      const native=new Map();
       for(let j=0;j<nodes.length;j+=fields.length) {
         const type=types[nodes[j+fields.indexOf('type')]];
         const entry=sample.classes[type]??={count:0,bytes:0};
         entry.count++;
         entry.bytes+=nodes[j+fields.indexOf('self_size')];
+        if(type==='native') {
+          const key=strings[nodes[j+fields.indexOf('name')]];
+          native.set(key,(native.get(key)||0)+1);
+        }
       }
+      if(process.env.LOCAL_TYPES) console.log(count,[...native].sort((a,b)=>b[1]-a[1]).slice(0,25));
     }
     log.samples.push(sample);
     save();

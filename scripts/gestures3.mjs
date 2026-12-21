@@ -526,11 +526,14 @@ try {
   log.errors = errors;
   const trace = process.env.COMPOSITOR==='1' ? await browser.newBrowserCDPSession() : null;
   if(trace) {
-    // Separate diagnostic run. Retain counts, not frame contents or URLs.
+    // Separate diagnostic run. Retain relative timings, no frame contents or URLs.
     log.compositor={};
+    log.presentationUs=[];
     trace.on('Tracing.dataCollected',({value})=>{
-      for(const {name} of value) if(/FramePresented|Display::DrawAndSwap|SubmitCompositorFrame|PresentationFeedback|DroppedFrame/.test(name))
+      for(const {name,ts} of value) if(/FramePresented|Display::DrawAndSwap|SubmitCompositorFrame|PresentationFeedback|DroppedFrame/.test(name)) {
         log.compositor[name]=(log.compositor[name]||0)+1;
+        if(name==='FramePresented') log.presentationUs.push(ts);
+      }
     });
     await trace.send('Tracing.start',{categories:'viz,cc,benchmark',transferMode:'ReportEvents'});
   }
@@ -558,6 +561,8 @@ try {
       const done=new Promise(resolve=>trace.once('Tracing.tracingComplete',resolve));
       await trace.send('Tracing.end');
       await done;
+      log.presentationUs.sort((a,b)=>a-b);
+      log.presentationUs=log.presentationUs.map(t=>t-log.presentationUs[0]);
     }
     await browser.close();
   }

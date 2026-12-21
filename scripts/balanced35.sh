@@ -16,10 +16,13 @@ for SEED in 0 1 2; do
         mkdir "$dest"
         {
             date -u
+            uname -srm
+            cat /proc/loadavg | cut -d' ' -f1-3
             cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor || :
             nvidia-smi --query-gpu=name,driver_version,pstate,power.draw,display_active --format=csv || :
         } >"$dest/host.txt"
         node scripts/bench2.mjs balanced "$dist" "$dest"
+        date -u >>"$dest/host.txt"
     done
     if [ "${SMOKE:-0}" = 1 ]; then break; fi
 done

@@ -253,6 +253,37 @@ try {
   await p.setViewportSize({width:360,height:800});
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await p.screenshot({path:`${dir}/narrow.png`,fullPage:true});
+  if(process.env.TOUR==='1'){
+    const narrow=await commit('narrow open',()=>load('examples/attached.json'));
+    await select('base');
+    const x=field('x');
+    await x.fill('5.');
+    await x.dispatchEvent('keydown',{key:'Escape',isComposing:true,bubbles:true});
+    assert.equal(await x.inputValue(),'5.');
+    assert(await button('Apply').isDisabled());
+    assert(await p.isDisabled('#export'));
+    await x.press('Escape');
+    await ready();
+    assert.equal(await x.inputValue(),'0');
+    await x.fill('5');
+    const shifted=await commit('narrow apply',()=>button('Apply').press('Enter'),true);
+    close(shifted.instances[1].pose.translation,[-19,0,4]);
+    assert.deepEqual((await commit('narrow undo',()=>button('Undo').press('Enter'),true)).configuration,narrow.configuration);
+    const visibility=p.getByRole('checkbox',{name:'Show Left spacer'});
+    await visibility.press('Space');
+    assert(!await visibility.isChecked());
+    await save('#save','narrow.json');
+    // Same-design import resets the editor without a new engine revision.
+    const priorBuilds=await builds();
+    await load(`${dir}/narrow.json`);
+    await p.waitForFunction(()=>document.querySelector('[aria-label="Show Left spacer"]')?.checked);
+    assert.deepEqual((await ready()).configuration,narrow.configuration);
+    assert(await visibility.isChecked());
+    assert(await button('Redo').isDisabled());
+    assert.equal(await builds(),priorBuilds);
+    log.steps.push({name:'narrow reopen',builds:priorBuilds});
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
   assert.deepEqual(errors,[]);
   log.pass=true;
 } catch(e){

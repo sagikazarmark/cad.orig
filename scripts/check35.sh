@@ -17,7 +17,7 @@ export RESULTS=$root
 release=${DIST:-dist}
 py=${PYTHON:-python3}
 case "$mode" in
-    hardware) DISPLAY_MODE=physical exec sh scripts/display35.sh "$release" ;;
+    hardware) export DISPLAY_MODE=physical; exec sh scripts/display35.sh "$release" ;;
     display) exec sh scripts/display35.sh "$release" ;;
     release)
         # Must run inside a fresh archive as in docs/m3/testing.md.
@@ -31,16 +31,22 @@ esac
 "$py" scripts/fixture35.py "$root"
 profile=${PROFILE_DIST:-$root/profile}
 if [ -z "${PROFILE_DIST:-}" ]; then sh scripts/profile35.sh "$profile" "$release"; fi
-node scripts/soak35.mjs "$profile"
+NO_GPU=1 node scripts/soak35.mjs "$profile"
 mkdir "$root/memory"
 for name in attached embedded plain; do
     cp "$root/$name.json" "$root/memory/after-$name.json"
 done
-if [ "$mode" != smoke ]; then python3 scripts/summary35.py "$root"; fi
+if [ "$mode" != smoke ]; then
+    python3 scripts/summary35.py "$root"
+    mkdir "$root/replacement"
+    cp "$root/drilled.step" "$root/replacement/"
+    NO_GPU=1 RESULTS="$root/replacement" REPLACE=1 STEPS=8 node scripts/soak35.mjs "$profile" embedded
+fi
 if [ "$mode" = soak ]; then exit; fi
-RESULTS="$root/reference" M35_FIXTURE="$root/drilled.step" node scripts/reference3.mjs "$release"
+TOUR=1 NO_GPU=1 RESULTS="$root/tour" node scripts/assembly3.mjs "$release"
+NO_GPU=1 RESULTS="$root/reference" M35_FIXTURE="$root/drilled.step" node scripts/reference3.mjs "$release"
 "$py" scripts/reference35.py "$root"
-node scripts/scale35.mjs "$release"
+NO_GPU=1 node scripts/scale35.mjs "$release"
 if [ "$mode" = smoke ]; then
     SINGLE=1 PACED=1 RESULTS="$root/single" node scripts/gestures3.mjs "$release"
     PACED=1 RESULTS="$root/multi" node scripts/gestures3.mjs "$release"
@@ -49,7 +55,7 @@ fi
 : "${BASE_DIST:?full needs the complete M3 release directory}"
 sh scripts/balanced35.sh "$BASE_DIST" "$release"
 DISPLAY_MODE=software sh scripts/display35.sh "$release"
-python3 scripts/summary35.py "$root"
 cp -r "$BASE_DIST" "$root/baseline"
 cp -r "$release" "$root/candidate"
-sh scripts/workload3.sh "$root/baseline" "$root/candidate"
+HISTORICAL_DIR="$root/historical" sh scripts/workload3.sh "$root/baseline" "$root/candidate"
+python3 scripts/summary35.py "$root"
