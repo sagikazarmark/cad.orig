@@ -1,0 +1,246 @@
+{
+ "mode": "soak",
+ "browser": "157.0.8103.78",
+ "args": [
+  "--enable-precise-memory-info"
+ ],
+ "cpu": "AMD Ryzen 5 5500",
+ "started": "2026-12-21T10:26:32.682Z",
+ "samples": [
+  {
+   "i": 100,
+   "live": 2142632,
+   "blocks": 15711,
+   "undo": 64,
+   "redo": 0,
+   "worker": 40632320,
+   "ui": 7667712,
+   "marks": 0,
+   "measures": 0,
+   "geometry": {
+    "bytes": 698512,
+    "uploads": 40,
+    "allocations": 40
+   },
+   "heap": 4120144,
+   "dom": {
+    "documents": 3,
+    "nodes": 1142,
+    "jsEventListeners": 58
+   }
+  },
+  {
+   "i": 200,
+   "live": 2142536,
+   "blocks": 15711,
+   "undo": 64,
+   "redo": 0,
+   "worker": 40632320,
+   "ui": 7667712,
+   "marks": 0,
+   "measures": 0,
+   "geometry": {
+    "bytes": 698512,
+    "uploads": 40,
+    "allocations": 40
+   },
+   "heap": 4191932,
+   "dom": {
+    "documents": 3,
+    "nodes": 1147,
+    "jsEventListeners": 58
+   }
+  },
+  {
+   "i": 300,
+   "live": 2142642,
+   "blocks": 15711,
+   "undo": 64,
+   "redo": 0,
+   "worker": 40632320,
+   "ui": 8388608,
+   "marks": 0,
+   "measures": 0,
+   "geometry": {
+    "bytes": 698512,
+    "uploads": 40,
+    "allocations": 40
+   },
+   "heap": 4257212,
+   "dom": {
+    "documents": 3,
+    "nodes": 1152,
+    "jsEventListeners": 58
+   }
+  },
+  {
+   "i": 400,
+   "live": 2142546,
+   "blocks": 15711,
+   "undo": 64,
+   "redo": 0,
+   "worker": 40632320,
+   "ui": 8388608,
+   "marks": 0,
+   "measures": 0,
+   "geometry": {
+    "bytes": 698512,
+    "uploads": 40,
+    "allocations": 40
+   },
+   "heap": 4311088,
+   "dom": {
+    "documents": 3,
+    "nodes": 1157,
+    "jsEventListeners": 58
+   }
+  },
+  {
+   "i": 500,
+   "live": 2142579,
+   "blocks": 15711,
+   "undo": 64,
+   "redo": 0,
+   "worker": 40632320,
+   "ui": 8388608,
+   "marks": 0,
+   "measures": 0,
+   "geometry": {
+    "bytes": 698512,
+    "uploads": 40,
+    "allocations": 40
+   },
+   "heap": 4343876,
+   "dom": {
+    "documents": 3,
+    "nodes": 1162,
+    "jsEventListeners": 58
+   }
+  },
+  {
+   "i": 600,
+   "live": 2142612,
+   "blocks": 15711,
+   "undo": 64,
+   "redo": 0,
+   "worker": 40632320,
+   "ui": 8388608,
+   "marks": 0,
+   "measures": 0,
+   "geometry": {
+    "bytes": 698512,
+    "uploads": 40,
+    "allocations": 40
+   },
+   "heap": 4349208,
+   "dom": {
+    "documents": 3,
+    "nodes": 1167,
+    "jsEventListeners": 58
+   }
+  },
+  {
+   "i": 700,
+   "live": 2142596,
+   "blocks": 15711,
+   "undo": 64,
+   "redo": 0,
+   "worker": 40632320,
+   "ui": 8388608,
+   "marks": 0,
+   "measures": 0,
+   "geometry": {
+    "bytes": 698512,
+    "uploads": 40,
+    "allocations": 40
+   },
+   "heap": 4361548,
+   "dom": {
+    "documents": 3,
+    "nodes": 1172,
+    "jsEventListeners": 58
+   }
+  },
+  {
+   "i": 800,
+   "live": 2142543,
+   "blocks": 15711,
+   "undo": 64,
+   "redo": 0,
+   "worker": 40632320,
+   "ui": 8388608,
+   "marks": 0,
+   "measures": 0,
+   "geometry": {
+    "bytes": 698512,
+    "uploads": 40,
+    "allocations": 40
+   },
+   "heap": 4362952,
+   "dom": {
+    "documents": 3,
+    "nodes": 1177,
+    "jsEventListeners": 58
+   }
+  },
+  {
+   "i": 900,
+   "live": 2142634,
+   "blocks": 15711,
+   "undo": 64,
+   "redo": 0,
+   "worker": 40632320,
+   "ui": 8388608,
+   "marks": 0,
+   "measures": 0,
+   "geometry": {
+    "bytes": 698512,
+    "uploads": 40,
+    "allocations": 40
+   },
+   "heap": 4366900,
+   "dom": {
+    "documents": 3,
+    "nodes": 1182,
+    "jsEventListeners": 58
+   }
+  },
+  {
+   "i": 1000,
+   "live": 2142580,
+   "blocks": 15711,
+   "undo": 64,
+   "redo": 0,
+   "worker": 40632320,
+   "ui": 8388608,
+   "marks": 0,
+   "measures": 0,
+   "geometry": {
+    "bytes": 698512,
+    "uploads": 40,
+    "allocations": 40
+   },
+   "heap": 4372628,
+   "dom": {
+    "documents": 3,
+    "nodes": 1187,
+    "jsEventListeners": 58
+   }
+  }
+ ],
+ "display": {
+  "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: navigator.gpu missing",
+  "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+  "dpr": 1,
+  "pixels": [
+   742,
+   605
+  ],
+  "css": [
+   742,
+   605
+  ],
+  "navigatorGPU": false
+ },
+ "finished": "2026-12-21T10:27:33.037Z"
+}

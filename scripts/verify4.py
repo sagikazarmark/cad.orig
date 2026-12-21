@@ -19,6 +19,8 @@ from OCP.TopAbs import TopAbs_SOLID
 from verify1 import (apply, box, close, disjoint, glb, matrix, measure, mesh_volume, shapes,
                      package, plate, step, stl, surfaces)
 
+if not __debug__:
+    raise SystemExit("Enable Python assertions to check the M4 exports.")
 root = Path(sys.argv[1])
 cad = Path(os.environ.get("CARGO_TARGET_DIR", "target")) / "release/cad"
 wrapper = lib3mf.get_wrapper()

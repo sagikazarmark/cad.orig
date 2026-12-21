@@ -44,6 +44,13 @@ overrides, with `READER_PY` pointing to the existing Python venv and
 `PYTHON` set to the local `out/reader35` library wrapper. Those local
 helpers are unnecessary on a configured PATH.
 
+Versions used for the independent checks: Python 3.13.18, OCP 8.0.1.1,
+lib3mf 2.5.0 and PrusaSlicer 2.9.7. OCP is a separate OCCT build from
+the generator and uses related kernel algorithms. Analytical dimensions,
+the hand-specified transform cases and the mesh checks provide additional
+controls. Only feed `verify4.py` trusted local archives; this is a test
+reader, not a sandbox for third-party files.
+
 ## What to inspect
 
 - [Smoke and full](../../scripts/check4.sh) exercise headless and kernel
