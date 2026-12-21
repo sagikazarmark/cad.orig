@@ -237,7 +237,7 @@ fn app() -> Element {
             class: "studio bg-base-100 text-base-content text-sm",
             "data-theme": theme, "data-engine": info,
             onkeydown:move |event| {
-                if event.key()==Key::Escape && !event.is_composing() {creating.set(false);editor.cancel(); editor.cancel_rack();}
+                if event.key()==Key::Escape && !event.is_composing() {creating.set(false);editor.cancel(); editor.cancel_layout();}
             },
             header {
                 inert:busy.then_some(""),
@@ -334,7 +334,7 @@ fn app() -> Element {
                 if creating(){
                     section{class:"grid gap-2 mb-4 rounded-box border border-base-300 p-2",
                         button{class:"btn btn-sm",onclick:move |_|creating.set(false),"Back to design"}
-                        for family in ["Gridfinity","Rack","Assembly","Parts"]{
+                        for family in generators::families(){
                             details{open:family=="Gridfinity",
                                 summary{class:"cursor-pointer font-semibold py-1","{family}"}
                                 for s in generators::catalog().into_iter().filter(|s|generators::family(s.id)==Some(family)){

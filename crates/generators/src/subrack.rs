@@ -350,6 +350,9 @@ impl Parameters for Shape {
     }
 }
 impl Anchored for Shape {
+    fn reference_only(&self) -> bool {
+        self.reference()
+    }
     fn anchors(&self) -> Anchors {
         let mut a = vec![("datum".into(), Rigid::default())];
         let mut add =

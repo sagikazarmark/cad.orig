@@ -169,6 +169,12 @@ pub struct Editor {
 }
 
 impl Editor {
+    pub fn cancel_layout(mut self) {
+        if self.session.peek().layout_draft.is_some() {
+            self.session.write().layout_draft = None;
+            self.engine.set_draft(false);
+        }
+    }
     pub fn reset(mut self) {
         let epoch = self.session.peek().epoch + 1;
         self.session.set(Session {

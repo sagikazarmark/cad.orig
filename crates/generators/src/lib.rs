@@ -83,6 +83,12 @@ fn registered(id: &str) -> Option<&'static Entry> {
 pub fn family(id: &str) -> Option<&'static str> {
     registered(id).map(|e| e.family)
 }
+pub fn families() -> Vec<&'static str> {
+    let mut names: Vec<_> = REGISTRY.iter().map(|e| e.family).collect();
+    names.sort_unstable();
+    names.dedup();
+    names
+}
 pub fn supports_materialize(id: &str) -> bool {
     registered(id).is_some_and(|e| e.expand.is_some())
 }

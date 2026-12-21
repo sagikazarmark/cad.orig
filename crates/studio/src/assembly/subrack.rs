@@ -29,12 +29,6 @@ impl Editor {
         self.session.write().layout_draft = dirty.then_some(d);
         self.engine.set_draft(dirty);
     }
-    pub fn cancel_rack(mut self) {
-        if self.session.peek().layout_draft.is_some() {
-            self.session.write().layout_draft = None;
-            self.engine.set_draft(false);
-        }
-    }
     fn apply(mut self) {
         let next = self.rack_design();
         if next == *self.design.peek() || materialize(&next).is_err() {
@@ -62,7 +56,7 @@ impl Editor {
         } else {
             display(&next.parameters["bays"][0]["id"])
         };
-        self.cancel_rack();
+        self.cancel_layout();
         self.show(next, true);
     }
     fn change_rack(self, edit: impl FnOnce(&mut Subrack)) {
@@ -285,7 +279,7 @@ pub fn Configurator(mut editor: Editor, ready: bool, onfork: EventHandler<Design
             }
             div {class:"flex flex-wrap gap-1",
                 button {class:"btn btn-sm btn-primary",id:"rack-apply",disabled:!dirty||!valid,onclick:move |_|editor.apply(),"Apply"}
-                button {class:"btn btn-sm",disabled:!dirty,onclick:move |_|editor.cancel_rack(),"Cancel"}
+                button {class:"btn btn-sm",disabled:!dirty,onclick:move |_|editor.cancel_layout(),"Cancel"}
                 button {class:"btn btn-sm",disabled:dirty||undo==0,onclick:move |_|editor.history(false),"Undo"}
                 button {class:"btn btn-sm",disabled:dirty||redo==0,onclick:move |_|editor.history(true),"Redo"}
             }

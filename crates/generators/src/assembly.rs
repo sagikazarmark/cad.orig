@@ -55,11 +55,15 @@ pub(crate) type Anchors = Vec<(String, Rigid)>;
 
 pub(crate) trait Anchored: Registered {
     fn anchors(&self) -> Anchors;
+    fn reference_only(&self) -> bool {
+        false
+    }
 }
 
 struct Component {
     spec: Spec,
     anchors: fn(&Design) -> Anchors,
+    reference_only: fn(&Design) -> bool,
     #[cfg(feature = "kernel")]
     build: fn(&Design) -> anyhow::Result<cad_kit::Part>,
 }
@@ -67,6 +71,9 @@ struct Component {
 fn component<T: Anchored>() -> Component {
     Component {
         spec: Spec::of::<T>(),
+        reference_only: |d| {
+            parameters::decode::<T>(&d.parameters).is_ok_and(|v| v.reference_only())
+        },
         anchors: |design| {
             parameters::decode::<T>(&design.parameters)
                 .expect("validated component")
@@ -196,11 +203,8 @@ impl v2::Document {
         let mut asset_bytes = 0;
         for (i, def) in self.definitions.iter().enumerate() {
             let path = format!("/definitions/{i}");
-            if def.component.model == crate::subrack::Shape::ID
-                && !def.reference
-                && let Ok(shape) =
-                    parameters::decode::<crate::subrack::Shape>(&def.component.parameters)
-                && shape.reference()
+            if !def.reference
+                && lookup(&def.component).is_some_and(|c| (c.reference_only)(&def.component))
             {
                 issues.push(Diagnostic::error(
                     &format!("{path}/reference"),
