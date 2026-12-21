@@ -28,6 +28,10 @@ geometry=read("geometry")
 for engine in ["native","worker"]:
     result=geometry[engine]
     assert len(result["bounds"])==5 and result["slicer_manifold"]==4
+    assert len(result["seat_mm"])==4 and all(0<=d<=.001 for d in result["seat_mm"])
+    gaps=sorted(result["bin_gaps_mm"])
+    assert len(gaps)==6 and all(abs(x-y)<=.001 for x,y in zip(gaps,[.5]*5+[42.5]))
+    assert abs(result["print_row_mm"]-354)<=.1
     for test in ["S_plate","S_bin","stack","S_stack"]:
         distance,volume,wrong=result["fit"][test]
         assert 0<=distance<=.001 and 0<=volume<=.001 and wrong>.001
@@ -62,6 +66,8 @@ for name,cases in grid.items():
         assert all(not c["violations"] for c in cases)
     if name in ("preview","move","rotate","undo","fork","return"):
         assert all(c["uploads"]+c["builds"]+c.get("misses",0)==0 for c in cases)
+    if name in ("height","divider"):
+        assert all((c["hits"],c["misses"],c["builds"],c["uploads"])==(3,1,1,5) for c in cases)
     print()
 for file in ("timings","bench"):
     a,b=(read(f"{version}/{file}") for version in ("base","candidate"))

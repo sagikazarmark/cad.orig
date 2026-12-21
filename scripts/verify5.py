@@ -1,5 +1,6 @@
 """Independent Stu142 dimension gauges and readers for trusted local bundles."""
 import json
+from itertools import combinations
 from math import hypot
 from pathlib import Path
 import subprocess
@@ -92,6 +93,11 @@ def check(path):
         assert all(b"M5_PRIVATE" not in z.read(n) for n in z.namelist())
         names=["plate","bin-1","bin-2","bin-3","bin-3"]
         world=step(z,"assembly.step",5)
+        # step() also intersects all ten pairs. Measure clearances even
+        # when bounding boxes happen to overlap (e.g. bin feet and plate).
+        seated=[BRepExtrema_DistShapeShape(world[0],s).Value() for s in world[1:]]
+        gaps=[BRepExtrema_DistShapeShape(a,b).Value() for a,b in combinations(world[1:],2)]
+        assert max(seated)<=.001 and abs(min(gaps)-.5)<=.001,(seated,gaps)
         for s,b in zip(world,[(0,0,0,126,84,6.25),(.25,.25,2,83.75,41.75,26.8),
                             (84.25,.25,2,125.75,83.75,26.8),(.25,42.25,2,41.75,83.75,26.8),
                             (42.25,42.25,2,83.75,83.75,26.8)]):
@@ -137,12 +143,14 @@ def check(path):
         copies=[(name,matrix({"rotation":[0]*3,"translation":xyz})) for name,xyz in zip(names,positions)]
         glb(z.read("assembly.glb"),meshes,copies,parts,check_normals=True)
         assert [i[0] for i in items]==names
-        list(plate(meshes,items,parts))
+        row=list(plate(meshes,items,parts))
+        close(row[-1][2],(312.5,0,0,354,41.5,24.8),.1)
         beds={}
         for key,(pts,faces) in meshes.items():
             assert abs(mesh_volume(pts,faces)/measure(local[key])["volume_mm3"]-1)<.002
             single,items,_=package(z.read(f"parts/{key}.3mf"),wrapper)
             assert single=={key:(pts,faces)}
+            glb(z.read(f"parts/{key}.glb"),single,[(key,copies[0][1])],parts,check_normals=True)
             (_,points,b),=plate(single,items,parts)
             close(items[0][1][:9],(1,0,0,0,1,0,0,0,1))
             stl(z.read(f"parts/{key}.stl"),points,faces)
@@ -157,6 +165,7 @@ def check(path):
                 report=subprocess.check_output(["prusa-slicer","--datadir",tmp,"--info",file],text=True)
                 assert "manifold = yes" in report,report
         return dict(bounds=[box(s) for s in world],bed=beds,slicer_manifold=len(parts),
+                    seat_mm=seated,bin_gaps_mm=gaps,print_row_mm=row[-1][2][3],
                     volumes={k:measure(s)["volume_mm3"] for k,s in local.items()},fit=fit(local["bin-3"],base))
 
 def extra(root):

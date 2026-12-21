@@ -86,7 +86,8 @@ normal CLI afterward. Always give its container a separate worker target.
   constructions and serialized output and carries a shared-kernel risk.
 * Mesh checks follow `verify1.py`: directed edges, vertex links, connectivity,
   orientation, nonzero triangles, volume within 0.2% of STEP, STL records,
-  strict lib3mf and ZIP/XML transforms, GLB corner positions and normals.
+  strict lib3mf and ZIP/XML transforms, GLB corner positions and normals
+  for all four part files as well as the world assembly.
   The turned 2×1 case exchanges world axes while preserving the original
   bed orientation. The divided part has four sampled voids and continuous
   crossed walls to z=18. Selected browser 3MF matches the bundle. A synthetic
@@ -106,6 +107,12 @@ the old CLI rejects the new model IDs. The independent reimport
 [fork and coupon report](evidence/project/geometry.json) was identical
 before and after. The M4 reader also passed rack field, fit, swap,
 coupon, fork, 32-occurrence control and coupon privacy checks.
+
+`just legacy-release` completed in a disposable tracked archive, including
+the route and prefix checks, synthetic preview suite, native and worker
+geometry, reference exclusions and browser compatibility. The archive had
+no private STL fixtures, so the existing script omitted the private unit
+tests and picking example. `SLICER_INFO_ONLY=1` skipped toolpaths.
 
 One shared-cache build returned an old Studio with array-index comparison
 despite current Rust tests. The browser comparison assertion caught it.

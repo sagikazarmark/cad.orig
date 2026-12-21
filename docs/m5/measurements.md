@@ -12,9 +12,11 @@ The [OCP results](evidence/geometry.json) agree across native and browser.
 Five world solids span 126 × 84 × 26.8 mm. The 126 × 84 × 6.25 plate
 has volume 28,721.064 mm³. Single bins measure 41.5 × 41.5 × 24.8 and
 14,953.919 mm³ each; doubles measure 83.5 × 41.5 × 24.8 (or exchanged
-axes) and 28,055.177 mm³ each. Four plate contacts, six separated pairs.
+axes) and 28,055.177 mm³ each. Both STEP assemblies have four zero-gap
+plate contacts. Five bin pairs clear by 0.5 mm and one by 42.5 mm.
 Manifold slicer reports for all four unique part files in both paths.
-No single-copy bed envelope exceeds 256 mm. The full print row does.
+No single-copy bed envelope exceeds 256 mm. The full print row spans
+354 mm including the four 5 mm gaps.
 
 |Measured pair|Seating gap mm|Common mm³|Common after +0.6 X mm³|
 |---|---:|---:|---:|
