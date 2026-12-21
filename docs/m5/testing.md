@@ -33,6 +33,7 @@ directory being rebuilt. For M4.5 regression `BASE_DIST` is the earlier
 export M45_DIST=/absolute/path/to/frozen-m45
 export BASE_DIST=/absolute/path/to/pre-project
 just project-full
+M45_CLI=/path/to/frozen/cad M45_SMOKE=/path/to/m45/smoke just m5-compat
 just m5-rollback
 just m5-full
 ```

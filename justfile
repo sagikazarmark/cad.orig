@@ -57,6 +57,9 @@ m5-browser:
 m5-rollback:
     node scripts/grid5.mjs rollback "${DIST:-dist}"
 
+m5-compat:
+    python3 scripts/compat5.py
+
 m5-bench:
     node scripts/grid5.mjs bench "${DIST:-dist}"
 
