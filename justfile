@@ -18,3 +18,6 @@ disposable-integration:
 
 profile-viewport:
     sh scripts/probe425.sh
+
+viewport-workflows:
+    actionlint .github/workflows/viewport.yaml projects/dioxus-viewport/.github/workflows/*.yaml

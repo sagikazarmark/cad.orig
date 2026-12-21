@@ -6,7 +6,8 @@ case "$1" in
   summary)
     sh scripts/check35.sh summary
     sh scripts/check4.sh summary
-    exec python3 scripts/summary425.py "${2:-docs/m4.25/evidence}" ;;
+    python3 scripts/summary425.py docs/m4.25/evidence
+    exec python3 scripts/summary425.py docs/m4.25/evidence/reverse ;;
   standalone|external-consumer|disposable-integration) ;;
   *) exit 2 ;;
 esac
@@ -50,6 +51,7 @@ EOF
   disposable-integration)
     # Use one warm target in sequence, retaining separate output distributions.
     export CARGO_TARGET_DIR="$stage/build" SLICER_INFO_ONLY=1
+    cargo metadata --format-version 1 --locked > "$stage/original.json"
     for mode in base candidate; do
       python3 scripts/integrate425.py "$stage/$mode" "$mode"
       (
@@ -60,11 +62,29 @@ EOF
         sh scripts/profile35.sh profile dist
         if [ "$mode" = candidate ]; then
           SOFTWARE=1 node scripts/test05.mjs
+          node scripts/recovery05.mjs
+          scripts/verified.sh cargo test --release --locked -p cad-runtime -p generators -p cad-kit --features generators/kernel
           sh scripts/check4.sh smoke
           PROFILE_DIST="$PWD/profile" NO_GPU=1 sh scripts/check35.sh smoke
         fi
         RESULTS=out/quick/soak node scripts/subrack4.mjs soak profile
       )
     done
-    sh "$root/scripts/compare425.sh" "$stage/base" "$stage/candidate" ;;
+    sh "$root/scripts/compare425.sh" "$stage/base" "$stage/candidate"
+    for mode in base candidate; do
+      mv "$stage/$mode/out/paired" "$stage/$mode/out/first"
+    done
+    sh "$root/scripts/compare425.sh" "$stage/candidate" "$stage/base"
+    (
+      cd "$stage/candidate/projects/dioxus-viewport"
+      unset CARGO_TARGET_DIR
+      just demo-build
+    )
+    demo="$stage/candidate/projects/dioxus-viewport/demo/dist/public"
+    python3 scripts/evidence425.py "$stage" "$demo" "$stage/evidence" first
+    python3 scripts/evidence425.py "$stage" "$demo" "$stage/evidence/reverse"
+    python3 scripts/summary425.py "$stage/evidence"
+    python3 scripts/summary425.py "$stage/evidence/reverse"
+    cargo metadata --format-version 1 --locked > "$stage/after.json"
+    cmp "$stage/original.json" "$stage/after.json" ;;
 esac
