@@ -17,9 +17,24 @@ use parameters::{Design, Parameters};
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 
+mod grid;
 mod interaction;
 mod measure;
 mod subrack;
+pub use grid::Grid;
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Custom {
+    Rack,
+    Grid,
+}
+pub fn custom(id: &str) -> Option<Custom> {
+    match id {
+        generators::subrack::Subrack::ID => Some(Custom::Rack),
+        generators::gridfinity::Layout::ID => Some(Custom::Grid),
+        _ => None,
+    }
+}
 use interaction::{Action, Tools};
 pub use interaction::{Overlay, Trial};
 pub use measure::{Measure, Measurement};
@@ -45,7 +60,7 @@ impl Snapshot {
 
 #[derive(Default)]
 pub struct Session {
-    rack_draft: Option<Design>,
+    layout_draft: Option<Design>,
     selected: String,
     undo: Vec<Snapshot>,
     redo: Vec<Snapshot>,
@@ -170,7 +185,10 @@ impl Editor {
 
     pub fn pending(self) -> bool {
         let state = self.session.read();
-        state.rack_draft.is_some() || state.invalid || state.placing || state.action != Action::Idle
+        state.layout_draft.is_some()
+            || state.invalid
+            || state.placing
+            || state.action != Action::Idle
     }
 
     fn doc(self) -> Document {
@@ -200,14 +218,17 @@ impl Editor {
 
     pub fn pick(mut self, hit: Option<Hit>) {
         self.whole.set(false);
-        if self.design.peek().model == "modular-subrack"
+        if let Some(kind) = custom(&self.design.peek().model)
             && let Some(h) = hit
         {
             let m = self.engine.manifest();
             if m["revision"] == h.revision
-                && let Some((id, _)) = m["instances"][h.instance.0 as usize]["id"]
+                && let Some(id) = m["instances"][h.instance.0 as usize]["id"]
                     .as_str()
-                    .and_then(|id| id.split_once('-'))
+                    .and_then(|id| match kind {
+                        Custom::Rack => id.split_once('-').map(|v| v.0),
+                        Custom::Grid => (id != "plate").then_some(id),
+                    })
             {
                 self.session.write().selected = id.into();
             }

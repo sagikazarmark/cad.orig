@@ -171,6 +171,22 @@ pub struct State {
 pub struct Library(pub Signal<State>);
 
 impl Library {
+    pub fn snapshots(self) -> Vec<(String, Design)> {
+        let state = self.0.read();
+        state
+            .project
+            .iter()
+            .flat_map(|p| &p.documents)
+            .filter(|d| {
+                !d.trashed
+                    && matches!(
+                        d.design.model.as_str(),
+                        "gridfinity-bin" | "gridfinity-baseplate"
+                    )
+            })
+            .map(|d| (d.name.clone(), d.design.clone()))
+            .collect()
+    }
     pub fn active(self) -> bool {
         self.0.peek().project.is_some()
     }

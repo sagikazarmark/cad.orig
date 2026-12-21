@@ -17,7 +17,7 @@ impl Editor {
     fn rack_design(self) -> Design {
         self.session
             .read()
-            .rack_draft
+            .layout_draft
             .clone()
             .unwrap_or_else(|| (self.design)())
     }
@@ -26,12 +26,12 @@ impl Editor {
         edit(&mut d.parameters);
         self.import_id += 1;
         let dirty = d != *self.design.peek();
-        self.session.write().rack_draft = dirty.then_some(d);
+        self.session.write().layout_draft = dirty.then_some(d);
         self.engine.set_draft(dirty);
     }
     pub fn cancel_rack(mut self) {
-        if self.session.peek().rack_draft.is_some() {
-            self.session.write().rack_draft = None;
+        if self.session.peek().layout_draft.is_some() {
+            self.session.write().layout_draft = None;
             self.engine.set_draft(false);
         }
     }
@@ -111,7 +111,7 @@ impl Editor {
             .unwrap_or(&bays[0])["id"]
             .as_str()
             .unwrap();
-        let preview = state.rack_draft.as_ref().and_then(|draft| {
+        let preview = state.layout_draft.as_ref().and_then(|draft| {
             let layout = materialize(draft).ok()?;
             let previous: Design =
                 serde_json::from_value(manifest["configuration"].clone()).ok()?;
@@ -152,7 +152,7 @@ pub fn Configurator(mut editor: Editor, ready: bool, onfork: EventHandler<Design
     let p = &d.parameters;
     let bays = p["bays"].as_array().unwrap();
     let state = editor.session.read();
-    let dirty = state.rack_draft.is_some();
+    let dirty = state.layout_draft.is_some();
     let index = bays
         .iter()
         .position(|b| b["id"] == state.selected)

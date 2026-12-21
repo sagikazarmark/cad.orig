@@ -255,7 +255,8 @@ pub fn ExportPanel(
     engine: CadEngine,
     ready: bool,
     embedded: bool,
-    rack: bool,
+    layout: bool,
+    field: bool,
     coupon: bool,
     parts: Vec<Value>,
     mut target: Signal<Option<String>>,
@@ -282,15 +283,17 @@ pub fn ExportPanel(
     rsx! {
         div { class: "manufacture mt-5 grid min-w-0 content-start gap-2.5 border-t border-base-300 pt-4",
             h2 { class: "text-base font-semibold tracking-tight", "Export" }
-            if rack {
+            if layout {
                 p {class:"text-xs", "Private: Save JSON, Manifest and All files ZIP contain source. ZIP includes BOM text + JSON. Assembly STEP uses world coordinates; part prints use local bed poses."}
                 if coupon {
                     button {id:"prototype",class:"btn btn-primary btn-sm h-auto py-2",disabled:!ready,
                         onclick:move |_| engine.export(ExportFormat::Prototype,None),
                         "Coupon ZIP · 3MF + STLs"
                     }
-                } else {
+                } else if field {
                     p {class:"text-xs text-warning-content bg-warning p-2 rounded-field","Field exceeds A1. Choose Fit coupon for the bench plate."}
+                } else {
+                    p {class:"text-xs","Select a part for one bed-flat STL or 3MF. The full row can exceed A1. World STEP is for assembly review."}
                 }
             }
             div { class: "grid min-w-0 gap-1",

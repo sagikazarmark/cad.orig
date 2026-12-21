@@ -49,6 +49,15 @@ m5-cli:
 m5-examples:
     python3 scripts/native5.py "$(mktemp -d "$PWD/out/m5-cli.XXXXXXXX")"
 
+m5-browser:
+    node scripts/grid5.mjs tour "${DIST:-dist}"
+
+m5-rollback:
+    node scripts/grid5.mjs rollback "${DIST:-dist}"
+
+m5-third:
+    sh scripts/third5.sh
+
 legacy-release:
     SLICER_INFO_ONLY=1 sh scripts/check35.sh release
 

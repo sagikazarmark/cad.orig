@@ -5,6 +5,7 @@ mod memory;
 mod projects;
 mod views;
 
+use assembly::Custom;
 use cad_runtime::{FailureKind, use_cad_engine};
 use daisy::components::{
     alert::{Alert, AlertColor},
@@ -19,7 +20,8 @@ use daisy::components::{
 use dioxus::{prelude::*, web::WebEventExt};
 use dioxus_parameters::ParameterForm;
 use dioxus_viewport::{Geometry, Hit, Orientation, Pose, Scene};
-use parameters::{Design, Diagnostic};
+use generators::gridfinity::{Baseplate, Bin};
+use parameters::{Design, Diagnostic, Parameters};
 use serde_json::Value;
 use wasm_bindgen::JsCast;
 
@@ -39,6 +41,7 @@ fn query() -> web_sys::UrlSearchParams {
 }
 
 fn app() -> Element {
+    let mut creating = use_signal(|| false);
     let catalog = use_hook(generators::catalog);
     let debug = use_hook(|| query().has("debug"));
     let engine = use_cad_engine();
@@ -124,7 +127,9 @@ fn app() -> Element {
     };
     let current = design();
     let assembling = current.model == "assembly";
-    let rack = current.model == "modular-subrack";
+    let custom = assembly::custom(&current.model);
+    let rack = custom == Some(Custom::Rack);
+    let layout = generators::supports_materialize(&current.model);
     let coupon = rack && current.parameters["coupon"] == true;
     let embedded = assembling
         && current.parameters["definitions"]
@@ -145,14 +150,16 @@ fn app() -> Element {
         let hidden = hidden.read();
         let suppressed = editor.hidden.read();
         let spread = exploded() && scene.bodies().len() > 1;
-        let rack_scene = design.read().model == "modular-subrack";
-        if hidden.is_empty() && suppressed.is_empty() && !spread && !rack_scene {
+        let kind = assembly::custom(&design.read().model);
+        if hidden.is_empty() && suppressed.is_empty() && !spread && kind.is_none() {
             return Some(Geometry(scene));
         }
         let source = engine.manifest();
         let mut bodies = scene.bodies().to_vec();
-        if rack_scene {
-            editor.highlight_rack(&source, &mut bodies);
+        match kind {
+            Some(Custom::Rack) => editor.highlight_rack(&source, &mut bodies),
+            Some(Custom::Grid) => editor.highlight_grid(&source, &mut bodies),
+            None => {}
         }
         let [lo, hi] = scene.bounds();
         let offset = (hi[2] - lo[2]).max(10.) * 0.75;
@@ -201,6 +208,25 @@ fn app() -> Element {
     };
     let info = if debug { trace.as_str() } else { "" };
     let theme = if dark() { "dark" } else { "light" };
+    let dimensions = match current.model.as_str() {
+        Bin::ID => parameters::decode::<Bin>(&current.parameters)
+            .ok()
+            .map(|b| b.dimensions()),
+        Baseplate::ID => parameters::decode::<Baseplate>(&current.parameters)
+            .ok()
+            .map(|p| p.dimensions()),
+        _ => None,
+    }
+    .filter(|_| valid);
+    let mut fork = move |fork: Design| {
+        if library.active() {
+            desk.fork();
+            return;
+        }
+        original.set(Some(design()));
+        editor.reset();
+        edit(fork, true);
+    };
     let models = catalog
         .iter()
         .map(|s| NativeSelectOption::new(s.id.to_owned(), s.name).form_value(s.id))
@@ -211,7 +237,7 @@ fn app() -> Element {
             class: "studio bg-base-100 text-base-content text-sm",
             "data-theme": theme, "data-engine": info,
             onkeydown:move |event| {
-                if event.key()==Key::Escape && !event.is_composing() {editor.cancel(); editor.cancel_rack();}
+                if event.key()==Key::Escape && !event.is_composing() {creating.set(false);editor.cancel(); editor.cancel_rack();}
             },
             header {
                 inert:busy.then_some(""),
@@ -237,6 +263,7 @@ fn app() -> Element {
                 }
                 projects::Switcher{desk,valid}
                 div { class: "actions ml-auto flex w-full items-center gap-2 md:w-auto",
+                    button{id:"create",class:"btn btn-sm btn-primary",aria_expanded:"{creating}",onclick:move |_|creating.toggle(),"Create"}
                     Label {
                         html_for: "import", appearance: LabelAppearance::None,
                         class: "file btn btn-sm relative overflow-hidden focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary",
@@ -304,6 +331,26 @@ fn app() -> Element {
                 }
             }
             aside { class: "inputs border-r border-base-300 p-4", aria_labelledby: "parameters",
+                if creating(){
+                    section{class:"grid gap-2 mb-4 rounded-box border border-base-300 p-2",
+                        button{class:"btn btn-sm",onclick:move |_|creating.set(false),"Back to design"}
+                        for family in ["Gridfinity","Rack","Assembly","Parts"]{
+                            details{open:family=="Gridfinity",
+                                summary{class:"cursor-pointer font-semibold py-1","{family}"}
+                                for s in generators::catalog().into_iter().filter(|s|generators::family(s.id)==Some(family)){
+                                    button{id:"create-{s.id}",class:"btn btn-sm w-full h-auto my-1 py-2 grid text-left justify-start",
+                                        onclick:move |_|{
+                                            creating.set(false);
+                                            if library.active(){desk.add(s.defaults.clone());}else{editor.reset();edit(s.defaults.clone(),true);}
+                                        },
+                                        span{if family=="Gridfinity"{span{aria_hidden:"true",class:"font-mono text-primary",match s.id{Bin::ID=>"╰─╯ ",Baseplate::ID=>"⊞⊞⊞ ",_=>"▰▥ "}}}"{s.name}"}
+                                        small{class:"font-normal","{s.description}"}
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 h1 { id: "parameters", class: "text-base font-semibold tracking-tight", "Parameters" }
                 p { class: "description mt-1 mb-4 text-xs leading-relaxed text-base-content/75", "{spec.description}" }
                 if !message().is_empty() {
@@ -320,18 +367,23 @@ fn app() -> Element {
                             },"Download source JSON"}
                             button {id:"return-rack",class:"btn btn-sm",onclick:move |_|{
                                 if let Some(d)=original(){editor.reset();edit(d,true);original.set(None);}
-                            },"Return to subrack"}
+                            },if source.model==generators::subrack::Subrack::ID{"Return to subrack"}else{"Return to layout"}}
                         }
                     }
                     assembly::Inspector { editor }
+                } else if custom==Some(Custom::Grid) {
+                    assembly::Grid{key:"grid-{form_session}",editor,ready,onfork:fork}
                 } else if rack {
-                    assembly::Configurator {editor, ready, onfork:move |fork:Design|{
-                        if library.active(){desk.fork();return;}
-                        original.set(Some(design()));
-                        editor.reset();
-                        edit(fork,true);
-                    }}
+                    assembly::Configurator {editor, ready, onfork:fork}
                 } else {
+                    if let Some([x,y,z])=dimensions{
+                        p{class:"mb-3 text-xs font-semibold","{x} × {y} × {z} mm · fits A1 envelope"}
+                    }
+                    if layout {
+                        button{class:"btn btn-sm",disabled:!ready,onclick:move |_|{
+                            if let Ok(e)=generators::materialize(&design()){fork(Design::new(&e.document));}
+                        },"Open as editable assembly"}
+                    }
                     ParameterForm {
                         reset_id: revision_key(), spec: spec.clone(), value: current,
                         onchange: move |next: Design| {
@@ -416,7 +468,7 @@ fn app() -> Element {
                         Button { size: ButtonSize::Sm, onclick: move |_| selection.set(None), "Clear selection" }
                     }
                 }
-                views::ExportPanel { engine, ready, parts, target, embedded, rack, coupon }
+                views::ExportPanel { engine, ready, parts, target, embedded, layout, coupon, field:rack&&!coupon }
             }
             footer {
                 class: "col-span-full flex max-h-28 min-h-[42px] items-center gap-2 overflow-auto border-y border-base-300 bg-base-100 px-4 py-2 text-xs",
