@@ -1,0 +1,19 @@
+{
+  "control": {
+    "bytes": 22072004,
+    "gzip9": 6396024,
+    "sha256": "a6a7a450a3adab915c76a1c1c73374c779e269ba6f61ec195ad9289ab7c2cbdc",
+    "workload": [
+      "__wbg_workload_free",
+      "workload_new",
+      "workload_report",
+      "workload_take"
+    ]
+  },
+  "cad": {
+    "bytes": 20003915,
+    "gzip9": 5943270,
+    "sha256": "23467607fdafbf27118be480f69d6a77498ff84e1beb7e84101aad4bb7cfce86",
+    "workload": []
+  }
+}

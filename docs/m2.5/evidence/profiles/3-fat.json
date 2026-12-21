@@ -1,0 +1,14 @@
+{
+  "studio/studio": {
+    "named": {
+      "bytes": 16471112,
+      "gzip9": 4299218,
+      "sha256": "6d9f8bb26db7bca29d150a17eaf0da0ce534d9a0939f8a4ee713a3beda28ce21"
+    },
+    "stripped": {
+      "bytes": 13418747,
+      "gzip9": 3907458,
+      "sha256": "2d0dc78ac30fe2deca8b56cae0046dc00a9d0d318e57525a5a9be928831426a5"
+    }
+  }
+}

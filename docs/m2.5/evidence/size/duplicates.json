@@ -1,0 +1,548 @@
+{
+  "shell": {
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "document": {
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "defaults": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "router": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "unused": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "button": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "typed": {
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "fields": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "gloo-timers": [
+      "v0.3.0",
+      "v0.4.1"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "small": {
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "perf": {
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "unicode": {
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "regular": {
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "fancy": {
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "both": {
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "json": {
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "ordered": {
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "decimal": {
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "resolve": {
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "validate": {
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "exact": {
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "draft": {
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "builder": {
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "pattern": {
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "iterate": {
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "configured": {
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "core": {
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "render": {
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "kit": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "held-shell": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "gloo-timers": [
+      "v0.3.0",
+      "v0.4.1"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "held-typed": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "gloo-timers": [
+      "v0.3.0",
+      "v0.4.1"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "held-exact": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "gloo-timers": [
+      "v0.3.0",
+      "v0.4.1"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "held-configured": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "gloo-timers": [
+      "v0.3.0",
+      "v0.4.1"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "held-core": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "gloo-timers": [
+      "v0.3.0",
+      "v0.4.1"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "held-render": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "gloo-timers": [
+      "v0.3.0",
+      "v0.4.1"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "held-kit": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "gloo-timers": [
+      "v0.3.0",
+      "v0.4.1"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "forms": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "gloo-timers": [
+      "v0.3.0",
+      "v0.4.1"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "auto": {
+    "foldhash": [
+      "v0.1.5",
+      "v0.2.0"
+    ],
+    "hashbrown": [
+      "v0.15.5",
+      "v0.17.2"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "studio": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "foldhash": [
+      "v0.1.5",
+      "v0.2.0"
+    ],
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "gloo-timers": [
+      "v0.3.0",
+      "v0.4.1"
+    ],
+    "hashbrown": [
+      "v0.15.5",
+      "v0.17.2"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "cad": {
+    "glam": [
+      "v0.30.10",
+      "v0.33.12"
+    ]
+  },
+  "m1": {
+    "foldhash": [
+      "v0.1.5",
+      "v0.2.0"
+    ],
+    "hashbrown": [
+      "v0.15.5",
+      "v0.17.2"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  },
+  "migration": {
+    "const-serialize": [
+      "v0.7.2",
+      "v0.8.0-alpha.0"
+    ],
+    "foldhash": [
+      "v0.1.5",
+      "v0.2.0"
+    ],
+    "getrandom": [
+      "v0.3.4",
+      "v0.4.4"
+    ],
+    "gloo-timers": [
+      "v0.3.0",
+      "v0.4.1"
+    ],
+    "hashbrown": [
+      "v0.15.5",
+      "v0.17.2"
+    ],
+    "num-bigint": [
+      "v0.4.8",
+      "v0.5.1"
+    ],
+    "rustc-hash": [
+      "v1.1.0",
+      "v2.1.5"
+    ]
+  }
+}

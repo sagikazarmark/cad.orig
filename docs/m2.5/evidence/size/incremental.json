@@ -1,0 +1,142 @@
+{
+  "shell": {
+    "cargo_s": 1.074,
+    "bindgen_s": 0.121
+  },
+  "document": {
+    "cargo_s": 0.766,
+    "bindgen_s": 0.111
+  },
+  "defaults": {
+    "cargo_s": 0.927,
+    "bindgen_s": 0.141
+  },
+  "router": {
+    "cargo_s": 1.041,
+    "bindgen_s": 0.136
+  },
+  "unused": {
+    "cargo_s": 1.068,
+    "bindgen_s": 0.147
+  },
+  "button": {
+    "cargo_s": 1.329,
+    "bindgen_s": 0.145
+  },
+  "typed": {
+    "cargo_s": 2.76,
+    "bindgen_s": 0.157
+  },
+  "fields": {
+    "cargo_s": 3.993,
+    "bindgen_s": 0.238
+  },
+  "small": {
+    "cargo_s": 1.02,
+    "bindgen_s": 0.19
+  },
+  "perf": {
+    "cargo_s": 1.123,
+    "bindgen_s": 0.237
+  },
+  "unicode": {
+    "cargo_s": 1.009,
+    "bindgen_s": 0.161
+  },
+  "regular": {
+    "cargo_s": 0.854,
+    "bindgen_s": 0.221
+  },
+  "fancy": {
+    "cargo_s": 1.233,
+    "bindgen_s": 0.26
+  },
+  "both": {
+    "cargo_s": 1.244,
+    "bindgen_s": 0.233
+  },
+  "json": {
+    "cargo_s": 1.01,
+    "bindgen_s": 0.114
+  },
+  "ordered": {
+    "cargo_s": 1.188,
+    "bindgen_s": 0.118
+  },
+  "decimal": {
+    "cargo_s": 0.932,
+    "bindgen_s": 0.125
+  },
+  "resolve": {
+    "cargo_s": 1.124,
+    "bindgen_s": 0.171
+  },
+  "validate": {
+    "cargo_s": 1.319,
+    "bindgen_s": 0.536
+  },
+  "exact": {
+    "cargo_s": 1.407,
+    "bindgen_s": 0.608
+  },
+  "draft": {
+    "cargo_s": 1.182,
+    "bindgen_s": 0.607
+  },
+  "builder": {
+    "cargo_s": 10.242,
+    "bindgen_s": 0.68
+  },
+  "pattern": {
+    "cargo_s": 8.166,
+    "bindgen_s": 0.537
+  },
+  "iterate": {
+    "cargo_s": 1.045,
+    "bindgen_s": 0.486
+  },
+  "configured": {
+    "cargo_s": 8.177,
+    "bindgen_s": 0.613
+  },
+  "core": {
+    "cargo_s": 1.289,
+    "bindgen_s": 0.894
+  },
+  "render": {
+    "cargo_s": 1.508,
+    "bindgen_s": 0.868
+  },
+  "kit": {
+    "cargo_s": 1.535,
+    "bindgen_s": 0.921
+  },
+  "held-shell": {
+    "cargo_s": 0.963,
+    "bindgen_s": 0.16
+  },
+  "held-typed": {
+    "cargo_s": 3.488,
+    "bindgen_s": 0.212
+  },
+  "held-exact": {
+    "cargo_s": 1.414,
+    "bindgen_s": 0.615
+  },
+  "held-configured": {
+    "cargo_s": 11.981,
+    "bindgen_s": 0.765
+  },
+  "held-core": {
+    "cargo_s": 1.462,
+    "bindgen_s": 0.885
+  },
+  "held-render": {
+    "cargo_s": 1.147,
+    "bindgen_s": 0.876
+  },
+  "held-kit": {
+    "cargo_s": 1.175,
+    "bindgen_s": 1.157
+  }
+}

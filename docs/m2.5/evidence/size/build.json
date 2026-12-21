@@ -1,0 +1,29 @@
+{
+  "commit": "78309fcdea99e786a17674e8d791828deab48ed8",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "bindgen": "wasm-bindgen 0.2.130",
+  "lock": "79ac9b98528cf95b3f9ee8eb7a5ce0049895f10d00e178408a4cee1c4314022c",
+  "target": "wasm32-unknown-unknown",
+  "profile": "Cargo release (workspace defaults)",
+  "jobs": 3,
+  "probeLock": "8c210921a041a7b25898f25e36ded671596ea277c4e631106fde400ad224555f",
+  "added": {
+    "name": "size25",
+    "version": "0.1.0",
+    "dependencies": [
+      "dioform",
+      "dioxus",
+      "dioxus-daisyui-components",
+      "fancy-regex",
+      "jsonschema",
+      "referencing",
+      "regex",
+      "schemaform",
+      "schemaform-dioxus",
+      "serde_json",
+      "wasm-bindgen",
+      "web-sys"
+    ]
+  }
+}

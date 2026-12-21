@@ -1,0 +1,7593 @@
+{
+  "browser": "157.0.8103.78",
+  "cpu": "AMD Ryzen 5 5500",
+  "node": "v24.22.3",
+  "args": [
+    "--enable-unsafe-swiftshader",
+    "--use-angle=swiftshader"
+  ],
+  "zlib": "1.4",
+  "routes": {
+    "resolve": {
+      "url": "/resolve/",
+      "check": [
+        "Code",
+        "Length"
+      ],
+      "requests": [
+        "resolve/app.css",
+        "resolve/index.html",
+        "resolve/size25.js",
+        "resolve/size25_bg.wasm",
+        "resolve/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "resolve/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "resolve/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 1501423,
+      "gzip9": 377746
+    },
+    "forms": {
+      "url": "/forms/?washer",
+      "check": "washer invalid → valid, placement applied",
+      "requests": [
+        "forms/app.css",
+        "forms/forms.js",
+        "forms/forms_bg.wasm",
+        "forms/index.html",
+        "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "forms/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "forms/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 13480499,
+      "gzip9": 3201332
+    },
+    "ordered": {
+      "url": "/ordered/",
+      "check": [
+        "{\"code\":\"bad\",\"length\":2.5}",
+        "{\"code\":\"CD34\",\"length\":2.5}"
+      ],
+      "requests": [
+        "ordered/app.css",
+        "ordered/index.html",
+        "ordered/size25.js",
+        "ordered/size25_bg.wasm",
+        "ordered/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "ordered/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "ordered/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 1245974,
+      "gzip9": 310444
+    },
+    "held-core": {
+      "url": "/held-core/",
+      "check": [
+        "blocked",
+        "{\"code\":\"CD34\",\"length\":2.5}"
+      ],
+      "requests": [
+        "held-core/app.css",
+        "held-core/index.html",
+        "held-core/size25.js",
+        "held-core/size25_bg.wasm",
+        "held-core/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "held-core/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "held-core/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "held-core/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 9070130,
+      "gzip9": 2219143
+    },
+    "unicode": {
+      "url": "/unicode/",
+      "check": [
+        "false",
+        "true"
+      ],
+      "requests": [
+        "unicode/app.css",
+        "unicode/index.html",
+        "unicode/size25.js",
+        "unicode/size25_bg.wasm",
+        "unicode/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "unicode/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "unicode/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 1883050,
+      "gzip9": 505210
+    },
+    "held-typed": {
+      "url": "/held-typed/",
+      "check": "blocked → Q:4.25",
+      "requests": [
+        "held-typed/app.css",
+        "held-typed/index.html",
+        "held-typed/size25.js",
+        "held-typed/size25_bg.wasm",
+        "held-typed/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "held-typed/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "held-typed/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "held-typed/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 2036000,
+      "gzip9": 490265
+    },
+    "configured": {
+      "url": "/configured/",
+      "check": [
+        "blocked: \"bad\" does not match \"^[A-Z]{2}[0-9]{2}$\"",
+        "{\"code\":\"CD34\",\"length\":2.5}"
+      ],
+      "requests": [
+        "configured/app.css",
+        "configured/index.html",
+        "configured/size25.js",
+        "configured/size25_bg.wasm",
+        "configured/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "configured/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "configured/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 7440715,
+      "gzip9": 1753867
+    },
+    "typed": {
+      "url": "/typed/",
+      "check": "blocked → Q:4.25",
+      "requests": [
+        "typed/app.css",
+        "typed/index.html",
+        "typed/size25.js",
+        "typed/size25_bg.wasm",
+        "typed/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "typed/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "typed/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 1775525,
+      "gzip9": 408434
+    },
+    "both": {
+      "url": "/both/",
+      "check": [
+        "false",
+        "true"
+      ],
+      "requests": [
+        "both/app.css",
+        "both/index.html",
+        "both/size25.js",
+        "both/size25_bg.wasm",
+        "both/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "both/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "both/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 2657324,
+      "gzip9": 727382
+    },
+    "held-kit": {
+      "url": "/held-kit/",
+      "check": "blocked → {\"code\":\"CD34\",\"length\":4.25}",
+      "requests": [
+        "held-kit/app.css",
+        "held-kit/index.html",
+        "held-kit/size25.js",
+        "held-kit/size25_bg.wasm",
+        "held-kit/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "held-kit/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "held-kit/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "held-kit/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 11051693,
+      "gzip9": 2652379
+    },
+    "regular": {
+      "url": "/regular/",
+      "check": [
+        "false",
+        "true"
+      ],
+      "requests": [
+        "regular/app.css",
+        "regular/index.html",
+        "regular/size25.js",
+        "regular/size25_bg.wasm",
+        "regular/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "regular/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "regular/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 2329727,
+      "gzip9": 629047
+    },
+    "render": {
+      "url": "/render/",
+      "check": "blocked → {\"code\":\"CD34\",\"length\":4.25}",
+      "requests": [
+        "render/app.css",
+        "render/index.html",
+        "render/size25.js",
+        "render/size25_bg.wasm",
+        "render/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "render/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "render/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "render/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 10075389,
+      "gzip9": 2424025
+    },
+    "unused": {
+      "url": "/unused/",
+      "check": [
+        "bad",
+        "CD34"
+      ],
+      "requests": [
+        "unused/app.css",
+        "unused/index.html",
+        "unused/size25.js",
+        "unused/size25_bg.wasm",
+        "unused/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "unused/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "unused/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "unused/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 1371616,
+      "gzip9": 341997
+    },
+    "kit": {
+      "url": "/kit/",
+      "check": "blocked → {\"code\":\"CD34\",\"length\":4.25}",
+      "requests": [
+        "kit/app.css",
+        "kit/index.html",
+        "kit/size25.js",
+        "kit/size25_bg.wasm",
+        "kit/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "kit/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "kit/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "kit/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 11051693,
+      "gzip9": 2652397
+    },
+    "document": {
+      "url": "/document/",
+      "check": [
+        "bad",
+        "CD34"
+      ],
+      "requests": [
+        "document/app.css",
+        "document/index.html",
+        "document/size25.js",
+        "document/size25_bg.wasm",
+        "document/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "document/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "document/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "document/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 1250460,
+      "gzip9": 302959
+    },
+    "small": {
+      "url": "/small/",
+      "check": [
+        "false",
+        "true"
+      ],
+      "requests": [
+        "small/app.css",
+        "small/index.html",
+        "small/size25.js",
+        "small/size25_bg.wasm",
+        "small/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "small/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "small/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 1513989,
+      "gzip9": 390413
+    },
+    "button": {
+      "url": "/button/",
+      "check": [
+        "bad",
+        "CD34"
+      ],
+      "requests": [
+        "button/app.css",
+        "button/index.html",
+        "button/size25.js",
+        "button/size25_bg.wasm",
+        "button/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "button/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "button/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "button/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 1412376,
+      "gzip9": 351872
+    },
+    "shell": {
+      "url": "/shell/",
+      "check": [
+        "bad",
+        "CD34"
+      ],
+      "requests": [
+        "shell/app.css",
+        "shell/index.html",
+        "shell/size25.js",
+        "shell/size25_bg.wasm",
+        "shell/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "shell/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "shell/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 1104424,
+      "gzip9": 259971
+    },
+    "core": {
+      "url": "/core/",
+      "check": [
+        "blocked",
+        "{\"code\":\"CD34\",\"length\":2.5}"
+      ],
+      "requests": [
+        "core/app.css",
+        "core/index.html",
+        "core/size25.js",
+        "core/size25_bg.wasm",
+        "core/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "core/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "core/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 8712702,
+      "gzip9": 2108867
+    },
+    "validate": {
+      "url": "/validate/",
+      "check": [
+        "blocked: \"bad\" does not match \"^[A-Z]{2}[0-9]{2}$\"",
+        "{\"code\":\"CD34\",\"length\":2.5}"
+      ],
+      "requests": [
+        "validate/app.css",
+        "validate/index.html",
+        "validate/size25.js",
+        "validate/size25_bg.wasm",
+        "validate/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "validate/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "validate/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 5545344,
+      "gzip9": 1424813
+    },
+    "defaults": {
+      "url": "/defaults/",
+      "check": [
+        "bad",
+        "CD34"
+      ],
+      "requests": [
+        "defaults/app.css",
+        "defaults/index.html",
+        "defaults/size25.js",
+        "defaults/size25_bg.wasm",
+        "defaults/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "defaults/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "defaults/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "defaults/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 1337430,
+      "gzip9": 325118
+    },
+    "router": {
+      "url": "/router/",
+      "check": [
+        "bad",
+        "CD34"
+      ],
+      "requests": [
+        "router/app.css",
+        "router/index.html",
+        "router/size25.js",
+        "router/size25_bg.wasm",
+        "router/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "router/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "router/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "router/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 1336616,
+      "gzip9": 325590
+    },
+    "perf": {
+      "url": "/perf/",
+      "check": [
+        "false",
+        "true"
+      ],
+      "requests": [
+        "perf/app.css",
+        "perf/index.html",
+        "perf/size25.js",
+        "perf/size25_bg.wasm",
+        "perf/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "perf/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "perf/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 1954459,
+      "gzip9": 512922
+    },
+    "held-render": {
+      "url": "/held-render/",
+      "check": "blocked → {\"code\":\"CD34\",\"length\":4.25}",
+      "requests": [
+        "held-render/app.css",
+        "held-render/index.html",
+        "held-render/size25.js",
+        "held-render/size25_bg.wasm",
+        "held-render/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "held-render/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "held-render/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "held-render/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 10305124,
+      "gzip9": 2496573
+    },
+    "auto": {
+      "url": "/auto/?mesh",
+      "check": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "requests": [
+        "auto/index.html",
+        "auto/lab.js",
+        "auto/lab_bg.wasm",
+        "auto/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "auto/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "auto/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 5934220,
+      "gzip9": 1470961
+    },
+    "draft": {
+      "url": "/draft/",
+      "check": [
+        "blocked: \"bad\" does not match \"^[A-Z]{2}[0-9]{2}$\"",
+        "{\"code\":\"CD34\",\"length\":2.5}"
+      ],
+      "requests": [
+        "draft/app.css",
+        "draft/index.html",
+        "draft/size25.js",
+        "draft/size25_bg.wasm",
+        "draft/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "draft/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "draft/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 5748684,
+      "gzip9": 1492054
+    },
+    "held-exact": {
+      "url": "/held-exact/",
+      "check": [
+        "blocked: \"bad\" does not match \"^[A-Z]{2}[0-9]{2}$\"",
+        "{\"code\":\"CD34\",\"length\":2.5}"
+      ],
+      "requests": [
+        "held-exact/app.css",
+        "held-exact/index.html",
+        "held-exact/size25.js",
+        "held-exact/size25_bg.wasm",
+        "held-exact/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "held-exact/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "held-exact/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "held-exact/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 6100856,
+      "gzip9": 1597190
+    },
+    "builder": {
+      "url": "/builder/",
+      "check": [
+        "blocked: \"bad\" does not match \"^[A-Z]{2}[0-9]{2}$\"",
+        "{\"code\":\"CD34\",\"length\":2.5}"
+      ],
+      "requests": [
+        "builder/app.css",
+        "builder/index.html",
+        "builder/size25.js",
+        "builder/size25_bg.wasm",
+        "builder/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "builder/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "builder/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 7454067,
+      "gzip9": 1756144
+    },
+    "fancy": {
+      "url": "/fancy/",
+      "check": [
+        "false",
+        "true"
+      ],
+      "requests": [
+        "fancy/app.css",
+        "fancy/index.html",
+        "fancy/size25.js",
+        "fancy/size25_bg.wasm",
+        "fancy/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "fancy/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "fancy/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 2625078,
+      "gzip9": 717613
+    },
+    "iterate": {
+      "url": "/iterate/",
+      "check": [
+        "blocked: \"bad\" does not match \"^[A-Z]{2}[0-9]{2}$\"",
+        "{\"code\":\"CD34\",\"length\":2.5}"
+      ],
+      "requests": [
+        "iterate/app.css",
+        "iterate/index.html",
+        "iterate/size25.js",
+        "iterate/size25_bg.wasm",
+        "iterate/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "iterate/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "iterate/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 5745453,
+      "gzip9": 1491973
+    },
+    "decimal": {
+      "url": "/decimal/",
+      "check": [
+        "{\"code\":\"bad\",\"length\":2.5}",
+        "{\"code\":\"CD34\",\"length\":2.5}"
+      ],
+      "requests": [
+        "decimal/app.css",
+        "decimal/index.html",
+        "decimal/size25.js",
+        "decimal/size25_bg.wasm",
+        "decimal/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "decimal/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "decimal/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 1215796,
+      "gzip9": 299637
+    },
+    "pattern": {
+      "url": "/pattern/",
+      "check": [
+        "blocked: \"bad\" does not match \"^[A-Z]{2}[0-9]{2}$\"",
+        "{\"code\":\"CD34\",\"length\":2.5}"
+      ],
+      "requests": [
+        "pattern/app.css",
+        "pattern/index.html",
+        "pattern/size25.js",
+        "pattern/size25_bg.wasm",
+        "pattern/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "pattern/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "pattern/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 7454135,
+      "gzip9": 1756167
+    },
+    "cad": {
+      "check": "OCCT coupon returned",
+      "requests": [
+        "cad/cad_worker.js",
+        "cad/cad_worker_bg.wasm",
+        "studio/engine-worker.js"
+      ],
+      "bytes": 25153326,
+      "gzip9": 7056571
+    },
+    "exact": {
+      "url": "/exact/",
+      "check": [
+        "blocked: \"bad\" does not match \"^[A-Z]{2}[0-9]{2}$\"",
+        "{\"code\":\"CD34\",\"length\":2.5}"
+      ],
+      "requests": [
+        "exact/app.css",
+        "exact/index.html",
+        "exact/size25.js",
+        "exact/size25_bg.wasm",
+        "exact/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "exact/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "exact/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 5748224,
+      "gzip9": 1492077
+    },
+    "json": {
+      "url": "/json/",
+      "check": [
+        "{\"code\":\"bad\",\"length\":2.5}",
+        "{\"code\":\"CD34\",\"length\":2.5}"
+      ],
+      "requests": [
+        "json/app.css",
+        "json/index.html",
+        "json/size25.js",
+        "json/size25_bg.wasm",
+        "json/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "json/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "json/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+      ],
+      "bytes": 1203756,
+      "gzip9": 298197
+    },
+    "fields": {
+      "url": "/fields/",
+      "check": "blocked → Q:4.25",
+      "requests": [
+        "fields/app.css",
+        "fields/index.html",
+        "fields/size25.js",
+        "fields/size25_bg.wasm",
+        "fields/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "fields/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "fields/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "fields/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 2492904,
+      "gzip9": 588960
+    },
+    "held-shell": {
+      "url": "/held-shell/",
+      "check": [
+        "bad",
+        "CD34"
+      ],
+      "requests": [
+        "held-shell/app.css",
+        "held-shell/index.html",
+        "held-shell/size25.js",
+        "held-shell/size25_bg.wasm",
+        "held-shell/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "held-shell/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "held-shell/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "held-shell/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 1363973,
+      "gzip9": 340484
+    },
+    "studio": {
+      "url": "/studio/?model=washer&debug",
+      "check": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "requests": [
+        "cad/cad_worker.js",
+        "cad/cad_worker_bg.wasm",
+        "studio/app.css",
+        "studio/engine-worker.js",
+        "studio/index.html",
+        "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "studio/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "studio/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js",
+        "studio/studio.js",
+        "studio/studio_bg.wasm"
+      ],
+      "bytes": 44265449,
+      "gzip9": 11611847
+    },
+    "held-configured": {
+      "url": "/held-configured/",
+      "check": [
+        "blocked: \"bad\" does not match \"^[A-Z]{2}[0-9]{2}$\"",
+        "{\"code\":\"CD34\",\"length\":2.5}"
+      ],
+      "requests": [
+        "held-configured/app.css",
+        "held-configured/index.html",
+        "held-configured/size25.js",
+        "held-configured/size25_bg.wasm",
+        "held-configured/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+        "held-configured/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+        "held-configured/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+        "held-configured/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+      ],
+      "bytes": 7848722,
+      "gzip9": 1862523
+    }
+  },
+  "samples": [
+    {
+      "round": 0,
+      "name": "resolve",
+      "compileMs": 2.9,
+      "readyMs": 62.7,
+      "streamMs": 10.5,
+      "domMs": 62.7
+    },
+    {
+      "round": 0,
+      "name": "forms",
+      "compileMs": 22,
+      "readyMs": 252.7,
+      "streamMs": 95.7,
+      "domMs": 252.7
+    },
+    {
+      "round": 0,
+      "name": "ordered",
+      "compileMs": 4.3,
+      "readyMs": 63.1,
+      "streamMs": 7.6,
+      "domMs": 63.1
+    },
+    {
+      "round": 0,
+      "name": "held-core",
+      "compileMs": 19.6,
+      "readyMs": 141,
+      "streamMs": 69.4,
+      "domMs": 141
+    },
+    {
+      "round": 0,
+      "name": "unicode",
+      "compileMs": 4.3,
+      "readyMs": 64.6,
+      "streamMs": 11.6,
+      "domMs": 64.6
+    },
+    {
+      "round": 0,
+      "name": "held-typed",
+      "compileMs": 5.7,
+      "readyMs": 75.2,
+      "streamMs": 11.7,
+      "domMs": 75.2
+    },
+    {
+      "round": 0,
+      "name": "configured",
+      "compileMs": 16.8,
+      "readyMs": 110.1,
+      "streamMs": 51.3,
+      "domMs": 110.1
+    },
+    {
+      "round": 0,
+      "name": "typed",
+      "compileMs": 5.3,
+      "readyMs": 65.1,
+      "streamMs": 10,
+      "domMs": 65.1
+    },
+    {
+      "round": 0,
+      "name": "both",
+      "compileMs": 6,
+      "readyMs": 63.7,
+      "streamMs": 19.1,
+      "domMs": 63.7
+    },
+    {
+      "round": 0,
+      "name": "held-kit",
+      "compileMs": 15.2,
+      "readyMs": 197.1,
+      "streamMs": 69.6,
+      "domMs": 197.1
+    },
+    {
+      "round": 0,
+      "name": "regular",
+      "compileMs": 5.2,
+      "readyMs": 60.4,
+      "streamMs": 13.5,
+      "domMs": 60.4
+    },
+    {
+      "round": 0,
+      "name": "render",
+      "compileMs": 14.8,
+      "readyMs": 174.3,
+      "streamMs": 61.2,
+      "domMs": 174.3
+    },
+    {
+      "round": 0,
+      "name": "unused",
+      "compileMs": 3,
+      "readyMs": 64.1,
+      "streamMs": 8.2,
+      "domMs": 64.1
+    },
+    {
+      "round": 0,
+      "name": "kit",
+      "compileMs": 16.6,
+      "readyMs": 192.3,
+      "streamMs": 66.5,
+      "domMs": 192.3
+    },
+    {
+      "round": 0,
+      "name": "document",
+      "compileMs": 2.6,
+      "readyMs": 56.7,
+      "streamMs": 7.4,
+      "domMs": 56.7
+    },
+    {
+      "round": 0,
+      "name": "small",
+      "compileMs": 3.8,
+      "readyMs": 63.3,
+      "streamMs": 11.3,
+      "domMs": 63.3
+    },
+    {
+      "round": 0,
+      "name": "button",
+      "compileMs": 2.6,
+      "readyMs": 64,
+      "streamMs": 10.1,
+      "domMs": 64
+    },
+    {
+      "round": 0,
+      "name": "shell",
+      "compileMs": 2.8,
+      "readyMs": 49,
+      "streamMs": 5.3,
+      "domMs": 49
+    },
+    {
+      "round": 0,
+      "name": "core",
+      "compileMs": 13.2,
+      "readyMs": 125.2,
+      "streamMs": 77,
+      "domMs": 125.2
+    },
+    {
+      "round": 0,
+      "name": "validate",
+      "compileMs": 8.5,
+      "readyMs": 79.1,
+      "streamMs": 34.2,
+      "domMs": 79.1
+    },
+    {
+      "round": 0,
+      "name": "defaults",
+      "compileMs": 3.3,
+      "readyMs": 78.9,
+      "streamMs": 8.3,
+      "domMs": 78.9
+    },
+    {
+      "round": 0,
+      "name": "router",
+      "compileMs": 7.4,
+      "readyMs": 70.6,
+      "streamMs": 10,
+      "domMs": 70.6
+    },
+    {
+      "round": 0,
+      "name": "perf",
+      "compileMs": 4.3,
+      "readyMs": 86.7,
+      "streamMs": 18.6,
+      "domMs": 86.7
+    },
+    {
+      "round": 0,
+      "name": "held-render",
+      "compileMs": 16.9,
+      "readyMs": 223.1,
+      "streamMs": 82.1,
+      "domMs": 223.1
+    },
+    {
+      "round": 0,
+      "name": "auto",
+      "compileMs": 14.1,
+      "streamMs": 48.5,
+      "domMs": 199.1,
+      "readyMs": 230.1
+    },
+    {
+      "round": 0,
+      "name": "draft",
+      "compileMs": 9.9,
+      "readyMs": 109.7,
+      "streamMs": 44.9,
+      "domMs": 109.7
+    },
+    {
+      "round": 0,
+      "name": "held-exact",
+      "compileMs": 13.7,
+      "readyMs": 82.8,
+      "streamMs": 35.3,
+      "domMs": 82.8
+    },
+    {
+      "round": 0,
+      "name": "builder",
+      "compileMs": 17.7,
+      "readyMs": 137.7,
+      "streamMs": 66.2,
+      "domMs": 137.7
+    },
+    {
+      "round": 0,
+      "name": "fancy",
+      "compileMs": 6.4,
+      "readyMs": 82.5,
+      "streamMs": 25,
+      "domMs": 82.5
+    },
+    {
+      "round": 0,
+      "name": "iterate",
+      "compileMs": 11.1,
+      "readyMs": 102.4,
+      "streamMs": 40.8,
+      "domMs": 102.4
+    },
+    {
+      "round": 0,
+      "name": "decimal",
+      "compileMs": 4.1,
+      "readyMs": 65.2,
+      "streamMs": 13,
+      "domMs": 65.2
+    },
+    {
+      "round": 0,
+      "name": "pattern",
+      "compileMs": 12.7,
+      "readyMs": 120.2,
+      "streamMs": 49.6,
+      "domMs": 120.2
+    },
+    {
+      "round": 0,
+      "name": "cad",
+      "compileMs": 55.4,
+      "readyMs": 359.8
+    },
+    {
+      "round": 0,
+      "name": "exact",
+      "compileMs": 15,
+      "readyMs": 127.1,
+      "streamMs": 42.3,
+      "domMs": 127.1
+    },
+    {
+      "round": 0,
+      "name": "json",
+      "compileMs": 3.9,
+      "readyMs": 59.9,
+      "streamMs": 8.3,
+      "domMs": 59.9
+    },
+    {
+      "round": 0,
+      "name": "fields",
+      "compileMs": 5.3,
+      "readyMs": 100.3,
+      "streamMs": 20.2,
+      "domMs": 100.3
+    },
+    {
+      "round": 0,
+      "name": "held-shell",
+      "compileMs": 4.4,
+      "readyMs": 87.6,
+      "streamMs": 12.4,
+      "domMs": 87.6
+    },
+    {
+      "round": 0,
+      "name": "studio",
+      "compileMs": 37,
+      "streamMs": 131,
+      "domMs": 342.7,
+      "readyMs": 1266.5
+    },
+    {
+      "round": 0,
+      "name": "held-configured",
+      "compileMs": 16.9,
+      "readyMs": 111.8,
+      "streamMs": 53.7,
+      "domMs": 111.8
+    },
+    {
+      "round": 1,
+      "name": "validate",
+      "compileMs": 9.5,
+      "readyMs": 116.3,
+      "streamMs": 47,
+      "domMs": 116.3
+    },
+    {
+      "round": 1,
+      "name": "held-core",
+      "compileMs": 14.5,
+      "readyMs": 111.4,
+      "streamMs": 60.5,
+      "domMs": 111.4
+    },
+    {
+      "round": 1,
+      "name": "held-exact",
+      "compileMs": 8.6,
+      "readyMs": 83.9,
+      "streamMs": 33.8,
+      "domMs": 83.9
+    },
+    {
+      "round": 1,
+      "name": "pattern",
+      "compileMs": 13,
+      "readyMs": 100.7,
+      "streamMs": 53.3,
+      "domMs": 100.7
+    },
+    {
+      "round": 1,
+      "name": "kit",
+      "compileMs": 16.3,
+      "readyMs": 231.5,
+      "streamMs": 77.4,
+      "domMs": 231.5
+    },
+    {
+      "round": 1,
+      "name": "button",
+      "compileMs": 3.5,
+      "readyMs": 66.2,
+      "streamMs": 9.9,
+      "domMs": 66.2
+    },
+    {
+      "round": 1,
+      "name": "studio",
+      "compileMs": 25.8,
+      "streamMs": 124.1,
+      "domMs": 304.7,
+      "readyMs": 1011.9
+    },
+    {
+      "round": 1,
+      "name": "cad",
+      "compileMs": 50.8,
+      "readyMs": 328.7
+    },
+    {
+      "round": 1,
+      "name": "held-typed",
+      "compileMs": 5.3,
+      "readyMs": 96.1,
+      "streamMs": 18.4,
+      "domMs": 96.1
+    },
+    {
+      "round": 1,
+      "name": "auto",
+      "compileMs": 9,
+      "streamMs": 37.3,
+      "domMs": 165.4,
+      "readyMs": 193.7
+    },
+    {
+      "round": 1,
+      "name": "small",
+      "compileMs": 7.6,
+      "readyMs": 61.8,
+      "streamMs": 11.5,
+      "domMs": 61.8
+    },
+    {
+      "round": 1,
+      "name": "perf",
+      "compileMs": 3.6,
+      "readyMs": 86,
+      "streamMs": 15.2,
+      "domMs": 86
+    },
+    {
+      "round": 1,
+      "name": "fancy",
+      "compileMs": 5.1,
+      "readyMs": 87.3,
+      "streamMs": 26.9,
+      "domMs": 87.3
+    },
+    {
+      "round": 1,
+      "name": "core",
+      "compileMs": 14.1,
+      "readyMs": 129.5,
+      "streamMs": 66.4,
+      "domMs": 129.5
+    },
+    {
+      "round": 1,
+      "name": "configured",
+      "compileMs": 12.3,
+      "readyMs": 126.4,
+      "streamMs": 63.9,
+      "domMs": 126.4
+    },
+    {
+      "round": 1,
+      "name": "shell",
+      "compileMs": 7.6,
+      "readyMs": 50.3,
+      "streamMs": 5.6,
+      "domMs": 50.3
+    },
+    {
+      "round": 1,
+      "name": "render",
+      "compileMs": 23.5,
+      "readyMs": 259.5,
+      "streamMs": 73.2,
+      "domMs": 259.5
+    },
+    {
+      "round": 1,
+      "name": "unicode",
+      "compileMs": 8.2,
+      "readyMs": 92.2,
+      "streamMs": 18.3,
+      "domMs": 92.2
+    },
+    {
+      "round": 1,
+      "name": "exact",
+      "compileMs": 13,
+      "readyMs": 145.1,
+      "streamMs": 60.1,
+      "domMs": 145.1
+    },
+    {
+      "round": 1,
+      "name": "defaults",
+      "compileMs": 10.3,
+      "readyMs": 100.3,
+      "streamMs": 10,
+      "domMs": 100.3
+    },
+    {
+      "round": 1,
+      "name": "held-shell",
+      "compileMs": 3.4,
+      "readyMs": 95.4,
+      "streamMs": 10.6,
+      "domMs": 95.4
+    },
+    {
+      "round": 1,
+      "name": "iterate",
+      "compileMs": 14.6,
+      "readyMs": 154.4,
+      "streamMs": 67.4,
+      "domMs": 154.4
+    },
+    {
+      "round": 1,
+      "name": "both",
+      "compileMs": 6.7,
+      "readyMs": 123.4,
+      "streamMs": 32.4,
+      "domMs": 123.4
+    },
+    {
+      "round": 1,
+      "name": "forms",
+      "compileMs": 28.6,
+      "readyMs": 332.8,
+      "streamMs": 121.3,
+      "domMs": 332.8
+    },
+    {
+      "round": 1,
+      "name": "held-kit",
+      "compileMs": 19.1,
+      "readyMs": 268.5,
+      "streamMs": 80.2,
+      "domMs": 268.5
+    },
+    {
+      "round": 1,
+      "name": "draft",
+      "compileMs": 14.6,
+      "readyMs": 123.4,
+      "streamMs": 58.8,
+      "domMs": 123.4
+    },
+    {
+      "round": 1,
+      "name": "ordered",
+      "compileMs": 3.7,
+      "readyMs": 86,
+      "streamMs": 10.6,
+      "domMs": 86
+    },
+    {
+      "round": 1,
+      "name": "fields",
+      "compileMs": 12.1,
+      "readyMs": 162.3,
+      "streamMs": 39.5,
+      "domMs": 162.3
+    },
+    {
+      "round": 1,
+      "name": "unused",
+      "compileMs": 6.8,
+      "readyMs": 68.2,
+      "streamMs": 12.7,
+      "domMs": 68.2
+    },
+    {
+      "round": 1,
+      "name": "typed",
+      "compileMs": 7.8,
+      "readyMs": 108.1,
+      "streamMs": 15.1,
+      "domMs": 108.1
+    },
+    {
+      "round": 1,
+      "name": "regular",
+      "compileMs": 5,
+      "readyMs": 76.1,
+      "streamMs": 20.1,
+      "domMs": 76.1
+    },
+    {
+      "round": 1,
+      "name": "json",
+      "compileMs": 4.5,
+      "readyMs": 76.6,
+      "streamMs": 8.1,
+      "domMs": 76.6
+    },
+    {
+      "round": 1,
+      "name": "held-configured",
+      "compileMs": 18.4,
+      "readyMs": 134.6,
+      "streamMs": 63.3,
+      "domMs": 134.6
+    },
+    {
+      "round": 1,
+      "name": "resolve",
+      "compileMs": 5.5,
+      "readyMs": 93.2,
+      "streamMs": 16,
+      "domMs": 93.2
+    },
+    {
+      "round": 1,
+      "name": "router",
+      "compileMs": 6.9,
+      "readyMs": 104.9,
+      "streamMs": 15.6,
+      "domMs": 104.9
+    },
+    {
+      "round": 1,
+      "name": "document",
+      "compileMs": 3.4,
+      "readyMs": 103.9,
+      "streamMs": 17.7,
+      "domMs": 103.9
+    },
+    {
+      "round": 1,
+      "name": "decimal",
+      "compileMs": 4.5,
+      "readyMs": 122.3,
+      "streamMs": 18.8,
+      "domMs": 122.3
+    },
+    {
+      "round": 1,
+      "name": "held-render",
+      "compileMs": 23.7,
+      "readyMs": 331.8,
+      "streamMs": 116.7,
+      "domMs": 331.8
+    },
+    {
+      "round": 1,
+      "name": "builder",
+      "compileMs": 12.5,
+      "readyMs": 178,
+      "streamMs": 88.6,
+      "domMs": 178
+    },
+    {
+      "round": 2,
+      "name": "auto",
+      "compileMs": 15.2,
+      "streamMs": 55,
+      "domMs": 243.3,
+      "readyMs": 288.5
+    },
+    {
+      "round": 2,
+      "name": "perf",
+      "compileMs": 11.6,
+      "readyMs": 109.4,
+      "streamMs": 19.1,
+      "domMs": 109.4
+    },
+    {
+      "round": 2,
+      "name": "defaults",
+      "compileMs": 9,
+      "readyMs": 82.1,
+      "streamMs": 11.5,
+      "domMs": 82.1
+    },
+    {
+      "round": 2,
+      "name": "regular",
+      "compileMs": 6.1,
+      "readyMs": 106.3,
+      "streamMs": 22.1,
+      "domMs": 106.3
+    },
+    {
+      "round": 2,
+      "name": "builder",
+      "compileMs": 23.2,
+      "readyMs": 165.1,
+      "streamMs": 80,
+      "domMs": 165.1
+    },
+    {
+      "round": 2,
+      "name": "shell",
+      "compileMs": 3.8,
+      "readyMs": 125.5,
+      "streamMs": 10.5,
+      "domMs": 125.5
+    },
+    {
+      "round": 2,
+      "name": "held-exact",
+      "compileMs": 22.7,
+      "readyMs": 150.4,
+      "streamMs": 63.6,
+      "domMs": 150.4
+    },
+    {
+      "round": 2,
+      "name": "decimal",
+      "compileMs": 4.2,
+      "readyMs": 88.2,
+      "streamMs": 8.1,
+      "domMs": 88.2
+    },
+    {
+      "round": 2,
+      "name": "fancy",
+      "compileMs": 5.5,
+      "readyMs": 134.3,
+      "streamMs": 31,
+      "domMs": 134.3
+    },
+    {
+      "round": 2,
+      "name": "held-configured",
+      "compileMs": 20.1,
+      "readyMs": 153.6,
+      "streamMs": 80,
+      "domMs": 153.6
+    },
+    {
+      "round": 2,
+      "name": "typed",
+      "compileMs": 5,
+      "readyMs": 103.7,
+      "streamMs": 14.2,
+      "domMs": 103.7
+    },
+    {
+      "round": 2,
+      "name": "kit",
+      "compileMs": 24,
+      "readyMs": 278.3,
+      "streamMs": 97.7,
+      "domMs": 278.3
+    },
+    {
+      "round": 2,
+      "name": "iterate",
+      "compileMs": 12.3,
+      "readyMs": 121.5,
+      "streamMs": 47.2,
+      "domMs": 121.5
+    },
+    {
+      "round": 2,
+      "name": "configured",
+      "compileMs": 15.3,
+      "readyMs": 167.7,
+      "streamMs": 89.7,
+      "domMs": 167.7
+    },
+    {
+      "round": 2,
+      "name": "validate",
+      "compileMs": 21.6,
+      "readyMs": 128,
+      "streamMs": 58.4,
+      "domMs": 128
+    },
+    {
+      "round": 2,
+      "name": "cad",
+      "compileMs": 69.7,
+      "readyMs": 551.2
+    },
+    {
+      "round": 2,
+      "name": "ordered",
+      "compileMs": 8.4,
+      "readyMs": 92.3,
+      "streamMs": 10.9,
+      "domMs": 92.3
+    },
+    {
+      "round": 2,
+      "name": "document",
+      "compileMs": 6.1,
+      "readyMs": 135,
+      "streamMs": 21.6,
+      "domMs": 135
+    },
+    {
+      "round": 2,
+      "name": "both",
+      "compileMs": 10.7,
+      "readyMs": 155.1,
+      "streamMs": 45,
+      "domMs": 155.1
+    },
+    {
+      "round": 2,
+      "name": "small",
+      "compileMs": 8.6,
+      "readyMs": 122.5,
+      "streamMs": 17.9,
+      "domMs": 122.5
+    },
+    {
+      "round": 2,
+      "name": "held-render",
+      "compileMs": 22.2,
+      "readyMs": 368,
+      "streamMs": 141,
+      "domMs": 368
+    },
+    {
+      "round": 2,
+      "name": "json",
+      "compileMs": 6.4,
+      "readyMs": 104.5,
+      "streamMs": 16.1,
+      "domMs": 104.5
+    },
+    {
+      "round": 2,
+      "name": "unused",
+      "compileMs": 9.2,
+      "readyMs": 124,
+      "streamMs": 12.4,
+      "domMs": 124
+    },
+    {
+      "round": 2,
+      "name": "button",
+      "compileMs": 3.9,
+      "readyMs": 84.3,
+      "streamMs": 17,
+      "domMs": 84.3
+    },
+    {
+      "round": 2,
+      "name": "held-typed",
+      "compileMs": 7.2,
+      "readyMs": 83.3,
+      "streamMs": 17.5,
+      "domMs": 83.3
+    },
+    {
+      "round": 2,
+      "name": "render",
+      "compileMs": 13.6,
+      "readyMs": 202.8,
+      "streamMs": 70.8,
+      "domMs": 202.8
+    },
+    {
+      "round": 2,
+      "name": "held-kit",
+      "compileMs": 26.7,
+      "readyMs": 287.1,
+      "streamMs": 86.9,
+      "domMs": 287.1
+    },
+    {
+      "round": 2,
+      "name": "router",
+      "compileMs": 4.6,
+      "readyMs": 82.9,
+      "streamMs": 10.9,
+      "domMs": 82.9
+    },
+    {
+      "round": 2,
+      "name": "held-core",
+      "compileMs": 19.6,
+      "readyMs": 197.6,
+      "streamMs": 100.4,
+      "domMs": 197.6
+    },
+    {
+      "round": 2,
+      "name": "studio",
+      "compileMs": 37.1,
+      "streamMs": 270.7,
+      "domMs": 545.8,
+      "readyMs": 1521.3
+    },
+    {
+      "round": 2,
+      "name": "held-shell",
+      "compileMs": 5.5,
+      "readyMs": 133,
+      "streamMs": 18.5,
+      "domMs": 133
+    },
+    {
+      "round": 2,
+      "name": "pattern",
+      "compileMs": 24.2,
+      "readyMs": 209.5,
+      "streamMs": 89.5,
+      "domMs": 209.5
+    },
+    {
+      "round": 2,
+      "name": "core",
+      "compileMs": 28.9,
+      "readyMs": 264.7,
+      "streamMs": 120.1,
+      "domMs": 264.7
+    },
+    {
+      "round": 2,
+      "name": "forms",
+      "compileMs": 31.3,
+      "readyMs": 643.6,
+      "streamMs": 179.4,
+      "domMs": 643.6
+    },
+    {
+      "round": 2,
+      "name": "fields",
+      "compileMs": 15.8,
+      "readyMs": 158.3,
+      "streamMs": 44.1,
+      "domMs": 158.3
+    },
+    {
+      "round": 2,
+      "name": "draft",
+      "compileMs": 14.6,
+      "readyMs": 168,
+      "streamMs": 73,
+      "domMs": 168
+    },
+    {
+      "round": 2,
+      "name": "exact",
+      "compileMs": 43,
+      "readyMs": 206.6,
+      "streamMs": 85.2,
+      "domMs": 206.6
+    },
+    {
+      "round": 2,
+      "name": "resolve",
+      "compileMs": 10.5,
+      "readyMs": 188.9,
+      "streamMs": 39.7,
+      "domMs": 188.9
+    },
+    {
+      "round": 2,
+      "name": "unicode",
+      "compileMs": 18.9,
+      "readyMs": 182.4,
+      "streamMs": 19.9,
+      "domMs": 182.4
+    },
+    {
+      "round": 3,
+      "name": "ordered",
+      "compileMs": 10.5,
+      "readyMs": 153.8,
+      "streamMs": 18.8,
+      "domMs": 153.8
+    },
+    {
+      "round": 3,
+      "name": "both",
+      "compileMs": 11.9,
+      "readyMs": 198.8,
+      "streamMs": 43.1,
+      "domMs": 198.8
+    },
+    {
+      "round": 3,
+      "name": "studio",
+      "compileMs": 52.6,
+      "streamMs": 218.3,
+      "domMs": 640.4,
+      "readyMs": 2003.1
+    },
+    {
+      "round": 3,
+      "name": "button",
+      "compileMs": 19,
+      "readyMs": 150.3,
+      "streamMs": 20.2,
+      "domMs": 150.3
+    },
+    {
+      "round": 3,
+      "name": "kit",
+      "compileMs": 45.9,
+      "readyMs": 386.6,
+      "streamMs": 121.2,
+      "domMs": 386.6
+    },
+    {
+      "round": 3,
+      "name": "shell",
+      "compileMs": 5.5,
+      "readyMs": 144.9,
+      "streamMs": 15.9,
+      "domMs": 144.9
+    },
+    {
+      "round": 3,
+      "name": "document",
+      "compileMs": 5.6,
+      "readyMs": 160,
+      "streamMs": 23.9,
+      "domMs": 160
+    },
+    {
+      "round": 3,
+      "name": "fields",
+      "compileMs": 13.3,
+      "readyMs": 169.9,
+      "streamMs": 34.3,
+      "domMs": 169.9
+    },
+    {
+      "round": 3,
+      "name": "held-shell",
+      "compileMs": 7.3,
+      "readyMs": 147,
+      "streamMs": 16.2,
+      "domMs": 147
+    },
+    {
+      "round": 3,
+      "name": "typed",
+      "compileMs": 7.3,
+      "readyMs": 109.9,
+      "streamMs": 23,
+      "domMs": 109.9
+    },
+    {
+      "round": 3,
+      "name": "cad",
+      "compileMs": 83.5,
+      "readyMs": 637.2
+    },
+    {
+      "round": 3,
+      "name": "render",
+      "compileMs": 26.8,
+      "readyMs": 359.8,
+      "streamMs": 113.9,
+      "domMs": 359.8
+    },
+    {
+      "round": 3,
+      "name": "regular",
+      "compileMs": 9.1,
+      "readyMs": 113.2,
+      "streamMs": 22.3,
+      "domMs": 113.2
+    },
+    {
+      "round": 3,
+      "name": "auto",
+      "compileMs": 20.8,
+      "streamMs": 61,
+      "domMs": 341.7,
+      "readyMs": 418.9
+    },
+    {
+      "round": 3,
+      "name": "held-exact",
+      "compileMs": 19.5,
+      "readyMs": 221.2,
+      "streamMs": 91.2,
+      "domMs": 221.2
+    },
+    {
+      "round": 3,
+      "name": "decimal",
+      "compileMs": 5,
+      "readyMs": 120.8,
+      "streamMs": 24.5,
+      "domMs": 120.8
+    },
+    {
+      "round": 3,
+      "name": "held-configured",
+      "compileMs": 25.4,
+      "readyMs": 260.6,
+      "streamMs": 98.8,
+      "domMs": 260.6
+    },
+    {
+      "round": 3,
+      "name": "pattern",
+      "compileMs": 30.5,
+      "readyMs": 262.7,
+      "streamMs": 121,
+      "domMs": 262.7
+    },
+    {
+      "round": 3,
+      "name": "draft",
+      "compileMs": 17.9,
+      "readyMs": 124.2,
+      "streamMs": 42.6,
+      "domMs": 124.2
+    },
+    {
+      "round": 3,
+      "name": "held-core",
+      "compileMs": 29.9,
+      "readyMs": 253.2,
+      "streamMs": 122.2,
+      "domMs": 253.2
+    },
+    {
+      "round": 3,
+      "name": "json",
+      "compileMs": 6.9,
+      "readyMs": 162,
+      "streamMs": 18,
+      "domMs": 162
+    },
+    {
+      "round": 3,
+      "name": "resolve",
+      "compileMs": 9.6,
+      "readyMs": 120.6,
+      "streamMs": 24.8,
+      "domMs": 120.6
+    },
+    {
+      "round": 3,
+      "name": "held-render",
+      "compileMs": 22.9,
+      "readyMs": 394.9,
+      "streamMs": 117.7,
+      "domMs": 394.9
+    },
+    {
+      "round": 3,
+      "name": "defaults",
+      "compileMs": 5,
+      "readyMs": 136.6,
+      "streamMs": 19.2,
+      "domMs": 136.6
+    },
+    {
+      "round": 3,
+      "name": "fancy",
+      "compileMs": 8.1,
+      "readyMs": 141,
+      "streamMs": 55,
+      "domMs": 141
+    },
+    {
+      "round": 3,
+      "name": "builder",
+      "compileMs": 16.3,
+      "readyMs": 147,
+      "streamMs": 63.2,
+      "domMs": 147
+    },
+    {
+      "round": 3,
+      "name": "forms",
+      "compileMs": 23.7,
+      "readyMs": 344.8,
+      "streamMs": 109.2,
+      "domMs": 344.8
+    },
+    {
+      "round": 3,
+      "name": "core",
+      "compileMs": 20.2,
+      "readyMs": 123.3,
+      "streamMs": 61.2,
+      "domMs": 123.3
+    },
+    {
+      "round": 3,
+      "name": "validate",
+      "compileMs": 15.6,
+      "readyMs": 146.5,
+      "streamMs": 58.6,
+      "domMs": 146.5
+    },
+    {
+      "round": 3,
+      "name": "small",
+      "compileMs": 5.9,
+      "readyMs": 62.5,
+      "streamMs": 11.7,
+      "domMs": 62.5
+    },
+    {
+      "round": 3,
+      "name": "unicode",
+      "compileMs": 5.8,
+      "readyMs": 90.5,
+      "streamMs": 19,
+      "domMs": 90.5
+    },
+    {
+      "round": 3,
+      "name": "configured",
+      "compileMs": 15.7,
+      "readyMs": 127,
+      "streamMs": 60.1,
+      "domMs": 127
+    },
+    {
+      "round": 3,
+      "name": "router",
+      "compileMs": 6.2,
+      "readyMs": 141.5,
+      "streamMs": 19.8,
+      "domMs": 141.5
+    },
+    {
+      "round": 3,
+      "name": "exact",
+      "compileMs": 23.8,
+      "readyMs": 191.5,
+      "streamMs": 86.5,
+      "domMs": 191.5
+    },
+    {
+      "round": 3,
+      "name": "held-kit",
+      "compileMs": 43,
+      "readyMs": 471.1,
+      "streamMs": 175.8,
+      "domMs": 471.1
+    },
+    {
+      "round": 3,
+      "name": "unused",
+      "compileMs": 9.4,
+      "readyMs": 111.7,
+      "streamMs": 19.6,
+      "domMs": 111.7
+    },
+    {
+      "round": 3,
+      "name": "held-typed",
+      "compileMs": 6.2,
+      "readyMs": 228.7,
+      "streamMs": 42,
+      "domMs": 228.7
+    },
+    {
+      "round": 3,
+      "name": "perf",
+      "compileMs": 8.4,
+      "readyMs": 124.1,
+      "streamMs": 18.7,
+      "domMs": 124.1
+    },
+    {
+      "round": 3,
+      "name": "iterate",
+      "compileMs": 13,
+      "readyMs": 115.4,
+      "streamMs": 45.7,
+      "domMs": 115.4
+    },
+    {
+      "round": 4,
+      "name": "json",
+      "compileMs": 10,
+      "readyMs": 96.8,
+      "streamMs": 10.8,
+      "domMs": 96.8
+    },
+    {
+      "round": 4,
+      "name": "both",
+      "compileMs": 5.8,
+      "readyMs": 99.4,
+      "streamMs": 24.4,
+      "domMs": 99.4
+    },
+    {
+      "round": 4,
+      "name": "typed",
+      "compileMs": 5.7,
+      "readyMs": 77.8,
+      "streamMs": 14.9,
+      "domMs": 77.8
+    },
+    {
+      "round": 4,
+      "name": "studio",
+      "compileMs": 34.4,
+      "streamMs": 152.3,
+      "domMs": 357.2,
+      "readyMs": 966.1
+    },
+    {
+      "round": 4,
+      "name": "held-core",
+      "compileMs": 14.1,
+      "readyMs": 103.8,
+      "streamMs": 53.3,
+      "domMs": 103.8
+    },
+    {
+      "round": 4,
+      "name": "ordered",
+      "compileMs": 3.4,
+      "readyMs": 60,
+      "streamMs": 9.1,
+      "domMs": 60
+    },
+    {
+      "round": 4,
+      "name": "draft",
+      "compileMs": 10,
+      "readyMs": 87.4,
+      "streamMs": 38.7,
+      "domMs": 87.4
+    },
+    {
+      "round": 4,
+      "name": "fancy",
+      "compileMs": 4.6,
+      "readyMs": 63.9,
+      "streamMs": 15.3,
+      "domMs": 63.9
+    },
+    {
+      "round": 4,
+      "name": "regular",
+      "compileMs": 4.5,
+      "readyMs": 60.7,
+      "streamMs": 15.1,
+      "domMs": 60.7
+    },
+    {
+      "round": 4,
+      "name": "router",
+      "compileMs": 3.1,
+      "readyMs": 69.1,
+      "streamMs": 12.1,
+      "domMs": 69.1
+    },
+    {
+      "round": 4,
+      "name": "held-exact",
+      "compileMs": 9.6,
+      "readyMs": 84.6,
+      "streamMs": 34.9,
+      "domMs": 84.6
+    },
+    {
+      "round": 4,
+      "name": "builder",
+      "compileMs": 12.4,
+      "readyMs": 115,
+      "streamMs": 56.7,
+      "domMs": 115
+    },
+    {
+      "round": 4,
+      "name": "shell",
+      "compileMs": 4,
+      "readyMs": 53.5,
+      "streamMs": 6.1,
+      "domMs": 53.5
+    },
+    {
+      "round": 4,
+      "name": "unicode",
+      "compileMs": 3.8,
+      "readyMs": 59.1,
+      "streamMs": 12.3,
+      "domMs": 59.1
+    },
+    {
+      "round": 4,
+      "name": "cad",
+      "compileMs": 42.9,
+      "readyMs": 341.6
+    },
+    {
+      "round": 4,
+      "name": "unused",
+      "compileMs": 3.6,
+      "readyMs": 67.1,
+      "streamMs": 11.4,
+      "domMs": 67.1
+    },
+    {
+      "round": 4,
+      "name": "exact",
+      "compileMs": 8.9,
+      "readyMs": 103.6,
+      "streamMs": 48.2,
+      "domMs": 103.6
+    },
+    {
+      "round": 4,
+      "name": "held-configured",
+      "compileMs": 11.3,
+      "readyMs": 101.7,
+      "streamMs": 49.3,
+      "domMs": 101.7
+    },
+    {
+      "round": 4,
+      "name": "fields",
+      "compileMs": 6.2,
+      "readyMs": 82.3,
+      "streamMs": 15.5,
+      "domMs": 82.3
+    },
+    {
+      "round": 4,
+      "name": "configured",
+      "compileMs": 13,
+      "readyMs": 96.8,
+      "streamMs": 49.9,
+      "domMs": 96.8
+    },
+    {
+      "round": 4,
+      "name": "perf",
+      "compileMs": 4.7,
+      "readyMs": 60.9,
+      "streamMs": 13.9,
+      "domMs": 60.9
+    },
+    {
+      "round": 4,
+      "name": "held-typed",
+      "compileMs": 4.1,
+      "readyMs": 62.4,
+      "streamMs": 12.1,
+      "domMs": 62.4
+    },
+    {
+      "round": 4,
+      "name": "decimal",
+      "compileMs": 3.7,
+      "readyMs": 46.4,
+      "streamMs": 5.7,
+      "domMs": 46.4
+    },
+    {
+      "round": 4,
+      "name": "held-shell",
+      "compileMs": 3.5,
+      "readyMs": 56.4,
+      "streamMs": 7.6,
+      "domMs": 56.4
+    },
+    {
+      "round": 4,
+      "name": "document",
+      "compileMs": 2.5,
+      "readyMs": 62.5,
+      "streamMs": 11.2,
+      "domMs": 62.5
+    },
+    {
+      "round": 4,
+      "name": "validate",
+      "compileMs": 7.2,
+      "readyMs": 73.8,
+      "streamMs": 31.2,
+      "domMs": 73.8
+    },
+    {
+      "round": 4,
+      "name": "iterate",
+      "compileMs": 8.6,
+      "readyMs": 79.7,
+      "streamMs": 36.4,
+      "domMs": 79.7
+    },
+    {
+      "round": 4,
+      "name": "defaults",
+      "compileMs": 2.5,
+      "readyMs": 56.7,
+      "streamMs": 7.1,
+      "domMs": 56.7
+    },
+    {
+      "round": 4,
+      "name": "core",
+      "compileMs": 12.5,
+      "readyMs": 107.1,
+      "streamMs": 60.1,
+      "domMs": 107.1
+    },
+    {
+      "round": 4,
+      "name": "render",
+      "compileMs": 14,
+      "readyMs": 182,
+      "streamMs": 60.1,
+      "domMs": 182
+    },
+    {
+      "round": 4,
+      "name": "resolve",
+      "compileMs": 4,
+      "readyMs": 52.5,
+      "streamMs": 8.6,
+      "domMs": 52.5
+    },
+    {
+      "round": 4,
+      "name": "held-render",
+      "compileMs": 15.1,
+      "readyMs": 174.8,
+      "streamMs": 60.8,
+      "domMs": 174.8
+    },
+    {
+      "round": 4,
+      "name": "held-kit",
+      "compileMs": 16.2,
+      "readyMs": 183.8,
+      "streamMs": 61.2,
+      "domMs": 183.8
+    },
+    {
+      "round": 4,
+      "name": "pattern",
+      "compileMs": 11.3,
+      "readyMs": 92.9,
+      "streamMs": 44.7,
+      "domMs": 92.9
+    },
+    {
+      "round": 4,
+      "name": "small",
+      "compileMs": 3.6,
+      "readyMs": 63.6,
+      "streamMs": 8.8,
+      "domMs": 63.6
+    },
+    {
+      "round": 4,
+      "name": "button",
+      "compileMs": 3.7,
+      "readyMs": 78.1,
+      "streamMs": 15.8,
+      "domMs": 78.1
+    },
+    {
+      "round": 4,
+      "name": "forms",
+      "compileMs": 22.2,
+      "readyMs": 329.6,
+      "streamMs": 110.1,
+      "domMs": 329.6
+    },
+    {
+      "round": 4,
+      "name": "auto",
+      "compileMs": 18.4,
+      "streamMs": 96.1,
+      "domMs": 312.5,
+      "readyMs": 376.3
+    },
+    {
+      "round": 4,
+      "name": "kit",
+      "compileMs": 25.3,
+      "readyMs": 318.7,
+      "streamMs": 112.8,
+      "domMs": 318.7
+    },
+    {
+      "round": 5,
+      "name": "auto",
+      "compileMs": 12.6,
+      "streamMs": 58.2,
+      "domMs": 232.4,
+      "readyMs": 279.6
+    },
+    {
+      "round": 5,
+      "name": "typed",
+      "compileMs": 7.5,
+      "readyMs": 112.1,
+      "streamMs": 17.3,
+      "domMs": 112.1
+    },
+    {
+      "round": 5,
+      "name": "shell",
+      "compileMs": 3.1,
+      "readyMs": 54.7,
+      "streamMs": 5.3,
+      "domMs": 54.7
+    },
+    {
+      "round": 5,
+      "name": "held-kit",
+      "compileMs": 17.1,
+      "readyMs": 247.3,
+      "streamMs": 76.2,
+      "domMs": 247.3
+    },
+    {
+      "round": 5,
+      "name": "json",
+      "compileMs": 5.2,
+      "readyMs": 73.9,
+      "streamMs": 10.1,
+      "domMs": 73.9
+    },
+    {
+      "round": 5,
+      "name": "builder",
+      "compileMs": 11.3,
+      "readyMs": 139.2,
+      "streamMs": 58.5,
+      "domMs": 139.2
+    },
+    {
+      "round": 5,
+      "name": "regular",
+      "compileMs": 5,
+      "readyMs": 70.4,
+      "streamMs": 16.9,
+      "domMs": 70.4
+    },
+    {
+      "round": 5,
+      "name": "held-exact",
+      "compileMs": 10,
+      "readyMs": 105.5,
+      "streamMs": 49.3,
+      "domMs": 105.5
+    },
+    {
+      "round": 5,
+      "name": "fields",
+      "compileMs": 5.3,
+      "readyMs": 76.6,
+      "streamMs": 16.7,
+      "domMs": 76.6
+    },
+    {
+      "round": 5,
+      "name": "router",
+      "compileMs": 2.9,
+      "readyMs": 56.7,
+      "streamMs": 7.2,
+      "domMs": 56.7
+    },
+    {
+      "round": 5,
+      "name": "kit",
+      "compileMs": 17,
+      "readyMs": 188.3,
+      "streamMs": 69.6,
+      "domMs": 188.3
+    },
+    {
+      "round": 5,
+      "name": "held-typed",
+      "compileMs": 4.3,
+      "readyMs": 68.1,
+      "streamMs": 12.4,
+      "domMs": 68.1
+    },
+    {
+      "round": 5,
+      "name": "configured",
+      "compileMs": 11.3,
+      "readyMs": 123.5,
+      "streamMs": 59.8,
+      "domMs": 123.5
+    },
+    {
+      "round": 5,
+      "name": "small",
+      "compileMs": 3.3,
+      "readyMs": 69.5,
+      "streamMs": 10.7,
+      "domMs": 69.5
+    },
+    {
+      "round": 5,
+      "name": "pattern",
+      "compileMs": 10.3,
+      "readyMs": 104.3,
+      "streamMs": 53.8,
+      "domMs": 104.3
+    },
+    {
+      "round": 5,
+      "name": "render",
+      "compileMs": 16.3,
+      "readyMs": 177.1,
+      "streamMs": 63.7,
+      "domMs": 177.1
+    },
+    {
+      "round": 5,
+      "name": "defaults",
+      "compileMs": 4.4,
+      "readyMs": 75.7,
+      "streamMs": 9.4,
+      "domMs": 75.7
+    },
+    {
+      "round": 5,
+      "name": "iterate",
+      "compileMs": 9,
+      "readyMs": 95.2,
+      "streamMs": 45.7,
+      "domMs": 95.2
+    },
+    {
+      "round": 5,
+      "name": "document",
+      "compileMs": 2.5,
+      "readyMs": 73.6,
+      "streamMs": 10.1,
+      "domMs": 73.6
+    },
+    {
+      "round": 5,
+      "name": "fancy",
+      "compileMs": 4.8,
+      "readyMs": 72.4,
+      "streamMs": 21.4,
+      "domMs": 72.4
+    },
+    {
+      "round": 5,
+      "name": "held-render",
+      "compileMs": 15.7,
+      "readyMs": 208.8,
+      "streamMs": 75.8,
+      "domMs": 208.8
+    },
+    {
+      "round": 5,
+      "name": "forms",
+      "compileMs": 22.7,
+      "readyMs": 242.1,
+      "streamMs": 85.5,
+      "domMs": 242.1
+    },
+    {
+      "round": 5,
+      "name": "validate",
+      "compileMs": 10.4,
+      "readyMs": 90.4,
+      "streamMs": 44.5,
+      "domMs": 90.4
+    },
+    {
+      "round": 5,
+      "name": "exact",
+      "compileMs": 10.4,
+      "readyMs": 103.4,
+      "streamMs": 39.8,
+      "domMs": 103.4
+    },
+    {
+      "round": 5,
+      "name": "unicode",
+      "compileMs": 5.1,
+      "readyMs": 59.6,
+      "streamMs": 10.1,
+      "domMs": 59.6
+    },
+    {
+      "round": 5,
+      "name": "held-core",
+      "compileMs": 13.7,
+      "readyMs": 103.8,
+      "streamMs": 57.4,
+      "domMs": 103.8
+    },
+    {
+      "round": 5,
+      "name": "held-shell",
+      "compileMs": 3.5,
+      "readyMs": 105.4,
+      "streamMs": 12.7,
+      "domMs": 105.4
+    },
+    {
+      "round": 5,
+      "name": "button",
+      "compileMs": 6,
+      "readyMs": 95.2,
+      "streamMs": 12.5,
+      "domMs": 95.2
+    },
+    {
+      "round": 5,
+      "name": "decimal",
+      "compileMs": 4.5,
+      "readyMs": 77.3,
+      "streamMs": 12.3,
+      "domMs": 77.3
+    },
+    {
+      "round": 5,
+      "name": "both",
+      "compileMs": 12.2,
+      "readyMs": 121.9,
+      "streamMs": 27.3,
+      "domMs": 121.9
+    },
+    {
+      "round": 5,
+      "name": "resolve",
+      "compileMs": 3.7,
+      "readyMs": 76.5,
+      "streamMs": 16.6,
+      "domMs": 76.5
+    },
+    {
+      "round": 5,
+      "name": "cad",
+      "compileMs": 48.9,
+      "readyMs": 332.1
+    },
+    {
+      "round": 5,
+      "name": "studio",
+      "compileMs": 35.1,
+      "streamMs": 145,
+      "domMs": 340,
+      "readyMs": 1158.3
+    },
+    {
+      "round": 5,
+      "name": "core",
+      "compileMs": 14.5,
+      "readyMs": 122.1,
+      "streamMs": 65.5,
+      "domMs": 122.1
+    },
+    {
+      "round": 5,
+      "name": "draft",
+      "compileMs": 10.8,
+      "readyMs": 138,
+      "streamMs": 57.3,
+      "domMs": 138
+    },
+    {
+      "round": 5,
+      "name": "unused",
+      "compileMs": 6.7,
+      "readyMs": 128.1,
+      "streamMs": 15.4,
+      "domMs": 128.1
+    },
+    {
+      "round": 5,
+      "name": "held-configured",
+      "compileMs": 24.1,
+      "readyMs": 138.3,
+      "streamMs": 75.4,
+      "domMs": 138.3
+    },
+    {
+      "round": 5,
+      "name": "ordered",
+      "compileMs": 3.8,
+      "readyMs": 86.8,
+      "streamMs": 6.8,
+      "domMs": 86.8
+    },
+    {
+      "round": 5,
+      "name": "perf",
+      "compileMs": 4.7,
+      "readyMs": 74.5,
+      "streamMs": 14.4,
+      "domMs": 74.5
+    },
+    {
+      "round": 6,
+      "name": "unicode",
+      "compileMs": 4.5,
+      "readyMs": 72.3,
+      "streamMs": 13.4,
+      "domMs": 72.3
+    },
+    {
+      "round": 6,
+      "name": "draft",
+      "compileMs": 9.4,
+      "readyMs": 114.6,
+      "streamMs": 52.4,
+      "domMs": 114.6
+    },
+    {
+      "round": 6,
+      "name": "regular",
+      "compileMs": 5.6,
+      "readyMs": 81.9,
+      "streamMs": 18.9,
+      "domMs": 81.9
+    },
+    {
+      "round": 6,
+      "name": "router",
+      "compileMs": 4.8,
+      "readyMs": 84.6,
+      "streamMs": 9.5,
+      "domMs": 84.6
+    },
+    {
+      "round": 6,
+      "name": "render",
+      "compileMs": 24.3,
+      "readyMs": 230.1,
+      "streamMs": 65.4,
+      "domMs": 230.1
+    },
+    {
+      "round": 6,
+      "name": "fancy",
+      "compileMs": 5.2,
+      "readyMs": 78.7,
+      "streamMs": 15.6,
+      "domMs": 78.7
+    },
+    {
+      "round": 6,
+      "name": "shell",
+      "compileMs": 4.8,
+      "readyMs": 71.2,
+      "streamMs": 10.5,
+      "domMs": 71.2
+    },
+    {
+      "round": 6,
+      "name": "held-core",
+      "compileMs": 19.3,
+      "readyMs": 154,
+      "streamMs": 64.7,
+      "domMs": 154
+    },
+    {
+      "round": 6,
+      "name": "validate",
+      "compileMs": 11.6,
+      "readyMs": 130,
+      "streamMs": 58.4,
+      "domMs": 130
+    },
+    {
+      "round": 6,
+      "name": "core",
+      "compileMs": 15,
+      "readyMs": 110.7,
+      "streamMs": 63.8,
+      "domMs": 110.7
+    },
+    {
+      "round": 6,
+      "name": "held-shell",
+      "compileMs": 4.4,
+      "readyMs": 77,
+      "streamMs": 13.4,
+      "domMs": 77
+    },
+    {
+      "round": 6,
+      "name": "iterate",
+      "compileMs": 11.6,
+      "readyMs": 95.1,
+      "streamMs": 37.2,
+      "domMs": 95.1
+    },
+    {
+      "round": 6,
+      "name": "held-configured",
+      "compileMs": 13.1,
+      "readyMs": 110.4,
+      "streamMs": 50.1,
+      "domMs": 110.4
+    },
+    {
+      "round": 6,
+      "name": "document",
+      "compileMs": 3.4,
+      "readyMs": 72.9,
+      "streamMs": 8.5,
+      "domMs": 72.9
+    },
+    {
+      "round": 6,
+      "name": "held-typed",
+      "compileMs": 4.9,
+      "readyMs": 70.8,
+      "streamMs": 14.7,
+      "domMs": 70.8
+    },
+    {
+      "round": 6,
+      "name": "unused",
+      "compileMs": 4,
+      "readyMs": 54.2,
+      "streamMs": 7.7,
+      "domMs": 54.2
+    },
+    {
+      "round": 6,
+      "name": "resolve",
+      "compileMs": 3.8,
+      "readyMs": 61.9,
+      "streamMs": 11.3,
+      "domMs": 61.9
+    },
+    {
+      "round": 6,
+      "name": "json",
+      "compileMs": 4,
+      "readyMs": 55.8,
+      "streamMs": 7.4,
+      "domMs": 55.8
+    },
+    {
+      "round": 6,
+      "name": "auto",
+      "compileMs": 11.5,
+      "streamMs": 46.3,
+      "domMs": 174.4,
+      "readyMs": 207.3
+    },
+    {
+      "round": 6,
+      "name": "fields",
+      "compileMs": 4.4,
+      "readyMs": 76.4,
+      "streamMs": 16.5,
+      "domMs": 76.4
+    },
+    {
+      "round": 6,
+      "name": "pattern",
+      "compileMs": 10.3,
+      "readyMs": 92,
+      "streamMs": 51,
+      "domMs": 92
+    },
+    {
+      "round": 6,
+      "name": "studio",
+      "compileMs": 25,
+      "streamMs": 109.2,
+      "domMs": 262,
+      "readyMs": 810.1
+    },
+    {
+      "round": 6,
+      "name": "kit",
+      "compileMs": 14.6,
+      "readyMs": 185.9,
+      "streamMs": 72.6,
+      "domMs": 185.9
+    },
+    {
+      "round": 6,
+      "name": "forms",
+      "compileMs": 18.4,
+      "readyMs": 226.4,
+      "streamMs": 83.5,
+      "domMs": 226.4
+    },
+    {
+      "round": 6,
+      "name": "decimal",
+      "compileMs": 2.4,
+      "readyMs": 60.9,
+      "streamMs": 8.8,
+      "domMs": 60.9
+    },
+    {
+      "round": 6,
+      "name": "held-exact",
+      "compileMs": 10,
+      "readyMs": 102.4,
+      "streamMs": 51.1,
+      "domMs": 102.4
+    },
+    {
+      "round": 6,
+      "name": "ordered",
+      "compileMs": 2.6,
+      "readyMs": 57.6,
+      "streamMs": 11.4,
+      "domMs": 57.6
+    },
+    {
+      "round": 6,
+      "name": "button",
+      "compileMs": 3.6,
+      "readyMs": 57.5,
+      "streamMs": 7.5,
+      "domMs": 57.5
+    },
+    {
+      "round": 6,
+      "name": "configured",
+      "compileMs": 11.1,
+      "readyMs": 104.8,
+      "streamMs": 52.3,
+      "domMs": 104.8
+    },
+    {
+      "round": 6,
+      "name": "cad",
+      "compileMs": 40.9,
+      "readyMs": 357.1
+    },
+    {
+      "round": 6,
+      "name": "small",
+      "compileMs": 6,
+      "readyMs": 55.5,
+      "streamMs": 8.7,
+      "domMs": 55.5
+    },
+    {
+      "round": 6,
+      "name": "typed",
+      "compileMs": 3.4,
+      "readyMs": 53.7,
+      "streamMs": 9.7,
+      "domMs": 53.7
+    },
+    {
+      "round": 6,
+      "name": "builder",
+      "compileMs": 10.4,
+      "readyMs": 92,
+      "streamMs": 41.1,
+      "domMs": 92
+    },
+    {
+      "round": 6,
+      "name": "held-kit",
+      "compileMs": 16.1,
+      "readyMs": 190.4,
+      "streamMs": 70.6,
+      "domMs": 190.4
+    },
+    {
+      "round": 6,
+      "name": "held-render",
+      "compileMs": 15.6,
+      "readyMs": 182.2,
+      "streamMs": 68.4,
+      "domMs": 182.2
+    },
+    {
+      "round": 6,
+      "name": "exact",
+      "compileMs": 8.1,
+      "readyMs": 76.1,
+      "streamMs": 33.2,
+      "domMs": 76.1
+    },
+    {
+      "round": 6,
+      "name": "defaults",
+      "compileMs": 3.6,
+      "readyMs": 76.6,
+      "streamMs": 11.1,
+      "domMs": 76.6
+    },
+    {
+      "round": 6,
+      "name": "perf",
+      "compileMs": 6.1,
+      "readyMs": 73.7,
+      "streamMs": 14.2,
+      "domMs": 73.7
+    },
+    {
+      "round": 6,
+      "name": "both",
+      "compileMs": 5.1,
+      "readyMs": 70,
+      "streamMs": 18.1,
+      "domMs": 70
+    },
+    {
+      "round": 7,
+      "name": "forms",
+      "compileMs": 20.6,
+      "readyMs": 232.4,
+      "streamMs": 73.6,
+      "domMs": 232.4
+    },
+    {
+      "round": 7,
+      "name": "document",
+      "compileMs": 2.2,
+      "readyMs": 63.1,
+      "streamMs": 8.6,
+      "domMs": 63.1
+    },
+    {
+      "round": 7,
+      "name": "held-exact",
+      "compileMs": 17,
+      "readyMs": 101.3,
+      "streamMs": 49.3,
+      "domMs": 101.3
+    },
+    {
+      "round": 7,
+      "name": "regular",
+      "compileMs": 4.3,
+      "readyMs": 99.8,
+      "streamMs": 38,
+      "domMs": 99.8
+    },
+    {
+      "round": 7,
+      "name": "core",
+      "compileMs": 14,
+      "readyMs": 125.6,
+      "streamMs": 65.5,
+      "domMs": 125.6
+    },
+    {
+      "round": 7,
+      "name": "ordered",
+      "compileMs": 2.7,
+      "readyMs": 51.6,
+      "streamMs": 6.6,
+      "domMs": 51.6
+    },
+    {
+      "round": 7,
+      "name": "fields",
+      "compileMs": 5.5,
+      "readyMs": 79,
+      "streamMs": 15.3,
+      "domMs": 79
+    },
+    {
+      "round": 7,
+      "name": "perf",
+      "compileMs": 3.7,
+      "readyMs": 71.7,
+      "streamMs": 16.1,
+      "domMs": 71.7
+    },
+    {
+      "round": 7,
+      "name": "auto",
+      "compileMs": 13.3,
+      "streamMs": 59.7,
+      "domMs": 235.9,
+      "readyMs": 272.8
+    },
+    {
+      "round": 7,
+      "name": "configured",
+      "compileMs": 14.6,
+      "readyMs": 100.6,
+      "streamMs": 46.5,
+      "domMs": 100.6
+    },
+    {
+      "round": 7,
+      "name": "studio",
+      "compileMs": 25.4,
+      "streamMs": 114.6,
+      "domMs": 289.1,
+      "readyMs": 862.8
+    },
+    {
+      "round": 7,
+      "name": "shell",
+      "compileMs": 2.1,
+      "readyMs": 49.2,
+      "streamMs": 5.6,
+      "domMs": 49.2
+    },
+    {
+      "round": 7,
+      "name": "router",
+      "compileMs": 3.1,
+      "readyMs": 55.6,
+      "streamMs": 6,
+      "domMs": 55.6
+    },
+    {
+      "round": 7,
+      "name": "typed",
+      "compileMs": 5.7,
+      "readyMs": 52.6,
+      "streamMs": 9.1,
+      "domMs": 52.6
+    },
+    {
+      "round": 7,
+      "name": "held-shell",
+      "compileMs": 3.3,
+      "readyMs": 56.2,
+      "streamMs": 7.8,
+      "domMs": 56.2
+    },
+    {
+      "round": 7,
+      "name": "unicode",
+      "compileMs": 3.2,
+      "readyMs": 47.4,
+      "streamMs": 9.3,
+      "domMs": 47.4
+    },
+    {
+      "round": 7,
+      "name": "decimal",
+      "compileMs": 5.7,
+      "readyMs": 55.4,
+      "streamMs": 7.8,
+      "domMs": 55.4
+    },
+    {
+      "round": 7,
+      "name": "render",
+      "compileMs": 12.1,
+      "readyMs": 160.2,
+      "streamMs": 58.7,
+      "domMs": 160.2
+    },
+    {
+      "round": 7,
+      "name": "cad",
+      "compileMs": 33.6,
+      "readyMs": 292.3
+    },
+    {
+      "round": 7,
+      "name": "held-configured",
+      "compileMs": 12.1,
+      "readyMs": 93.5,
+      "streamMs": 42.7,
+      "domMs": 93.5
+    },
+    {
+      "round": 7,
+      "name": "held-typed",
+      "compileMs": 3.3,
+      "readyMs": 62.5,
+      "streamMs": 9.6,
+      "domMs": 62.5
+    },
+    {
+      "round": 7,
+      "name": "held-render",
+      "compileMs": 13.5,
+      "readyMs": 173.4,
+      "streamMs": 61.8,
+      "domMs": 173.4
+    },
+    {
+      "round": 7,
+      "name": "small",
+      "compileMs": 3.2,
+      "readyMs": 54.1,
+      "streamMs": 9.9,
+      "domMs": 54.1
+    },
+    {
+      "round": 7,
+      "name": "held-kit",
+      "compileMs": 13.9,
+      "readyMs": 183.5,
+      "streamMs": 69,
+      "domMs": 183.5
+    },
+    {
+      "round": 7,
+      "name": "unused",
+      "compileMs": 2.7,
+      "readyMs": 54.5,
+      "streamMs": 9.6,
+      "domMs": 54.5
+    },
+    {
+      "round": 7,
+      "name": "button",
+      "compileMs": 2.4,
+      "readyMs": 63,
+      "streamMs": 10.8,
+      "domMs": 63
+    },
+    {
+      "round": 7,
+      "name": "exact",
+      "compileMs": 7.7,
+      "readyMs": 70.5,
+      "streamMs": 29.3,
+      "domMs": 70.5
+    },
+    {
+      "round": 7,
+      "name": "held-core",
+      "compileMs": 12.1,
+      "readyMs": 104.4,
+      "streamMs": 58.3,
+      "domMs": 104.4
+    },
+    {
+      "round": 7,
+      "name": "iterate",
+      "compileMs": 11.1,
+      "readyMs": 78.1,
+      "streamMs": 31.4,
+      "domMs": 78.1
+    },
+    {
+      "round": 7,
+      "name": "defaults",
+      "compileMs": 2.4,
+      "readyMs": 53.1,
+      "streamMs": 9.3,
+      "domMs": 53.1
+    },
+    {
+      "round": 7,
+      "name": "json",
+      "compileMs": 2.1,
+      "readyMs": 44.8,
+      "streamMs": 5.8,
+      "domMs": 44.8
+    },
+    {
+      "round": 7,
+      "name": "kit",
+      "compileMs": 14.7,
+      "readyMs": 174.8,
+      "streamMs": 62.8,
+      "domMs": 174.8
+    },
+    {
+      "round": 7,
+      "name": "draft",
+      "compileMs": 8.7,
+      "readyMs": 87.5,
+      "streamMs": 40.4,
+      "domMs": 87.5
+    },
+    {
+      "round": 7,
+      "name": "pattern",
+      "compileMs": 9.6,
+      "readyMs": 94.4,
+      "streamMs": 53.6,
+      "domMs": 94.4
+    },
+    {
+      "round": 7,
+      "name": "both",
+      "compileMs": 3.9,
+      "readyMs": 60.2,
+      "streamMs": 14.2,
+      "domMs": 60.2
+    },
+    {
+      "round": 7,
+      "name": "fancy",
+      "compileMs": 4.2,
+      "readyMs": 50.7,
+      "streamMs": 13.5,
+      "domMs": 50.7
+    },
+    {
+      "round": 7,
+      "name": "resolve",
+      "compileMs": 3.6,
+      "readyMs": 52.2,
+      "streamMs": 9.3,
+      "domMs": 52.2
+    },
+    {
+      "round": 7,
+      "name": "builder",
+      "compileMs": 10.6,
+      "readyMs": 102,
+      "streamMs": 55.7,
+      "domMs": 102
+    },
+    {
+      "round": 7,
+      "name": "validate",
+      "compileMs": 8.5,
+      "readyMs": 74.6,
+      "streamMs": 32.6,
+      "domMs": 74.6
+    },
+    {
+      "round": 8,
+      "name": "unused",
+      "compileMs": 3.5,
+      "readyMs": 80,
+      "streamMs": 10.2,
+      "domMs": 80
+    },
+    {
+      "round": 8,
+      "name": "unicode",
+      "compileMs": 3.3,
+      "readyMs": 88.5,
+      "streamMs": 20.7,
+      "domMs": 88.5
+    },
+    {
+      "round": 8,
+      "name": "held-render",
+      "compileMs": 13.7,
+      "readyMs": 164,
+      "streamMs": 61.1,
+      "domMs": 164
+    },
+    {
+      "round": 8,
+      "name": "core",
+      "compileMs": 10.8,
+      "readyMs": 86.3,
+      "streamMs": 45.2,
+      "domMs": 86.3
+    },
+    {
+      "round": 8,
+      "name": "router",
+      "compileMs": 4.1,
+      "readyMs": 47.2,
+      "streamMs": 6.9,
+      "domMs": 47.2
+    },
+    {
+      "round": 8,
+      "name": "json",
+      "compileMs": 3,
+      "readyMs": 41,
+      "streamMs": 5,
+      "domMs": 41
+    },
+    {
+      "round": 8,
+      "name": "exact",
+      "compileMs": 7.1,
+      "readyMs": 83.1,
+      "streamMs": 42.1,
+      "domMs": 83.1
+    },
+    {
+      "round": 8,
+      "name": "button",
+      "compileMs": 4.3,
+      "readyMs": 53.7,
+      "streamMs": 9,
+      "domMs": 53.7
+    },
+    {
+      "round": 8,
+      "name": "resolve",
+      "compileMs": 3.6,
+      "readyMs": 48.9,
+      "streamMs": 7.9,
+      "domMs": 48.9
+    },
+    {
+      "round": 8,
+      "name": "fancy",
+      "compileMs": 3.8,
+      "readyMs": 59.8,
+      "streamMs": 17.9,
+      "domMs": 59.8
+    },
+    {
+      "round": 8,
+      "name": "held-typed",
+      "compileMs": 4.9,
+      "readyMs": 50.6,
+      "streamMs": 9.1,
+      "domMs": 50.6
+    },
+    {
+      "round": 8,
+      "name": "held-exact",
+      "compileMs": 7.5,
+      "readyMs": 68.6,
+      "streamMs": 29.8,
+      "domMs": 68.6
+    },
+    {
+      "round": 8,
+      "name": "kit",
+      "compileMs": 13.4,
+      "readyMs": 162.8,
+      "streamMs": 51,
+      "domMs": 162.8
+    },
+    {
+      "round": 8,
+      "name": "held-configured",
+      "compileMs": 10.5,
+      "readyMs": 98.4,
+      "streamMs": 50.3,
+      "domMs": 98.4
+    },
+    {
+      "round": 8,
+      "name": "studio",
+      "compileMs": 23.8,
+      "streamMs": 95.5,
+      "domMs": 228,
+      "readyMs": 744.7
+    },
+    {
+      "round": 8,
+      "name": "defaults",
+      "compileMs": 2.2,
+      "readyMs": 46.9,
+      "streamMs": 5.7,
+      "domMs": 46.9
+    },
+    {
+      "round": 8,
+      "name": "regular",
+      "compileMs": 3.3,
+      "readyMs": 52.3,
+      "streamMs": 12.4,
+      "domMs": 52.3
+    },
+    {
+      "round": 8,
+      "name": "ordered",
+      "compileMs": 2,
+      "readyMs": 45.7,
+      "streamMs": 5.8,
+      "domMs": 45.7
+    },
+    {
+      "round": 8,
+      "name": "cad",
+      "compileMs": 41.9,
+      "readyMs": 297.8
+    },
+    {
+      "round": 8,
+      "name": "builder",
+      "compileMs": 13.6,
+      "readyMs": 119.6,
+      "streamMs": 60.7,
+      "domMs": 119.6
+    },
+    {
+      "round": 8,
+      "name": "fields",
+      "compileMs": 3.8,
+      "readyMs": 87.9,
+      "streamMs": 22.5,
+      "domMs": 87.9
+    },
+    {
+      "round": 8,
+      "name": "decimal",
+      "compileMs": 2.7,
+      "readyMs": 65.9,
+      "streamMs": 11.4,
+      "domMs": 65.9
+    },
+    {
+      "round": 8,
+      "name": "validate",
+      "compileMs": 12.4,
+      "readyMs": 116.2,
+      "streamMs": 40.6,
+      "domMs": 116.2
+    },
+    {
+      "round": 8,
+      "name": "pattern",
+      "compileMs": 13.9,
+      "readyMs": 120.1,
+      "streamMs": 64.1,
+      "domMs": 120.1
+    },
+    {
+      "round": 8,
+      "name": "iterate",
+      "compileMs": 11.2,
+      "readyMs": 92.4,
+      "streamMs": 44.4,
+      "domMs": 92.4
+    },
+    {
+      "round": 8,
+      "name": "perf",
+      "compileMs": 6.1,
+      "readyMs": 78.1,
+      "streamMs": 15.8,
+      "domMs": 78.1
+    },
+    {
+      "round": 8,
+      "name": "auto",
+      "compileMs": 11.4,
+      "streamMs": 58.1,
+      "domMs": 259.4,
+      "readyMs": 313.4
+    },
+    {
+      "round": 8,
+      "name": "draft",
+      "compileMs": 8.6,
+      "readyMs": 124.3,
+      "streamMs": 49.5,
+      "domMs": 124.3
+    },
+    {
+      "round": 8,
+      "name": "both",
+      "compileMs": 12.5,
+      "readyMs": 109.8,
+      "streamMs": 28.3,
+      "domMs": 109.8
+    },
+    {
+      "round": 8,
+      "name": "render",
+      "compileMs": 20,
+      "readyMs": 220.5,
+      "streamMs": 71.8,
+      "domMs": 220.5
+    },
+    {
+      "round": 8,
+      "name": "document",
+      "compileMs": 3.2,
+      "readyMs": 102.1,
+      "streamMs": 11.1,
+      "domMs": 102.1
+    },
+    {
+      "round": 8,
+      "name": "held-kit",
+      "compileMs": 22.2,
+      "readyMs": 342.6,
+      "streamMs": 142,
+      "domMs": 342.6
+    },
+    {
+      "round": 8,
+      "name": "typed",
+      "compileMs": 16.8,
+      "readyMs": 108.9,
+      "streamMs": 19.8,
+      "domMs": 108.9
+    },
+    {
+      "round": 8,
+      "name": "small",
+      "compileMs": 6.2,
+      "readyMs": 123.4,
+      "streamMs": 26.1,
+      "domMs": 123.4
+    },
+    {
+      "round": 8,
+      "name": "configured",
+      "compileMs": 20.8,
+      "readyMs": 220.8,
+      "streamMs": 83.5,
+      "domMs": 220.8
+    },
+    {
+      "round": 8,
+      "name": "held-shell",
+      "compileMs": 12.1,
+      "readyMs": 100.8,
+      "streamMs": 19.5,
+      "domMs": 100.8
+    },
+    {
+      "round": 8,
+      "name": "held-core",
+      "compileMs": 18.3,
+      "readyMs": 193.7,
+      "streamMs": 91.7,
+      "domMs": 193.7
+    },
+    {
+      "round": 8,
+      "name": "shell",
+      "compileMs": 3.3,
+      "readyMs": 74.2,
+      "streamMs": 7.3,
+      "domMs": 74.2
+    },
+    {
+      "round": 8,
+      "name": "forms",
+      "compileMs": 21.2,
+      "readyMs": 266.4,
+      "streamMs": 94.7,
+      "domMs": 266.4
+    },
+    {
+      "round": 9,
+      "name": "held-core",
+      "compileMs": 16,
+      "readyMs": 178.4,
+      "streamMs": 95.9,
+      "domMs": 178.4
+    },
+    {
+      "round": 9,
+      "name": "unicode",
+      "compileMs": 4.8,
+      "readyMs": 99.2,
+      "streamMs": 17.6,
+      "domMs": 99.2
+    },
+    {
+      "round": 9,
+      "name": "both",
+      "compileMs": 7.2,
+      "readyMs": 118.9,
+      "streamMs": 36.6,
+      "domMs": 118.9
+    },
+    {
+      "round": 9,
+      "name": "studio",
+      "compileMs": 28,
+      "streamMs": 148.3,
+      "domMs": 369.4,
+      "readyMs": 1120.8
+    },
+    {
+      "round": 9,
+      "name": "resolve",
+      "compileMs": 6.3,
+      "readyMs": 99.1,
+      "streamMs": 13.7,
+      "domMs": 99.1
+    },
+    {
+      "round": 9,
+      "name": "configured",
+      "compileMs": 23.5,
+      "readyMs": 132.5,
+      "streamMs": 52.4,
+      "domMs": 132.5
+    },
+    {
+      "round": 9,
+      "name": "shell",
+      "compileMs": 4.3,
+      "readyMs": 84.4,
+      "streamMs": 10.3,
+      "domMs": 84.4
+    },
+    {
+      "round": 9,
+      "name": "regular",
+      "compileMs": 6.3,
+      "readyMs": 77.2,
+      "streamMs": 18.1,
+      "domMs": 77.2
+    },
+    {
+      "round": 9,
+      "name": "ordered",
+      "compileMs": 3,
+      "readyMs": 65.7,
+      "streamMs": 7.9,
+      "domMs": 65.7
+    },
+    {
+      "round": 9,
+      "name": "draft",
+      "compileMs": 12.5,
+      "readyMs": 117.6,
+      "streamMs": 52.6,
+      "domMs": 117.6
+    },
+    {
+      "round": 9,
+      "name": "held-render",
+      "compileMs": 17.2,
+      "readyMs": 220.5,
+      "streamMs": 80.6,
+      "domMs": 220.5
+    },
+    {
+      "round": 9,
+      "name": "builder",
+      "compileMs": 12.4,
+      "readyMs": 113.1,
+      "streamMs": 59.3,
+      "domMs": 113.1
+    },
+    {
+      "round": 9,
+      "name": "cad",
+      "compileMs": 41.7,
+      "readyMs": 344.2
+    },
+    {
+      "round": 9,
+      "name": "held-exact",
+      "compileMs": 14.6,
+      "readyMs": 160.8,
+      "streamMs": 77.8,
+      "domMs": 160.8
+    },
+    {
+      "round": 9,
+      "name": "unused",
+      "compileMs": 7.3,
+      "readyMs": 91.7,
+      "streamMs": 11.2,
+      "domMs": 91.7
+    },
+    {
+      "round": 9,
+      "name": "core",
+      "compileMs": 25.9,
+      "readyMs": 162,
+      "streamMs": 83.9,
+      "domMs": 162
+    },
+    {
+      "round": 9,
+      "name": "iterate",
+      "compileMs": 15.1,
+      "readyMs": 106.6,
+      "streamMs": 37.5,
+      "domMs": 106.6
+    },
+    {
+      "round": 9,
+      "name": "exact",
+      "compileMs": 17.2,
+      "readyMs": 138.4,
+      "streamMs": 65.3,
+      "domMs": 138.4
+    },
+    {
+      "round": 9,
+      "name": "held-configured",
+      "compileMs": 11.6,
+      "readyMs": 98.8,
+      "streamMs": 49.6,
+      "domMs": 98.8
+    },
+    {
+      "round": 9,
+      "name": "document",
+      "compileMs": 4.1,
+      "readyMs": 58.3,
+      "streamMs": 10.2,
+      "domMs": 58.3
+    },
+    {
+      "round": 9,
+      "name": "held-kit",
+      "compileMs": 15.5,
+      "readyMs": 168.3,
+      "streamMs": 52.1,
+      "domMs": 168.3
+    },
+    {
+      "round": 9,
+      "name": "kit",
+      "compileMs": 15.7,
+      "readyMs": 199.5,
+      "streamMs": 70,
+      "domMs": 199.5
+    },
+    {
+      "round": 9,
+      "name": "button",
+      "compileMs": 3.7,
+      "readyMs": 61.3,
+      "streamMs": 9.1,
+      "domMs": 61.3
+    },
+    {
+      "round": 9,
+      "name": "typed",
+      "compileMs": 3.2,
+      "readyMs": 66,
+      "streamMs": 8.9,
+      "domMs": 66
+    },
+    {
+      "round": 9,
+      "name": "fields",
+      "compileMs": 6.3,
+      "readyMs": 77.7,
+      "streamMs": 14.9,
+      "domMs": 77.7
+    },
+    {
+      "round": 9,
+      "name": "forms",
+      "compileMs": 21.5,
+      "readyMs": 241.1,
+      "streamMs": 89.9,
+      "domMs": 241.1
+    },
+    {
+      "round": 9,
+      "name": "fancy",
+      "compileMs": 4.4,
+      "readyMs": 69.7,
+      "streamMs": 19.4,
+      "domMs": 69.7
+    },
+    {
+      "round": 9,
+      "name": "small",
+      "compileMs": 4.6,
+      "readyMs": 47.8,
+      "streamMs": 8.3,
+      "domMs": 47.8
+    },
+    {
+      "round": 9,
+      "name": "defaults",
+      "compileMs": 3.3,
+      "readyMs": 57.6,
+      "streamMs": 6.2,
+      "domMs": 57.6
+    },
+    {
+      "round": 9,
+      "name": "auto",
+      "compileMs": 9.6,
+      "streamMs": 39.8,
+      "domMs": 153,
+      "readyMs": 187.2
+    },
+    {
+      "round": 9,
+      "name": "router",
+      "compileMs": 2.8,
+      "readyMs": 60.3,
+      "streamMs": 7.9,
+      "domMs": 60.3
+    },
+    {
+      "round": 9,
+      "name": "perf",
+      "compileMs": 6.5,
+      "readyMs": 57.2,
+      "streamMs": 11.9,
+      "domMs": 57.2
+    },
+    {
+      "round": 9,
+      "name": "pattern",
+      "compileMs": 11.2,
+      "readyMs": 90.9,
+      "streamMs": 44.8,
+      "domMs": 90.9
+    },
+    {
+      "round": 9,
+      "name": "held-shell",
+      "compileMs": 5.1,
+      "readyMs": 64.5,
+      "streamMs": 9.5,
+      "domMs": 64.5
+    },
+    {
+      "round": 9,
+      "name": "validate",
+      "compileMs": 12.8,
+      "readyMs": 113.4,
+      "streamMs": 49.7,
+      "domMs": 113.4
+    },
+    {
+      "round": 9,
+      "name": "held-typed",
+      "compileMs": 4.3,
+      "readyMs": 60.3,
+      "streamMs": 12.5,
+      "domMs": 60.3
+    },
+    {
+      "round": 9,
+      "name": "decimal",
+      "compileMs": 5.2,
+      "readyMs": 84.5,
+      "streamMs": 14,
+      "domMs": 84.5
+    },
+    {
+      "round": 9,
+      "name": "render",
+      "compileMs": 24,
+      "readyMs": 208.3,
+      "streamMs": 67.9,
+      "domMs": 208.3
+    },
+    {
+      "round": 9,
+      "name": "json",
+      "compileMs": 3.2,
+      "readyMs": 66.2,
+      "streamMs": 10.3,
+      "domMs": 66.2
+    },
+    {
+      "round": 10,
+      "name": "configured",
+      "compileMs": 16.5,
+      "readyMs": 88.6,
+      "streamMs": 37.3,
+      "domMs": 88.6
+    },
+    {
+      "round": 10,
+      "name": "json",
+      "compileMs": 3.4,
+      "readyMs": 89.1,
+      "streamMs": 12.7,
+      "domMs": 89.1
+    },
+    {
+      "round": 10,
+      "name": "held-shell",
+      "compileMs": 6.2,
+      "readyMs": 99.1,
+      "streamMs": 15.8,
+      "domMs": 99.1
+    },
+    {
+      "round": 10,
+      "name": "router",
+      "compileMs": 2.6,
+      "readyMs": 50.5,
+      "streamMs": 7.6,
+      "domMs": 50.5
+    },
+    {
+      "round": 10,
+      "name": "cad",
+      "compileMs": 36.5,
+      "readyMs": 331.6
+    },
+    {
+      "round": 10,
+      "name": "exact",
+      "compileMs": 12.9,
+      "readyMs": 110.2,
+      "streamMs": 55.9,
+      "domMs": 110.2
+    },
+    {
+      "round": 10,
+      "name": "held-exact",
+      "compileMs": 9.8,
+      "readyMs": 90,
+      "streamMs": 35.7,
+      "domMs": 90
+    },
+    {
+      "round": 10,
+      "name": "held-kit",
+      "compileMs": 17.8,
+      "readyMs": 300.2,
+      "streamMs": 107.8,
+      "domMs": 300.2
+    },
+    {
+      "round": 10,
+      "name": "perf",
+      "compileMs": 5.6,
+      "readyMs": 104.3,
+      "streamMs": 30.2,
+      "domMs": 104.3
+    },
+    {
+      "round": 10,
+      "name": "both",
+      "compileMs": 6.1,
+      "readyMs": 85.3,
+      "streamMs": 20.9,
+      "domMs": 85.3
+    },
+    {
+      "round": 10,
+      "name": "unused",
+      "compileMs": 4.8,
+      "readyMs": 77.1,
+      "streamMs": 11.4,
+      "domMs": 77.1
+    },
+    {
+      "round": 10,
+      "name": "kit",
+      "compileMs": 18.1,
+      "readyMs": 189.3,
+      "streamMs": 74.7,
+      "domMs": 189.3
+    },
+    {
+      "round": 10,
+      "name": "core",
+      "compileMs": 13.5,
+      "readyMs": 97.5,
+      "streamMs": 52,
+      "domMs": 97.5
+    },
+    {
+      "round": 10,
+      "name": "shell",
+      "compileMs": 3.4,
+      "readyMs": 51.5,
+      "streamMs": 7.1,
+      "domMs": 51.5
+    },
+    {
+      "round": 10,
+      "name": "studio",
+      "compileMs": 25.2,
+      "streamMs": 114.9,
+      "domMs": 264.2,
+      "readyMs": 909.6
+    },
+    {
+      "round": 10,
+      "name": "validate",
+      "compileMs": 9.9,
+      "readyMs": 84.3,
+      "streamMs": 36.9,
+      "domMs": 84.3
+    },
+    {
+      "round": 10,
+      "name": "held-core",
+      "compileMs": 16.4,
+      "readyMs": 100.2,
+      "streamMs": 54.1,
+      "domMs": 100.2
+    },
+    {
+      "round": 10,
+      "name": "draft",
+      "compileMs": 10,
+      "readyMs": 88.7,
+      "streamMs": 39.9,
+      "domMs": 88.7
+    },
+    {
+      "round": 10,
+      "name": "defaults",
+      "compileMs": 3.5,
+      "readyMs": 53.4,
+      "streamMs": 7.3,
+      "domMs": 53.4
+    },
+    {
+      "round": 10,
+      "name": "auto",
+      "compileMs": 10.7,
+      "streamMs": 42.9,
+      "domMs": 176.7,
+      "readyMs": 215.2
+    },
+    {
+      "round": 10,
+      "name": "decimal",
+      "compileMs": 3.1,
+      "readyMs": 73.8,
+      "streamMs": 9.3,
+      "domMs": 73.8
+    },
+    {
+      "round": 10,
+      "name": "pattern",
+      "compileMs": 10.9,
+      "readyMs": 92.7,
+      "streamMs": 44.5,
+      "domMs": 92.7
+    },
+    {
+      "round": 10,
+      "name": "document",
+      "compileMs": 2.8,
+      "readyMs": 50.8,
+      "streamMs": 6.4,
+      "domMs": 50.8
+    },
+    {
+      "round": 10,
+      "name": "iterate",
+      "compileMs": 7.9,
+      "readyMs": 84.7,
+      "streamMs": 41.7,
+      "domMs": 84.7
+    },
+    {
+      "round": 10,
+      "name": "unicode",
+      "compileMs": 2.7,
+      "readyMs": 74.2,
+      "streamMs": 14.8,
+      "domMs": 74.2
+    },
+    {
+      "round": 10,
+      "name": "ordered",
+      "compileMs": 6.2,
+      "readyMs": 59.7,
+      "streamMs": 8,
+      "domMs": 59.7
+    },
+    {
+      "round": 10,
+      "name": "regular",
+      "compileMs": 6,
+      "readyMs": 72.7,
+      "streamMs": 15.9,
+      "domMs": 72.7
+    },
+    {
+      "round": 10,
+      "name": "held-render",
+      "compileMs": 16.5,
+      "readyMs": 212.4,
+      "streamMs": 71.9,
+      "domMs": 212.4
+    },
+    {
+      "round": 10,
+      "name": "forms",
+      "compileMs": 21.8,
+      "readyMs": 270.6,
+      "streamMs": 97.9,
+      "domMs": 270.6
+    },
+    {
+      "round": 10,
+      "name": "held-typed",
+      "compileMs": 4.7,
+      "readyMs": 73.9,
+      "streamMs": 16.5,
+      "domMs": 73.9
+    },
+    {
+      "round": 10,
+      "name": "typed",
+      "compileMs": 3.4,
+      "readyMs": 74.5,
+      "streamMs": 11.1,
+      "domMs": 74.5
+    },
+    {
+      "round": 10,
+      "name": "fancy",
+      "compileMs": 6.7,
+      "readyMs": 88.7,
+      "streamMs": 23.5,
+      "domMs": 88.7
+    },
+    {
+      "round": 10,
+      "name": "small",
+      "compileMs": 5.7,
+      "readyMs": 67.6,
+      "streamMs": 12.3,
+      "domMs": 67.6
+    },
+    {
+      "round": 10,
+      "name": "render",
+      "compileMs": 17,
+      "readyMs": 205.1,
+      "streamMs": 71.2,
+      "domMs": 205.1
+    },
+    {
+      "round": 10,
+      "name": "builder",
+      "compileMs": 10.4,
+      "readyMs": 89,
+      "streamMs": 49.5,
+      "domMs": 89
+    },
+    {
+      "round": 10,
+      "name": "fields",
+      "compileMs": 4.6,
+      "readyMs": 103.5,
+      "streamMs": 20.4,
+      "domMs": 103.5
+    },
+    {
+      "round": 10,
+      "name": "held-configured",
+      "compileMs": 14,
+      "readyMs": 117.2,
+      "streamMs": 54.4,
+      "domMs": 117.2
+    },
+    {
+      "round": 10,
+      "name": "button",
+      "compileMs": 5.6,
+      "readyMs": 98.4,
+      "streamMs": 15.5,
+      "domMs": 98.4
+    },
+    {
+      "round": 10,
+      "name": "resolve",
+      "compileMs": 3.4,
+      "readyMs": 64.7,
+      "streamMs": 8.7,
+      "domMs": 64.7
+    },
+    {
+      "round": 11,
+      "name": "validate",
+      "compileMs": 7.8,
+      "readyMs": 93.4,
+      "streamMs": 41.8,
+      "domMs": 93.4
+    },
+    {
+      "round": 11,
+      "name": "held-render",
+      "compileMs": 13.8,
+      "readyMs": 162.2,
+      "streamMs": 50.7,
+      "domMs": 162.2
+    },
+    {
+      "round": 11,
+      "name": "small",
+      "compileMs": 3,
+      "readyMs": 49.2,
+      "streamMs": 8.5,
+      "domMs": 49.2
+    },
+    {
+      "round": 11,
+      "name": "cad",
+      "compileMs": 45.6,
+      "readyMs": 389.5
+    },
+    {
+      "round": 11,
+      "name": "held-configured",
+      "compileMs": 16.4,
+      "readyMs": 128.1,
+      "streamMs": 60.8,
+      "domMs": 128.1
+    },
+    {
+      "round": 11,
+      "name": "iterate",
+      "compileMs": 15.3,
+      "readyMs": 108.9,
+      "streamMs": 48.3,
+      "domMs": 108.9
+    },
+    {
+      "round": 11,
+      "name": "configured",
+      "compileMs": 15.2,
+      "readyMs": 179.5,
+      "streamMs": 73.2,
+      "domMs": 179.5
+    },
+    {
+      "round": 11,
+      "name": "builder",
+      "compileMs": 10.3,
+      "readyMs": 102.3,
+      "streamMs": 45.1,
+      "domMs": 102.3
+    },
+    {
+      "round": 11,
+      "name": "typed",
+      "compileMs": 3.5,
+      "readyMs": 71.9,
+      "streamMs": 11.7,
+      "domMs": 71.9
+    },
+    {
+      "round": 11,
+      "name": "both",
+      "compileMs": 6.8,
+      "readyMs": 140.4,
+      "streamMs": 35,
+      "domMs": 140.4
+    },
+    {
+      "round": 11,
+      "name": "router",
+      "compileMs": 10,
+      "readyMs": 105.8,
+      "streamMs": 13.7,
+      "domMs": 105.8
+    },
+    {
+      "round": 11,
+      "name": "ordered",
+      "compileMs": 3.7,
+      "readyMs": 78.1,
+      "streamMs": 10.7,
+      "domMs": 78.1
+    },
+    {
+      "round": 11,
+      "name": "core",
+      "compileMs": 17.6,
+      "readyMs": 111.5,
+      "streamMs": 63.6,
+      "domMs": 111.5
+    },
+    {
+      "round": 11,
+      "name": "shell",
+      "compileMs": 2,
+      "readyMs": 53.7,
+      "streamMs": 8.4,
+      "domMs": 53.7
+    },
+    {
+      "round": 11,
+      "name": "pattern",
+      "compileMs": 15.3,
+      "readyMs": 82.5,
+      "streamMs": 39.3,
+      "domMs": 82.5
+    },
+    {
+      "round": 11,
+      "name": "held-kit",
+      "compileMs": 19.4,
+      "readyMs": 432.4,
+      "streamMs": 114.9,
+      "domMs": 432.4
+    },
+    {
+      "round": 11,
+      "name": "regular",
+      "compileMs": 9.3,
+      "readyMs": 120.1,
+      "streamMs": 26,
+      "domMs": 120.1
+    },
+    {
+      "round": 11,
+      "name": "perf",
+      "compileMs": 5.4,
+      "readyMs": 135,
+      "streamMs": 25.6,
+      "domMs": 135
+    },
+    {
+      "round": 11,
+      "name": "document",
+      "compileMs": 5.7,
+      "readyMs": 125.9,
+      "streamMs": 10.4,
+      "domMs": 125.9
+    },
+    {
+      "round": 11,
+      "name": "defaults",
+      "compileMs": 3.9,
+      "readyMs": 57.2,
+      "streamMs": 8,
+      "domMs": 57.2
+    },
+    {
+      "round": 11,
+      "name": "fields",
+      "compileMs": 5.9,
+      "readyMs": 97.8,
+      "streamMs": 17.7,
+      "domMs": 97.8
+    },
+    {
+      "round": 11,
+      "name": "held-shell",
+      "compileMs": 4.4,
+      "readyMs": 98.9,
+      "streamMs": 18,
+      "domMs": 98.9
+    },
+    {
+      "round": 11,
+      "name": "auto",
+      "compileMs": 10.4,
+      "streamMs": 84.7,
+      "domMs": 317.5,
+      "readyMs": 368.8
+    },
+    {
+      "round": 11,
+      "name": "unicode",
+      "compileMs": 4.6,
+      "readyMs": 85.9,
+      "streamMs": 20,
+      "domMs": 85.9
+    },
+    {
+      "round": 11,
+      "name": "draft",
+      "compileMs": 11.3,
+      "readyMs": 111.7,
+      "streamMs": 42.2,
+      "domMs": 111.7
+    },
+    {
+      "round": 11,
+      "name": "button",
+      "compileMs": 7,
+      "readyMs": 108.5,
+      "streamMs": 17.3,
+      "domMs": 108.5
+    },
+    {
+      "round": 11,
+      "name": "fancy",
+      "compileMs": 8.7,
+      "readyMs": 76.3,
+      "streamMs": 24.2,
+      "domMs": 76.3
+    },
+    {
+      "round": 11,
+      "name": "kit",
+      "compileMs": 19.4,
+      "readyMs": 190.7,
+      "streamMs": 69.8,
+      "domMs": 190.7
+    },
+    {
+      "round": 11,
+      "name": "unused",
+      "compileMs": 3,
+      "readyMs": 52.4,
+      "streamMs": 7.1,
+      "domMs": 52.4
+    },
+    {
+      "round": 11,
+      "name": "studio",
+      "compileMs": 26.8,
+      "streamMs": 131.6,
+      "domMs": 302.6,
+      "readyMs": 923.6
+    },
+    {
+      "round": 11,
+      "name": "resolve",
+      "compileMs": 5,
+      "readyMs": 64.8,
+      "streamMs": 9.6,
+      "domMs": 64.8
+    },
+    {
+      "round": 11,
+      "name": "held-exact",
+      "compileMs": 11.4,
+      "readyMs": 104.6,
+      "streamMs": 47.2,
+      "domMs": 104.6
+    },
+    {
+      "round": 11,
+      "name": "json",
+      "compileMs": 10.9,
+      "readyMs": 75.4,
+      "streamMs": 9.1,
+      "domMs": 75.4
+    },
+    {
+      "round": 11,
+      "name": "held-typed",
+      "compileMs": 6.6,
+      "readyMs": 81.4,
+      "streamMs": 25.8,
+      "domMs": 81.4
+    },
+    {
+      "round": 11,
+      "name": "exact",
+      "compileMs": 24.3,
+      "readyMs": 141.8,
+      "streamMs": 57.7,
+      "domMs": 141.8
+    },
+    {
+      "round": 11,
+      "name": "forms",
+      "compileMs": 19.6,
+      "readyMs": 255.2,
+      "streamMs": 85.7,
+      "domMs": 255.2
+    },
+    {
+      "round": 11,
+      "name": "decimal",
+      "compileMs": 4.5,
+      "readyMs": 58.2,
+      "streamMs": 8.3,
+      "domMs": 58.2
+    },
+    {
+      "round": 11,
+      "name": "render",
+      "compileMs": 21.3,
+      "readyMs": 372.6,
+      "streamMs": 154.9,
+      "domMs": 372.6
+    },
+    {
+      "round": 11,
+      "name": "held-core",
+      "compileMs": 13.8,
+      "readyMs": 98.6,
+      "streamMs": 50.7,
+      "domMs": 98.6
+    },
+    {
+      "round": 12,
+      "name": "regular",
+      "compileMs": 4.7,
+      "readyMs": 54.3,
+      "streamMs": 13.2,
+      "domMs": 54.3
+    },
+    {
+      "round": 12,
+      "name": "auto",
+      "compileMs": 28.6,
+      "streamMs": 45.4,
+      "domMs": 152.1,
+      "readyMs": 183.1
+    },
+    {
+      "round": 12,
+      "name": "studio",
+      "compileMs": 24.6,
+      "streamMs": 103.7,
+      "domMs": 247.6,
+      "readyMs": 796.3
+    },
+    {
+      "round": 12,
+      "name": "unused",
+      "compileMs": 2.5,
+      "readyMs": 54,
+      "streamMs": 9.2,
+      "domMs": 54
+    },
+    {
+      "round": 12,
+      "name": "ordered",
+      "compileMs": 2.2,
+      "readyMs": 47.9,
+      "streamMs": 6.3,
+      "domMs": 47.9
+    },
+    {
+      "round": 12,
+      "name": "held-kit",
+      "compileMs": 14.2,
+      "readyMs": 179.5,
+      "streamMs": 67.1,
+      "domMs": 179.5
+    },
+    {
+      "round": 12,
+      "name": "shell",
+      "compileMs": 2,
+      "readyMs": 48.7,
+      "streamMs": 7.3,
+      "domMs": 48.7
+    },
+    {
+      "round": 12,
+      "name": "both",
+      "compileMs": 12.1,
+      "readyMs": 80,
+      "streamMs": 13.8,
+      "domMs": 80
+    },
+    {
+      "round": 12,
+      "name": "decimal",
+      "compileMs": 3,
+      "readyMs": 48.5,
+      "streamMs": 6.9,
+      "domMs": 48.5
+    },
+    {
+      "round": 12,
+      "name": "iterate",
+      "compileMs": 8.9,
+      "readyMs": 85,
+      "streamMs": 41.7,
+      "domMs": 85
+    },
+    {
+      "round": 12,
+      "name": "forms",
+      "compileMs": 18.1,
+      "readyMs": 252.5,
+      "streamMs": 89.2,
+      "domMs": 252.5
+    },
+    {
+      "round": 12,
+      "name": "router",
+      "compileMs": 3.3,
+      "readyMs": 54.5,
+      "streamMs": 8.9,
+      "domMs": 54.5
+    },
+    {
+      "round": 12,
+      "name": "pattern",
+      "compileMs": 12.5,
+      "readyMs": 96,
+      "streamMs": 54.6,
+      "domMs": 96
+    },
+    {
+      "round": 12,
+      "name": "builder",
+      "compileMs": 10,
+      "readyMs": 101.5,
+      "streamMs": 55.5,
+      "domMs": 101.5
+    },
+    {
+      "round": 12,
+      "name": "json",
+      "compileMs": 3.8,
+      "readyMs": 60.2,
+      "streamMs": 9,
+      "domMs": 60.2
+    },
+    {
+      "round": 12,
+      "name": "fields",
+      "compileMs": 5.5,
+      "readyMs": 78.7,
+      "streamMs": 17.2,
+      "domMs": 78.7
+    },
+    {
+      "round": 12,
+      "name": "unicode",
+      "compileMs": 2.8,
+      "readyMs": 62.2,
+      "streamMs": 13,
+      "domMs": 62.2
+    },
+    {
+      "round": 12,
+      "name": "perf",
+      "compileMs": 7.7,
+      "readyMs": 83.4,
+      "streamMs": 15.5,
+      "domMs": 83.4
+    },
+    {
+      "round": 12,
+      "name": "core",
+      "compileMs": 13.1,
+      "readyMs": 107.3,
+      "streamMs": 57.8,
+      "domMs": 107.3
+    },
+    {
+      "round": 12,
+      "name": "held-core",
+      "compileMs": 17,
+      "readyMs": 118.6,
+      "streamMs": 62,
+      "domMs": 118.6
+    },
+    {
+      "round": 12,
+      "name": "button",
+      "compileMs": 3.4,
+      "readyMs": 61.2,
+      "streamMs": 9.8,
+      "domMs": 61.2
+    },
+    {
+      "round": 12,
+      "name": "held-configured",
+      "compileMs": 10.4,
+      "readyMs": 86.9,
+      "streamMs": 42.3,
+      "domMs": 86.9
+    },
+    {
+      "round": 12,
+      "name": "held-exact",
+      "compileMs": 9.4,
+      "readyMs": 84,
+      "streamMs": 34.7,
+      "domMs": 84
+    },
+    {
+      "round": 12,
+      "name": "exact",
+      "compileMs": 8.7,
+      "readyMs": 78.9,
+      "streamMs": 31.5,
+      "domMs": 78.9
+    },
+    {
+      "round": 12,
+      "name": "small",
+      "compileMs": 3.1,
+      "readyMs": 61.5,
+      "streamMs": 9.3,
+      "domMs": 61.5
+    },
+    {
+      "round": 12,
+      "name": "configured",
+      "compileMs": 11,
+      "readyMs": 88.5,
+      "streamMs": 44,
+      "domMs": 88.5
+    },
+    {
+      "round": 12,
+      "name": "render",
+      "compileMs": 13.6,
+      "readyMs": 182.9,
+      "streamMs": 68.3,
+      "domMs": 182.9
+    },
+    {
+      "round": 12,
+      "name": "draft",
+      "compileMs": 11.8,
+      "readyMs": 174.8,
+      "streamMs": 73.9,
+      "domMs": 174.8
+    },
+    {
+      "round": 12,
+      "name": "held-render",
+      "compileMs": 16.6,
+      "readyMs": 187.2,
+      "streamMs": 63.3,
+      "domMs": 187.2
+    },
+    {
+      "round": 12,
+      "name": "resolve",
+      "compileMs": 3.2,
+      "readyMs": 83.4,
+      "streamMs": 14.9,
+      "domMs": 83.4
+    },
+    {
+      "round": 12,
+      "name": "validate",
+      "compileMs": 13.5,
+      "readyMs": 124.4,
+      "streamMs": 45.1,
+      "domMs": 124.4
+    },
+    {
+      "round": 12,
+      "name": "held-shell",
+      "compileMs": 3.4,
+      "readyMs": 57.5,
+      "streamMs": 10.5,
+      "domMs": 57.5
+    },
+    {
+      "round": 12,
+      "name": "held-typed",
+      "compileMs": 4.5,
+      "readyMs": 88.9,
+      "streamMs": 16.6,
+      "domMs": 88.9
+    },
+    {
+      "round": 12,
+      "name": "defaults",
+      "compileMs": 2.8,
+      "readyMs": 70.3,
+      "streamMs": 8.2,
+      "domMs": 70.3
+    },
+    {
+      "round": 12,
+      "name": "kit",
+      "compileMs": 16.8,
+      "readyMs": 226.7,
+      "streamMs": 66.9,
+      "domMs": 226.7
+    },
+    {
+      "round": 12,
+      "name": "document",
+      "compileMs": 3.5,
+      "readyMs": 60.4,
+      "streamMs": 6.5,
+      "domMs": 60.4
+    },
+    {
+      "round": 12,
+      "name": "fancy",
+      "compileMs": 3.9,
+      "readyMs": 68.8,
+      "streamMs": 21.5,
+      "domMs": 68.8
+    },
+    {
+      "round": 12,
+      "name": "typed",
+      "compileMs": 5.5,
+      "readyMs": 85.3,
+      "streamMs": 15.9,
+      "domMs": 85.3
+    },
+    {
+      "round": 12,
+      "name": "cad",
+      "compileMs": 55.5,
+      "readyMs": 367.9
+    },
+    {
+      "round": 13,
+      "name": "typed",
+      "compileMs": 3.3,
+      "readyMs": 60.4,
+      "streamMs": 9.6,
+      "domMs": 60.4
+    },
+    {
+      "round": 13,
+      "name": "regular",
+      "compileMs": 6.9,
+      "readyMs": 58.8,
+      "streamMs": 12.7,
+      "domMs": 58.8
+    },
+    {
+      "round": 13,
+      "name": "validate",
+      "compileMs": 7.8,
+      "readyMs": 85.8,
+      "streamMs": 41.8,
+      "domMs": 85.8
+    },
+    {
+      "round": 13,
+      "name": "held-exact",
+      "compileMs": 10.6,
+      "readyMs": 112.2,
+      "streamMs": 47,
+      "domMs": 112.2
+    },
+    {
+      "round": 13,
+      "name": "both",
+      "compileMs": 9.1,
+      "readyMs": 130.1,
+      "streamMs": 30.2,
+      "domMs": 130.1
+    },
+    {
+      "round": 13,
+      "name": "resolve",
+      "compileMs": 8.4,
+      "readyMs": 101.9,
+      "streamMs": 12.1,
+      "domMs": 101.9
+    },
+    {
+      "round": 13,
+      "name": "held-typed",
+      "compileMs": 5,
+      "readyMs": 76.6,
+      "streamMs": 13.2,
+      "domMs": 76.6
+    },
+    {
+      "round": 13,
+      "name": "json",
+      "compileMs": 3.3,
+      "readyMs": 69.6,
+      "streamMs": 7.5,
+      "domMs": 69.6
+    },
+    {
+      "round": 13,
+      "name": "studio",
+      "compileMs": 31.8,
+      "streamMs": 130.3,
+      "domMs": 315.9,
+      "readyMs": 967.5
+    },
+    {
+      "round": 13,
+      "name": "fancy",
+      "compileMs": 6,
+      "readyMs": 55.7,
+      "streamMs": 13.8,
+      "domMs": 55.7
+    },
+    {
+      "round": 13,
+      "name": "perf",
+      "compileMs": 3.5,
+      "readyMs": 54.5,
+      "streamMs": 11.4,
+      "domMs": 54.5
+    },
+    {
+      "round": 13,
+      "name": "shell",
+      "compileMs": 3.2,
+      "readyMs": 54.9,
+      "streamMs": 7.2,
+      "domMs": 54.9
+    },
+    {
+      "round": 13,
+      "name": "document",
+      "compileMs": 4.4,
+      "readyMs": 113.5,
+      "streamMs": 12.2,
+      "domMs": 113.5
+    },
+    {
+      "round": 13,
+      "name": "iterate",
+      "compileMs": 19.2,
+      "readyMs": 155.3,
+      "streamMs": 58.1,
+      "domMs": 155.3
+    },
+    {
+      "round": 13,
+      "name": "forms",
+      "compileMs": 24.9,
+      "readyMs": 332,
+      "streamMs": 98.6,
+      "domMs": 332
+    },
+    {
+      "round": 13,
+      "name": "decimal",
+      "compileMs": 3.7,
+      "readyMs": 148.7,
+      "streamMs": 25.1,
+      "domMs": 148.7
+    },
+    {
+      "round": 13,
+      "name": "fields",
+      "compileMs": 13.5,
+      "readyMs": 122.4,
+      "streamMs": 20.7,
+      "domMs": 122.4
+    },
+    {
+      "round": 13,
+      "name": "held-kit",
+      "compileMs": 15.9,
+      "readyMs": 222.4,
+      "streamMs": 75.5,
+      "domMs": 222.4
+    },
+    {
+      "round": 13,
+      "name": "cad",
+      "compileMs": 52.2,
+      "readyMs": 392.5
+    },
+    {
+      "round": 13,
+      "name": "unicode",
+      "compileMs": 6.7,
+      "readyMs": 52.5,
+      "streamMs": 9.9,
+      "domMs": 52.5
+    },
+    {
+      "round": 13,
+      "name": "held-shell",
+      "compileMs": 5.6,
+      "readyMs": 102.9,
+      "streamMs": 11.5,
+      "domMs": 102.9
+    },
+    {
+      "round": 13,
+      "name": "defaults",
+      "compileMs": 4.8,
+      "readyMs": 57.9,
+      "streamMs": 8.8,
+      "domMs": 57.9
+    },
+    {
+      "round": 13,
+      "name": "button",
+      "compileMs": 8.6,
+      "readyMs": 125.4,
+      "streamMs": 15.9,
+      "domMs": 125.4
+    },
+    {
+      "round": 13,
+      "name": "small",
+      "compileMs": 4.5,
+      "readyMs": 116.6,
+      "streamMs": 17.4,
+      "domMs": 116.6
+    },
+    {
+      "round": 13,
+      "name": "builder",
+      "compileMs": 10.6,
+      "readyMs": 109,
+      "streamMs": 61.1,
+      "domMs": 109
+    },
+    {
+      "round": 13,
+      "name": "ordered",
+      "compileMs": 3.8,
+      "readyMs": 64.3,
+      "streamMs": 7.3,
+      "domMs": 64.3
+    },
+    {
+      "round": 13,
+      "name": "auto",
+      "compileMs": 9.4,
+      "streamMs": 45.3,
+      "domMs": 153.2,
+      "readyMs": 183.8
+    },
+    {
+      "round": 13,
+      "name": "held-configured",
+      "compileMs": 10,
+      "readyMs": 106.1,
+      "streamMs": 44,
+      "domMs": 106.1
+    },
+    {
+      "round": 13,
+      "name": "kit",
+      "compileMs": 18.5,
+      "readyMs": 231,
+      "streamMs": 88.5,
+      "domMs": 231
+    },
+    {
+      "round": 13,
+      "name": "router",
+      "compileMs": 7,
+      "readyMs": 90,
+      "streamMs": 10.2,
+      "domMs": 90
+    },
+    {
+      "round": 13,
+      "name": "pattern",
+      "compileMs": 16.8,
+      "readyMs": 162.4,
+      "streamMs": 70.6,
+      "domMs": 162.4
+    },
+    {
+      "round": 13,
+      "name": "render",
+      "compileMs": 23.3,
+      "readyMs": 257.1,
+      "streamMs": 87.3,
+      "domMs": 257.1
+    },
+    {
+      "round": 13,
+      "name": "core",
+      "compileMs": 17.4,
+      "readyMs": 124.9,
+      "streamMs": 65.3,
+      "domMs": 124.9
+    },
+    {
+      "round": 13,
+      "name": "held-render",
+      "compileMs": 17.6,
+      "readyMs": 214,
+      "streamMs": 81.3,
+      "domMs": 214
+    },
+    {
+      "round": 13,
+      "name": "unused",
+      "compileMs": 4.5,
+      "readyMs": 72.1,
+      "streamMs": 10.8,
+      "domMs": 72.1
+    },
+    {
+      "round": 13,
+      "name": "draft",
+      "compileMs": 10.7,
+      "readyMs": 69.5,
+      "streamMs": 29.7,
+      "domMs": 69.5
+    },
+    {
+      "round": 13,
+      "name": "held-core",
+      "compileMs": 11.9,
+      "readyMs": 130.5,
+      "streamMs": 63.8,
+      "domMs": 130.5
+    },
+    {
+      "round": 13,
+      "name": "exact",
+      "compileMs": 10.2,
+      "readyMs": 92.3,
+      "streamMs": 33.7,
+      "domMs": 92.3
+    },
+    {
+      "round": 13,
+      "name": "configured",
+      "compileMs": 12.7,
+      "readyMs": 139.8,
+      "streamMs": 69.8,
+      "domMs": 139.8
+    },
+    {
+      "round": 14,
+      "name": "builder",
+      "compileMs": 13.5,
+      "readyMs": 123.4,
+      "streamMs": 53.7,
+      "domMs": 123.4
+    },
+    {
+      "round": 14,
+      "name": "decimal",
+      "compileMs": 4.8,
+      "readyMs": 140.7,
+      "streamMs": 12.8,
+      "domMs": 140.7
+    },
+    {
+      "round": 14,
+      "name": "held-kit",
+      "compileMs": 15.9,
+      "readyMs": 182.7,
+      "streamMs": 63.5,
+      "domMs": 182.7
+    },
+    {
+      "round": 14,
+      "name": "auto",
+      "compileMs": 15.4,
+      "streamMs": 70.5,
+      "domMs": 226.1,
+      "readyMs": 266.4
+    },
+    {
+      "round": 14,
+      "name": "shell",
+      "compileMs": 4.2,
+      "readyMs": 70.4,
+      "streamMs": 12.4,
+      "domMs": 70.4
+    },
+    {
+      "round": 14,
+      "name": "document",
+      "compileMs": 6.9,
+      "readyMs": 122.8,
+      "streamMs": 16,
+      "domMs": 122.8
+    },
+    {
+      "round": 14,
+      "name": "ordered",
+      "compileMs": 4.8,
+      "readyMs": 90.9,
+      "streamMs": 11,
+      "domMs": 90.9
+    },
+    {
+      "round": 14,
+      "name": "resolve",
+      "compileMs": 9.6,
+      "readyMs": 121,
+      "streamMs": 14.8,
+      "domMs": 121
+    },
+    {
+      "round": 14,
+      "name": "render",
+      "compileMs": 21.1,
+      "readyMs": 281.6,
+      "streamMs": 101.2,
+      "domMs": 281.6
+    },
+    {
+      "round": 14,
+      "name": "json",
+      "compileMs": 2.7,
+      "readyMs": 91.3,
+      "streamMs": 13.2,
+      "domMs": 91.3
+    },
+    {
+      "round": 14,
+      "name": "defaults",
+      "compileMs": 10.9,
+      "readyMs": 135.9,
+      "streamMs": 13.5,
+      "domMs": 135.9
+    },
+    {
+      "round": 14,
+      "name": "kit",
+      "compileMs": 23,
+      "readyMs": 357.9,
+      "streamMs": 137.8,
+      "domMs": 357.9
+    },
+    {
+      "round": 14,
+      "name": "validate",
+      "compileMs": 23.2,
+      "readyMs": 189.7,
+      "streamMs": 84.7,
+      "domMs": 189.7
+    },
+    {
+      "round": 14,
+      "name": "held-typed",
+      "compileMs": 18.5,
+      "readyMs": 113.5,
+      "streamMs": 21.4,
+      "domMs": 113.5
+    },
+    {
+      "round": 14,
+      "name": "cad",
+      "compileMs": 65.2,
+      "readyMs": 578.2
+    },
+    {
+      "round": 14,
+      "name": "forms",
+      "compileMs": 32.9,
+      "readyMs": 481,
+      "streamMs": 180.1,
+      "domMs": 481
+    },
+    {
+      "round": 14,
+      "name": "studio",
+      "compileMs": 46.5,
+      "streamMs": 172.6,
+      "domMs": 487.2,
+      "readyMs": 1574.2
+    },
+    {
+      "round": 14,
+      "name": "pattern",
+      "compileMs": 24,
+      "readyMs": 196.4,
+      "streamMs": 84.6,
+      "domMs": 196.4
+    },
+    {
+      "round": 14,
+      "name": "both",
+      "compileMs": 12.7,
+      "readyMs": 108.5,
+      "streamMs": 26.8,
+      "domMs": 108.5
+    },
+    {
+      "round": 14,
+      "name": "held-exact",
+      "compileMs": 12.5,
+      "readyMs": 187.6,
+      "streamMs": 70.2,
+      "domMs": 187.6
+    },
+    {
+      "round": 14,
+      "name": "router",
+      "compileMs": 7.4,
+      "readyMs": 135.2,
+      "streamMs": 19.9,
+      "domMs": 135.2
+    },
+    {
+      "round": 14,
+      "name": "small",
+      "compileMs": 5,
+      "readyMs": 87.8,
+      "streamMs": 12.5,
+      "domMs": 87.8
+    },
+    {
+      "round": 14,
+      "name": "regular",
+      "compileMs": 6,
+      "readyMs": 122.2,
+      "streamMs": 27.1,
+      "domMs": 122.2
+    },
+    {
+      "round": 14,
+      "name": "fields",
+      "compileMs": 6.1,
+      "readyMs": 170.9,
+      "streamMs": 48.3,
+      "domMs": 170.9
+    },
+    {
+      "round": 14,
+      "name": "unused",
+      "compileMs": 7.9,
+      "readyMs": 115.3,
+      "streamMs": 13.1,
+      "domMs": 115.3
+    },
+    {
+      "round": 14,
+      "name": "core",
+      "compileMs": 25.6,
+      "readyMs": 218.9,
+      "streamMs": 127.9,
+      "domMs": 218.9
+    },
+    {
+      "round": 14,
+      "name": "held-core",
+      "compileMs": 35.1,
+      "readyMs": 171.9,
+      "streamMs": 76.3,
+      "domMs": 171.9
+    },
+    {
+      "round": 14,
+      "name": "perf",
+      "compileMs": 9,
+      "readyMs": 71.4,
+      "streamMs": 15,
+      "domMs": 71.4
+    },
+    {
+      "round": 14,
+      "name": "typed",
+      "compileMs": 9,
+      "readyMs": 69.2,
+      "streamMs": 10.1,
+      "domMs": 69.2
+    },
+    {
+      "round": 14,
+      "name": "unicode",
+      "compileMs": 11.7,
+      "readyMs": 143.6,
+      "streamMs": 28.1,
+      "domMs": 143.6
+    },
+    {
+      "round": 14,
+      "name": "held-shell",
+      "compileMs": 5.3,
+      "readyMs": 120.2,
+      "streamMs": 17.6,
+      "domMs": 120.2
+    },
+    {
+      "round": 14,
+      "name": "fancy",
+      "compileMs": 9,
+      "readyMs": 90.3,
+      "streamMs": 33.8,
+      "domMs": 90.3
+    },
+    {
+      "round": 14,
+      "name": "button",
+      "compileMs": 4.1,
+      "readyMs": 125.2,
+      "streamMs": 16.8,
+      "domMs": 125.2
+    },
+    {
+      "round": 14,
+      "name": "exact",
+      "compileMs": 10.9,
+      "readyMs": 89.3,
+      "streamMs": 35.6,
+      "domMs": 89.3
+    },
+    {
+      "round": 14,
+      "name": "held-configured",
+      "compileMs": 18.7,
+      "readyMs": 177.1,
+      "streamMs": 93.5,
+      "domMs": 177.1
+    },
+    {
+      "round": 14,
+      "name": "held-render",
+      "compileMs": 29,
+      "readyMs": 236.5,
+      "streamMs": 66.5,
+      "domMs": 236.5
+    },
+    {
+      "round": 14,
+      "name": "draft",
+      "compileMs": 14,
+      "readyMs": 142.9,
+      "streamMs": 68.1,
+      "domMs": 142.9
+    },
+    {
+      "round": 14,
+      "name": "configured",
+      "compileMs": 12.6,
+      "readyMs": 103.5,
+      "streamMs": 43.9,
+      "domMs": 103.5
+    },
+    {
+      "round": 14,
+      "name": "iterate",
+      "compileMs": 9.9,
+      "readyMs": 185.5,
+      "streamMs": 91.6,
+      "domMs": 185.5
+    },
+    {
+      "round": 15,
+      "name": "held-configured",
+      "compileMs": 14.2,
+      "readyMs": 92.8,
+      "streamMs": 44.7,
+      "domMs": 92.8
+    },
+    {
+      "round": 15,
+      "name": "pattern",
+      "compileMs": 11.8,
+      "readyMs": 135.9,
+      "streamMs": 68.9,
+      "domMs": 135.9
+    },
+    {
+      "round": 15,
+      "name": "held-kit",
+      "compileMs": 19.1,
+      "readyMs": 249.2,
+      "streamMs": 73.6,
+      "domMs": 249.2
+    },
+    {
+      "round": 15,
+      "name": "configured",
+      "compileMs": 22,
+      "readyMs": 143.1,
+      "streamMs": 77.2,
+      "domMs": 143.1
+    },
+    {
+      "round": 15,
+      "name": "unicode",
+      "compileMs": 5.5,
+      "readyMs": 61.3,
+      "streamMs": 12.5,
+      "domMs": 61.3
+    },
+    {
+      "round": 15,
+      "name": "held-typed",
+      "compileMs": 4.5,
+      "readyMs": 54.5,
+      "streamMs": 11.8,
+      "domMs": 54.5
+    },
+    {
+      "round": 15,
+      "name": "ordered",
+      "compileMs": 2,
+      "readyMs": 48.2,
+      "streamMs": 6.7,
+      "domMs": 48.2
+    },
+    {
+      "round": 15,
+      "name": "unused",
+      "compileMs": 9.4,
+      "readyMs": 131.8,
+      "streamMs": 31.2,
+      "domMs": 131.8
+    },
+    {
+      "round": 15,
+      "name": "auto",
+      "compileMs": 22.1,
+      "streamMs": 53.1,
+      "domMs": 215.5,
+      "readyMs": 268.3
+    },
+    {
+      "round": 15,
+      "name": "forms",
+      "compileMs": 42.7,
+      "readyMs": 356.9,
+      "streamMs": 118.6,
+      "domMs": 356.9
+    },
+    {
+      "round": 15,
+      "name": "both",
+      "compileMs": 9.3,
+      "readyMs": 104.2,
+      "streamMs": 25.9,
+      "domMs": 104.2
+    },
+    {
+      "round": 15,
+      "name": "perf",
+      "compileMs": 6.4,
+      "readyMs": 94.5,
+      "streamMs": 22.7,
+      "domMs": 94.5
+    },
+    {
+      "round": 15,
+      "name": "held-shell",
+      "compileMs": 4,
+      "readyMs": 64,
+      "streamMs": 11,
+      "domMs": 64
+    },
+    {
+      "round": 15,
+      "name": "decimal",
+      "compileMs": 3.5,
+      "readyMs": 74.4,
+      "streamMs": 11.8,
+      "domMs": 74.4
+    },
+    {
+      "round": 15,
+      "name": "shell",
+      "compileMs": 3,
+      "readyMs": 64.3,
+      "streamMs": 11.3,
+      "domMs": 64.3
+    },
+    {
+      "round": 15,
+      "name": "fields",
+      "compileMs": 4.1,
+      "readyMs": 78.2,
+      "streamMs": 16,
+      "domMs": 78.2
+    },
+    {
+      "round": 15,
+      "name": "small",
+      "compileMs": 4.9,
+      "readyMs": 72.6,
+      "streamMs": 12.2,
+      "domMs": 72.6
+    },
+    {
+      "round": 15,
+      "name": "validate",
+      "compileMs": 9.5,
+      "readyMs": 96.5,
+      "streamMs": 45.7,
+      "domMs": 96.5
+    },
+    {
+      "round": 15,
+      "name": "button",
+      "compileMs": 3,
+      "readyMs": 84,
+      "streamMs": 13.9,
+      "domMs": 84
+    },
+    {
+      "round": 15,
+      "name": "studio",
+      "compileMs": 25.5,
+      "streamMs": 104.7,
+      "domMs": 273.2,
+      "readyMs": 906.3
+    },
+    {
+      "round": 15,
+      "name": "router",
+      "compileMs": 4.4,
+      "readyMs": 57.2,
+      "streamMs": 8.7,
+      "domMs": 57.2
+    },
+    {
+      "round": 15,
+      "name": "regular",
+      "compileMs": 4.5,
+      "readyMs": 84.6,
+      "streamMs": 21.5,
+      "domMs": 84.6
+    },
+    {
+      "round": 15,
+      "name": "iterate",
+      "compileMs": 11.3,
+      "readyMs": 93,
+      "streamMs": 41.5,
+      "domMs": 93
+    },
+    {
+      "round": 15,
+      "name": "fancy",
+      "compileMs": 4.7,
+      "readyMs": 53.9,
+      "streamMs": 14.6,
+      "domMs": 53.9
+    },
+    {
+      "round": 15,
+      "name": "resolve",
+      "compileMs": 5.4,
+      "readyMs": 57.8,
+      "streamMs": 8.7,
+      "domMs": 57.8
+    },
+    {
+      "round": 15,
+      "name": "held-render",
+      "compileMs": 28.8,
+      "readyMs": 176,
+      "streamMs": 50.2,
+      "domMs": 176
+    },
+    {
+      "round": 15,
+      "name": "held-exact",
+      "compileMs": 10.1,
+      "readyMs": 109.5,
+      "streamMs": 51.9,
+      "domMs": 109.5
+    },
+    {
+      "round": 15,
+      "name": "document",
+      "compileMs": 5.4,
+      "readyMs": 64.6,
+      "streamMs": 6.4,
+      "domMs": 64.6
+    },
+    {
+      "round": 15,
+      "name": "render",
+      "compileMs": 16.7,
+      "readyMs": 212.8,
+      "streamMs": 83.1,
+      "domMs": 212.8
+    },
+    {
+      "round": 15,
+      "name": "typed",
+      "compileMs": 4.6,
+      "readyMs": 57.2,
+      "streamMs": 10.1,
+      "domMs": 57.2
+    },
+    {
+      "round": 15,
+      "name": "builder",
+      "compileMs": 12.7,
+      "readyMs": 103.1,
+      "streamMs": 49.3,
+      "domMs": 103.1
+    },
+    {
+      "round": 15,
+      "name": "core",
+      "compileMs": 12.1,
+      "readyMs": 118.1,
+      "streamMs": 71,
+      "domMs": 118.1
+    },
+    {
+      "round": 15,
+      "name": "cad",
+      "compileMs": 35.8,
+      "readyMs": 339.4
+    },
+    {
+      "round": 15,
+      "name": "exact",
+      "compileMs": 9.6,
+      "readyMs": 84,
+      "streamMs": 34.5,
+      "domMs": 84
+    },
+    {
+      "round": 15,
+      "name": "kit",
+      "compileMs": 20.7,
+      "readyMs": 196.2,
+      "streamMs": 63.4,
+      "domMs": 196.2
+    },
+    {
+      "round": 15,
+      "name": "draft",
+      "compileMs": 8.3,
+      "readyMs": 107.9,
+      "streamMs": 47.7,
+      "domMs": 107.9
+    },
+    {
+      "round": 15,
+      "name": "json",
+      "compileMs": 2.7,
+      "readyMs": 86.9,
+      "streamMs": 12.5,
+      "domMs": 86.9
+    },
+    {
+      "round": 15,
+      "name": "defaults",
+      "compileMs": 4.3,
+      "readyMs": 79.8,
+      "streamMs": 11.9,
+      "domMs": 79.8
+    },
+    {
+      "round": 15,
+      "name": "held-core",
+      "compileMs": 13.8,
+      "readyMs": 152.1,
+      "streamMs": 80.5,
+      "domMs": 152.1
+    },
+    {
+      "round": 16,
+      "name": "ordered",
+      "compileMs": 4.3,
+      "readyMs": 74.3,
+      "streamMs": 8.4,
+      "domMs": 74.3
+    },
+    {
+      "round": 16,
+      "name": "configured",
+      "compileMs": 14.6,
+      "readyMs": 95.8,
+      "streamMs": 44.3,
+      "domMs": 95.8
+    },
+    {
+      "round": 16,
+      "name": "core",
+      "compileMs": 16.1,
+      "readyMs": 108.7,
+      "streamMs": 47.9,
+      "domMs": 108.7
+    },
+    {
+      "round": 16,
+      "name": "held-configured",
+      "compileMs": 12,
+      "readyMs": 91.9,
+      "streamMs": 44.3,
+      "domMs": 91.9
+    },
+    {
+      "round": 16,
+      "name": "router",
+      "compileMs": 6.9,
+      "readyMs": 100.6,
+      "streamMs": 16.6,
+      "domMs": 100.6
+    },
+    {
+      "round": 16,
+      "name": "render",
+      "compileMs": 50.8,
+      "readyMs": 367.9,
+      "streamMs": 117.4,
+      "domMs": 367.9
+    },
+    {
+      "round": 16,
+      "name": "studio",
+      "compileMs": 46,
+      "streamMs": 183.4,
+      "domMs": 451.9,
+      "readyMs": 1246.7
+    },
+    {
+      "round": 16,
+      "name": "document",
+      "compileMs": 5.8,
+      "readyMs": 116.5,
+      "streamMs": 18.7,
+      "domMs": 116.5
+    },
+    {
+      "round": 16,
+      "name": "unused",
+      "compileMs": 4.4,
+      "readyMs": 121.1,
+      "streamMs": 11.7,
+      "domMs": 121.1
+    },
+    {
+      "round": 16,
+      "name": "auto",
+      "compileMs": 25.1,
+      "streamMs": 82.4,
+      "domMs": 436.3,
+      "readyMs": 481.6
+    },
+    {
+      "round": 16,
+      "name": "kit",
+      "compileMs": 39.3,
+      "readyMs": 405.1,
+      "streamMs": 158.9,
+      "domMs": 405.1
+    },
+    {
+      "round": 16,
+      "name": "defaults",
+      "compileMs": 7.4,
+      "readyMs": 164.7,
+      "streamMs": 20.3,
+      "domMs": 164.7
+    },
+    {
+      "round": 16,
+      "name": "regular",
+      "compileMs": 7.3,
+      "readyMs": 125.5,
+      "streamMs": 18.9,
+      "domMs": 125.5
+    },
+    {
+      "round": 16,
+      "name": "validate",
+      "compileMs": 10.9,
+      "readyMs": 124.2,
+      "streamMs": 52.4,
+      "domMs": 124.2
+    },
+    {
+      "round": 16,
+      "name": "held-core",
+      "compileMs": 15.8,
+      "readyMs": 154.7,
+      "streamMs": 91.5,
+      "domMs": 154.7
+    },
+    {
+      "round": 16,
+      "name": "both",
+      "compileMs": 8.7,
+      "readyMs": 100,
+      "streamMs": 29.7,
+      "domMs": 100
+    },
+    {
+      "round": 16,
+      "name": "decimal",
+      "compileMs": 4.6,
+      "readyMs": 102.6,
+      "streamMs": 9.1,
+      "domMs": 102.6
+    },
+    {
+      "round": 16,
+      "name": "forms",
+      "compileMs": 47.1,
+      "readyMs": 337.2,
+      "streamMs": 124,
+      "domMs": 337.2
+    },
+    {
+      "round": 16,
+      "name": "held-shell",
+      "compileMs": 3.3,
+      "readyMs": 67.7,
+      "streamMs": 8.6,
+      "domMs": 67.7
+    },
+    {
+      "round": 16,
+      "name": "held-exact",
+      "compileMs": 11.4,
+      "readyMs": 120.1,
+      "streamMs": 53.5,
+      "domMs": 120.1
+    },
+    {
+      "round": 16,
+      "name": "unicode",
+      "compileMs": 5.8,
+      "readyMs": 100.6,
+      "streamMs": 28.3,
+      "domMs": 100.6
+    },
+    {
+      "round": 16,
+      "name": "perf",
+      "compileMs": 4.4,
+      "readyMs": 95.4,
+      "streamMs": 20.5,
+      "domMs": 95.4
+    },
+    {
+      "round": 16,
+      "name": "draft",
+      "compileMs": 12.9,
+      "readyMs": 108.1,
+      "streamMs": 48,
+      "domMs": 108.1
+    },
+    {
+      "round": 16,
+      "name": "small",
+      "compileMs": 3.9,
+      "readyMs": 87.9,
+      "streamMs": 12.4,
+      "domMs": 87.9
+    },
+    {
+      "round": 16,
+      "name": "pattern",
+      "compileMs": 17.5,
+      "readyMs": 116.8,
+      "streamMs": 59.6,
+      "domMs": 116.8
+    },
+    {
+      "round": 16,
+      "name": "iterate",
+      "compileMs": 9.6,
+      "readyMs": 102.8,
+      "streamMs": 48.7,
+      "domMs": 102.8
+    },
+    {
+      "round": 16,
+      "name": "fields",
+      "compileMs": 4.6,
+      "readyMs": 74,
+      "streamMs": 15.6,
+      "domMs": 74
+    },
+    {
+      "round": 16,
+      "name": "fancy",
+      "compileMs": 4.2,
+      "readyMs": 59.1,
+      "streamMs": 14.6,
+      "domMs": 59.1
+    },
+    {
+      "round": 16,
+      "name": "shell",
+      "compileMs": 3,
+      "readyMs": 52.2,
+      "streamMs": 6.6,
+      "domMs": 52.2
+    },
+    {
+      "round": 16,
+      "name": "resolve",
+      "compileMs": 5.5,
+      "readyMs": 72.9,
+      "streamMs": 9.8,
+      "domMs": 72.9
+    },
+    {
+      "round": 16,
+      "name": "builder",
+      "compileMs": 12.9,
+      "readyMs": 120.8,
+      "streamMs": 59,
+      "domMs": 120.8
+    },
+    {
+      "round": 16,
+      "name": "typed",
+      "compileMs": 3.7,
+      "readyMs": 84.1,
+      "streamMs": 18.8,
+      "domMs": 84.1
+    },
+    {
+      "round": 16,
+      "name": "cad",
+      "compileMs": 45.4,
+      "readyMs": 371.3
+    },
+    {
+      "round": 16,
+      "name": "json",
+      "compileMs": 3.5,
+      "readyMs": 82.1,
+      "streamMs": 9.7,
+      "domMs": 82.1
+    },
+    {
+      "round": 16,
+      "name": "exact",
+      "compileMs": 11.6,
+      "readyMs": 130.4,
+      "streamMs": 52.3,
+      "domMs": 130.4
+    },
+    {
+      "round": 16,
+      "name": "held-typed",
+      "compileMs": 5.6,
+      "readyMs": 97.8,
+      "streamMs": 18.6,
+      "domMs": 97.8
+    },
+    {
+      "round": 16,
+      "name": "held-kit",
+      "compileMs": 21.1,
+      "readyMs": 264.7,
+      "streamMs": 102.7,
+      "domMs": 264.7
+    },
+    {
+      "round": 16,
+      "name": "held-render",
+      "compileMs": 19.9,
+      "readyMs": 241.8,
+      "streamMs": 78.3,
+      "domMs": 241.8
+    },
+    {
+      "round": 16,
+      "name": "button",
+      "compileMs": 4.6,
+      "readyMs": 79.2,
+      "streamMs": 9.7,
+      "domMs": 79.2
+    },
+    {
+      "round": 17,
+      "name": "unused",
+      "compileMs": 6.4,
+      "readyMs": 63.4,
+      "streamMs": 10.8,
+      "domMs": 63.4
+    },
+    {
+      "round": 17,
+      "name": "decimal",
+      "compileMs": 5.7,
+      "readyMs": 88.4,
+      "streamMs": 8.7,
+      "domMs": 88.4
+    },
+    {
+      "round": 17,
+      "name": "typed",
+      "compileMs": 7.6,
+      "readyMs": 76.5,
+      "streamMs": 16.3,
+      "domMs": 76.5
+    },
+    {
+      "round": 17,
+      "name": "cad",
+      "compileMs": 43.2,
+      "readyMs": 372.1
+    },
+    {
+      "round": 17,
+      "name": "regular",
+      "compileMs": 4.8,
+      "readyMs": 145.9,
+      "streamMs": 23.5,
+      "domMs": 145.9
+    },
+    {
+      "round": 17,
+      "name": "defaults",
+      "compileMs": 5.5,
+      "readyMs": 97.8,
+      "streamMs": 13.7,
+      "domMs": 97.8
+    },
+    {
+      "round": 17,
+      "name": "fields",
+      "compileMs": 5.4,
+      "readyMs": 71.4,
+      "streamMs": 14.4,
+      "domMs": 71.4
+    },
+    {
+      "round": 17,
+      "name": "button",
+      "compileMs": 6.2,
+      "readyMs": 102.4,
+      "streamMs": 10.7,
+      "domMs": 102.4
+    },
+    {
+      "round": 17,
+      "name": "fancy",
+      "compileMs": 7.2,
+      "readyMs": 101.5,
+      "streamMs": 25.6,
+      "domMs": 101.5
+    },
+    {
+      "round": 17,
+      "name": "held-shell",
+      "compileMs": 3.8,
+      "readyMs": 65.3,
+      "streamMs": 8.7,
+      "domMs": 65.3
+    },
+    {
+      "round": 17,
+      "name": "shell",
+      "compileMs": 3,
+      "readyMs": 55,
+      "streamMs": 7.6,
+      "domMs": 55
+    },
+    {
+      "round": 17,
+      "name": "validate",
+      "compileMs": 9,
+      "readyMs": 80.3,
+      "streamMs": 31.8,
+      "domMs": 80.3
+    },
+    {
+      "round": 17,
+      "name": "builder",
+      "compileMs": 11.7,
+      "readyMs": 109.6,
+      "streamMs": 50.4,
+      "domMs": 109.6
+    },
+    {
+      "round": 17,
+      "name": "draft",
+      "compileMs": 9.1,
+      "readyMs": 106.4,
+      "streamMs": 48.4,
+      "domMs": 106.4
+    },
+    {
+      "round": 17,
+      "name": "perf",
+      "compileMs": 3.9,
+      "readyMs": 65.5,
+      "streamMs": 15.4,
+      "domMs": 65.5
+    },
+    {
+      "round": 17,
+      "name": "resolve",
+      "compileMs": 4.6,
+      "readyMs": 60.6,
+      "streamMs": 9.8,
+      "domMs": 60.6
+    },
+    {
+      "round": 17,
+      "name": "unicode",
+      "compileMs": 4.1,
+      "readyMs": 57.5,
+      "streamMs": 12.5,
+      "domMs": 57.5
+    },
+    {
+      "round": 17,
+      "name": "studio",
+      "compileMs": 28.2,
+      "streamMs": 130.9,
+      "domMs": 305.8,
+      "readyMs": 910.9
+    },
+    {
+      "round": 17,
+      "name": "json",
+      "compileMs": 3.2,
+      "readyMs": 61.9,
+      "streamMs": 11.7,
+      "domMs": 61.9
+    },
+    {
+      "round": 17,
+      "name": "held-typed",
+      "compileMs": 4.3,
+      "readyMs": 64.6,
+      "streamMs": 12,
+      "domMs": 64.6
+    },
+    {
+      "round": 17,
+      "name": "core",
+      "compileMs": 13.2,
+      "readyMs": 111.6,
+      "streamMs": 59.2,
+      "domMs": 111.6
+    },
+    {
+      "round": 17,
+      "name": "held-configured",
+      "compileMs": 16,
+      "readyMs": 109.2,
+      "streamMs": 49,
+      "domMs": 109.2
+    },
+    {
+      "round": 17,
+      "name": "document",
+      "compileMs": 3.5,
+      "readyMs": 70.1,
+      "streamMs": 12.1,
+      "domMs": 70.1
+    },
+    {
+      "round": 17,
+      "name": "iterate",
+      "compileMs": 11.1,
+      "readyMs": 84,
+      "streamMs": 37.6,
+      "domMs": 84
+    },
+    {
+      "round": 17,
+      "name": "small",
+      "compileMs": 3,
+      "readyMs": 75.6,
+      "streamMs": 13.6,
+      "domMs": 75.6
+    },
+    {
+      "round": 17,
+      "name": "held-kit",
+      "compileMs": 16,
+      "readyMs": 244.8,
+      "streamMs": 96.4,
+      "domMs": 244.8
+    },
+    {
+      "round": 17,
+      "name": "pattern",
+      "compileMs": 12.3,
+      "readyMs": 104.4,
+      "streamMs": 46.9,
+      "domMs": 104.4
+    },
+    {
+      "round": 17,
+      "name": "kit",
+      "compileMs": 18.6,
+      "readyMs": 252,
+      "streamMs": 82.3,
+      "domMs": 252
+    },
+    {
+      "round": 17,
+      "name": "configured",
+      "compileMs": 13,
+      "readyMs": 118.8,
+      "streamMs": 55.1,
+      "domMs": 118.8
+    },
+    {
+      "round": 17,
+      "name": "forms",
+      "compileMs": 24.2,
+      "readyMs": 298.5,
+      "streamMs": 100.8,
+      "domMs": 298.5
+    },
+    {
+      "round": 17,
+      "name": "ordered",
+      "compileMs": 3.1,
+      "readyMs": 77.8,
+      "streamMs": 13.7,
+      "domMs": 77.8
+    },
+    {
+      "round": 17,
+      "name": "held-exact",
+      "compileMs": 11.9,
+      "readyMs": 109,
+      "streamMs": 47.2,
+      "domMs": 109
+    },
+    {
+      "round": 17,
+      "name": "render",
+      "compileMs": 15.6,
+      "readyMs": 227.5,
+      "streamMs": 79.2,
+      "domMs": 227.5
+    },
+    {
+      "round": 17,
+      "name": "auto",
+      "compileMs": 11.8,
+      "streamMs": 44.2,
+      "domMs": 179.4,
+      "readyMs": 221
+    },
+    {
+      "round": 17,
+      "name": "router",
+      "compileMs": 4.8,
+      "readyMs": 64,
+      "streamMs": 8.4,
+      "domMs": 64
+    },
+    {
+      "round": 17,
+      "name": "both",
+      "compileMs": 5.8,
+      "readyMs": 94.2,
+      "streamMs": 23.3,
+      "domMs": 94.2
+    },
+    {
+      "round": 17,
+      "name": "exact",
+      "compileMs": 11,
+      "readyMs": 90.1,
+      "streamMs": 37.2,
+      "domMs": 90.1
+    },
+    {
+      "round": 17,
+      "name": "held-core",
+      "compileMs": 15.3,
+      "readyMs": 109.6,
+      "streamMs": 48.1,
+      "domMs": 109.6
+    },
+    {
+      "round": 17,
+      "name": "held-render",
+      "compileMs": 17.5,
+      "readyMs": 214.5,
+      "streamMs": 72.4,
+      "domMs": 214.5
+    },
+    {
+      "round": 18,
+      "name": "shell",
+      "compileMs": 4,
+      "readyMs": 75.9,
+      "streamMs": 10.4,
+      "domMs": 75.9
+    },
+    {
+      "round": 18,
+      "name": "button",
+      "compileMs": 3,
+      "readyMs": 96.9,
+      "streamMs": 15.3,
+      "domMs": 96.9
+    },
+    {
+      "round": 18,
+      "name": "held-kit",
+      "compileMs": 28.1,
+      "readyMs": 401.9,
+      "streamMs": 141.7,
+      "domMs": 401.9
+    },
+    {
+      "round": 18,
+      "name": "fields",
+      "compileMs": 11.6,
+      "readyMs": 172.2,
+      "streamMs": 54.6,
+      "domMs": 172.2
+    },
+    {
+      "round": 18,
+      "name": "exact",
+      "compileMs": 14.7,
+      "readyMs": 151.8,
+      "streamMs": 73.2,
+      "domMs": 151.8
+    },
+    {
+      "round": 18,
+      "name": "small",
+      "compileMs": 10.8,
+      "readyMs": 92.7,
+      "streamMs": 17.5,
+      "domMs": 92.7
+    },
+    {
+      "round": 18,
+      "name": "json",
+      "compileMs": 4.8,
+      "readyMs": 83.7,
+      "streamMs": 11.9,
+      "domMs": 83.7
+    },
+    {
+      "round": 18,
+      "name": "document",
+      "compileMs": 5.8,
+      "readyMs": 119.4,
+      "streamMs": 15.9,
+      "domMs": 119.4
+    },
+    {
+      "round": 18,
+      "name": "forms",
+      "compileMs": 22,
+      "readyMs": 289,
+      "streamMs": 104.3,
+      "domMs": 289
+    },
+    {
+      "round": 18,
+      "name": "perf",
+      "compileMs": 4.6,
+      "readyMs": 69.4,
+      "streamMs": 18.2,
+      "domMs": 69.4
+    },
+    {
+      "round": 18,
+      "name": "core",
+      "compileMs": 15.8,
+      "readyMs": 119.3,
+      "streamMs": 63.5,
+      "domMs": 119.3
+    },
+    {
+      "round": 18,
+      "name": "studio",
+      "compileMs": 38.6,
+      "streamMs": 154.1,
+      "domMs": 354.9,
+      "readyMs": 1105.9
+    },
+    {
+      "round": 18,
+      "name": "held-shell",
+      "compileMs": 5.9,
+      "readyMs": 63.5,
+      "streamMs": 9.4,
+      "domMs": 63.5
+    },
+    {
+      "round": 18,
+      "name": "typed",
+      "compileMs": 5,
+      "readyMs": 64.8,
+      "streamMs": 10.9,
+      "domMs": 64.8
+    },
+    {
+      "round": 18,
+      "name": "held-exact",
+      "compileMs": 14.2,
+      "readyMs": 135.6,
+      "streamMs": 56.4,
+      "domMs": 135.6
+    },
+    {
+      "round": 18,
+      "name": "fancy",
+      "compileMs": 6.6,
+      "readyMs": 82.3,
+      "streamMs": 20.4,
+      "domMs": 82.3
+    },
+    {
+      "round": 18,
+      "name": "iterate",
+      "compileMs": 12.5,
+      "readyMs": 81.3,
+      "streamMs": 34.1,
+      "domMs": 81.3
+    },
+    {
+      "round": 18,
+      "name": "regular",
+      "compileMs": 5,
+      "readyMs": 59.7,
+      "streamMs": 15,
+      "domMs": 59.7
+    },
+    {
+      "round": 18,
+      "name": "held-core",
+      "compileMs": 13,
+      "readyMs": 86.6,
+      "streamMs": 43.8,
+      "domMs": 86.6
+    },
+    {
+      "round": 18,
+      "name": "configured",
+      "compileMs": 10.7,
+      "readyMs": 94.3,
+      "streamMs": 52.9,
+      "domMs": 94.3
+    },
+    {
+      "round": 18,
+      "name": "held-render",
+      "compileMs": 14.2,
+      "readyMs": 174.4,
+      "streamMs": 64.2,
+      "domMs": 174.4
+    },
+    {
+      "round": 18,
+      "name": "defaults",
+      "compileMs": 4.4,
+      "readyMs": 60.1,
+      "streamMs": 6.7,
+      "domMs": 60.1
+    },
+    {
+      "round": 18,
+      "name": "router",
+      "compileMs": 2.5,
+      "readyMs": 53.7,
+      "streamMs": 7.4,
+      "domMs": 53.7
+    },
+    {
+      "round": 18,
+      "name": "decimal",
+      "compileMs": 2.2,
+      "readyMs": 49.4,
+      "streamMs": 6.5,
+      "domMs": 49.4
+    },
+    {
+      "round": 18,
+      "name": "unused",
+      "compileMs": 3.7,
+      "readyMs": 54.6,
+      "streamMs": 7.8,
+      "domMs": 54.6
+    },
+    {
+      "round": 18,
+      "name": "ordered",
+      "compileMs": 4.3,
+      "readyMs": 59.7,
+      "streamMs": 8.4,
+      "domMs": 59.7
+    },
+    {
+      "round": 18,
+      "name": "draft",
+      "compileMs": 8.6,
+      "readyMs": 89,
+      "streamMs": 42.5,
+      "domMs": 89
+    },
+    {
+      "round": 18,
+      "name": "cad",
+      "compileMs": 44.4,
+      "readyMs": 288.1
+    },
+    {
+      "round": 18,
+      "name": "both",
+      "compileMs": 4.1,
+      "readyMs": 54.9,
+      "streamMs": 14.1,
+      "domMs": 54.9
+    },
+    {
+      "round": 18,
+      "name": "unicode",
+      "compileMs": 2.7,
+      "readyMs": 47.6,
+      "streamMs": 9.6,
+      "domMs": 47.6
+    },
+    {
+      "round": 18,
+      "name": "held-typed",
+      "compileMs": 4.1,
+      "readyMs": 74.8,
+      "streamMs": 12.5,
+      "domMs": 74.8
+    },
+    {
+      "round": 18,
+      "name": "held-configured",
+      "compileMs": 10.4,
+      "readyMs": 78.9,
+      "streamMs": 39.1,
+      "domMs": 78.9
+    },
+    {
+      "round": 18,
+      "name": "pattern",
+      "compileMs": 9.8,
+      "readyMs": 75.6,
+      "streamMs": 37.5,
+      "domMs": 75.6
+    },
+    {
+      "round": 18,
+      "name": "builder",
+      "compileMs": 9.7,
+      "readyMs": 80.6,
+      "streamMs": 41.6,
+      "domMs": 80.6
+    },
+    {
+      "round": 18,
+      "name": "validate",
+      "compileMs": 11.5,
+      "readyMs": 116.1,
+      "streamMs": 58.5,
+      "domMs": 116.1
+    },
+    {
+      "round": 18,
+      "name": "auto",
+      "compileMs": 9.5,
+      "streamMs": 48.5,
+      "domMs": 160.9,
+      "readyMs": 193.5
+    },
+    {
+      "round": 18,
+      "name": "kit",
+      "compileMs": 14.6,
+      "readyMs": 175.7,
+      "streamMs": 65.5,
+      "domMs": 175.7
+    },
+    {
+      "round": 18,
+      "name": "render",
+      "compileMs": 14.1,
+      "readyMs": 158.3,
+      "streamMs": 56,
+      "domMs": 158.3
+    },
+    {
+      "round": 18,
+      "name": "resolve",
+      "compileMs": 2.6,
+      "readyMs": 53.3,
+      "streamMs": 7.9,
+      "domMs": 53.3
+    },
+    {
+      "round": 19,
+      "name": "kit",
+      "compileMs": 14,
+      "readyMs": 171.6,
+      "streamMs": 65.9,
+      "domMs": 171.6
+    },
+    {
+      "round": 19,
+      "name": "resolve",
+      "compileMs": 3.3,
+      "readyMs": 41.9,
+      "streamMs": 7.3,
+      "domMs": 41.9
+    },
+    {
+      "round": 19,
+      "name": "studio",
+      "compileMs": 22.5,
+      "streamMs": 105.7,
+      "domMs": 240.2,
+      "readyMs": 757.9
+    },
+    {
+      "round": 19,
+      "name": "shell",
+      "compileMs": 4.3,
+      "readyMs": 54.3,
+      "streamMs": 6,
+      "domMs": 54.3
+    },
+    {
+      "round": 19,
+      "name": "cad",
+      "compileMs": 39.8,
+      "readyMs": 339.4
+    },
+    {
+      "round": 19,
+      "name": "held-configured",
+      "compileMs": 10.9,
+      "readyMs": 99.2,
+      "streamMs": 54.2,
+      "domMs": 99.2
+    },
+    {
+      "round": 19,
+      "name": "configured",
+      "compileMs": 10.6,
+      "readyMs": 92,
+      "streamMs": 53.8,
+      "domMs": 92
+    },
+    {
+      "round": 19,
+      "name": "forms",
+      "compileMs": 18.5,
+      "readyMs": 253.7,
+      "streamMs": 88.3,
+      "domMs": 253.7
+    },
+    {
+      "round": 19,
+      "name": "json",
+      "compileMs": 3.4,
+      "readyMs": 48.3,
+      "streamMs": 6.6,
+      "domMs": 48.3
+    },
+    {
+      "round": 19,
+      "name": "iterate",
+      "compileMs": 16.2,
+      "readyMs": 69.9,
+      "streamMs": 29.3,
+      "domMs": 69.9
+    },
+    {
+      "round": 19,
+      "name": "both",
+      "compileMs": 5.3,
+      "readyMs": 62.8,
+      "streamMs": 16.6,
+      "domMs": 62.8
+    },
+    {
+      "round": 19,
+      "name": "builder",
+      "compileMs": 10.9,
+      "readyMs": 86.4,
+      "streamMs": 44.1,
+      "domMs": 86.4
+    },
+    {
+      "round": 19,
+      "name": "decimal",
+      "compileMs": 2.8,
+      "readyMs": 55.9,
+      "streamMs": 6,
+      "domMs": 55.9
+    },
+    {
+      "round": 19,
+      "name": "router",
+      "compileMs": 4,
+      "readyMs": 62.8,
+      "streamMs": 7.9,
+      "domMs": 62.8
+    },
+    {
+      "round": 19,
+      "name": "fields",
+      "compileMs": 4.7,
+      "readyMs": 111.1,
+      "streamMs": 32.5,
+      "domMs": 111.1
+    },
+    {
+      "round": 19,
+      "name": "regular",
+      "compileMs": 3.8,
+      "readyMs": 62.6,
+      "streamMs": 16.5,
+      "domMs": 62.6
+    },
+    {
+      "round": 19,
+      "name": "button",
+      "compileMs": 2.7,
+      "readyMs": 64.2,
+      "streamMs": 9.4,
+      "domMs": 64.2
+    },
+    {
+      "round": 19,
+      "name": "document",
+      "compileMs": 2.2,
+      "readyMs": 69,
+      "streamMs": 9.1,
+      "domMs": 69
+    },
+    {
+      "round": 19,
+      "name": "auto",
+      "compileMs": 13.4,
+      "streamMs": 44.8,
+      "domMs": 187.6,
+      "readyMs": 272.9
+    },
+    {
+      "round": 19,
+      "name": "held-kit",
+      "compileMs": 20.8,
+      "readyMs": 312.8,
+      "streamMs": 91.4,
+      "domMs": 312.8
+    },
+    {
+      "round": 19,
+      "name": "held-typed",
+      "compileMs": 5.7,
+      "readyMs": 68.8,
+      "streamMs": 13.8,
+      "domMs": 68.8
+    },
+    {
+      "round": 19,
+      "name": "exact",
+      "compileMs": 9.6,
+      "readyMs": 85.6,
+      "streamMs": 31.3,
+      "domMs": 85.6
+    },
+    {
+      "round": 19,
+      "name": "defaults",
+      "compileMs": 4.5,
+      "readyMs": 62.9,
+      "streamMs": 9.4,
+      "domMs": 62.9
+    },
+    {
+      "round": 19,
+      "name": "held-render",
+      "compileMs": 17.7,
+      "readyMs": 181.6,
+      "streamMs": 69.2,
+      "domMs": 181.6
+    },
+    {
+      "round": 19,
+      "name": "render",
+      "compileMs": 14.3,
+      "readyMs": 180.6,
+      "streamMs": 62.1,
+      "domMs": 180.6
+    },
+    {
+      "round": 19,
+      "name": "fancy",
+      "compileMs": 4.3,
+      "readyMs": 62.2,
+      "streamMs": 13.8,
+      "domMs": 62.2
+    },
+    {
+      "round": 19,
+      "name": "ordered",
+      "compileMs": 2.7,
+      "readyMs": 53.3,
+      "streamMs": 7.2,
+      "domMs": 53.3
+    },
+    {
+      "round": 19,
+      "name": "draft",
+      "compileMs": 9.9,
+      "readyMs": 79.1,
+      "streamMs": 33.1,
+      "domMs": 79.1
+    },
+    {
+      "round": 19,
+      "name": "core",
+      "compileMs": 12.3,
+      "readyMs": 100.8,
+      "streamMs": 51.1,
+      "domMs": 100.8
+    },
+    {
+      "round": 19,
+      "name": "pattern",
+      "compileMs": 9.7,
+      "readyMs": 79.3,
+      "streamMs": 36.5,
+      "domMs": 79.3
+    },
+    {
+      "round": 19,
+      "name": "held-core",
+      "compileMs": 11.3,
+      "readyMs": 87.2,
+      "streamMs": 43.6,
+      "domMs": 87.2
+    },
+    {
+      "round": 19,
+      "name": "held-shell",
+      "compileMs": 2.9,
+      "readyMs": 57,
+      "streamMs": 9.7,
+      "domMs": 57
+    },
+    {
+      "round": 19,
+      "name": "held-exact",
+      "compileMs": 9.8,
+      "readyMs": 99.8,
+      "streamMs": 44.3,
+      "domMs": 99.8
+    },
+    {
+      "round": 19,
+      "name": "unicode",
+      "compileMs": 3.7,
+      "readyMs": 60.4,
+      "streamMs": 11.1,
+      "domMs": 60.4
+    },
+    {
+      "round": 19,
+      "name": "unused",
+      "compileMs": 2.8,
+      "readyMs": 51.3,
+      "streamMs": 6.6,
+      "domMs": 51.3
+    },
+    {
+      "round": 19,
+      "name": "typed",
+      "compileMs": 5.5,
+      "readyMs": 66.9,
+      "streamMs": 12.8,
+      "domMs": 66.9
+    },
+    {
+      "round": 19,
+      "name": "validate",
+      "compileMs": 7.9,
+      "readyMs": 79.2,
+      "streamMs": 32.5,
+      "domMs": 79.2
+    },
+    {
+      "round": 19,
+      "name": "small",
+      "compileMs": 3.7,
+      "readyMs": 58.1,
+      "streamMs": 9.8,
+      "domMs": 58.1
+    },
+    {
+      "round": 19,
+      "name": "perf",
+      "compileMs": 3.6,
+      "readyMs": 64.7,
+      "streamMs": 15.1,
+      "domMs": 64.7
+    }
+  ],
+  "summary": {
+    "auto": {
+      "compileMs": {
+        "median": 12.95,
+        "p95": 25.1
+      },
+      "streamMs": {
+        "median": 50.8,
+        "p95": 84.7
+      },
+      "domMs": {
+        "median": 207.3,
+        "p95": 341.7
+      },
+      "readyMs": {
+        "median": 267.35,
+        "p95": 418.9
+      }
+    },
+    "both": {
+      "compileMs": {
+        "median": 7,
+        "p95": 12.5
+      },
+      "readyMs": {
+        "median": 102.1,
+        "p95": 155.1
+      },
+      "streamMs": {
+        "median": 26.35,
+        "p95": 43.1
+      },
+      "domMs": {
+        "median": 102.1,
+        "p95": 155.1
+      }
+    },
+    "builder": {
+      "compileMs": {
+        "median": 12.05,
+        "p95": 17.7
+      },
+      "readyMs": {
+        "median": 111.35,
+        "p95": 165.1
+      },
+      "streamMs": {
+        "median": 56.2,
+        "p95": 80
+      },
+      "domMs": {
+        "median": 111.35,
+        "p95": 165.1
+      }
+    },
+    "button": {
+      "compileMs": {
+        "median": 3.8,
+        "p95": 8.6
+      },
+      "readyMs": {
+        "median": 81.6,
+        "p95": 125.4
+      },
+      "streamMs": {
+        "median": 11.65,
+        "p95": 17.3
+      },
+      "domMs": {
+        "median": 81.6,
+        "p95": 125.4
+      }
+    },
+    "cad": {
+      "compileMs": {
+        "median": 44.9,
+        "p95": 69.7
+      },
+      "readyMs": {
+        "median": 350.65,
+        "p95": 578.2
+      }
+    },
+    "configured": {
+      "compileMs": {
+        "median": 13.8,
+        "p95": 22
+      },
+      "readyMs": {
+        "median": 114.45,
+        "p95": 179.5
+      },
+      "streamMs": {
+        "median": 53.35,
+        "p95": 83.5
+      },
+      "domMs": {
+        "median": 114.45,
+        "p95": 179.5
+      }
+    },
+    "core": {
+      "compileMs": {
+        "median": 14.3,
+        "p95": 25.9
+      },
+      "readyMs": {
+        "median": 118.7,
+        "p95": 218.9
+      },
+      "streamMs": {
+        "median": 63.7,
+        "p95": 120.1
+      },
+      "domMs": {
+        "median": 118.7,
+        "p95": 218.9
+      }
+    },
+    "decimal": {
+      "compileMs": {
+        "median": 4.15,
+        "p95": 5.7
+      },
+      "readyMs": {
+        "median": 74.1,
+        "p95": 140.7
+      },
+      "streamMs": {
+        "median": 9.2,
+        "p95": 24.5
+      },
+      "domMs": {
+        "median": 74.1,
+        "p95": 140.7
+      }
+    },
+    "defaults": {
+      "compileMs": {
+        "median": 4.35,
+        "p95": 10.3
+      },
+      "readyMs": {
+        "median": 73,
+        "p95": 136.6
+      },
+      "streamMs": {
+        "median": 9.35,
+        "p95": 19.2
+      },
+      "domMs": {
+        "median": 73,
+        "p95": 136.6
+      }
+    },
+    "document": {
+      "compileMs": {
+        "median": 3.5,
+        "p95": 6.1
+      },
+      "readyMs": {
+        "median": 73.25,
+        "p95": 135
+      },
+      "streamMs": {
+        "median": 10.75,
+        "p95": 21.6
+      },
+      "domMs": {
+        "median": 73.25,
+        "p95": 135
+      }
+    },
+    "draft": {
+      "compileMs": {
+        "median": 10.35,
+        "p95": 14.6
+      },
+      "readyMs": {
+        "median": 110.7,
+        "p95": 168
+      },
+      "streamMs": {
+        "median": 47.85,
+        "p95": 73
+      },
+      "domMs": {
+        "median": 110.7,
+        "p95": 168
+      }
+    },
+    "exact": {
+      "compileMs": {
+        "median": 10.95,
+        "p95": 24.3
+      },
+      "readyMs": {
+        "median": 103.5,
+        "p95": 191.5
+      },
+      "streamMs": {
+        "median": 42.2,
+        "p95": 85.2
+      },
+      "domMs": {
+        "median": 103.5,
+        "p95": 191.5
+      }
+    },
+    "fancy": {
+      "compileMs": {
+        "median": 5.15,
+        "p95": 8.7
+      },
+      "readyMs": {
+        "median": 74.35,
+        "p95": 134.3
+      },
+      "streamMs": {
+        "median": 20.9,
+        "p95": 33.8
+      },
+      "domMs": {
+        "median": 74.35,
+        "p95": 134.3
+      }
+    },
+    "fields": {
+      "compileMs": {
+        "median": 5.5,
+        "p95": 13.5
+      },
+      "readyMs": {
+        "median": 92.85,
+        "p95": 170.9
+      },
+      "streamMs": {
+        "median": 18.95,
+        "p95": 48.3
+      },
+      "domMs": {
+        "median": 92.85,
+        "p95": 170.9
+      }
+    },
+    "forms": {
+      "compileMs": {
+        "median": 22.1,
+        "p95": 42.7
+      },
+      "readyMs": {
+        "median": 279.8,
+        "p95": 481
+      },
+      "streamMs": {
+        "median": 98.25,
+        "p95": 179.4
+      },
+      "domMs": {
+        "median": 279.8,
+        "p95": 481
+      }
+    },
+    "held-configured": {
+      "compileMs": {
+        "median": 13.55,
+        "p95": 24.1
+      },
+      "readyMs": {
+        "median": 107.65,
+        "p95": 177.1
+      },
+      "streamMs": {
+        "median": 50.2,
+        "p95": 93.5
+      },
+      "domMs": {
+        "median": 107.65,
+        "p95": 177.1
+      }
+    },
+    "held-core": {
+      "compileMs": {
+        "median": 15.55,
+        "p95": 29.9
+      },
+      "readyMs": {
+        "median": 124.55,
+        "p95": 197.6
+      },
+      "streamMs": {
+        "median": 62.9,
+        "p95": 100.4
+      },
+      "domMs": {
+        "median": 124.55,
+        "p95": 197.6
+      }
+    },
+    "held-exact": {
+      "compileMs": {
+        "median": 11,
+        "p95": 19.5
+      },
+      "readyMs": {
+        "median": 105.05,
+        "p95": 187.6
+      },
+      "streamMs": {
+        "median": 48.25,
+        "p95": 77.8
+      },
+      "domMs": {
+        "median": 105.05,
+        "p95": 187.6
+      }
+    },
+    "held-kit": {
+      "compileMs": {
+        "median": 17.45,
+        "p95": 28.1
+      },
+      "readyMs": {
+        "median": 248.25,
+        "p95": 432.4
+      },
+      "streamMs": {
+        "median": 78.2,
+        "p95": 142
+      },
+      "domMs": {
+        "median": 248.25,
+        "p95": 432.4
+      }
+    },
+    "held-render": {
+      "compileMs": {
+        "median": 17.05,
+        "p95": 28.8
+      },
+      "readyMs": {
+        "median": 210.6,
+        "p95": 368
+      },
+      "streamMs": {
+        "median": 70.55,
+        "p95": 117.7
+      },
+      "domMs": {
+        "median": 210.6,
+        "p95": 368
+      }
+    },
+    "held-shell": {
+      "compileMs": {
+        "median": 4.4,
+        "p95": 7.3
+      },
+      "readyMs": {
+        "median": 82.3,
+        "p95": 133
+      },
+      "streamMs": {
+        "median": 11.25,
+        "p95": 18.5
+      },
+      "domMs": {
+        "median": 82.3,
+        "p95": 133
+      }
+    },
+    "held-typed": {
+      "compileMs": {
+        "median": 4.9,
+        "p95": 7.2
+      },
+      "readyMs": {
+        "median": 74.35,
+        "p95": 113.5
+      },
+      "streamMs": {
+        "median": 13.5,
+        "p95": 25.8
+      },
+      "domMs": {
+        "median": 74.35,
+        "p95": 113.5
+      }
+    },
+    "iterate": {
+      "compileMs": {
+        "median": 11.25,
+        "p95": 16.2
+      },
+      "readyMs": {
+        "median": 95.15,
+        "p95": 155.3
+      },
+      "streamMs": {
+        "median": 41.7,
+        "p95": 67.4
+      },
+      "domMs": {
+        "median": 95.15,
+        "p95": 155.3
+      }
+    },
+    "json": {
+      "compileMs": {
+        "median": 3.65,
+        "p95": 10
+      },
+      "readyMs": {
+        "median": 74.65,
+        "p95": 104.5
+      },
+      "streamMs": {
+        "median": 9.9,
+        "p95": 16.1
+      },
+      "domMs": {
+        "median": 74.65,
+        "p95": 104.5
+      }
+    },
+    "kit": {
+      "compileMs": {
+        "median": 17.55,
+        "p95": 39.3
+      },
+      "readyMs": {
+        "median": 197.85,
+        "p95": 386.6
+      },
+      "streamMs": {
+        "median": 71.3,
+        "p95": 137.8
+      },
+      "domMs": {
+        "median": 197.85,
+        "p95": 386.6
+      }
+    },
+    "ordered": {
+      "compileMs": {
+        "median": 3.7,
+        "p95": 8.4
+      },
+      "readyMs": {
+        "median": 63.7,
+        "p95": 92.3
+      },
+      "streamMs": {
+        "median": 8.2,
+        "p95": 13.7
+      },
+      "domMs": {
+        "median": 63.7,
+        "p95": 92.3
+      }
+    },
+    "pattern": {
+      "compileMs": {
+        "median": 12.4,
+        "p95": 24.2
+      },
+      "readyMs": {
+        "median": 102.5,
+        "p95": 209.5
+      },
+      "streamMs": {
+        "median": 53.45,
+        "p95": 89.5
+      },
+      "domMs": {
+        "median": 102.5,
+        "p95": 209.5
+      }
+    },
+    "perf": {
+      "compileMs": {
+        "median": 5.05,
+        "p95": 9
+      },
+      "readyMs": {
+        "median": 76.3,
+        "p95": 124.1
+      },
+      "streamMs": {
+        "median": 15.65,
+        "p95": 25.6
+      },
+      "domMs": {
+        "median": 76.3,
+        "p95": 124.1
+      }
+    },
+    "regular": {
+      "compileMs": {
+        "median": 5.1,
+        "p95": 9.1
+      },
+      "readyMs": {
+        "median": 76.65,
+        "p95": 125.5
+      },
+      "streamMs": {
+        "median": 18.5,
+        "p95": 27.1
+      },
+      "domMs": {
+        "median": 76.65,
+        "p95": 125.5
+      }
+    },
+    "render": {
+      "compileMs": {
+        "median": 16.85,
+        "p95": 26.8
+      },
+      "readyMs": {
+        "median": 210.55,
+        "p95": 367.9
+      },
+      "streamMs": {
+        "median": 71,
+        "p95": 117.4
+      },
+      "domMs": {
+        "median": 210.55,
+        "p95": 367.9
+      }
+    },
+    "resolve": {
+      "compileMs": {
+        "median": 4.3,
+        "p95": 9.6
+      },
+      "readyMs": {
+        "median": 64.75,
+        "p95": 121
+      },
+      "streamMs": {
+        "median": 10.15,
+        "p95": 24.8
+      },
+      "domMs": {
+        "median": 64.75,
+        "p95": 121
+      }
+    },
+    "router": {
+      "compileMs": {
+        "median": 4.5,
+        "p95": 7.4
+      },
+      "readyMs": {
+        "median": 66.55,
+        "p95": 135.2
+      },
+      "streamMs": {
+        "median": 9.2,
+        "p95": 19.8
+      },
+      "domMs": {
+        "median": 66.55,
+        "p95": 135.2
+      }
+    },
+    "shell": {
+      "compileMs": {
+        "median": 3.35,
+        "p95": 5.5
+      },
+      "readyMs": {
+        "median": 54.8,
+        "p95": 125.5
+      },
+      "streamMs": {
+        "median": 7.3,
+        "p95": 12.4
+      },
+      "domMs": {
+        "median": 54.8,
+        "p95": 125.5
+      }
+    },
+    "small": {
+      "compileMs": {
+        "median": 4.55,
+        "p95": 8.6
+      },
+      "readyMs": {
+        "median": 65.6,
+        "p95": 122.5
+      },
+      "streamMs": {
+        "median": 11.6,
+        "p95": 17.9
+      },
+      "domMs": {
+        "median": 65.6,
+        "p95": 122.5
+      }
+    },
+    "studio": {
+      "compileMs": {
+        "median": 28.1,
+        "p95": 46.5
+      },
+      "streamMs": {
+        "median": 130.95,
+        "p95": 218.3
+      },
+      "domMs": {
+        "median": 310.85,
+        "p95": 545.8
+      },
+      "readyMs": {
+        "median": 966.8,
+        "p95": 1574.2
+      }
+    },
+    "typed": {
+      "compileMs": {
+        "median": 5.4,
+        "p95": 9
+      },
+      "readyMs": {
+        "median": 73.2,
+        "p95": 109.9
+      },
+      "streamMs": {
+        "median": 12.25,
+        "p95": 19.8
+      },
+      "domMs": {
+        "median": 73.2,
+        "p95": 109.9
+      }
+    },
+    "unicode": {
+      "compileMs": {
+        "median": 4.55,
+        "p95": 11.7
+      },
+      "readyMs": {
+        "median": 68.45,
+        "p95": 143.6
+      },
+      "streamMs": {
+        "median": 13.2,
+        "p95": 28.1
+      },
+      "domMs": {
+        "median": 68.45,
+        "p95": 143.6
+      }
+    },
+    "unused": {
+      "compileMs": {
+        "median": 4.45,
+        "p95": 9.4
+      },
+      "readyMs": {
+        "median": 70.15,
+        "p95": 128.1
+      },
+      "streamMs": {
+        "median": 11,
+        "p95": 19.6
+      },
+      "domMs": {
+        "median": 70.15,
+        "p95": 128.1
+      }
+    },
+    "validate": {
+      "compileMs": {
+        "median": 10.15,
+        "p95": 21.6
+      },
+      "readyMs": {
+        "median": 104.95,
+        "p95": 146.5
+      },
+      "streamMs": {
+        "median": 44.8,
+        "p95": 58.6
+      },
+      "domMs": {
+        "median": 104.95,
+        "p95": 146.5
+      }
+    }
+  }
+}

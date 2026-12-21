@@ -1,0 +1,1977 @@
+{
+  "auto/engine-worker.js": {
+    "bytes": 2083,
+    "gzip9": 824,
+    "sha256": "1bdda93edf2dab9cec6269c5bb9f73a35be4816a96345c4b6aaac8b62f0b9ab7"
+  },
+  "auto/index.html": {
+    "bytes": 1856,
+    "gzip9": 998,
+    "sha256": "74233db094392f4c4ac65ee4ae084a96590854ec02376ac31c855a605b9915d8"
+  },
+  "auto/lab.js": {
+    "bytes": 159496,
+    "gzip9": 23223,
+    "sha256": "3b1a253277d6be10d550ab9bb12bb58fe1b6999ec0988973959dcc986839e9d5"
+  },
+  "auto/lab_bg.wasm": {
+    "bytes": 5749859,
+    "gzip9": 1441496,
+    "sha256": "a2337242b4fe05983c0a3936d7196d2b675f49ae87922678a583f065185a7109"
+  },
+  "auto/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "auto/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "auto/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "auto/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "auto/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "both/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "both/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "both/size25.js": {
+    "bytes": 54612,
+    "gzip9": 8987,
+    "sha256": "eb25f123e63c4a7a43fb82cde4ff3100dacb00c4f1cc99eb79d0a97950853414"
+  },
+  "both/size25_bg.wasm": {
+    "bytes": 2292080,
+    "gzip9": 668775,
+    "sha256": "e1f4a9e3da472bfc43b0fa9d62efb630d49ea76189f741f0fea13a5ae158b410"
+  },
+  "both/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "both/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "both/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "both/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "both/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "builder/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "builder/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "builder/size25.js": {
+    "bytes": 54824,
+    "gzip9": 9025,
+    "sha256": "c26e68cb07594df84fb1a94d7053dedcf7c6b94d75b897a532446f11feff0361"
+  },
+  "builder/size25_bg.wasm": {
+    "bytes": 7088611,
+    "gzip9": 1697499,
+    "sha256": "a820d9d5321f00f55c2bd4eca6a22c39de0e04d0bb5d031a641c695acf3a16d7"
+  },
+  "builder/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "builder/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "builder/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "builder/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "builder/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "button/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "button/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "button/size25.js": {
+    "bytes": 72028,
+    "gzip9": 11468,
+    "sha256": "83f693c8272c2a0c882ec78f47d2fae74ef879e3fd7410ea9cf12bbddaef918a"
+  },
+  "button/size25_bg.wasm": {
+    "bytes": 1028438,
+    "gzip9": 290332,
+    "sha256": "2995cd37bce41a4dfa8c212eae15d736247084484d621e85eb887f46e6b8ff15"
+  },
+  "button/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "button/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "button/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "button/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "button/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "button/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "button/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "cad/cad_worker.js": {
+    "bytes": 17701,
+    "gzip9": 3680,
+    "sha256": "5720e9a46892d04e1df3e388fa7d7899857899bc863bab0fac24675179c6ac24"
+  },
+  "cad/cad_worker_bg.wasm": {
+    "bytes": 25133542,
+    "gzip9": 7052067,
+    "sha256": "0ba401f6a98a4a9c828cc11c8b72385e377d25ef6c7531efed9155cd898e4f78"
+  },
+  "configured/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "configured/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "configured/size25.js": {
+    "bytes": 54824,
+    "gzip9": 9026,
+    "sha256": "153b8bb58fb7d27751b4a47cd86eb34bfb2bd463285f5138c00058bd52188b86"
+  },
+  "configured/size25_bg.wasm": {
+    "bytes": 7075259,
+    "gzip9": 1695221,
+    "sha256": "7ef902c7f23134d2406553858df44e81582af6899fe784656b59babf2480a208"
+  },
+  "configured/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "configured/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "configured/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "configured/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "configured/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "core/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "core/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "core/size25.js": {
+    "bytes": 54824,
+    "gzip9": 9026,
+    "sha256": "396241dafa1f4a3fa148e9d3d3dba8705c5aaa53fefb6547c877d314cace3d04"
+  },
+  "core/size25_bg.wasm": {
+    "bytes": 8347246,
+    "gzip9": 2050221,
+    "sha256": "bb66b292eb05bcf39060f800f1f5d01e4e566617f4450371aef6d3c19f07a933"
+  },
+  "core/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "core/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "core/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "core/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "core/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "decimal/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "decimal/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "decimal/size25.js": {
+    "bytes": 54611,
+    "gzip9": 8986,
+    "sha256": "9766b73d132ef9949a980cfc7e01d0a9daaf2419b05862ce7c11c3c932df3403"
+  },
+  "decimal/size25_bg.wasm": {
+    "bytes": 850553,
+    "gzip9": 241031,
+    "sha256": "3fe38b4b746b2fc5959a6292414d97d37360c0cc8f2dbfceba8abb00e7afadc6"
+  },
+  "decimal/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "decimal/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "decimal/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "decimal/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "decimal/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "defaults/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "defaults/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "defaults/size25.js": {
+    "bytes": 72028,
+    "gzip9": 11470,
+    "sha256": "1f7188ac9ea51ddc9634401935dfaf188ca5b8537f4d28f8a58ba811ec3e8a21"
+  },
+  "defaults/size25_bg.wasm": {
+    "bytes": 953492,
+    "gzip9": 263576,
+    "sha256": "a655503159d6bfb978ff57bdf27b13b6dd7b6a293d1ce9ca621195aeac4c5fbc"
+  },
+  "defaults/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "defaults/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "defaults/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "defaults/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "defaults/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "defaults/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "defaults/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "document/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "document/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "document/size25.js": {
+    "bytes": 68049,
+    "gzip9": 10806,
+    "sha256": "100b93eea057a3968b38e29c525a0cb002c98c29014b8328587c2b6d44bd6de9"
+  },
+  "document/size25_bg.wasm": {
+    "bytes": 870501,
+    "gzip9": 242081,
+    "sha256": "bef8637a31bcc8f3430cea22025a3b242bac393f871882c53f24e4732f478f77"
+  },
+  "document/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "document/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "document/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "document/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "document/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "document/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "document/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "draft/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "draft/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "draft/size25.js": {
+    "bytes": 54824,
+    "gzip9": 9025,
+    "sha256": "c36beb606a92a93f66b5b29161d22ff8e0457d26b503b7104b69a0e8fba55bfd"
+  },
+  "draft/size25_bg.wasm": {
+    "bytes": 5383228,
+    "gzip9": 1433409,
+    "sha256": "9d592c00c03b331420ed716d6918dac3eb4fddfaa1e3c5212caf979b076d1b51"
+  },
+  "draft/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "draft/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "draft/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "draft/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "draft/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "exact/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "exact/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "exact/size25.js": {
+    "bytes": 54824,
+    "gzip9": 9025,
+    "sha256": "c36beb606a92a93f66b5b29161d22ff8e0457d26b503b7104b69a0e8fba55bfd"
+  },
+  "exact/size25_bg.wasm": {
+    "bytes": 5382768,
+    "gzip9": 1433432,
+    "sha256": "5ae2eb0e7ca9830021691a3409f8cfd66613cd312f86904f34136cce58eae4e3"
+  },
+  "exact/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "exact/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "exact/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "exact/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "exact/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "fancy/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "fancy/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "fancy/size25.js": {
+    "bytes": 54612,
+    "gzip9": 8986,
+    "sha256": "063bc69c94fde7389225b1ab9f8fb06eac5024bfc5954bd088611ba1914751e5"
+  },
+  "fancy/size25_bg.wasm": {
+    "bytes": 2259834,
+    "gzip9": 659007,
+    "sha256": "f3cd5dfa5a09ccbfb348cf31156d8e8f35c6b6bd5409041747a339b6f5e3453e"
+  },
+  "fancy/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "fancy/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "fancy/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "fancy/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "fancy/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "fields/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "fields/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "fields/size25.js": {
+    "bytes": 72029,
+    "gzip9": 11469,
+    "sha256": "497ef2a5405702292d4c17c188421bc3d5e89a10c4f252501d5e778843648677"
+  },
+  "fields/size25_bg.wasm": {
+    "bytes": 2108965,
+    "gzip9": 527419,
+    "sha256": "4969901b08aa390d1ad7fe078255bce0d06d5240fcb0487e4e28b1538000aed9"
+  },
+  "fields/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "fields/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "fields/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "fields/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "fields/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "fields/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "fields/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "forms/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "forms/forms.js": {
+    "bytes": 72633,
+    "gzip9": 11564,
+    "sha256": "1d693635e171b7f3023cbdbf0d7973c88794a2b3cbb8a09c04782de0327c7a68"
+  },
+  "forms/forms_bg.wasm": {
+    "bytes": 13095957,
+    "gzip9": 3139700,
+    "sha256": "aa368fee572c03f1b628fcdc22f3a1769ae0d639b6b42253e10e0e532821b40d"
+  },
+  "forms/index.html": {
+    "bytes": 384,
+    "gzip9": 269,
+    "sha256": "e944f2719ec17e0ccb2af0ac29404250a3308a6964ec7752cf4d9003fee334ab"
+  },
+  "forms/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "forms/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "forms/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "held-configured/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "held-configured/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "held-configured/size25.js": {
+    "bytes": 72242,
+    "gzip9": 11508,
+    "sha256": "5f4a6d09494c4b203f1bdc5c2bc82bdcac4d9a50484974fd1432895dd0a73364"
+  },
+  "held-configured/size25_bg.wasm": {
+    "bytes": 7464570,
+    "gzip9": 1800943,
+    "sha256": "13b635290f8cff46990754888e665b1bb7eb71c084c2e091a558f8d74151ac46"
+  },
+  "held-configured/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "held-configured/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "held-configured/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "held-configured/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "held-configured/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "held-configured/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "held-configured/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "held-core/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "held-core/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "held-core/size25.js": {
+    "bytes": 72242,
+    "gzip9": 11507,
+    "sha256": "514974df3175db5af0ada18a4635a46dbd4d6fa688242a204c2dd4c80d1da4ec"
+  },
+  "held-core/size25_bg.wasm": {
+    "bytes": 8685978,
+    "gzip9": 2157564,
+    "sha256": "f9d8c512d9c20fc85c131fd046b15a8a60475cb040ad8732c48b35e944fd9007"
+  },
+  "held-core/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "held-core/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "held-core/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "held-core/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "held-core/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "held-core/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "held-core/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "held-exact/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "held-exact/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "held-exact/size25.js": {
+    "bytes": 72242,
+    "gzip9": 11507,
+    "sha256": "7d77bfe0ca7a174b637850b9bd57b54ad633964c1225c5de5cc6d7a0af0f88ac"
+  },
+  "held-exact/size25_bg.wasm": {
+    "bytes": 5716704,
+    "gzip9": 1535611,
+    "sha256": "fb32d2d610da571a8badac957e49861ab77cfd5df7e84a05c300597d9f3c2851"
+  },
+  "held-exact/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "held-exact/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "held-exact/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "held-exact/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "held-exact/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "held-exact/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "held-exact/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "held-kit/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "held-kit/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "held-kit/size25.js": {
+    "bytes": 72242,
+    "gzip9": 11508,
+    "sha256": "3488c823d1a5e9a9d9af48180d0bef3b22914bddcc7a4ad04dcb7bf0b74689e7"
+  },
+  "held-kit/size25_bg.wasm": {
+    "bytes": 10667541,
+    "gzip9": 2590799,
+    "sha256": "25713cd4cfc676367eff58cac73fe209d9921416c18f2f5bd5d2292757b92bf7"
+  },
+  "held-kit/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "held-kit/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "held-kit/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "held-kit/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "held-kit/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "held-kit/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "held-kit/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "held-render/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "held-render/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "held-render/size25.js": {
+    "bytes": 72242,
+    "gzip9": 11507,
+    "sha256": "4f8bb178e25c482916040aeecc2ac8248170489e3708b8a29a26648146260bc3"
+  },
+  "held-render/size25_bg.wasm": {
+    "bytes": 9920972,
+    "gzip9": 2434994,
+    "sha256": "aee0ce0d8c1525f373711baca280ec84a919a7210497aef31cc37ab982fed301"
+  },
+  "held-render/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "held-render/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "held-render/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "held-render/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "held-render/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "held-render/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "held-render/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "held-shell/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "held-shell/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "held-shell/size25.js": {
+    "bytes": 72025,
+    "gzip9": 11468,
+    "sha256": "a31375956a80088340d59affcc84af415cd64bd65c3ce46769663c9f33d451f9"
+  },
+  "held-shell/size25_bg.wasm": {
+    "bytes": 980038,
+    "gzip9": 278944,
+    "sha256": "b47f83c2685ccc7063502363b75b15b8d4fd2ba9f01873420c903e391d5d3023"
+  },
+  "held-shell/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "held-shell/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "held-shell/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "held-shell/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "held-shell/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "held-shell/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "held-shell/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "held-typed/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "held-typed/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "held-typed/size25.js": {
+    "bytes": 72028,
+    "gzip9": 11469,
+    "sha256": "6535d4dffd2526ccda31b41beefe76dfc533e9044944d9422df19b2ee523da82"
+  },
+  "held-typed/size25_bg.wasm": {
+    "bytes": 1652062,
+    "gzip9": 428724,
+    "sha256": "5cc6da91aa27b421e2a08f3060010e9d0c6b0a47a5aa290ef767ee50165e830f"
+  },
+  "held-typed/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "held-typed/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "held-typed/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "held-typed/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "held-typed/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "held-typed/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "held-typed/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "iterate/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "iterate/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "iterate/size25.js": {
+    "bytes": 54824,
+    "gzip9": 9025,
+    "sha256": "c36beb606a92a93f66b5b29161d22ff8e0457d26b503b7104b69a0e8fba55bfd"
+  },
+  "iterate/size25_bg.wasm": {
+    "bytes": 5379997,
+    "gzip9": 1433328,
+    "sha256": "c36c5f69ea39af0593c2658d964acd1277d6c9869ebb20343abd0c4ec29bcd30"
+  },
+  "iterate/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "iterate/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "iterate/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "iterate/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "iterate/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "json/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "json/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "json/size25.js": {
+    "bytes": 54611,
+    "gzip9": 8986,
+    "sha256": "27154a15c28fca6631b5fe6e2c4eef8c78bfdd7ffa8f96ffea23850f4396b76c"
+  },
+  "json/size25_bg.wasm": {
+    "bytes": 838513,
+    "gzip9": 239591,
+    "sha256": "580654fdafc57cd21d0427d2e9d6d41b4d56d969928547ea0238547ecdaa6429"
+  },
+  "json/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "json/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "json/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "json/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "json/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "kit/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "kit/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "kit/size25.js": {
+    "bytes": 72242,
+    "gzip9": 11508,
+    "sha256": "3488c823d1a5e9a9d9af48180d0bef3b22914bddcc7a4ad04dcb7bf0b74689e7"
+  },
+  "kit/size25_bg.wasm": {
+    "bytes": 10667541,
+    "gzip9": 2590817,
+    "sha256": "06570022d0181489ccf886af22ce992de60c969083fba6e855f6a6c27ffc292c"
+  },
+  "kit/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "kit/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "kit/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "kit/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "kit/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "kit/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "kit/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "m1/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "m1/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "m1/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "m1/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "m1/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "m1/studio.js": {
+    "bytes": 159772,
+    "gzip9": 23256,
+    "sha256": "3a268ca56db5331bde9b9a8d189a842c8e62c2b04236f6e5e93aeaa0cf9b1e52"
+  },
+  "m1/studio_bg.wasm": {
+    "bytes": 6122431,
+    "gzip9": 1551013,
+    "sha256": "0cb273e866968869db78f1bc581eb73dc9a2b235c83eb78ceac6b29814e16be9"
+  },
+  "migration/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "migration/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "migration/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "migration/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "migration/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "migration/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "migration/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "migration/studio.js": {
+    "bytes": 172977,
+    "gzip9": 24973,
+    "sha256": "d51fc9ec49de594214d0014b2caef440e80640efc7b3bd88c723110d2463c1fd"
+  },
+  "migration/studio_bg.wasm": {
+    "bytes": 17310083,
+    "gzip9": 4162011,
+    "sha256": "6694766ea735b3bb6e39ae98e7909dd4d6692601cb7ee68413c2d02e03dc3007"
+  },
+  "ordered/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "ordered/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "ordered/size25.js": {
+    "bytes": 54611,
+    "gzip9": 8986,
+    "sha256": "1cafd852cde9f0909f5d291bb26f8fbbc21db15a9fd71f6fd78d194607d7897a"
+  },
+  "ordered/size25_bg.wasm": {
+    "bytes": 880731,
+    "gzip9": 251838,
+    "sha256": "57701e58f76e880feebcee0d541aed8bd030434d5583b88fb95e53ea00c0d918"
+  },
+  "ordered/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "ordered/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "ordered/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "ordered/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "ordered/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "pattern/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "pattern/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "pattern/size25.js": {
+    "bytes": 54824,
+    "gzip9": 9025,
+    "sha256": "c26e68cb07594df84fb1a94d7053dedcf7c6b94d75b897a532446f11feff0361"
+  },
+  "pattern/size25_bg.wasm": {
+    "bytes": 7088679,
+    "gzip9": 1697522,
+    "sha256": "73846e237d3f10b1feab3f786321388911a792335c27b011625a404b964581d4"
+  },
+  "pattern/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "pattern/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "pattern/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "pattern/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "pattern/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "perf/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "perf/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "perf/size25.js": {
+    "bytes": 54612,
+    "gzip9": 8986,
+    "sha256": "e19ea0138f9515c34211c6b2acda8f0d3c22b0aabd8ce647edd13c049b1b574d"
+  },
+  "perf/size25_bg.wasm": {
+    "bytes": 1589215,
+    "gzip9": 454316,
+    "sha256": "2661d711f004e4e855b00d6b4d53ee4e318ce9e5ab5a4a1fc83202c4c649e5b4"
+  },
+  "perf/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "perf/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "perf/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "perf/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "perf/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "regular/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "regular/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "regular/size25.js": {
+    "bytes": 54612,
+    "gzip9": 8987,
+    "sha256": "99040c21db17b1efef6534e569cecfada1949d9f56e6dd7df2ebd0c610126261"
+  },
+  "regular/size25_bg.wasm": {
+    "bytes": 1964483,
+    "gzip9": 570440,
+    "sha256": "595759a9af440da4253dbba479742705fd4044d549489edef7c7e9533cfb200c"
+  },
+  "regular/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "regular/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "regular/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "regular/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "regular/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "render/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "render/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "render/size25.js": {
+    "bytes": 68263,
+    "gzip9": 10858,
+    "sha256": "aa6c7210037b6c9d0db84b983d82d5d519629371cf1f3c86c872eaad373da017"
+  },
+  "render/size25_bg.wasm": {
+    "bytes": 9695216,
+    "gzip9": 2363095,
+    "sha256": "df7b4bbd23f5efb6c066a1b04b4f67df07a80cfc37c7c31e1c1fb753706a7329"
+  },
+  "render/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "render/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "render/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "render/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "render/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "render/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "render/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "resolve/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "resolve/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "resolve/size25.js": {
+    "bytes": 54821,
+    "gzip9": 9025,
+    "sha256": "7df87f867a9f8204feab40ed87ca22461fdcdc8b8a31e4ef56f54fb5afc4da1f"
+  },
+  "resolve/size25_bg.wasm": {
+    "bytes": 1135970,
+    "gzip9": 319101,
+    "sha256": "95a20ac119de6dd28bf14a3bb5370d31dc231bd422ae909c282db7e3ff9780e1"
+  },
+  "resolve/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "resolve/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "resolve/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "resolve/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "resolve/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "router/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "router/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "router/size25.js": {
+    "bytes": 72028,
+    "gzip9": 11469,
+    "sha256": "c49a0264867bede8d096d8420616d74fe9be481a46f688b7ccf0d2898105c69f"
+  },
+  "router/size25_bg.wasm": {
+    "bytes": 952678,
+    "gzip9": 264049,
+    "sha256": "606915b8c7dad9fc2218e320bb99d4bdbdeeb15294863d92de41c68623254dfc"
+  },
+  "router/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "router/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "router/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "router/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "router/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "router/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "router/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "shell/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "shell/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "shell/size25.js": {
+    "bytes": 54611,
+    "gzip9": 8986,
+    "sha256": "9b5b617bcc47410cf1337371d91cf725aa9bc92f76f599c1ff5c107558418f35"
+  },
+  "shell/size25_bg.wasm": {
+    "bytes": 739181,
+    "gzip9": 201365,
+    "sha256": "c94a389e06d9697edd7ad5a63b9113abd17d200268a25f01e2533f0f5b8730ca"
+  },
+  "shell/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "shell/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "shell/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "shell/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "shell/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "small/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "small/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "small/size25.js": {
+    "bytes": 54611,
+    "gzip9": 8987,
+    "sha256": "eb4ac916519471098dfd2b619025bb6410bdc1c4dbdb46a547733832dbfd713a"
+  },
+  "small/size25_bg.wasm": {
+    "bytes": 1148746,
+    "gzip9": 331806,
+    "sha256": "92bb9de233a09d5e1c492cd2361f3b7de364385aaae956f3f8a3a94e48d40a10"
+  },
+  "small/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "small/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "small/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "small/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "small/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "studio/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "studio/engine-worker.js": {
+    "bytes": 2083,
+    "gzip9": 824,
+    "sha256": "1bdda93edf2dab9cec6269c5bb9f73a35be4816a96345c4b6aaac8b62f0b9ab7"
+  },
+  "studio/index.html": {
+    "bytes": 511,
+    "gzip9": 344,
+    "sha256": "5a479a0864f4e04c07a0175bc2d06f08586a98aee2644f27d71c9c74359efdd1"
+  },
+  "studio/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "studio/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "studio/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "studio/studio.js": {
+    "bytes": 172977,
+    "gzip9": 24975,
+    "sha256": "04d419ba9e6f2a98c6fc5282d77bded239934118362146c55ea5cb5ec883640e"
+  },
+  "studio/studio_bg.wasm": {
+    "bytes": 18627110,
+    "gzip9": 4480158,
+    "sha256": "f499b8c50bbe7e8ed77c951df1ea0b542302dbd80842798aad899747e6ea3e8a"
+  },
+  "typed/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "typed/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "typed/size25.js": {
+    "bytes": 54611,
+    "gzip9": 8986,
+    "sha256": "f653a590fae761bc5c362b3b2c8c33cfc24d4a9cdb9b3eece3402d8bd3bc3580"
+  },
+  "typed/size25_bg.wasm": {
+    "bytes": 1410282,
+    "gzip9": 349828,
+    "sha256": "3ad843a60ea578c81f88c8fb9f4ebd0665e17926de1013f78a348895e651159f"
+  },
+  "typed/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "typed/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "typed/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "typed/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "typed/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "unicode/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "unicode/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "unicode/size25.js": {
+    "bytes": 54611,
+    "gzip9": 8988,
+    "sha256": "3f308cf8a481a47a8b5b0b8230cb562f0a7da77086a34f2a72dd5ab4878278ba"
+  },
+  "unicode/size25_bg.wasm": {
+    "bytes": 1517807,
+    "gzip9": 446602,
+    "sha256": "3916712cb34f6519553402bcde8395ce7e9b342bce349de37467f03781a99d8a"
+  },
+  "unicode/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "unicode/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "unicode/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "unicode/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "unicode/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "unused/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "unused/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "unused/size25.js": {
+    "bytes": 72028,
+    "gzip9": 11468,
+    "sha256": "b542c76f26c21251e42a6bc86b7226e96c1094038ac3beb5e680328eca495495"
+  },
+  "unused/size25_bg.wasm": {
+    "bytes": 987678,
+    "gzip9": 280457,
+    "sha256": "8c113252a686b76cfec35972ed80be9a5e8501c3fc4ff4882ac7ee00b4ba13d1"
+  },
+  "unused/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+    "bytes": 259,
+    "gzip9": 160,
+    "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+  },
+  "unused/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "unused/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "unused/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "unused/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "unused/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  },
+  "unused/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+    "bytes": 1278,
+    "gzip9": 452,
+    "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+  },
+  "validate/app.css": {
+    "bytes": 287238,
+    "gzip9": 44103,
+    "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+  },
+  "validate/index.html": {
+    "bytes": 385,
+    "gzip9": 273,
+    "sha256": "783344ce44af5b6639e8d5681748d639f6fd5158d40465411a9e862f42ee44e6"
+  },
+  "validate/size25.js": {
+    "bytes": 54824,
+    "gzip9": 9025,
+    "sha256": "b3ed1bcd5eb1f20c01805f99f9a4a2f1fcbbe8684992511c8768707fefe06da2"
+  },
+  "validate/size25_bg.wasm": {
+    "bytes": 5179888,
+    "gzip9": 1366168,
+    "sha256": "b5f85fa1a3a2649e17efc2dc9397b2dd2226f842d9cf6790d61ebe82b20a9cd1"
+  },
+  "validate/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+    "bytes": 20855,
+    "gzip9": 4391,
+    "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+  },
+  "validate/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+    "bytes": 488,
+    "gzip9": 195,
+    "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+  },
+  "validate/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+    "bytes": 937,
+    "gzip9": 278,
+    "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+  },
+  "validate/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+    "bytes": 1887,
+    "gzip9": 680,
+    "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+  },
+  "validate/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+    "bytes": 267,
+    "gzip9": 173,
+    "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+  }
+}
