@@ -46,6 +46,8 @@ start=rows[1]
 for r in rows[1:]:
     assert r["undo"]==r["marks"]==0 and r["frames"]==1
     assert r["uploads"]==start["uploads"] and r["resident"]==start["resident"]
+    assert r["dom"]["jsEventListeners"]==start["dom"]["jsEventListeners"]
+    assert r["entries"]==start["entries"] and r["worker"]==start["worker"]
     assert abs(r["live"]-start["live"])<=65536 and abs(r["blocks"]-start["blocks"])<=256
     assert abs(r["stored"]-start["stored"])<64
 print("200 → 1,000", {k:rows[-1][k]-start[k] for k in ("live","blocks","heap","stored","db","worker")})

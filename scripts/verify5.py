@@ -15,7 +15,8 @@ from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
 from OCP.GC import GC_MakeArcOfCircle
-from OCP.gp import gp_Pnt, gp_Vec, gp_Trsf
+from OCP.gp import gp_Dir, gp_Lin, gp_Pnt, gp_Vec, gp_Trsf
+from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
 from OCP.TopAbs import TopAbs_IN, TopAbs_OUT, TopAbs_SOLID
 from verify1 import box, close, glb, matrix, measure, mesh_volume, package, plate, shapes, step, stl
 
@@ -76,6 +77,16 @@ def probe(s,inside,x,y,z):
     state=BRepClass3d_SolidClassifier(s,gp_Pnt(x,y,z),1e-6).State()
     assert state==(TopAbs_IN if inside else TopAbs_OUT),(inside,x,y,z,state)
 
+def section(s,origin,axis,expected):
+    """Intersect the actual trimmed faces. Require all listed stations."""
+    ray=IntCurvesFace_ShapeIntersector()
+    ray.Load(s,1e-7)
+    ray.Perform(gp_Lin(gp_Pnt(*origin),gp_Dir(*axis)),0,max(expected)+1)
+    assert ray.IsDone()
+    hits=[ray.WParameter(i) for i in range(1,ray.NbPnt()+1)]
+    for target in expected:
+        assert any(abs(h-target)<=.01 for h in hits),(origin,axis,target,hits)
+
 def check(path):
     with ZipFile(path) as z:
         assert all(b"M5_PRIVATE" not in z.read(n) for n in z.namelist())
@@ -96,15 +107,25 @@ def check(path):
         base=local["plate"]
         for x in [21,63,105]:
             for y in [21,63]:
+                section(base,(x,y,-1),(0,0,1),[1,3])
                 for height,a in [(.2,18.35),(1,18.85),(3,19.35),(4.2,20.55)]:
+                    section(base,(x,y,height+2),(1,0,0),[a])
+                    section(base,(x+17,y+17,height+2),(1,1,0),[a-17])
                     for delta in [-.02,.02]:
                         probe(base,delta>0,x+a+delta,y,height+2)
                 probe(base,True,x,y,1.98)
                 probe(base,False,x,y,2.02)
         for name,cx,cy in [("bin-1",21,0),("bin-2",0,21),("bin-3",0,0)]:
             s=local[name]
+            section(s,(cx,cy,-1),(0,0,1),[1,8])
+            section(s,(0,0,12),(1,0,0),[cx+19.55,cx+20.75])
+            section(s,(0,0,22),(1,0,0),[cx+18.85,cx+20.75])
+            section(s,(cx+18,cy,20),(0,0,1),[1])
+            section(s,(cx+20.5,cy,20),(0,0,1),[4.8])
             for side in (-1,1):
                 for height,a in [(.2,18),(1,18.6),(3,19),(4.7,20.7)]:
+                    section(s,(side*cx,side*cy,height),(side,0,0),[a])
+                    section(s,(side*(cx+17),side*(cy+17),height),(side,side,0),[a-17])
                     for delta in [-.02,.02]:
                         probe(s,delta<0,side*(cx+a+delta),side*cy,height)
             for delta in [-.02,.02]:
@@ -142,6 +163,8 @@ def extra(root):
     with ZipFile(root/"divided/bundle.zip") as z:
         s,=step(z,"assembly.step",1)
         for x in [-10,10]:
+            section(s,(-10,x,10),(1,0,0),[9.4,10.6])
+            section(s,(x,-10,10),(0,1,0),[9.4,10.6])
             for y in [-10,10]:
                 probe(s,False,x,y,10)
                 probe(s,True,x,y,6.98)

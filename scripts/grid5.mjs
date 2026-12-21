@@ -30,6 +30,17 @@ async function start(route='?debug',base=false,restart=true){
     await context.addInitScript(observe);
     await context.addInitScript(()=>{
       Object.defineProperty(navigator,'gpu',{value:undefined});
+      window.Worker=class extends Worker{
+        constructor(...args){
+          super(...args);
+          this.addEventListener('message',e=>{
+            if(!window.holdPreview||JSON.parse(e.data.meta||'{}').kind!=='preview')return;
+            e.stopImmediatePropagation();
+            window.holdPreview=false;
+            window.releasePreview=()=>this.dispatchEvent(new MessageEvent('message',{data:e.data}));
+          },true);
+        }
+      };
       new MutationObserver(records=>{
         for(const {target} of records)if(target.dataset.frame){
           const f=JSON.parse(target.dataset.frame);
@@ -174,6 +185,23 @@ async function tour(){
   assert.deepEqual(edited.documents.at(-2).design.parameters,copied.bin);
   assert.equal(edited.documents[0].design.parameters.bins.at(-1).bin.height,4);
   assert.deepEqual(edited.documents[2],fork.documents[2]);
+  // Hold a real response, undo before delivery and verify only the latest
+  // recipe is exportable or persisted.
+  await close();
+  const prior=await engine();
+  await p.evaluate(()=>{window.holdPreview=true;});
+  await click('Height +');
+  await p.waitForFunction(()=>window.releasePreview!==undefined);
+  assert(await p.isDisabled('#export'));
+  await click('Undo');
+  assert(await p.isDisabled('#bundle'));
+  await p.evaluate(()=>window.releasePreview());
+  await ready();await saved();
+  const latest=await engine();
+  assert.equal(latest.accepted,prior.accepted+2);
+  assert.deepEqual(latest.manifest.configuration,prior.manifest.configuration);
+  assert.deepEqual((await backup()).documents[0].design,latest.manifest.configuration);
+  assert.deepEqual(await p.evaluate(()=>probe.violations),[]);
 }
 async function rollback(){
   await start('?model=modular-subrack&debug',true);await ready();await create();

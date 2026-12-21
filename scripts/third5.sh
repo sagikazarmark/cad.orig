@@ -5,7 +5,7 @@ base=$PWD
 mkdir -p out
 export OCCT_CACHE=${OCCT_CACHE:-$base/target/occt-cache}
 dir=$(mktemp -d "$base/out/third.XXXXXXXX")
-export CARGO_TARGET_DIR=$dir/target
+export CARGO_TARGET_DIR=${THIRD_TARGET:-$dir/target}
 git archive HEAD | tar xf - -C "$dir"
 cd "$dir"
 cp examples/third.rs crates/generators/src/third.rs

@@ -57,6 +57,12 @@ m5-browser:
 m5-rollback:
     node scripts/grid5.mjs rollback "${DIST:-dist}"
 
+m5-bench:
+    node scripts/grid5.mjs bench "${DIST:-dist}"
+
+m5-soak:
+    node scripts/grid5.mjs soak "${PROFILE_DIST:?Use a matching allocator build}"
+
 m5-third:
     sh scripts/third5.sh
 
