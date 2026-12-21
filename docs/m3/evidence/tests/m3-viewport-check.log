@@ -1,0 +1,35 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 12.2ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 12.5ms
+   Compiling naga v26.0.0
+   Compiling preview v0.1.0 (/home/mark/Projects/cad/crates/preview)
+   Compiling wgpu-hal v26.0.6
+   Compiling wgpu-core-deps-windows-linux-android v26.0.0
+   Compiling wgpu-core v26.0.1
+   Compiling wgpu v26.0.1
+   Compiling view-wgpu v0.1.0 (/home/mark/Projects/cad/crates/view-wgpu)
+   Compiling dioxus-viewport v0.1.0 (/home/mark/Projects/cad/crates/dioxus-viewport)
+    Finished `release` profile [optimized] target(s) in 20.21s
+     Running unittests src/lib.rs (target/release/build/dioxus-viewport/69cc9e08b90b6a51/out/dioxus_viewport-69cc9e08b90b6a51)
+
+running 3 tests
+test gizmo::tests::lock_preserves_independent_views_until_release ... ok
+test gizmo::tests::project_and_invert_local_axes_and_rings ... ok
+test gizmo::tests::top_view_snaps_signed_totals_and_rejects_singular_handles ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dioxus_viewport
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Checking wgpu-core v26.0.1
+    Checking preview v0.1.0 (/home/mark/Projects/cad/crates/preview)
+    Checking wgpu v26.0.1
+    Checking view-wgpu v0.1.0 (/home/mark/Projects/cad/crates/view-wgpu)
+    Checking dioxus-viewport v0.1.0 (/home/mark/Projects/cad/crates/dioxus-viewport)
+    Finished `release` profile [optimized] target(s) in 6.52s
+    Finished `release` profile [optimized] target(s) in 0.46s

@@ -1,0 +1,15 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 14.2ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 12.3ms
+Wrote /home/mark/Projects/cad/out/geometry3.iPV8FRfa/attached
+attached: independent poses, STEP, GLB and print checks passed
+Wrote /home/mark/Projects/cad/out/geometry3.iPV8FRfa/chain
+chain: independent poses, STEP, GLB and print checks passed
+Wrote /home/mark/Projects/cad/out/geometry3.iPV8FRfa/edited
+edited: independent poses, STEP, GLB and print checks passed
+Edited native/worker parity passed
+Wrote /home/mark/Projects/cad/out/geometry3.iPV8FRfa/reference
+Wrote /home/mark/Projects/cad/out/geometry3.iPV8FRfa/imported
+Reference orientation and exclusion passed
+M3 reports: out/m3-clean-geom

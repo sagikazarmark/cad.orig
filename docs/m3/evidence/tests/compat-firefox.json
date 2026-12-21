@@ -1,0 +1,323 @@
+{
+  "version": "160.0.1",
+  "geckodriver": "0.37.1",
+  "enclosure": {
+    "adapter": "WebGL2 (Gl); adapter: llvmpipe, or similar WebGL 2.0; Rgba8UnormSrgb; max 2D 16384; fallback after WebGPU: navigator.gpu missing",
+    "navigatorGPU": false,
+    "pixels": [
+      768,
+      703
+    ],
+    "dpr": 1.0344827586206895,
+    "styles": [
+      "./app.css"
+    ],
+    "field": "/ventilation",
+    "gl": {
+      "antialias": false,
+      "platform": "Linux x86_64",
+      "preserveDrawingBuffer": false,
+      "vendor": ""
+    },
+    "initial": {
+      "revision": 1,
+      "triangles": 4604,
+      "blue": 171140,
+      "orange": 0
+    },
+    "selection": {
+      "part": "lid",
+      "hit": {
+        "face": 0,
+        "instance": 1,
+        "part": 1
+      },
+      "draws": 3,
+      "blue": 78469,
+      "orange": 105817
+    },
+    "ventilationOff": {
+      "revision": 2,
+      "draws": 5,
+      "triangles": 2984,
+      "blue": 185109,
+      "orange": 0
+    },
+    "jsonBytes": 469,
+    "stepBytes": 207307,
+    "threeViews": {
+      "mounted": {
+        "viewport": [
+          1280,
+          875
+        ],
+        "revision": 2,
+        "views": [
+          {
+            "pixels": [
+              768,
+              421
+            ],
+            "draws": 6,
+            "hit": null,
+            "uploaded": 0,
+            "blue": 65851,
+            "orange": 0
+          },
+          {
+            "pixels": [
+              383,
+              280
+            ],
+            "draws": 2,
+            "hit": null,
+            "uploaded": 0,
+            "blue": 27742,
+            "orange": 0
+          },
+          {
+            "pixels": [
+              383,
+              280
+            ],
+            "draws": 2,
+            "hit": null,
+            "uploaded": 0,
+            "blue": 13837,
+            "orange": 0
+          }
+        ]
+      },
+      "selected": {
+        "viewport": [
+          1280,
+          875
+        ],
+        "revision": 2,
+        "views": [
+          {
+            "pixels": [
+              768,
+              421
+            ],
+            "draws": 7,
+            "hit": {
+              "face": 0,
+              "instance": 1,
+              "part": 1
+            },
+            "uploaded": 0,
+            "blue": 27285,
+            "orange": 39463
+          },
+          {
+            "pixels": [
+              383,
+              280
+            ],
+            "draws": 3,
+            "hit": {
+              "face": 0,
+              "instance": 1,
+              "part": 1
+            },
+            "uploaded": 0,
+            "blue": 91,
+            "orange": 27651
+          },
+          {
+            "pixels": [
+              383,
+              280
+            ],
+            "draws": 3,
+            "hit": {
+              "face": 0,
+              "instance": 1,
+              "part": 1
+            },
+            "uploaded": 0,
+            "blue": 13039,
+            "orange": 830
+          }
+        ]
+      },
+      "resized": {
+        "viewport": [
+          1500,
+          939
+        ],
+        "revision": 2,
+        "views": [
+          {
+            "pixels": [
+              900,
+              460
+            ],
+            "draws": 8,
+            "hit": {
+              "face": 0,
+              "instance": 1,
+              "part": 1
+            },
+            "uploaded": 0,
+            "blue": 32543,
+            "orange": 46743
+          },
+          {
+            "pixels": [
+              449,
+              307
+            ],
+            "draws": 4,
+            "hit": {
+              "face": 0,
+              "instance": 1,
+              "part": 1
+            },
+            "uploaded": 0,
+            "blue": 130,
+            "orange": 34630
+          },
+          {
+            "pixels": [
+              449,
+              307
+            ],
+            "draws": 4,
+            "hit": {
+              "face": 0,
+              "instance": 1,
+              "part": 1
+            },
+            "uploaded": 0,
+            "blue": 15973,
+            "orange": 912
+          }
+        ]
+      },
+      "cleared": {
+        "viewport": [
+          1500,
+          939
+        ],
+        "revision": 2,
+        "views": [
+          {
+            "pixels": [
+              900,
+              460
+            ],
+            "draws": 9,
+            "hit": null,
+            "uploaded": 0,
+            "blue": 79098,
+            "orange": 0
+          },
+          {
+            "pixels": [
+              449,
+              307
+            ],
+            "draws": 5,
+            "hit": null,
+            "uploaded": 0,
+            "blue": 34800,
+            "orange": 0
+          },
+          {
+            "pixels": [
+              449,
+              307
+            ],
+            "draws": 5,
+            "hit": null,
+            "uploaded": 0,
+            "blue": 16849,
+            "orange": 0
+          }
+        ]
+      },
+      "topPick": [
+        {
+          "hit": {
+            "face": 31,
+            "instance": 1,
+            "part": 1
+          },
+          "uploaded": 0
+        },
+        {
+          "hit": {
+            "face": 31,
+            "instance": 1,
+            "part": 1
+          },
+          "uploaded": 0
+        },
+        {
+          "hit": {
+            "face": 31,
+            "instance": 1,
+            "part": 1
+          },
+          "uploaded": 0
+        }
+      ]
+    }
+  },
+  "nuc-rackmount": {
+    "adapter": "WebGL2 (Gl); adapter: llvmpipe, or similar WebGL 2.0; Rgba8UnormSrgb; max 2D 16384; fallback after WebGPU: navigator.gpu missing",
+    "navigatorGPU": false,
+    "pixels": [
+      768,
+      703
+    ],
+    "dpr": 1.0344827586206895,
+    "styles": [
+      "./app.css"
+    ],
+    "field": "/ventilation",
+    "gl": {
+      "antialias": false,
+      "platform": "Linux x86_64",
+      "preserveDrawingBuffer": false,
+      "vendor": ""
+    },
+    "initial": {
+      "revision": 1,
+      "triangles": 30832,
+      "blue": 35083,
+      "orange": 0
+    },
+    "selection": {
+      "part": "left",
+      "hit": {
+        "face": 0,
+        "instance": 0,
+        "part": 0
+      },
+      "draws": 3,
+      "blue": 17968,
+      "orange": 17115
+    },
+    "ventilationOff": {
+      "revision": 2,
+      "draws": 5,
+      "triangles": 27696,
+      "blue": 41187,
+      "orange": 0
+    },
+    "jsonBytes": 428,
+    "stepBytes": 1633717
+  },
+  "assembly": {
+    "adapter": "WebGL2 (Gl); adapter: llvmpipe, or similar WebGL 2.0; Rgba8UnormSrgb; max 2D 16384; fallback after WebGPU: navigator.gpu missing",
+    "attachment": {
+      "child_anchor": "bottom_center",
+      "parent": "base",
+      "parent_anchor": "left_hole"
+    },
+    "measurement": "A (anchor) -24.000, 0.000, 4.000\nB (anchor) 24.000, 0.000, 4.000\nΔXYZ 48.000, 0.000, 0.000\nAnalytic · 48.000 mm"
+  }
+}

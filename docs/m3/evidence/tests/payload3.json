@@ -1,0 +1,120 @@
+{
+  "forms": {
+    "bytes": 6113878,
+    "gzip9": 2012451,
+    "files": {
+      "app.css": {
+        "bytes": 276767,
+        "gzip9": 43114
+      },
+      "forms.js": {
+        "bytes": 72611,
+        "gzip9": 11563
+      },
+      "forms_bg.wasm": {
+        "bytes": 5738145,
+        "gzip9": 1951176
+      },
+      "index.html": {
+        "bytes": 384,
+        "gzip9": 269
+      },
+      "snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+        "bytes": 259,
+        "gzip9": 160
+      },
+      "snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+        "bytes": 20855,
+        "gzip9": 4391
+      },
+      "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+        "bytes": 488,
+        "gzip9": 195
+      },
+      "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+        "bytes": 937,
+        "gzip9": 278
+      },
+      "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+        "bytes": 1887,
+        "gzip9": 680
+      },
+      "snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+        "bytes": 267,
+        "gzip9": 173
+      },
+      "snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+        "bytes": 1278,
+        "gzip9": 452
+      }
+    }
+  },
+  "studio": {
+    "bytes": 9013451,
+    "gzip9": 2968939,
+    "files": {
+      "app.css": {
+        "bytes": 276767,
+        "gzip9": 43114
+      },
+      "engine-worker.js": {
+        "bytes": 3110,
+        "gzip9": 1175
+      },
+      "index.html": {
+        "bytes": 511,
+        "gzip9": 344
+      },
+      "snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+        "bytes": 259,
+        "gzip9": 160
+      },
+      "snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+        "bytes": 20855,
+        "gzip9": 4391
+      },
+      "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+        "bytes": 488,
+        "gzip9": 195
+      },
+      "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+        "bytes": 937,
+        "gzip9": 278
+      },
+      "snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+        "bytes": 1887,
+        "gzip9": 680
+      },
+      "snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+        "bytes": 267,
+        "gzip9": 173
+      },
+      "snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+        "bytes": 1278,
+        "gzip9": 452
+      },
+      "studio.js": {
+        "bytes": 173377,
+        "gzip9": 25025
+      },
+      "studio_bg.wasm": {
+        "bytes": 8533715,
+        "gzip9": 2892952
+      }
+    }
+  },
+  "cad": {
+    "bytes": 22207613,
+    "gzip9": 6438761,
+    "files": {
+      "cad_worker.js": {
+        "bytes": 17966,
+        "gzip9": 3719
+      },
+      "cad_worker_bg.wasm": {
+        "bytes": 22189647,
+        "gzip9": 6435042
+      }
+    }
+  }
+}

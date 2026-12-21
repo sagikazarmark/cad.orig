@@ -1,0 +1,125 @@
+{
+  "format_version": 1,
+  "model": "assembly",
+  "model_version": 2,
+  "parameters": {
+    "definitions": [
+      {
+        "id": "plate",
+        "component": {
+          "format_version": 1,
+          "model": "plate",
+          "model_version": 1,
+          "parameters": {
+            "width": 72.0,
+            "depth": 30.0,
+            "thickness": 6.0,
+            "spacing": 52.0,
+            "bore": 5.4
+          }
+        },
+        "reference": false
+      },
+      {
+        "id": "spacer",
+        "component": {
+          "format_version": 1,
+          "model": "washer",
+          "model_version": 1,
+          "parameters": {
+            "outside_diameter": 12.0,
+            "bore": 5.4,
+            "thickness": 2.0
+          }
+        },
+        "reference": false
+      },
+      {
+        "id": "clearance",
+        "component": {
+          "format_version": 1,
+          "model": "washer",
+          "model_version": 1,
+          "parameters": {
+            "outside_diameter": 18.0,
+            "bore": 12.0,
+            "thickness": 6.0
+          }
+        },
+        "reference": true
+      }
+    ],
+    "instances": [
+      {
+        "id": "base",
+        "definition": "plate",
+        "name": "Mounting plate",
+        "translation": [
+          3.0,
+          -4.0,
+          7.0
+        ],
+        "rotation": [
+          23.0,
+          -37.0,
+          41.0
+        ]
+      },
+      {
+        "id": "spacer-left",
+        "definition": "spacer",
+        "name": "Left spacer",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "attachment": {
+          "parent": "base",
+          "parent_anchor": "left_hole",
+          "child_anchor": "bottom_center"
+        }
+      },
+      {
+        "id": "spacer-right",
+        "definition": "spacer",
+        "name": "Right spacer",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "attachment": {
+          "parent": "base",
+          "parent_anchor": "right_hole",
+          "child_anchor": "bottom_center"
+        }
+      },
+      {
+        "id": "keepout",
+        "definition": "clearance",
+        "name": "Clearance ring",
+        "translation": [
+          0.0,
+          0.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ]
+  }
+}

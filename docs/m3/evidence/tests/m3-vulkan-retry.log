@@ -1,0 +1,32 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 10.4ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 11.0ms
+    Finished `release` profile [optimized] target(s) in 0.16s
+     Running unittests src/lib.rs (/home/mark/Projects/cad/target/release/build/view-wgpu/c376f920c4624600/out/view_wgpu-c376f920c4624600)
+
+running 2 tests
+test tests::pixels ... AdapterInfo { name: "NVIDIA GeForce RTX 3060", vendor: 4318, device: 9476, device_type: DiscreteGpu, driver: "NVIDIA", driver_info: "595.112.07", backend: Vulkan }
+(orange, dark) face=(15757, 0) part=(24732, 0) lines=(24136, 944)
+overlap rear=(0, 0) front=(16748, 0)
+ok
+test tests::selection_cost ... AdapterInfo { name: "NVIDIA GeForce RTX 3060", vendor: 4318, device: 9476, device_type: DiscreteGpu, driver: "NVIDIA", driver_info: "595.112.07", backend: Vulkan }
+triangles=12 initial_indexed=1176 old_shaded_capacity_bytes=864 old_write=864 new_write=96
+shaded ns [2675, 2885, 2695, 4519, 3196, 2856, 2705, 2936, 2685, 2705, 2775, 2816, 2915, 3126, 2796, 2975, 3066, 2866, 2705, 2715, 2705, 2615, 2715, 2665, 2645, 3126, 2875, 2715, 2695, 2766]
+shaded median_ns=2770 p95_ns=3196
+uniform ns [2224, 2104, 3877, 3617, 2355, 2034, 2405, 2134, 2084, 2104, 2074, 1954, 2094, 2064, 2344, 2434, 2245, 2074, 2114, 1984, 2044, 2134, 2124, 2114, 2134, 2144, 2294, 1983, 2074, 2104]
+uniform median_ns=2114 p95_ns=3617
+triangles=101568 initial_indexed=9344328 old_shaded_capacity_bytes=7312896 old_write=7312896 new_write=96
+shaded ns [1883342, 1913498, 1869746, 1935179, 1888962, 2008387, 1874264, 2024357, 1844068, 1777463, 1779135, 1980444, 1846032, 1828458, 1816125, 1800907, 1943084, 2027963, 1907587, 1831554, 1804393, 1922985, 1901005, 1942813, 1848586, 1814161, 1775839, 1823208, 1834259, 1980153]
+shaded median_ns=1872005 p95_ns=2024357
+uniform ns [8386, 2986, 8476, 2725, 7304, 2865, 7645, 2845, 7434, 3156, 7123, 2685, 7704, 3036, 7744, 2675, 8346, 2766, 7784, 3136, 7724, 2795, 7695, 2665, 8385, 2735, 7374, 2515, 9538, 2845]
+uniform median_ns=5139 p95_ns=8476
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.80s
+
+   Doc-tests view_wgpu
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

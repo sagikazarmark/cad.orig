@@ -1,0 +1,248 @@
+{
+  "ocp": "8.0.1.1",
+  "lib3mf": [
+    2,
+    5,
+    0
+  ],
+  "parity": "pass",
+  "max_vertex_delta_mm": {
+    "washer": 8.881784197001252e-16
+  },
+  "bundles": [
+    {
+      "design": {
+        "format_version": 1,
+        "model": "washer",
+        "model_version": 1,
+        "parameters": {
+          "outside_diameter": 12.0,
+          "bore": 5.4,
+          "thickness": 2.0
+        }
+      },
+      "job_quality": "manufacturing",
+      "job_triangles": 840,
+      "parts": {
+        "washer": {
+          "bounds_mm": [
+            -6.0,
+            -6.0,
+            0,
+            6.0,
+            6.0,
+            2.0
+          ],
+          "centroid_mm": [
+            0,
+            0,
+            1.0
+          ],
+          "volume_mm3": 180.39025,
+          "faces": 4,
+          "vertices": 420,
+          "triangles": 840,
+          "mesh_mm3": 180.282612,
+          "stl_mm3": 180.282615,
+          "manifest_bounds_delta_mm": 0.0
+        }
+      },
+      "assembly": [
+        {
+          "bounds_mm": [
+            -6.0,
+            -6.0,
+            0,
+            6.0,
+            6.0,
+            2.0
+          ],
+          "centroid_mm": [
+            0,
+            0,
+            1.0
+          ],
+          "volume_mm3": 180.39025,
+          "faces": 4,
+          "part": "washer"
+        }
+      ],
+      "plate": [
+        {
+          "part": "washer",
+          "bounds_mm": [
+            0,
+            0,
+            0,
+            11.997315,
+            11.998657,
+            2.0
+          ]
+        }
+      ],
+      "dimensions": {
+        "outside_diameter_mm": 12.0,
+        "bore_mm": 5.4,
+        "radial_wall_mm": 3.3,
+        "thickness_mm": 2.0
+      },
+      "references": [],
+      "instances": [
+        [
+          "washer",
+          [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      ],
+      "build": [
+        [
+          "washer",
+          [
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            5.997315,
+            5.999329,
+            0
+          ]
+        ]
+      ],
+      "sha256": "e08d5535c03fb3942cf5de5fc8b976ba490e6dbf77d64eb81d0d3226e856c553"
+    },
+    {
+      "design": {
+        "format_version": 1,
+        "model": "washer",
+        "model_version": 1,
+        "parameters": {
+          "outside_diameter": 12.0,
+          "bore": 5.4,
+          "thickness": 2.0
+        }
+      },
+      "job_quality": "preview",
+      "job_triangles": 336,
+      "parts": {
+        "washer": {
+          "bounds_mm": [
+            -6.0,
+            -6.0,
+            0,
+            6.0,
+            6.0,
+            2.0
+          ],
+          "centroid_mm": [
+            0,
+            0,
+            1.0
+          ],
+          "volume_mm3": 180.39025,
+          "faces": 4,
+          "vertices": 420,
+          "triangles": 840,
+          "mesh_mm3": 180.282612,
+          "stl_mm3": 180.282615,
+          "manifest_bounds_delta_mm": 0.0
+        }
+      },
+      "assembly": [
+        {
+          "bounds_mm": [
+            -6.0,
+            -6.0,
+            0,
+            6.0,
+            6.0,
+            2.0
+          ],
+          "centroid_mm": [
+            0,
+            0,
+            1.0
+          ],
+          "volume_mm3": 180.39025,
+          "faces": 4,
+          "part": "washer"
+        }
+      ],
+      "plate": [
+        {
+          "part": "washer",
+          "bounds_mm": [
+            0,
+            0,
+            0,
+            11.997315,
+            11.998657,
+            2.0
+          ]
+        }
+      ],
+      "dimensions": {
+        "outside_diameter_mm": 12.0,
+        "bore_mm": 5.4,
+        "radial_wall_mm": 3.3,
+        "thickness_mm": 2.0
+      },
+      "references": [],
+      "instances": [
+        [
+          "washer",
+          [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      ],
+      "build": [
+        [
+          "washer",
+          [
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            5.997315,
+            5.999329,
+            0
+          ]
+        ]
+      ],
+      "sha256": "adb0045a1ed4406b08ba45cc7ed10b92fe4e18da1115203cda4fbb889cf1e548"
+    }
+  ]
+}

@@ -1,0 +1,337 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 13.9ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 11.8ms
+warning: unused dependency `dioxus`
+  --> crates/dioxus-viewport/Cargo.toml:14:1
+   |
+14 | dioxus = { workspace = true, features = ["web", "mounted"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `dioxus`
+warning: unused dependency `gloo-events`
+  --> crates/dioxus-viewport/Cargo.toml:17:1
+   |
+17 | gloo-events = "0.2"
+   | ^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `gloo-events`
+warning: unused dependency `gloo-render`
+  --> crates/dioxus-viewport/Cargo.toml:16:1
+   |
+16 | gloo-render = "0.3.1"
+   | ^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `gloo-render`
+warning: `dioxus-viewport` (manifest) generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 0.38s
+     Running unittests src/lib.rs (/home/mark/Projects/cad/target/release/build/dioxus-viewport/6866067c6a5073a0/out/dioxus_viewport-6866067c6a5073a0)
+
+running 3 tests
+test gizmo::tests::top_view_snaps_signed_totals_and_rejects_singular_handles ... ok
+test gizmo::tests::lock_preserves_independent_views_until_release ... ok
+test gizmo::tests::project_and_invert_local_axes_and_rings ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dioxus_viewport
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `release` profile [optimized] target(s) in 0.32s
+PASS external diagnostic, stale export gate and repair
+PASS move before import
+PASS open v1
+PASS attach left
+PASS attach right
+PASS spacing 52
+PASS thickness 6
+PASS snapped drag
+PASS undo drag
+PASS redo drag
+PASS restore for offset
+PASS offset
+PASS undo offset
+PASS noncommuting XYZ and translation
+PASS detach in place
+PASS undo detach
+PASS redo detach
+PASS reopen
+PASS three-level chain
+PASS move chain on rotated local X
+PASS undo chain motion
+PASS undo worker-rejected drag
+PASS import
+PASS place and rotate
+PASS move manual frame
+PASS attach to reference
+PASS undo
+PASS reopen
+Wrote /home/mark/Projects/cad/out/m3-release/out/reference3.81mEgSCn/edited
+Matching embedded reference, poses and manufactured solid count
+{
+  "smoke": false,
+  "device": {
+    "backend": "WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192",
+    "adapter": {
+      "vendor": "google",
+      "architecture": "swiftshader",
+      "id": "",
+      "description": ""
+    },
+    "dpr": 1,
+    "pixels": [
+      742,
+      362
+    ],
+    "css": [
+      742,
+      362
+    ],
+    "navigatorGPU": true
+  },
+  "browser": "157.0.8103.78",
+  "gestures": 120,
+  "retained": [
+    {
+      "gestures": 0,
+      "ui": 4521984,
+      "worker": 9306112,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4070072,
+        "totalSize": 4866048,
+        "embedderHeapUsedSize": 4449904,
+        "backingStorageSize": 221457
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1252,
+        "jsEventListeners": 67
+      }
+    },
+    {
+      "gestures": 20,
+      "ui": 5111808,
+      "worker": 9306112,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4182908,
+        "totalSize": 4603904,
+        "embedderHeapUsedSize": 5142696,
+        "backingStorageSize": 221451
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1252,
+        "jsEventListeners": 67
+      }
+    },
+    {
+      "gestures": 40,
+      "ui": 5701632,
+      "worker": 9306112,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4248892,
+        "totalSize": 5128192,
+        "embedderHeapUsedSize": 5669912,
+        "backingStorageSize": 221320
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1252,
+        "jsEventListeners": 67
+      }
+    },
+    {
+      "gestures": 60,
+      "ui": 6225920,
+      "worker": 9306112,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4270792,
+        "totalSize": 4866048,
+        "embedderHeapUsedSize": 6496752,
+        "backingStorageSize": 221465
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1301,
+        "jsEventListeners": 67
+      }
+    },
+    {
+      "gestures": 80,
+      "ui": 6684672,
+      "worker": 9306112,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4306048,
+        "totalSize": 4603904,
+        "embedderHeapUsedSize": 6964240,
+        "backingStorageSize": 221449
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1301,
+        "jsEventListeners": 67
+      }
+    },
+    {
+      "gestures": 100,
+      "ui": 7077888,
+      "worker": 9306112,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4349936,
+        "totalSize": 4866048,
+        "embedderHeapUsedSize": 7438736,
+        "backingStorageSize": 221324
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1301,
+        "jsEventListeners": 67
+      }
+    },
+    {
+      "gestures": 120,
+      "ui": 7471104,
+      "worker": 9306112,
+      "resident": [
+        48672,
+        48672,
+        48672
+      ],
+      "heap": {
+        "usedSize": 4377664,
+        "totalSize": 4866048,
+        "embedderHeapUsedSize": 8286472,
+        "backingStorageSize": 221442
+      },
+      "dom": {
+        "documents": 3,
+        "nodes": 1301,
+        "jsEventListeners": 67
+      }
+    }
+  ],
+  "cancellations": [
+    "Escape",
+    "pointercancel",
+    "lostpointercapture"
+  ],
+  "timing": "ms, pointer event capture to CPU submission; no GPU completion or display measurement",
+  "maxDriftMm": 0,
+  "maxDriftBasisError": 0,
+  "buildsDuringDrag": 0,
+  "solidBuilds": 0,
+  "geometryUploads": [
+    0,
+    0,
+    0
+  ],
+  "geometryBytes": [
+    0,
+    0,
+    0
+  ],
+  "translation": {
+    "gestures": 60,
+    "builds": 60,
+    "mainFrameMs": {
+      "n": 240,
+      "median": 40.49999988079071,
+      "p95": 62.89999985694885,
+      "max": 514.2000000476837
+    },
+    "topFrameMs": {
+      "n": 240,
+      "median": 40.60000002384186,
+      "p95": 61.5,
+      "max": 515.2000000476837
+    },
+    "frontFrameMs": {
+      "n": 240,
+      "median": 40.5,
+      "p95": 63,
+      "max": 516.1000001430511
+    },
+    "below33msP95": false,
+    "moveToAllViewsMs": {
+      "n": 300,
+      "median": 4.8999998569488525,
+      "p95": 8.300000190734863,
+      "max": 16
+    },
+    "releaseToAcceptedViewsMs": {
+      "n": 60,
+      "median": 57.200000047683716,
+      "p95": 112.20000004768372,
+      "max": 180.89999985694885
+    }
+  },
+  "rotation": {
+    "gestures": 60,
+    "builds": 60,
+    "mainFrameMs": {
+      "n": 240,
+      "median": 32.200000047683716,
+      "p95": 40.90000009536743,
+      "max": 393.2999999523163
+    },
+    "topFrameMs": {
+      "n": 240,
+      "median": 32.25,
+      "p95": 40.799999952316284,
+      "max": 396.5
+    },
+    "frontFrameMs": {
+      "n": 240,
+      "median": 32.200000047683716,
+      "p95": 40.90000009536743,
+      "max": 396
+    },
+    "below33msP95": false,
+    "moveToAllViewsMs": {
+      "n": 300,
+      "median": 4,
+      "p95": 5.900000095367432,
+      "max": 15.200000047683716
+    },
+    "releaseToAcceptedViewsMs": {
+      "n": 60,
+      "median": 51.75000011920929,
+      "p95": 82.09999990463257,
+      "max": 92
+    }
+  }
+}

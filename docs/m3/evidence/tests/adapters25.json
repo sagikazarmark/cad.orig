@@ -1,0 +1,35 @@
+[
+  {
+    "strict": true,
+    "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-uo1wwCXOyDrGWpGdb+lWJIbJywv1g/igaWT26e+5Sw4=' 'sha256-+X037mCzri7KPr6WF4ddoWxbvGmY/QmmOr6u5OZGXW8='",
+    "browser": "157.0.8103.78",
+    "errors": [
+      "EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'wasm-unsafe-eval' 'sha256-uo1wwCXOyDrGWpGdb+lWJIbJywv1g/igaWT26e+5Sw4=' 'sha256-+X037mCzri7KPr6WF4ddoWxbvGmY/QmmOr6u5OZGXW8='\".\n",
+      "RuntimeError: unreachable"
+    ],
+    "violations": [
+      [
+        "script-src",
+        "eval"
+      ]
+    ]
+  },
+  {
+    "strict": false,
+    "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-uo1wwCXOyDrGWpGdb+lWJIbJywv1g/igaWT26e+5Sw4=' 'sha256-+X037mCzri7KPr6WF4ddoWxbvGmY/QmmOr6u5OZGXW8=' 'unsafe-eval'",
+    "browser": "157.0.8103.78",
+    "errors": [],
+    "preset": "repeated after invalid edit; placeholder and focus restored",
+    "formsViolations": [],
+    "view": "Front, reset, Front, orbit, classic ArrowDown twice; same pixels and focus",
+    "offline": {
+      "name": "面板",
+      "x": -1.05
+    },
+    "durations": [
+      0.125,
+      0.375
+    ],
+    "studioViolations": []
+  }
+]

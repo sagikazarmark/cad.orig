@@ -1,0 +1,685 @@
+{
+  "browser": "157.0.8103.78",
+  "errors": [],
+  "requests": [
+    [
+      "GET",
+      "http://127.0.0.1:42593/studio/?model=assembly&multi&debug"
+    ],
+    [
+      "GET",
+      "http://127.0.0.1:42593/studio/app.css"
+    ],
+    [
+      "GET",
+      "http://127.0.0.1:42593/studio/studio.js"
+    ],
+    [
+      "GET",
+      "http://127.0.0.1:42593/studio/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js"
+    ],
+    [
+      "GET",
+      "http://127.0.0.1:42593/studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js"
+    ],
+    [
+      "GET",
+      "http://127.0.0.1:42593/studio/snippets/dioxus-web-eae67878b22d6805/inline0.js"
+    ],
+    [
+      "GET",
+      "http://127.0.0.1:42593/studio/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+    ],
+    [
+      "GET",
+      "http://127.0.0.1:42593/studio/studio_bg.wasm"
+    ],
+    [
+      "GET",
+      "http://127.0.0.1:42593/studio/engine-worker.js"
+    ],
+    [
+      "GET",
+      "http://127.0.0.1:42593/cad/cad_worker.js"
+    ],
+    [
+      "GET",
+      "http://127.0.0.1:42593/cad/cad_worker_bg.wasm"
+    ]
+  ],
+  "steps": [
+    {
+      "name": "import",
+      "cache": {
+        "solid_hits": 3,
+        "solid_misses": 1,
+        "solid_builds": 1,
+        "mesh_hits": 3,
+        "mesh_misses": 1,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 4,
+        "mesh_entries": 4,
+        "mesh_bytes": 90992
+      },
+      "revision": 2,
+      "instances": [
+        {
+          "part": 0,
+          "pose": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "base",
+          "name": "Mounting plate"
+        },
+        {
+          "part": 1,
+          "pose": {
+            "translation": [
+              -24,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "spacer-left",
+          "name": "Left spacer"
+        },
+        {
+          "part": 1,
+          "pose": {
+            "translation": [
+              24,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "spacer-right",
+          "name": "Right spacer"
+        },
+        {
+          "part": 2,
+          "pose": {
+            "translation": [
+              0,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "keepout",
+          "name": "Clearance ring"
+        },
+        {
+          "part": 3,
+          "pose": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "item-4",
+          "name": "STEP reference"
+        }
+      ]
+    },
+    {
+      "name": "place and rotate",
+      "cache": {
+        "solid_hits": 4,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 4,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 4,
+        "mesh_entries": 4,
+        "mesh_bytes": 90992
+      },
+      "revision": 3,
+      "instances": [
+        {
+          "part": 0,
+          "pose": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "base",
+          "name": "Mounting plate"
+        },
+        {
+          "part": 1,
+          "pose": {
+            "translation": [
+              -24,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "spacer-left",
+          "name": "Left spacer"
+        },
+        {
+          "part": 1,
+          "pose": {
+            "translation": [
+              24,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "spacer-right",
+          "name": "Right spacer"
+        },
+        {
+          "part": 2,
+          "pose": {
+            "translation": [
+              0,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "keepout",
+          "name": "Clearance ring"
+        },
+        {
+          "part": 3,
+          "pose": {
+            "translation": [
+              50,
+              -10,
+              8
+            ],
+            "rotation": [
+              0,
+              0,
+              90
+            ]
+          },
+          "id": "item-4",
+          "name": "STEP reference"
+        }
+      ]
+    },
+    {
+      "name": "move manual frame",
+      "cache": {
+        "solid_hits": 4,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 4,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 4,
+        "mesh_entries": 4,
+        "mesh_bytes": 90992
+      },
+      "revision": 4,
+      "instances": [
+        {
+          "part": 0,
+          "pose": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "base",
+          "name": "Mounting plate"
+        },
+        {
+          "part": 1,
+          "pose": {
+            "translation": [
+              -24,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "spacer-left",
+          "name": "Left spacer"
+        },
+        {
+          "part": 1,
+          "pose": {
+            "translation": [
+              24,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "spacer-right",
+          "name": "Right spacer"
+        },
+        {
+          "part": 2,
+          "pose": {
+            "translation": [
+              0,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "keepout",
+          "name": "Clearance ring"
+        },
+        {
+          "part": 3,
+          "pose": {
+            "translation": [
+              50,
+              -10,
+              8
+            ],
+            "rotation": [
+              0,
+              0,
+              90
+            ]
+          },
+          "id": "item-4",
+          "name": "STEP reference"
+        }
+      ]
+    },
+    {
+      "name": "attach to reference",
+      "cache": {
+        "solid_hits": 4,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 4,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 4,
+        "mesh_entries": 4,
+        "mesh_bytes": 90992
+      },
+      "revision": 5,
+      "instances": [
+        {
+          "part": 0,
+          "pose": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "base",
+          "name": "Mounting plate"
+        },
+        {
+          "part": 1,
+          "pose": {
+            "translation": [
+              47,
+              -5.999999999999999,
+              14
+            ],
+            "rotation": [
+              29.999999999999996,
+              0,
+              90
+            ]
+          },
+          "id": "spacer-left",
+          "name": "Left spacer"
+        },
+        {
+          "part": 1,
+          "pose": {
+            "translation": [
+              24,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "spacer-right",
+          "name": "Right spacer"
+        },
+        {
+          "part": 2,
+          "pose": {
+            "translation": [
+              0,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "keepout",
+          "name": "Clearance ring"
+        },
+        {
+          "part": 3,
+          "pose": {
+            "translation": [
+              50,
+              -10,
+              8
+            ],
+            "rotation": [
+              0,
+              0,
+              90
+            ]
+          },
+          "id": "item-4",
+          "name": "STEP reference"
+        }
+      ]
+    },
+    {
+      "name": "undo",
+      "cache": {
+        "solid_hits": 4,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 4,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 4,
+        "mesh_entries": 4,
+        "mesh_bytes": 90992
+      },
+      "revision": 6,
+      "instances": [
+        {
+          "part": 0,
+          "pose": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "base",
+          "name": "Mounting plate"
+        },
+        {
+          "part": 1,
+          "pose": {
+            "translation": [
+              -24,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "spacer-left",
+          "name": "Left spacer"
+        },
+        {
+          "part": 1,
+          "pose": {
+            "translation": [
+              24,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "spacer-right",
+          "name": "Right spacer"
+        },
+        {
+          "part": 2,
+          "pose": {
+            "translation": [
+              0,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "keepout",
+          "name": "Clearance ring"
+        },
+        {
+          "part": 3,
+          "pose": {
+            "translation": [
+              50,
+              -10,
+              8
+            ],
+            "rotation": [
+              0,
+              0,
+              90
+            ]
+          },
+          "id": "item-4",
+          "name": "STEP reference"
+        }
+      ]
+    },
+    {
+      "name": "reopen",
+      "cache": {
+        "solid_hits": 4,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 4,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 4,
+        "mesh_entries": 4,
+        "mesh_bytes": 90992
+      },
+      "revision": 7,
+      "instances": [
+        {
+          "part": 0,
+          "pose": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "base",
+          "name": "Mounting plate"
+        },
+        {
+          "part": 1,
+          "pose": {
+            "translation": [
+              47,
+              -5.999999999999999,
+              14
+            ],
+            "rotation": [
+              29.999999999999996,
+              0,
+              90
+            ]
+          },
+          "id": "spacer-left",
+          "name": "Left spacer"
+        },
+        {
+          "part": 1,
+          "pose": {
+            "translation": [
+              24,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "spacer-right",
+          "name": "Right spacer"
+        },
+        {
+          "part": 2,
+          "pose": {
+            "translation": [
+              0,
+              0,
+              4
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          },
+          "id": "keepout",
+          "name": "Clearance ring"
+        },
+        {
+          "part": 3,
+          "pose": {
+            "translation": [
+              50,
+              -10,
+              8
+            ],
+            "rotation": [
+              0,
+              0,
+              90
+            ]
+          },
+          "id": "item-4",
+          "name": "STEP reference"
+        }
+      ]
+    }
+  ],
+  "device": {
+    "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: navigator.gpu missing",
+    "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+    "dpr": 1,
+    "pixels": [
+      870,
+      458
+    ],
+    "css": [
+      870,
+      458
+    ],
+    "navigatorGPU": false
+  },
+  "pass": true
+}

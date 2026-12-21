@@ -1,0 +1,29 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 11.9ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 12.8ms
+    Blocking waiting for file lock on build directory
+   Compiling preview v0.1.0 (/home/mark/Projects/cad/crates/preview)
+   Compiling glam v0.33.12
+   Compiling view-wgpu v0.1.0 (/home/mark/Projects/cad/crates/view-wgpu)
+   Compiling dioxus-viewport v0.1.0 (/home/mark/Projects/cad/crates/dioxus-viewport)
+   Compiling parameters v0.1.0 (/home/mark/Projects/cad/crates/parameters)
+   Compiling cad-runtime v0.1.0 (/home/mark/Projects/cad/crates/cad-runtime)
+   Compiling lab v0.1.0 (/home/mark/Projects/cad/crates/lab)
+    Finished `release` profile [optimized] target(s) in 11.87s
+PASS obsolete recoverable error with pending valid request; same worker
+PASS current recoverable error; edit recovered without worker replacement
+PASS restart with pending request
+PASS legacy UI CAD protocol mismatch (worker JS 1, UI unversioned). Reload the page or update the UI and CAD worker together. · Restart CAD to retry r8 · last valid r7
+PASS wrong UI CAD protocol mismatch (worker JS 1, UI 2). Reload the page or update the UI and CAD worker together. · Restart CAD to retry r9 · last valid r7
+PASS legacy worker CAD protocol mismatch (UI 1, worker unversioned). Reload the page or update the UI and CAD worker together. · Restart CAD to retry r10 · last valid r7
+PASS wrong worker CAD protocol mismatch (UI 1, worker 2). Reload the page or update the UI and CAD worker together. · Restart CAD to retry r11 · last valid r7
+PASS legacy WASM CAD protocol mismatch (worker JS 1, worker WASM unversioned). Reload the page or update the UI and CAD worker together. · Restart CAD to retry r12 · last valid r7
+PASS wrong WASM CAD protocol mismatch (worker JS 1, worker WASM 0). Reload the page or update the UI and CAD worker together. · Restart CAD to retry r13 · last valid r7
+PASS unversioned scene Error: CAD protocol mismatch. Reload the page or update the UI and CAD worker together. · Restart CAD to retry r14 · last valid r7
+PASS matching worker after protocol mismatch; fresh revision and exports restored
+PASS worker Worker failed: injected worker failure. Reload the page or update the UI and CAD worker together. · Restart CAD to retry r16 · last valid r15 retained preview and explicit restart
+PASS malformed EOF while parsing an object at line 1 column 1 · Restart CAD to retry r18 · last valid r17 retained preview and explicit restart
+PASS trap WASM trap: injected trap · Restart CAD to retry r20 · last valid r19 retained preview and explicit restart
+PASS timeout CAD timeout: the worker did not finish in time · Restart CAD to retry r22 · last valid r21 retained preview and explicit restart
+PASS real WebGL context loss, export remains enabled, fresh canvas recovered

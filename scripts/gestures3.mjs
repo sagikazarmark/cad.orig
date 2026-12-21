@@ -118,13 +118,13 @@ const rotate = (v,xyz) => xyz.reduce((w,d,i) => turn(w,i,d),v);
 // Independent orthographic projection for the default fitted isometric camera.
 // Recompute the scale after every commit: the fixed reference changes the bounds.
 // Invert the projected ring plane once, then walk a circular arc in part space.
-function pathFor(box, bounds, pose, axis, local, rotation, delta) {
+function pathFor(box, bounds, pose, axis, local, rotation, delta, count=5) {
   const {x,y,left,top,width,height,aspect} = box;
   const size = 1.07*Math.hypot(...sub(bounds[1],bounds[0]))/Math.min(1,aspect);
   const project = ([x,y,z]) => [(x+y)/Math.sqrt(2)*width/(size*aspect),
     (x-y-2*z)/Math.sqrt(6)*height/size];
   const axes = basis.map(v => local ? rotate(v,pose.rotation) : v);
-  const steps = [1,2,3,4,5].map(i => i*delta/5);
+  const steps = Array.from({length:count},(_,i) => (i+1)*delta/count);
   if (!rotation) return steps.map(d => add([x,y],scale(project(axes[axis]),d)));
   const middle = scale(add(...bounds),.5);
   const center = add([left+width/2,top+height/2],project(sub(pose.translation,middle)));
@@ -445,6 +445,51 @@ async function exercise(p,cdp) {
     if ((i+1)%5===0 || i+1===rounds) await retained();
   }
   log.final = current.frames;
+  // Optional throughput diagnostic. The timed 120 real pointer gestures
+  // above remain unchanged. Drive a separate unsnapped gesture once per
+  // animation frame without Playwright round trips; cancel it afterwards.
+  if (process.env.PACED==='1') {
+    log.paced=[];
+    await p.click('#snap');
+    await p.locator('#snap[aria-pressed=false]').waitFor();
+    for (const [handle,axis,rotation,delta] of [['tx',0,false,32],['rz',2,true,270]]) {
+      const box=await p.evaluate(hit,handle);
+      const path=pathFor(box,current.frames[0].bounds,current.manifest.instances[0].pose,
+        axis,false,rotation,delta,96);
+      await p.mouse.move(box.x,box.y);
+      await p.mouse.down();
+      await p.locator('[data-trial=true]').waitFor({state:'attached'});
+      await p.mouse.move(box.x+1,box.y);
+      const trace=await p.evaluate(async path=>{
+        await probe.settle();
+        const {owner,trace:t}=probe;
+        if(!owner.hasPointerCapture(t.id)) throw Error('missing capture');
+        t.inputs.length=0;
+        t.views.forEach(v=>v.length=0);
+        for(const [clientX,clientY] of path) {
+          await new Promise(resolve=>requestAnimationFrame(()=>{
+            owner.dispatchEvent(new PointerEvent('pointermove',{pointerId:t.id,clientX,clientY,
+              pointerType:'mouse',buttons:1,isPrimary:true,bubbles:true}));
+            resolve();
+          }));
+        }
+        await probe.settle();
+        t.cancel='Escape';
+        return t;
+      },path);
+      assert.equal(trace.inputs.length,path.length);
+      trace.views.forEach((v,i)=>{
+        assert(v.length>1);
+        assert(v.every(f=>f.geometry===log.initial[i].total.geometry.bytes));
+      });
+      trace.inputIntervals=stats(intervals(trace.inputs.map(m=>m.at)));
+      trace.frameIntervals=trace.views.map(v=>stats(intervals(v.map(f=>f.submitted))));
+      log.paced.push(trace);
+      await p.keyboard.press('Escape');
+      await p.mouse.up();
+      assert.deepEqual((await ready()).manifest,current.manifest);
+    }
+  }
   assert.deepEqual(await drain(),[]);
   assert.equal(log.downloads.length,2);
   assert.deepEqual(log.errors,[]);

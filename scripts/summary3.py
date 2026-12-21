@@ -80,6 +80,10 @@ def gestures(name):
     print("Maximum errors:", *(max(d[k] for d in data["drift"]) for k in ("mm","basisError")))
     for r in data["retained"]:
         print(r["gestures"], "UI / worker / JS bytes", r["ui"], r["worker"], r["heap"]["usedSize"])
+    for t in data.get("paced", []):
+        print("Synthetic", t["handle"], "input / main / top / front intervals",
+              *(stats(b[k]-a[k] for a, b in zip(items, items[1:]))
+                for items, k in [(t["inputs"], "at"), *((v,"submitted") for v in t["views"])]))
 
 
 workload()
