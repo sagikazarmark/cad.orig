@@ -18,9 +18,15 @@ and `devenv.lock` when updating dependencies. Include target, versions,
 backend, smallest shareable input, expected and actual output in bug reports.
 
 - `just check` runs `fmt`, `clippy`, `test`, `doc`, `build`, `build-wasm`,
-  `test-features`, `independence`, `browser` (including `demo-build`) and
+  `test-features`, `independence`, `browser`, `browser-three-d` and
   `package`. Each runs separately too. Start with a clean checkout for
-  Cargo packaging. Cargo stages workspace dependencies together.
+  Cargo packaging. Cargo skips unpublished siblings in its staging registry,
+  so `just package` supplies a local patch for the experimental dependency.
+  This override applies only to package verification.
+- `just compare` measures the two release demos using Chromium with
+  SwiftShader, WebGPU disabled. It prints JSON with raw and gzip-9 bytes,
+  Wasm memory capacity, startup, selection and orbit timing. Use the same
+  browser and host for both. Timing is diagnostic; no CI time threshold.
 - `just test-platform` additionally requires a Vulkan loader and adapter.
   The Linux shell provides the loader; install a driver on the host.
   `cargo run --locked --release -p dioxus-viewport-core --example picking` writes
@@ -34,7 +40,10 @@ Confirm ownership and dual-license permission for all inherited Rust and
 WGSL, verify dependency and generated bundle notices, review package
 contents and test the declared Rust floor. The wedge, triangle, grid and
 binary facet are generated in source. No external model or font is shipped.
-Check package names again and set verified repository metadata before
+`dioxus-viewport-three-d` has `publish = false`. Before any facade release,
+remove its optional dependency and feature or separately approve, review
+and publish the renderer first. Cargo resolves optional dependencies even
+when their features are disabled. Check package names and repository metadata before
 publishing, in order: `dioxus-viewport-core`, `dioxus-viewport-wgpu`, `dioxus-viewport`.
 No automated publishing. For future hosting, separately review the disabled
 workflow, configure a protected environment, an approved Worker route and

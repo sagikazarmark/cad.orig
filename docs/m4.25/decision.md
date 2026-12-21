@@ -48,6 +48,9 @@ The candidate uses provisional `dioxus-viewport`, `dioxus-viewport-core` and
 shared prefix on the two lower layers. The three original directories, parent Cargo
 files and historical reports are unchanged. The nested project includes
 its own development shell, workflows and unpublished demo.
+The follow-up `dioxus-viewport-three-d` experiment is unpublished and
+excluded from the default build. The M4.25 measurements and migration
+decision concern the original wgpu path.
 Copy that directory alone if a later handoff is authorized. The parent
 reports, experiment scripts and disposable applications stay here.
 No new upstream defect was independently confirmed. The three existing

@@ -1,10 +1,19 @@
 //! A Dioxus Web host. Scene identity controls uploads; each mount owns its surface.
+pub use dioxus_viewport_core::render::{Counters, Metrics, Writes};
 pub use dioxus_viewport_core::{Hit, Orientation, Pose, Projection, Scene};
-pub use dioxus_viewport_wgpu::{Counters, Metrics, Writes};
+
+#[cfg(all(
+    target_arch = "wasm32",
+    not(any(feature = "webgpu", feature = "webgl", feature = "three-d"))
+))]
+compile_error!("enable webgpu or webgl, or opt into the experimental three-d backend");
 
 /// Scene inputs and interaction events for a Web component.
 pub mod prelude {
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(all(
+        target_arch = "wasm32",
+        any(feature = "webgpu", feature = "webgl", feature = "three-d")
+    ))]
     pub use super::{Geometry, Viewport};
     pub use super::{Gizmo, Hit, Manipulation, Marker, Orientation, Pose, Projection, Scene};
     pub use dioxus_viewport_core::{Body, FaceId, InstanceId, Packet as Mesh, PartId};
@@ -12,9 +21,15 @@ pub mod prelude {
 
 #[cfg(any(target_arch = "wasm32", test))]
 mod gizmo;
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(
+    target_arch = "wasm32",
+    any(feature = "webgpu", feature = "webgl", feature = "three-d")
+))]
 mod web;
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(
+    target_arch = "wasm32",
+    any(feature = "webgpu", feature = "webgl", feature = "three-d")
+))]
 pub use web::*;
 
 /// Origin in world mm and three right-handed unit directions in world space.

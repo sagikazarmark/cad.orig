@@ -5,8 +5,7 @@
 ))]
 compile_error!("enable webgpu or webgl for a browser render target");
 mod geometry;
-mod metrics;
-pub use metrics::{Counters, Metrics, Writes};
+pub use dioxus_viewport_core::render::{Counters, Metrics, Style, Writes};
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests;
 #[cfg(all(target_arch = "wasm32", any(feature = "webgpu", feature = "webgl")))]
@@ -15,16 +14,9 @@ mod web;
 pub use web::Web;
 
 use bytemuck::{Pod, Zeroable};
-use dioxus_viewport_core::{Camera, Hit, Scene};
+use dioxus_viewport_core::{Camera, Scene};
 use geometry::{Batches, InstanceData};
 use wgpu::*;
-
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Style {
-    pub selected: Option<Hit>,
-    pub whole_part: bool,
-    pub edges: bool,
-}
 
 #[derive(Clone, Copy, Pod, Zeroable)]
 #[repr(C)]

@@ -16,17 +16,33 @@ for manifest in ["Cargo.toml", "demo/Cargo.toml"]:
             for dep in package["dependencies"]:
                 if "path" in dep:
                     assert Path(dep["path"]).resolve().is_relative_to(root), dep["name"]
-for target in ["host-tuple","wasm32-unknown-unknown"]:
-    for package in ["dioxus-viewport-core","dioxus-viewport-wgpu","dioxus-viewport"]:
-        tree = subprocess.check_output(["cargo","tree","--locked","-p",package,"-e","normal",
-            "--target",target,"--prefix","none","--format","{p}"],text=True)
-        names = {line.split()[0] for line in tree.splitlines()}
-        print(target,package,len(names),"packages")
-        if package == "dioxus-viewport-core":
-            assert names.isdisjoint({"bincode","wgpu","web-sys","wasm-bindgen"})
-        if package != "dioxus-viewport":
-            assert not any(n.startswith("dioxus") and n not in {
-                package, "dioxus-viewport-core"
-            } for n in names)
-        if package == "dioxus-viewport" and target.startswith("wasm"):
-            assert {"dioxus","wgpu","dioxus-viewport-wgpu","dioxus-viewport-core"} <= names
+
+def dependencies(target, package, *flags):
+    tree = subprocess.check_output([
+        "cargo", "tree", "--locked", "-p", package, "-e", "normal", "--target", target,
+        "--prefix", "none", "--format", "{p}", *flags
+    ], text=True)
+    names = {line.split()[0] for line in tree.splitlines()}
+    print(target, package, *flags, len(names), "packages")
+    return names
+
+
+core = "dioxus-viewport-core"
+wgpu = "dioxus-viewport-wgpu"
+three = "dioxus-viewport-three-d"
+wasm = "wasm32-unknown-unknown"
+for target in ["host-tuple", wasm]:
+    for package in [core, wgpu, three]:
+        names = dependencies(target, package)
+        assert not any(n.startswith("dioxus") and n not in {package, core} for n in names)
+        if package == core:
+            assert names.isdisjoint({"bincode", "wgpu", "three-d", "web-sys", "wasm-bindgen"})
+    for package, manifest in [("dioxus-viewport", "Cargo.toml"), ("demo", "demo/Cargo.toml")]:
+        default = dependencies(target, package, "--manifest-path", manifest)
+        assert default.isdisjoint({"three-d", three})
+        if target == wasm:
+            assert {"dioxus", "wgpu", wgpu, core} <= default
+            reference = dependencies(target, package, "--manifest-path", manifest,
+                                     "--no-default-features", "--features", "three-d")
+            assert {"dioxus", "three-d", three, core} <= reference
+            assert reference.isdisjoint({"wgpu", wgpu})

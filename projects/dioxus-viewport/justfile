@@ -4,7 +4,7 @@ set ignore-comments := true
 default:
     @just --list
 
-check: fmt clippy test doc build build-wasm test-features independence browser package
+check: fmt clippy test doc build build-wasm test-features independence browser browser-three-d package
 
 [group("ci")]
 setup-ci:
@@ -22,6 +22,7 @@ clippy:
     cargo clippy --workspace --locked --all-targets --all-features -- -D warnings
     cargo clippy --workspace --locked --target wasm32-unknown-unknown --all-features --lib -- -D warnings
     cargo clippy --manifest-path demo/Cargo.toml --locked --target wasm32-unknown-unknown -- -D warnings
+    cargo clippy --locked -p dioxus-viewport --target wasm32-unknown-unknown --no-default-features --features three-d -- -D warnings
 
 test:
     cargo test --locked -p dioxus-viewport-core
@@ -58,15 +59,33 @@ independence:
 
 [working-directory("demo")]
 demo-build:
+    # dx reuses the asset directory across feature sets.
+    for dir in target/dx/demo/release/web/public dist/public; do rm -f "$dir"/assets/demo-dxh*.js "$dir"/assets/demo_bg-dxh*.wasm; done
     dx bundle --locked --release --platform web --fullstack false --debug-symbols false --out-dir dist
 
-browser: demo-build
+[working-directory("demo")]
+demo-three-d:
+    for dir in target/dx/demo/release/web/public target/three-d/public; do rm -f "$dir"/assets/demo-dxh*.js "$dir"/assets/demo_bg-dxh*.wasm; done
+    dx bundle --locked --release --platform web --fullstack false --debug-symbols false --no-default-features --features three-d --out-dir target/three-d
+
+[private]
+browser-deps:
     npm ci --ignore-scripts --no-audit --no-fund
+
+browser: demo-build browser-deps
     node tests/browser.mjs
+
+browser-three-d: demo-three-d browser-deps
+    node tests/browser.mjs demo/target/three-d/public three-d
+
+compare: demo-build demo-three-d browser-deps
+    node tests/browser.mjs demo/dist/public wgpu measure
+    node tests/browser.mjs demo/target/three-d/public three-d measure
 
 package:
     cargo package --locked --workspace --list
-    cargo package --locked --workspace
+    # Cargo omits publish=false siblings from its temporary registry.
+    cargo package --locked --workspace --config 'patch.crates-io.dioxus-viewport-three-d.path="crates/dioxus-viewport-three-d"'
     python3 tests/packages.py
 
 test-platform:

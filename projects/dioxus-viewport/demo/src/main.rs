@@ -81,6 +81,7 @@ fn app() -> Element {
     let mut error = use_signal(String::new);
     let mut epoch = use_signal(|| 0u32);
     let mut views = PRESETS.map(|orientation| use_signal(|| Pose::oriented(orientation)));
+    let backends = PRESETS.map(|_| use_signal(String::new));
     let locked = start.read().is_some();
     let busy = locked || loading();
     let index = selection().map_or(0, |h| h.instance.0 as usize);
@@ -159,10 +160,14 @@ fn app() -> Element {
                     section { key: "{epoch}-{i}",
                         Viewport {
                             mesh: mesh(), camera: views[i], selection,
+                            onready: move |info| {
+                                let mut backend = backends[i];
+                                backend.set(info);
+                            },
                             show_edges: edges(), whole_part: whole(), locked: busy,
                             gizmo: handle, onmanipulate: manipulate,
                         }
-                        small { "{label}" }
+                        small { title: backends[i](), "{label}" }
                     }
                 }
             }

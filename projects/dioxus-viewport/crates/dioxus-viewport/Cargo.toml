@@ -17,13 +17,15 @@ default-target = "wasm32-unknown-unknown"
 default = ["webgpu", "webgl"]
 webgpu = ["dioxus-viewport-wgpu/webgpu"]
 webgl = ["dioxus-viewport-wgpu/webgl"]
+three-d = ["dep:dioxus-viewport-three-d"]
 stl = ["dioxus-viewport-core/stl"]
 
 [dependencies]
 dioxus-viewport-core.workspace = true
-dioxus-viewport-wgpu.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+dioxus-viewport-wgpu = { workspace = true, optional = true }
+dioxus-viewport-three-d = { workspace = true, optional = true }
 dioxus = { workspace = true, features = ["web", "mounted"] }
 wasm-bindgen.workspace = true
 gloo-render = "0.3.1"

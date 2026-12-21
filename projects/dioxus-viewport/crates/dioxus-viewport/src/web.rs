@@ -1,8 +1,12 @@
 use crate::gizmo::{Framing, Gesture, Projected};
 use crate::{Gizmo, Manipulation, Marker};
 use dioxus::{prelude::*, web::WebEventExt};
+use dioxus_viewport_core::render::{Metrics, Style};
 use dioxus_viewport_core::{Camera, Hit, Orientation, Pose, Projection, Scene};
-use dioxus_viewport_wgpu::{Metrics, Style, Web};
+#[cfg(all(feature = "three-d", not(any(feature = "webgpu", feature = "webgl"))))]
+use dioxus_viewport_three_d::Web;
+#[cfg(any(feature = "webgpu", feature = "webgl"))]
+use dioxus_viewport_wgpu::Web;
 use gloo_events::{EventListener, EventListenerOptions};
 use gloo_render::{AnimationFrame, request_animation_frame};
 use std::rc::{Rc, Weak};

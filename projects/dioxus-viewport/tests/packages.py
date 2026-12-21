@@ -18,7 +18,7 @@ for package in data["packages"]:
             assert ".." not in Path(file).parts
             assert file in {"Cargo.lock", "Cargo.toml", "Cargo.toml.orig", "LICENSE-APACHE",
                             "LICENSE-MIT", "README.md", ".cargo_vcs_info.json"} or (
-                file.startswith(("src/", "tests/", "examples/")) and file.endswith((".rs", ".wgsl"))
+                file.startswith(("src/", "tests/", "examples/")) and file.endswith((".rs", ".wgsl", ".vert"))
             ), file
             text = archive.extractfile(item).read().decode()
             assert all(p not in text for p in ("/home/", "/Users/", "/tmp/", "file://")), file
@@ -26,4 +26,6 @@ for package in data["packages"]:
         assert {"LICENSE-MIT","LICENSE-APACHE","README.md","src/lib.rs"} <= files
         if name == "dioxus-viewport-wgpu":
             assert "src/mesh.wgsl" in files
+        if name == "dioxus-viewport-three-d":
+            assert package["publish"] == [] and "src/mesh.vert" in files
         print(stem, len(files), "files verified")

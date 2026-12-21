@@ -9,6 +9,7 @@ the package names are provisional.
 | [dioxus-viewport](crates/dioxus-viewport) | Web canvas, gestures, linked views, axes, markers and transform handles |
 | [dioxus-viewport-core](crates/dioxus-viewport-core) | Rigid instances, cameras and accelerated ray picking on native and wasm32 |
 | [dioxus-viewport-wgpu](crates/dioxus-viewport-wgpu) | Cached wgpu 26.0.1 drawing into a supplied target, or a browser surface |
+| [dioxus-viewport-three-d](crates/dioxus-viewport-three-d) | Unpublished, experimental WebGL2 renderer using three-d 0.19.0 |
 
 ## Quick start
 
@@ -95,6 +96,24 @@ Native applications can host the [pipeline](crates/dioxus-viewport-wgpu/README.m
 directly. There is no Dioxus Native or Desktop component in this workspace.
 No CSS toolkit, JavaScript package, worker or network service is required
 by the component.
+
+### Experimental WebGL2 alternative
+
+To try three-d, replace the viewport dependency in the quick start:
+
+```toml
+dioxus-viewport = { path = "../dioxus-viewport/crates/dioxus-viewport", default-features = false, features = ["three-d"] }
+```
+
+The same `Viewport` component handles cameras, picking, linked views and
+gestures. The renderer is chosen at compile time. If Cargo unifies `three-d`
+with either wgpu feature, wgpu wins. Default builds exclude three-d.
+The [reference renderer](crates/dioxus-viewport-three-d) trades instancing
+and inactive mesh caching for a simpler WebGL2 implementation.
+
+Run `just browser-three-d` to build and test the alternative, or `just compare`
+to measure both WebGL2 paths with identical demo inputs. The reference bundle
+is in `demo/target/three-d/public`; `demo/dist/public` stays on wgpu.
 
 ## Development
 

@@ -4,9 +4,11 @@ import {createServer} from 'node:http';
 import {extname, resolve, sep} from 'node:path';
 import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
+import {instrument, measure} from './measure.mjs';
 
 const root = resolve(process.argv[2] ?? 'demo/dist/public');
 const triangle = process.argv[3] === 'triangle';
+const backend = process.argv[3] === 'three-d' ? 'three-d' : 'wgpu';
 const mime = {'.wasm':'application/wasm', '.js':'text/javascript', '.css':'text/css',
   '.html':'text/html', '.svg':'image/svg+xml', '.ico':'image/x-icon'};
 const server = createServer(async (req,res) => {
@@ -48,20 +50,31 @@ try {
     }
   });
   await page.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
+  const benchmark = process.argv[4] === 'measure';
+  if (benchmark) await page.addInitScript(instrument);
   const canvas = page.locator('canvas');
   const button = name=>page.getByRole('button',{name,exact:true});
   async function ready() {
-    await page.waitForFunction(count=>document.querySelectorAll('canvas').length===count &&
+    await page.waitForFunction(count=>document.querySelector('[role=alert]') || (document.querySelectorAll('canvas').length===count &&
       [...document.querySelectorAll('canvas')].every(c=>c.width>300 && c.height>150 &&
-        c.parentElement.querySelector('svg') && (count===1 || c.parentElement.querySelector('[data-handle]'))),
+        c.parentElement.querySelector('svg') && (count===1 || c.parentElement.querySelector('[data-handle]')))),
         triangle?1:3);
-    assert.equal(await page.locator('[role=alert]').count(),0);
+    assert.deepEqual(await page.locator('[role=alert]').allTextContents(),[]);
+    if (!triangle) {
+      const titles = await page.locator('section small').evaluateAll(nodes=>nodes.map(n=>n.title));
+      assert.equal(titles.length,3);
+      for (const title of titles) {
+        assert.match(title,/^WebGL2/);
+        assert.equal(title.includes('three-d'),backend==='three-d',title);
+      }
+    }
   }
   await page.goto(origin);
   await ready();
   await page.reload();
   await ready();
   assert.equal(wasm,2);
+  if (benchmark) await measure(page,ready,root,backend);
   // Sample a solid interior pixel away from text, axes and handles.
   if (process.env.SNAPSHOT) await page.screenshot({path:process.env.SNAPSHOT});
   const image = PNG.sync.read(await canvas.first().screenshot());
@@ -81,7 +94,24 @@ try {
   await canvas.first().click({position:point,force:true});
   if (!triangle) {
     await page.waitForFunction(()=>document.querySelector('output').textContent.includes('Face'));
-    for (const name of ['Whole copy','Top','Edges','Fit']) await button(name).click();
+    const highlighted = async (index=0) => {
+      const {data} = PNG.sync.read(await canvas.nth(index).screenshot());
+      let pixels = 0;
+      for (let i=0;i<data.length;i+=4) {
+        if (data[i]>245 && Math.abs(data[i+1]-202)<5 && Math.abs(data[i+2]-105)<5) pixels++;
+      }
+      return pixels;
+    };
+    const face = await highlighted();
+    assert(face>100,'face highlight missing');
+    await button('Whole copy').click();
+    assert(await highlighted()>face,'whole-copy highlight did not expand');
+    for (const i of [1,2]) assert(await highlighted(i)>100,'missing linked highlight');
+    await button('Top').click();
+    const withEdges = await canvas.first().screenshot();
+    await button('Edges').click();
+    assert(!withEdges.equals(await canvas.first().screenshot()),'edge toggle left canvas unchanged');
+    await button('Fit').click();
     const main = page.locator('section').first();
     await main.locator('[data-handle=tz]').waitFor({state:'detached'});
     await button('Isometric').click();
@@ -139,7 +169,7 @@ try {
     }
   }
   assert.deepEqual(errors,[]);
-  console.log(browser.version(), triangle?'triangle':'demo', 'rendered via WebGL2; reload and local-only checks passed');
+  console.log(browser.version(), triangle?'triangle':'demo', backend, 'rendered via WebGL2; reload and local-only checks passed');
 } finally {
   await browser?.close();
   server.close();

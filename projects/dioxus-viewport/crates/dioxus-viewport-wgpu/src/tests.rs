@@ -1,5 +1,5 @@
 use super::*;
-use dioxus_viewport_core::{InstanceId, Orientation, Packet, Pose, Projection};
+use dioxus_viewport_core::{Hit, InstanceId, Orientation, Packet, Pose, Projection};
 use std::{hint::black_box, time::Instant};
 
 fn device() -> (Device, Queue) {

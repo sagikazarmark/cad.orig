@@ -4,6 +4,7 @@ use bincode::Options;
 use glam::{Mat4, Vec3, vec3};
 #[cfg(feature = "wire")]
 use serde::{Deserialize, Serialize};
+pub mod render;
 mod scene;
 pub use scene::*;
 
