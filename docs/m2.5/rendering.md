@@ -153,3 +153,68 @@ stable IDs and bounds.
 The order regression checks the centre pixel of three coplanar occurrences
 against the last occurrence's colour. The size regression rejects an
 oversized final edge stream before the first group's upload callback.
+
+## Browser proof
+
+[Three-view test](../../scripts/retention25.mjs) · [replay](testing.md#matched-runs) ·
+[raw WebGL2](evidence/perf/webgl.json) · [NVIDIA WebGPU](evidence/perf/webgpu.json) ·
+[SwiftShader WebGPU](evidence/perf/swiftshader.json)
+
+The test holds a live session for each of M2, M2.5 and M2.5 with
+`&uncached`. On the mount example it changes **both** X and Z angle
+on each Apply, reaching +2 mm and +17° after 20 accepted edits. Each
+session has one worker, four occurrences, three definitions and three
+separate cameras and GPU pipelines. Every revision must have zero
+solid builds and three mesh hits. Upload checks use differences in
+cumulative counters; the UI may issue another redraw before the test
+observes the DOM.
+
+| Warm placement per viewport | M2 | M2.5 | M2.5 forced uncached |
+|---|---:|---:|---:|
+| Geometry bytes | 48,672 | **0** | 48,672 |
+| Instance bytes | 144 | 288 | 288 |
+| Total excluding uniforms | 48,816 | **288** | 48,960 |
+| Geometry uploads / allocations | inferred 15 / 15 | **0 / 0** | 15 / 15 |
+| Geometry hits / misses | inferred 0 / 3 | **3 / 0** | 0 / 3 |
+
+M2 measured combined uploads. Its geometry column subtracts four
+36-byte instance records; the counts follow from its five populated
+streams per distinct fresh mesh. M2.5 measures all columns directly.
+A retained edit sends 864 instance bytes across the three views, down
+from 146,448 geometry + instance bytes. Instance slots have zero new
+allocations on these edits. Uniform traffic depends on redraw count.
+The `total` and `frame` objects in the raw samples include those writes.
+
+The worker still serializes the whole scene. The mount message grew
+from 48,999 to 49,215 bytes; the additional 216 bytes are four rotation
+matrices and four tagged sets of effective meshing parameters. The
+[counters](evidence/perf/counters.md) separate transfer, encoding, decoding
+and geometry writes. A delta protocol could avoid most of those bytes
+for placement and warm return. It would also require synchronized
+ownership, replay after missed updates, eviction recovery and a full
+snapshot on restart. Message timing includes event queue delay. It
+doesn't establish the time a delta would save.
+
+For each backend the suite compares exact decoded RGBA interiors across
+the three implementations after rotation, highlight, a shared change and
+an independent edit. It checks M2 and new bounds within 0.00001 mm and
+the same f32 bounds in the UI and manifest. Retained and cold bounds are
+identical. It compares picked part, instance and face across all views,
+plus hashes of STL, GLB and 3MF entries from independent ZIP downloads.
+Undo, redo and worker restart must reproduce their reference images.
+Editing thickness uploads one group, restoring it from history uploads
+none. Splitting a definition causes no upload until its geometry changes.
+The stale-click test holds a real pointer through scene replacement:
+release is ignored, the next click succeeds. Losing a WebGL context or
+destroying a WebGPU device leaves export available. Remount must create
+four fresh groups per view for the edited assembly at the same revision.
+
+Testing notes: using a headless NVIDIA WebGPU configuration produced
+unreliable screenshots. The hardware evidence uses headed Chromium on
+Xvfb. Scrollbars changed a 743-pixel capture to 728 pixels after an edit.
+`--hide-scrollbars` fixes that in the headed profile. Comparing same-sized
+images exposed differences at the panel border and a caption glyph
+(one pixel at x=55, y=12). The probe hides the HTML caption and SVG axes
+on all builds and excludes a two-pixel perimeter from each screenshot.
+It hashes the remaining pixels without a colour tolerance. No display
+styling changes are shipped for this test.

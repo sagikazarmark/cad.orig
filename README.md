@@ -8,9 +8,9 @@ review [design attribution and redistribution blockers](docs/m1/distribution.md)
 before sharing. These are unqualified mechanical designs. Check the fit tray,
 clearance coupon and fasteners before committing to a full print.
 
-[M2 decision](docs/m2/decision.md) · [Form migration](docs/m2/migration.md) ·
-[Add a component](docs/m2/authoring.md) · [Measured performance](docs/m2/benchmarks.md) ·
-[Verification](docs/m2/testing.md) · [M1 architecture](docs/m1/architecture.md)
+[M2.5 decision](docs/m2.5/decision.md) · [Form migration](docs/m2/migration.md) ·
+[Add a component](docs/m2/authoring.md) · [Measured performance](docs/m2.5/benchmarks.md) ·
+[Verification](docs/m2.5/testing.md) · [M1 architecture](docs/m1/architecture.md)
 
 ## Local quickstart
 
@@ -30,6 +30,11 @@ python3 -m http.server 8785 --bind 127.0.0.1 --directory dist
 
 The two build commands produce static release files. Keep `dist/studio/`
 and `dist/cad/` adjacent. The forms demo needs only `sh scripts/ui.sh forms`.
+Deploy Studio and worker together: the internal preview scene now carries
+rigid transforms. Set `WASM_NAMES=1` on a build command to keep debug names.
+The current form adapters need JavaScript evaluation. Review the
+[CSP test and deployment limits](docs/m2.5/testing.md#content-security-policy)
+before hosting.
 
 |Open on localhost|Try|
 |---|---|
@@ -85,18 +90,30 @@ cad=target/release/cad
 "$cad" inspect out/box/assembly.step --json
 ```
 
-For browser automation install Chromium separately. The M2 check
+For browser automation install Chromium separately. The M2.5 check
 rebuilds release files and runs unit tests, Clippy, CLI, form, Studio and
 worker recovery tests. `npm ci` installs the locked test dependencies.
 
 ```sh
 export ENGINE=podman
 export CHROME="$(command -v chromium)"
-sh scripts/check2.sh
-NO_GPU=1 node scripts/bench2.mjs m2
+SOFTWARE=1 sh scripts/check25.sh
+sh scripts/baseline25.sh               # fresh out/m25-base; needs Git history
+sh scripts/measure25.sh                # hardware WebGL2 if available
+SOFTWARE=1 node scripts/retention25.mjs out/m25-base/dist dist >out/measure25/swiftshader.json
+node scripts/display25.mjs             # open printed URL on a physical display
 ```
 
-[Test matrix and evidence regeneration](docs/m2/testing.md) ·
+For the archived comparisons, no browser or rebuild is needed:
+
+```sh
+d=docs/m2.5/evidence/perf
+node scripts/bench2.mjs summary "$d/m2.json" "$d/m2.5.json"
+python3 scripts/summary25.py "$d"
+```
+
+[Test matrix, hardware WebGPU and evidence regeneration](docs/m2.5/testing.md) ·
+[WASM attribution](docs/m2.5/attribution.md) · [Upstream issues](docs/m2.5/upstream/issues.md) ·
 [Independent geometry checks](docs/m2/geometry.md) · [CLI reference](docs/m1/cli.md).
 Check actual adapter fields before interpreting timings as hardware results.
 

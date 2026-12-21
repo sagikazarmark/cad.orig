@@ -1,0 +1,26 @@
+{
+  "studio/studio": {
+    "named": {
+      "bytes": 11220055,
+      "gzip9": 3203210,
+      "sha256": "4082cf74ff601aaf3244001bbd9849c4bb3b21d85abe9af6f77b18cc3f4c0fc2"
+    },
+    "stripped": {
+      "bytes": 8241711,
+      "gzip9": 2799712,
+      "sha256": "a674cea60e83bb36970b10f4d326b95585c478825a01250ea6ab0a154dcc9808"
+    }
+  },
+  "forms/forms": {
+    "named": {
+      "bytes": 7666794,
+      "gzip9": 2173724,
+      "sha256": "9e4a078462afa941c9e06de1f526e20e583e7e61572b7bafc923bc7497eecd4e"
+    },
+    "stripped": {
+      "bytes": 5667359,
+      "gzip9": 1923177,
+      "sha256": "d069b81d45f81b4d2fce16a87c078b72305b1681ef416a53766b5b55fa4e8f0a"
+    }
+  }
+}

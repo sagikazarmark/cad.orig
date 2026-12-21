@@ -1,5 +1,23 @@
 # Studio release choices
 
+Studio UI WASM fell **37.51%** and the complete Studio + CAD release
+fell **20.12%** at gzip level 9. These are actual release assets at
+`7714f45`, including the renderer and worker changes. The controlled
+profile experiments below keep M2 source fixed.
+
+| Asset | M2 raw | M2 gzip | M2.5 raw | M2.5 gzip |
+|---|---:|---:|---:|---:|
+| Studio UI WASM | 18,627,110 | 4,480,158 | 8,241,711 | 2,799,712 |
+| CAD worker WASM | 25,133,542 | 7,052,067 | 22,072,004 | 6,396,024 |
+| **Studio + CAD, all 14 web assets** | 44,267,133 | 11,612,480 | 30,820,281 | 9,275,989 |
+| Standalone Forms WASM | 13,095,957 | 3,139,700 | 5,667,359 | 1,923,177 |
+| Forms including its own CSS, HTML and JS | 13,482,183 | 3,201,965 | 6,053,592 | 1,985,454 |
+
+The [per-file inventory](evidence/perf/comparison.md) includes snippets
+even when the browser skips them. The [actual request lists](evidence/perf/routes.json)
+and [cold route results](evidence/perf/counters.md) separate transfer and
+startup from installed size.
+
 The [controlled dependency matrix](attribution.md) accounts for the M1 → M2
 increase. The validator is the largest measured addition. With the dependency
 graph held fixed, the configured validation path alone adds about 1.52 MB
@@ -81,8 +99,10 @@ declined that extra toolchain step. No worker module went through Binaryen.
 
 [`strip25`](../../scripts/strip25.mjs) removes only the `name` custom
 section in memory and checks byte equality with the separately emitted
-module, plus equality of JS glue. [M2 controls](evidence/baseline/names.json)
-and [new worker](evidence/worker-names.json) cover the legacy EH sysroot,
+module, plus equality of JS glue. The [final UI builds](evidence/ui-names.json)
+saved 403,498 gzip bytes for Studio and 250,547 for Forms from names alone.
+[M2 controls](evidence/baseline/names.json) and the [new worker](evidence/worker-names.json)
+cover the legacy EH sysroot,
 constructor hook, code, data and exports. The new worker falls from
 7,052,627 to 6,396,024 compressed bytes with this flag alone. Use
 `WASM_NAMES=1 sh scripts/worker.sh` and `WASM_NAMES=1 sh scripts/ui.sh studio forms`

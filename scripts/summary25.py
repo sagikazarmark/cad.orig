@@ -8,7 +8,7 @@ import sys
 
 def stats(values):
     a = sorted(values)
-    return f"{statistics.median(a):,.2f} / {a[math.ceil(.95 * len(a)) - 1]:,.2f}"
+    return f"{statistics.median(a):z,.2f} / {a[math.ceil(.95 * len(a)) - 1]:z,.2f}"
 
 
 def line(*cells):
@@ -38,7 +38,10 @@ for adapter in ["webgl", "webgpu", "swiftshader"]:
     for mode, data in runs.items():
         points = data["placements"]
         assert not data["errors"] and len(points) == 20
-        assert len(data["order"]) == 20 and all(data["order"].count(i) in (6, 7) for i in range(3))
+        # Three full six-edit blocks, then one final reverse/forward pair.
+        index = ["m2", "retained", "uncached"].index(mode)
+        expected = [(index - i // 2) % 3 for i in range(20)]
+        assert data["order"] == [2 - pos if i % 2 == 0 else pos for i, pos in enumerate(expected)]
         for key in ["device", "browser", "args", "headed", "rotated", "highlight", "changedPixels", "splitPixels", "exports"]:
             assert data[key] == runs["m2"][key]
         previous = data["initial"]
@@ -114,10 +117,18 @@ print("\nCumulative single-view counters after the last edit:\n\n```json")
 print(json.dumps(edits[-1]["frame"]["total"], indent=2))
 print("```")
 
-print("\nEach paired difference is M2 minus M2.5 in ms. Dispatch includes any debounce.")
-table("Path", "Pairs", "Faster", "End to end", "Dispatch", "Job", "Packet", "Decode", "After receipt")
 old = load("m2.json")
 new = load("m2.5.json")
+print("\nTraffic over the 283 edits, excluding the initial warm navigation and uniforms.")
+table("Build", "Scene bytes", "Geometry + instance bytes")
+for run in (old, new):
+    preview = run["edits"]
+    writes = sum(r["frame"]["uploaded"] for r in preview)
+    assert writes == preview[-1]["frame"]["totalBytes"] - run["startups"][-1]["warm"]["frame"]["totalBytes"]
+    line(run["version"], sum(r["bytes"] for r in preview), writes)
+
+print("\nEach paired difference is M2 minus M2.5 in ms. Dispatch includes any debounce.")
+table("Path", "Pairs", "Faster", "End to end", "Dispatch", "Job", "Packet", "Decode", "After receipt")
 for group in ["cold", "warm", "one bay", "shared clearance", "return to A", "mixed"]:
     def select(data):
         if group in ("cold", "warm"):
