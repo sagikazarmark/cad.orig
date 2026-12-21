@@ -103,6 +103,10 @@ fn use_project_keys(warn: bool) {
             .remove_event_listener_with_callback("keydown", keys.1.as_ref().unchecked_ref())
             .unwrap()
     });
+    use_unload_warning(warn);
+}
+
+pub(super) fn use_unload_warning(warn: bool) {
     let listener = use_hook(|| {
         std::rc::Rc::new(Closure::<dyn Fn(web_sys::BeforeUnloadEvent)>::new(
             |e: web_sys::BeforeUnloadEvent| {
@@ -193,9 +197,13 @@ impl Library {
             if s.deleting {
                 return Err("Project is being removed".into());
             }
+            let clean = !s.dirty;
             if let Some(p) = s.project.as_mut() {
                 if p.current().design != design {
                     return Err("Design changed".into());
+                }
+                if clean && p.current().plan.as_ref() == Some(&plan) {
+                    return Ok(());
                 }
                 p.save_plan(plan)?;
             } else {

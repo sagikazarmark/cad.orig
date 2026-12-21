@@ -2,7 +2,7 @@ use crate::assembly::Editor;
 use cad_runtime::ExportFormat;
 use dioxus::{prelude::*, web::WebEventExt};
 use dioxus_viewport::{Geometry, Projection, Viewport};
-use generators::prepare::{Plan, Profile, Stock, mm, ticks};
+use generators::prepare::{LIMIT, Plan, Profile, Stock, mm};
 use std::rc::Rc;
 
 struct Drag {
@@ -221,12 +221,30 @@ fn position([x, y, w, h]: [i64; 4], bed: [i64; 3]) -> String {
 
 #[component]
 pub(super) fn Workspace(data: Rc<str>, editor: Editor, mut preparing: Signal<bool>) -> Element {
-    let mut state = use_signal(|| {
-        Session::new(
-            serde_json::from_str(&data).expect("matched worker stock"),
-            editor,
-        )
+    let stock = use_hook(|| {
+        serde_json::from_str::<Stock>(&data)
+            .ok()
+            .filter(|s| {
+                (1..=LIMIT).contains(&s.parts.len())
+                    && s.parts
+                        .iter()
+                        .all(|p| p.size.iter().all(|n| (1..=200_000_000).contains(n)))
+                    && Plan::seed(s, String::new(), 1).check().is_ok()
+            })
+            .map(Rc::new)
     });
+    let Some(stock) = stock else {
+        return rsx! {div{class:"p-8",
+            p{"Invalid manufacturing response. Reload the matching Studio and worker."}
+            button{class:"btn",onclick:move |_|preparing.set(false),"Back to Design"}
+        }};
+    };
+    rsx! {PlanEditor{stock,editor,preparing}}
+}
+
+#[component]
+fn PlanEditor(stock: Rc<Stock>, editor: Editor, mut preparing: Signal<bool>) -> Element {
+    let mut state = use_signal(|| Session::new((*stock).clone(), editor));
     let mut perspective = use_signal(|| false);
     let s = state.read();
     let p = &s.plan;
@@ -247,10 +265,13 @@ pub(super) fn Workspace(data: Rc<str>, editor: Editor, mut preparing: Signal<boo
     let current = s.current();
     let errors = p.errors(&s.stock, None);
     let partial = placed != qty;
-    let free = editor.engine.can_export();
+    // A transfer failure still leaves the measured plan available for recovery.
+    let can_export = editor.engine.can_export();
+    let free = can_export || editor.engine.failure().is_some();
     let busy = s.drag.is_some() || s.draft || !free;
     let disabled = busy || !current;
     let dirty = *p != s.saved || s.draft;
+    crate::projects::use_unload_warning(dirty);
     let status = if editor.library.active() {
         editor.library.status(false)
     } else {
@@ -486,10 +507,10 @@ pub(super) fn Workspace(data: Rc<str>, editor: Editor, mut preparing: Signal<boo
                     }
                     div{class:"grid gap-2 border-t border-base-300 pt-4",
                         button{class:"btn",disabled,onclick:move |_|state.write().notice="Rechecked production bounds".into(),"Validate"}
-                        button{id:"export-plate",class:"btn btn-primary",disabled:disabled||!p.errors(&s.stock,Some(plate)).is_empty(),
+                        button{id:"export-plate",class:"btn btn-primary",disabled:!can_export||disabled||!p.errors(&s.stock,Some(plate)).is_empty(),
                             onclick:move |_|export(Some(plate)),if partial{"Partial · "} "Plate {plate} · 3MF"}
-                        button{id:"export-plates",class:"btn",disabled:disabled||!errors.is_empty(),onclick:move |_|export(None),"All plates · ZIP"}
-                        if !free{p{"{editor.engine.status()}"}}
+                        button{id:"export-plates",class:"btn",disabled:!can_export||disabled||!errors.is_empty(),onclick:move |_|export(None),"All plates · ZIP"}
+                        if !can_export{p{"{editor.engine.status()}"}}
                         p{class:"text-xs","Conservative rectangles only. Check slicer placement, brims, purge and tool clearance. No sequential-print guarantee."}
                         p{class:"text-xs","Private prototype · review geometry rights before sharing. Save plan upgrades the project to v2."}
                     }
@@ -514,14 +535,20 @@ fn Field(
                 oninput:move |e|{text.set(e.value());state.write().draft=true},
                 onchange:move |e|state.write().edit(|s|{
                     let v=e.value().parse::<f64>().map_err(|_|"Enter millimetres")?;
+                    if !v.is_finite()||v.abs()>2000.{return Err("Expected at most 2000 mm".into())}
+                    let d=(v*1000.).round() as i64;
+                    if v!=mm(d){return Err("Use a multiple of 0.001 mm".into())}
                     let p=&mut s.plan.profile;
                     if matches!(j,5|6){
-                        if !v.is_finite()||v.abs()>2000.{return Err("Invalid coordinate".into())}
-                        s.plan.copies[s.index].xy[j-5]=(v*1000.).round() as i64;
+                        s.plan.copies[s.index].xy[j-5]=d;
                     }else{
-                        let d=ticks(v,matches!(j,3|4|7|8)||j>=11&&(j-11)%4>=2).ok_or("Expected 0–2000 mm")?;
                         match j{
-                            0..=2=>{p.bed[j]=d;p.printable=[0,0,p.bed[0],p.bed[1]]}
+                            0..=2=>{
+                                if j<2 && p.printable[j]==0 && p.printable[j+2]==p.bed[j]{
+                                    p.printable[j+2]=d;
+                                }
+                                p.bed[j]=d;
+                            }
                             3=>p.edge=d,4=>p.gap=d,7..=10=>p.printable[j-7]=d,
                             _=>p.keepouts[(j-11)/4][(j-11)%4]=d,
                         }
