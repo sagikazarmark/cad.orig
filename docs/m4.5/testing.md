@@ -19,6 +19,7 @@ just project-lint              # also included in project-build
 just project-build
 just project-browser           # matching dist + native cad required
 just project-firefox           # additional Linux restart and conflict check
+just project-webkit            # WPE WebKit, two restarts and a two-tab conflict
 ```
 
 For the full replay freeze a matching **pre-project** Studio and worker
@@ -89,6 +90,16 @@ native, lint and offline recipes. No remote run is implied.
   backups. A concurrent reorder wins over a stale switch. It checks
   both the rescue download and the saved winner after reload.
   This additional recipe does not require the independent CAD readers.
+* [WebKit](../../scripts/webkit45.mjs) uses Playwright under Xvfb. Set
+  `WEBKIT` to the WPE `pw_run.sh` launcher or use Playwright's installed
+  WebKit. It runs three browser processes in succession on one disposable
+  profile and loopback origin. After the first restart it compares the
+  downloaded project with the original, then reorders the documents in
+  a second tab. The stale tab must report Conflict and download its own
+  unsaved selection. The test reads IndexedDB to check that the winning
+  revision advanced once and retained the original as its previous save.
+  After the second restart it compares the entire record and winning backup
+  again. The profile and downloads are discarded.
 * [Geometry reader](../../scripts/verify45.py) uses the M4 analytical
   sections, OCP world poses/volumes, lib3mf build items, STL triangles,
   GLB normals and exclusion checks on the two worker bundles and two

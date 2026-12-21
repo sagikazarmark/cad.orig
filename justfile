@@ -29,6 +29,9 @@ project-browser:
 project-firefox:
     env -u VK_DRIVER_FILES -u VK_ICD_FILENAMES xvfb-run -a -s '-screen 0 1600x1100x24' node scripts/firefox45.mjs
 
+project-webkit:
+    env -u VK_DRIVER_FILES -u VK_ICD_FILENAMES xvfb-run -a -s '-screen 0 1600x1100x24' node scripts/webkit45.mjs
+
 project-full:
     just project-native
     just project-build

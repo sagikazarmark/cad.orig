@@ -95,12 +95,18 @@ Firefox 160.0.1 passed after this change: the same private backup survived
 a browser restart, a stale tab could download a rescue, and the winning
 reorder survived reload.
 
+WPE WebKit 27.2 passed `just project-webkit` twice on Linux. Each run
+used a fresh profile. The initial backup matched after a restart. A
+stale tab recovered its own selection by download without changing the
+winning tab's saved order. A second restart preserved the complete
+winning backup, storage revision and previous save.
+
 No hosted CI run, physical power interruption, real disk exhaustion,
 hardware input-to-photon measurement, printer, private part, Safari,
 system IME, screen reader or attended usability review. The complete
-project suite used Chromium. Firefox coverage is narrower and WPE
-WebKit ran legacy cases only. Reopen this decision for lost acknowledged data,
+project suite used Chromium. Firefox and WPE WebKit project checks
+covered restart and conflicts. Reopen this decision for lost acknowledged data,
 silent overwrite, a stale export, leaked source or sustained growth.
 
-**Smallest next check:** repeat the saved-restart and conflict story on
-WebKit with its own persistent profile and inspect the resulting backup.
+**Smallest next check:** test the same restart and conflict sequence in
+Safari on macOS before extending the decision to Safari.

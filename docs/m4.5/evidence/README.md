@@ -32,6 +32,7 @@ directory was new. Keep those names free or use fresh directories.
 | `lint45last.log` | `CARGO_TARGET_DIR="$native" just project-lint` |
 | `restore45full.log` | `CARGO_TARGET_DIR="$native" BASE_DIST=out/base45-dist PROFILE_DIST=out/profile45restore RESULTS=out/restore45full sh scripts/check45.sh full` |
 | `ff45.log` | `just project-firefox` |
+| `webkit45.log` | `just project-webkit` (second run, same Studio and worker hashes) |
 | `legacy45restore.log` | `just legacy-release` inside a tracked archive of `54134fc` |
 | `config45restore.log` | `CARGO_TARGET_DIR="$native" PROFILE_DIST="$PWD/out/profile45restore" RESULTS="$PWD/out/config45restore" just configurator` |
 | `quiet45.log` | After both gates: fixture, `node scripts/projects45.mjs baseline out/base45-dist` then `node scripts/projects45.mjs bench dist` in a fresh results directory |
@@ -46,9 +47,9 @@ separately so each target could reuse its matching compiled dependencies.
 ## Local history
 
 The starting revision was `2da8921a6ff5b8712d46e7e296e455ff8b549001`.
-These are the commits through the last test recipe. The evidence and
-decision follow them. Use `git log --reverse 2da8921..HEAD` for the
-complete local history.
+The table covers commits through the Firefox recipe. Use
+`git log --reverse 2da8921..HEAD` for the complete local history,
+including the decision and WebKit results.
 
 | Commit | Change |
 |---|---|
