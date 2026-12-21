@@ -1,6 +1,6 @@
 # Part Studio · Rust parametric CAD
 
-Compose a [mounting plate and spacers](docs/m2/document.md), configure
+Compose a [mounting plate and spacers](docs/m3/relationships.md), configure
 a [split NUC rack](docs/m1/generators/nuc-rackmount.md) or an
 [electronics enclosure](docs/m1/generators/enclosure.md) in a browser or
 from the command line. Models run locally. **Private development only**:
@@ -8,9 +8,10 @@ review [design attribution and redistribution blockers](docs/m1/distribution.md)
 before sharing. These are unqualified mechanical designs. Check the fit tray,
 clearance coupon and fasteners before committing to a full print.
 
-[M2.5 decision](docs/m2.5/decision.md) · [Form migration](docs/m2/migration.md) ·
-[Add a component](docs/m2/authoring.md) · [Measured performance](docs/m2.5/benchmarks.md) ·
-[Verification](docs/m2.5/testing.md) · [M1 architecture](docs/m1/architecture.md)
+[M3 decision](docs/m3/decision.md) · [UI upgrades](docs/m3/upgrades.md) ·
+[Editor](docs/m3/editor.md) · [Measured performance](docs/m3/benchmarks.md) ·
+[Verification](docs/m3/testing.md) · [Add a component](docs/m2/authoring.md) ·
+[M1 architecture](docs/m1/architecture.md)
 
 ## Local quickstart
 
@@ -53,20 +54,27 @@ in **Export** for one printable copy. **All files · ZIP** includes the
 configuration, manifest, assembly and individual files. See [coordinates
 and formats](docs/m1/exports.md) before placing prints.
 
-### Two-minute assembly tour
+### Five-minute assembly tour
 
-1. In [Assembly](http://127.0.0.1:8785/studio/?model=assembly&multi), click
-   **Right spacer** and **Duplicate**. The new copy shares dimensions with
-   the original. **Make independent** splits off just this copy.
-2. Name it `Spare`, set Y to `22` and Z to `0`, then **Apply**. The five
-   placement fields commit together. Escape or **Cancel** discards a draft.
-   Change **Thickness** below the placement controls to see live updates.
-3. Use **Undo** and **Redo**. Hide a copy, then **Save JSON** and reopen
-   it. Visibility is temporary. The amber reference ring stays out of
-   geometry exports. Hole spacing and spacer locations are independent:
-   check alignment yourself. [Screenshots and test matrix](docs/m2/testing.md).
-4. Choose **Full assembly** and **All files · ZIP**. To reproduce it with
-   the CLI, substitute the saved JSON for `examples/mount.json` below.
+1. In [Assembly](http://127.0.0.1:8785/studio/?model=assembly&multi), use
+   **Open JSON** with `examples/mount.json`. Select **Left spacer**, then
+   **Attach**. Choose `bottom_center`, **Mounting plate** and `left_hole`.
+   **Preview alignment** shows the coincident frame. Confirm and repeat
+   with **Right spacer** and `right_hole`. Or open `examples/attached.json`.
+2. Select the plate. Change **Spacing** from 48 to 52 and **Thickness**
+   from 4 to 6. The spacers follow the holes from X = ±24 to ±26 mm,
+   Z = 6. Use **Measure**, `left_hole`, `right_hole` to check the distance.
+   End measurement before dragging.
+3. Choose **Move / rotate**. Drag an arrow, then a ring. Try **Local axes**
+   and **Snap**. All three views follow the assembly. Escape cancels a
+   gesture. For keyboard placement enter world XYZ and angles and **Apply**.
+4. Select a spacer. **Detach in place** keeps its current pose. **Undo**
+   restores the attachment. Hide a copy, **Save JSON**, then reopen it.
+   Visibility resets. Choose **Full assembly** and **All files · ZIP**.
+   The amber ring stays out of manufacturing geometry. Editable JSON and
+   bundles include any [embedded reference](docs/m3/references.md).
+5. Substitute the saved JSON for `examples/attached.json` in the CLI commands
+   below. Try `examples/chain.json` for a rotated four-level assembly.
 
 ## CLI and verification
 
@@ -79,7 +87,8 @@ mkdir -p out
 cad=target/release/cad
 "$cad" list
 "$cad" validate examples/mount.json --json
-"$cad" generate examples/mount.json --out out/mount
+"$cad" generate examples/attached.json --out out/mount
+"$cad" interference examples/attached.json --json
 "$cad" inspect out/mount/assembly.step --json
 "$cad" describe enclosure --json
 "$cad" schema enclosure
@@ -90,23 +99,21 @@ cad=target/release/cad
 "$cad" inspect out/box/assembly.step --json
 ```
 
-For browser automation install Chromium separately. The M2.5 check
+For browser automation install Chromium separately. The M3 check
 rebuilds release files and runs unit tests, Clippy, CLI, form, Studio and
 worker recovery tests. `npm ci` installs the locked test dependencies.
 
 ```sh
 export ENGINE=podman
 export CHROME="$(command -v chromium)"
-SOFTWARE=1 sh scripts/check25.sh
-sh scripts/baseline25.sh               # fresh out/m25-base; needs Git history
-sh scripts/measure25.sh                # hardware WebGL2 if available
-SOFTWARE=1 node scripts/retention25.mjs out/m25-base/dist dist >out/measure25/swiftshader.json
-node scripts/display25.mjs             # open printed URL on a physical display
+SOFTWARE=1 sh scripts/check3.sh
+NO_GPU=1 node scripts/gestures3.mjs   # WebGL2, record the reported adapter
 ```
 
 For the archived comparisons, no browser or rebuild is needed:
 
 ```sh
+python3 scripts/summary3.py              # M2.5 → upgraded baseline → M3 and gestures
 d=docs/m2.5/evidence/perf
 node scripts/bench2.mjs summary "$d/m2.json" "$d/m2.5.json"
 python3 scripts/summary25.py "$d"

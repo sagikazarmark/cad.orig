@@ -10,10 +10,14 @@ Local development only. No upstream writes or publication.
 | P0 | Baseline: review integration contracts, locked headless tests, existing release assets | 26 native tests, adapter and injected diagnostic checks passed; strict CSP expected failure |
 | P0 | A: pin libraries, retire redundant glue, verify both applications, commit separately | `2422f71` passed; [all eight standalone replays](repros/README.md) in `ebb25ac` |
 | P0 | B: shared rigid poses, versioned graph, editor, local gestures, plate demonstration | `4f7edb6`, acceptance and independent geometry passed |
-| P1 | Inspection, interference and bounded reference investigation | In progress |
-| Verification | Native/SDK/browser release, independent exports, paired workload, gestures and decision | Pending |
+| P1 | Inspection, interference and bounded reference investigation | `da12b9e`, `14f4bf1`; CLI contact and separation, browser measurements, STEP import and manual frame passed |
+| Verification | Native/SDK/browser release, independent exports, paired workload, gestures and decision | [Release results](testing.md), [timing and memory](benchmarks.md), [scope and limitations](decision.md) |
 
-Run inside `devenv shell`: `cargo test --locked --release -p dioxus-parameters
+For the [complete replay](testing.md), run `SOFTWARE=1 sh scripts/check3.sh`
+in the configured developer shell. See the [five-minute demo](../../README.md#five-minute-assembly-tour)
+and [decision](decision.md). The optional physical-display validation is outstanding.
+
+Original stage checks inside `devenv shell`: `cargo test --locked --release -p dioxus-parameters
 -p generators -p parameters -p cad-runtime`, `npm ci`, `python3 scripts/graphs2.py`,
 `sh scripts/ui.sh forms studio`, `ENGINE=podman sh scripts/worker.sh`, then
 `node scripts/{forms1,slices2,adapters25,assembly2}.mjs` (one at a time).

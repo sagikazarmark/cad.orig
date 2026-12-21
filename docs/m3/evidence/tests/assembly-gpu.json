@@ -2215,8 +2215,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 4320,
-              "uploads": 45,
+              "bytes": 4416,
+              "uploads": 46,
               "allocations": 1
             },
             "hits": 76,
@@ -2249,8 +2249,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 4320,
-              "uploads": 45,
+              "bytes": 4416,
+              "uploads": 46,
               "allocations": 1
             },
             "hits": 76,
@@ -2283,8 +2283,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 4320,
-              "uploads": 45,
+              "bytes": 4416,
+              "uploads": 46,
               "allocations": 1
             },
             "hits": 76,
@@ -2406,8 +2406,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 4608,
-              "uploads": 48,
+              "bytes": 4704,
+              "uploads": 49,
               "allocations": 1
             },
             "hits": 79,
@@ -2440,8 +2440,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 4608,
-              "uploads": 48,
+              "bytes": 4704,
+              "uploads": 49,
               "allocations": 1
             },
             "hits": 79,
@@ -2474,8 +2474,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 4608,
-              "uploads": 48,
+              "bytes": 4704,
+              "uploads": 49,
               "allocations": 1
             },
             "hits": 79,
@@ -2597,8 +2597,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 4896,
-              "uploads": 51,
+              "bytes": 4992,
+              "uploads": 52,
               "allocations": 1
             },
             "hits": 82,
@@ -2631,8 +2631,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 4896,
-              "uploads": 51,
+              "bytes": 4992,
+              "uploads": 52,
               "allocations": 1
             },
             "hits": 82,
@@ -2665,8 +2665,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 4896,
-              "uploads": 51,
+              "bytes": 4992,
+              "uploads": 52,
               "allocations": 1
             },
             "hits": 82,
@@ -2788,8 +2788,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 5088,
-              "uploads": 53,
+              "bytes": 5184,
+              "uploads": 54,
               "allocations": 1
             },
             "hits": 85,
@@ -2822,8 +2822,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 5088,
-              "uploads": 53,
+              "bytes": 5184,
+              "uploads": 54,
               "allocations": 1
             },
             "hits": 85,
@@ -2856,8 +2856,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 5088,
-              "uploads": 53,
+              "bytes": 5184,
+              "uploads": 54,
               "allocations": 1
             },
             "hits": 85,
@@ -2979,8 +2979,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 5280,
-              "uploads": 55,
+              "bytes": 5376,
+              "uploads": 56,
               "allocations": 1
             },
             "hits": 88,
@@ -3013,8 +3013,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 5280,
-              "uploads": 55,
+              "bytes": 5376,
+              "uploads": 56,
               "allocations": 1
             },
             "hits": 88,
@@ -3047,8 +3047,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 5280,
-              "uploads": 55,
+              "bytes": 5376,
+              "uploads": 56,
               "allocations": 1
             },
             "hits": 88,
@@ -3170,8 +3170,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 5376,
-              "uploads": 56,
+              "bytes": 5472,
+              "uploads": 57,
               "allocations": 1
             },
             "hits": 91,
@@ -3204,8 +3204,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 5376,
-              "uploads": 56,
+              "bytes": 5472,
+              "uploads": 57,
               "allocations": 1
             },
             "hits": 91,
@@ -3238,8 +3238,8 @@
               "allocations": 3
             },
             "uniforms": {
-              "bytes": 5376,
-              "uploads": 56,
+              "bytes": 5472,
+              "uploads": 57,
               "allocations": 1
             },
             "hits": 91,
@@ -3361,8 +3361,8 @@
               "allocations": 4
             },
             "uniforms": {
-              "bytes": 5472,
-              "uploads": 57,
+              "bytes": 5568,
+              "uploads": 58,
               "allocations": 1
             },
             "hits": 93,
@@ -3395,8 +3395,8 @@
               "allocations": 4
             },
             "uniforms": {
-              "bytes": 5472,
-              "uploads": 57,
+              "bytes": 5568,
+              "uploads": 58,
               "allocations": 1
             },
             "hits": 93,
@@ -3429,8 +3429,8 @@
               "allocations": 4
             },
             "uniforms": {
-              "bytes": 5472,
-              "uploads": 57,
+              "bytes": 5568,
+              "uploads": 58,
               "allocations": 1
             },
             "hits": 93,
@@ -3552,8 +3552,8 @@
               "allocations": 4
             },
             "uniforms": {
-              "bytes": 6816,
-              "uploads": 71,
+              "bytes": 6912,
+              "uploads": 72,
               "allocations": 1
             },
             "hits": 115,
@@ -3586,8 +3586,8 @@
               "allocations": 4
             },
             "uniforms": {
-              "bytes": 6816,
-              "uploads": 71,
+              "bytes": 6912,
+              "uploads": 72,
               "allocations": 1
             },
             "hits": 115,
@@ -3620,8 +3620,8 @@
               "allocations": 4
             },
             "uniforms": {
-              "bytes": 6816,
-              "uploads": 71,
+              "bytes": 6912,
+              "uploads": 72,
               "allocations": 1
             },
             "hits": 115,
@@ -3743,8 +3743,8 @@
               "allocations": 4
             },
             "uniforms": {
-              "bytes": 7008,
-              "uploads": 73,
+              "bytes": 7104,
+              "uploads": 74,
               "allocations": 1
             },
             "hits": 117,
@@ -3777,8 +3777,8 @@
               "allocations": 4
             },
             "uniforms": {
-              "bytes": 7008,
-              "uploads": 73,
+              "bytes": 7104,
+              "uploads": 74,
               "allocations": 1
             },
             "hits": 117,
@@ -3811,11 +3811,202 @@
               "allocations": 4
             },
             "uniforms": {
-              "bytes": 7008,
-              "uploads": 73,
+              "bytes": 7104,
+              "uploads": 74,
               "allocations": 1
             },
             "hits": 117,
+            "misses": 5,
+            "evictions": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "undo worker-rejected drag",
+      "revision": 23,
+      "builds": 23,
+      "instances": [
+        {
+          "part": 0,
+          "pose": {
+            "translation": [
+              10,
+              20,
+              30
+            ],
+            "rotation": [
+              90,
+              0,
+              90
+            ]
+          },
+          "id": "base",
+          "name": "Mounting plate"
+        },
+        {
+          "part": 1,
+          "pose": {
+            "translation": [
+              13.999999999999995,
+              -4,
+              30
+            ],
+            "rotation": [
+              89.99999999999999,
+              0,
+              89.99999999999999
+            ]
+          },
+          "id": "lower",
+          "name": "Lower spacer"
+        },
+        {
+          "part": 1,
+          "pose": {
+            "translation": [
+              15.999999999999995,
+              -4,
+              30
+            ],
+            "rotation": [
+              180,
+              -89.99999999999999,
+              0
+            ]
+          },
+          "id": "upper",
+          "name": "Upper spacer"
+        },
+        {
+          "part": 0,
+          "pose": {
+            "translation": [
+              17.999999999999996,
+              -4.000000000000004,
+              5.9999999999999964
+            ],
+            "rotation": [
+              180,
+              -89.99999999999999,
+              0
+            ]
+          },
+          "id": "cap",
+          "name": "Cross plate"
+        }
+      ],
+      "cache": {
+        "solid_hits": 2,
+        "solid_misses": 0,
+        "solid_builds": 0,
+        "mesh_hits": 2,
+        "mesh_misses": 0,
+        "evictions": 0,
+        "mesh_evictions": 0,
+        "entries": 5,
+        "mesh_entries": 5,
+        "mesh_bytes": 153008
+      },
+      "views": [
+        {
+          "bounds": [
+            [
+              10,
+              -19,
+              -30
+            ],
+            [
+              22,
+              56,
+              45
+            ]
+          ],
+          "total": {
+            "geometry": {
+              "bytes": 83456,
+              "uploads": 25,
+              "allocations": 25
+            },
+            "instances": {
+              "bytes": 16416,
+              "uploads": 146,
+              "allocations": 4
+            },
+            "uniforms": {
+              "bytes": 8448,
+              "uploads": 88,
+              "allocations": 1
+            },
+            "hits": 141,
+            "misses": 5,
+            "evictions": 0
+          }
+        },
+        {
+          "bounds": [
+            [
+              10,
+              -19,
+              -30
+            ],
+            [
+              22,
+              56,
+              45
+            ]
+          ],
+          "total": {
+            "geometry": {
+              "bytes": 83456,
+              "uploads": 25,
+              "allocations": 25
+            },
+            "instances": {
+              "bytes": 16416,
+              "uploads": 146,
+              "allocations": 4
+            },
+            "uniforms": {
+              "bytes": 8448,
+              "uploads": 88,
+              "allocations": 1
+            },
+            "hits": 141,
+            "misses": 5,
+            "evictions": 0
+          }
+        },
+        {
+          "bounds": [
+            [
+              10,
+              -19,
+              -30
+            ],
+            [
+              22,
+              56,
+              45
+            ]
+          ],
+          "total": {
+            "geometry": {
+              "bytes": 83456,
+              "uploads": 25,
+              "allocations": 25
+            },
+            "instances": {
+              "bytes": 16416,
+              "uploads": 146,
+              "allocations": 4
+            },
+            "uniforms": {
+              "bytes": 8448,
+              "uploads": 88,
+              "allocations": 1
+            },
+            "hits": 141,
             "misses": 5,
             "evictions": 0
           }

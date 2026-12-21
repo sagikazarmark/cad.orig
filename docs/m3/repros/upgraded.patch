@@ -92,8 +92,7 @@
                  match seed.get("options") {
                      None => {
                          form.user().materialize(child).unwrap();
-@@ -96,25 +94,26 @@
-                     }
+@@ -97,23 +95,24 @@
                  }
              } else {
 -                form.try_transact(|tx| {
@@ -128,4 +127,3 @@
 +            println!("{seed} nullable/strict={nullable} valid={valid} ready={ready}");
          }
      }
-

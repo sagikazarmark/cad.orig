@@ -487,6 +487,10 @@ async function exercise(p,cdp) {
       log.paced.push(trace);
       await p.keyboard.press('Escape');
       await p.mouse.up();
+      // Cancellation restores the same revision. Wait for the new submissions
+      // before asserting their bounds; export gating clears before the next RAF.
+      await p.waitForFunction(draws=>!probe.trial() &&
+        probe.frames().every((f,i)=>f.draws>draws[i]),trace.views.map(v=>v.at(-1).draws));
       assert.deepEqual((await ready()).manifest,current.manifest);
     }
   }
