@@ -19,7 +19,7 @@ case "$1" in
             python3 scripts/payload55.py "$M5_DIST" "${DIST:-dist}" >"$root/payload.json"
         fi
         python3 scripts/native55.py "$root/native"
-        RESULTS="$root/browser" node scripts/prepare55.mjs tour
+        PRIVACY_PROJECT="$root/native/private/project.cadproject.json" RESULTS="$root/browser" node scripts/prepare55.mjs tour
         "$py" scripts/verify55.py "$root/native" "$root/browser" >"$root/geometry.json"
         if [ "$1" = full ]; then
             "$py" scripts/handoff55.py "$root/private"

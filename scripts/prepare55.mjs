@@ -187,6 +187,24 @@ async function tour(){
   await start('&model=modular-subrack');await enter();await p.click('#arrange');
   await p.getByText(/Oversize restricted/).first().waitFor();
   assert.ok(await p.locator('#export-plates').isDisabled());await shot('oversize');
+  await click('← Design');
+  await p.getByRole('button',{name:'Fit coupon',exact:true}).click();
+  await p.waitForFunction(()=>probe.engine().manifest.configuration.parameters.coupon===true);
+  await enter();await p.click('#arrange');
+  assert.equal((await poses()).length,4);
+  assert.ok(await button('Remove').isDisabled() && await button('Duplicate').isDisabled());
+  await download(p.locator('#export-plate'),'coupon.3mf');
+  if(process.env.PRIVACY_PROJECT){
+    await click('← Design');await p.click('#projects');
+    await p.getByLabel('Import project',{exact:true}).setInputFiles(process.env.PRIVACY_PROJECT);
+    await p.waitForFunction(()=>document.querySelector('#projects').textContent.includes('private55'));
+    await saved();await wait();
+    if(await p.locator('#library').count())await p.click('#close-projects');
+    await p.getByRole('checkbox',{name:'Show Left spacer'}).uncheck();
+    await enter();
+    assert.equal((await poses()).length,3);
+    assert.equal(await download(p.locator('#export-plates'),'public.zip'),'plates.zip');
+  }
   assert.deepEqual(errors,[]);
   console.log('Passed: five copies, collision, undo, local moves, rotation, persistence, CLI replay');
 }

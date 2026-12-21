@@ -2,6 +2,7 @@
 from fixtures55 import world
 from verify1 import package, mesh_volume
 import json
+from io import BytesIO
 import lib3mf
 import math
 import re
@@ -101,6 +102,22 @@ for f,count in (("extra-file",6),("public",3)):
             assert models[items[3][0]]==models[items[5][0]]
             assert items[3][1]!=items[5][1]
 if browser:
+    with ZipFile(browser/"public.zip") as z:
+        assert z.namelist()==["plate-001.3mf"] and not z.comment
+        data=z.read(z.namelist()[0])
+    with ZipFile(BytesIO(data)) as inner:
+        assert not inner.comment
+        content=b"".join(x.filename.encode()+x.comment+inner.read(x) for x in inner.infolist())
+        for token in [b"private55",b"ISO-10303",b"clearance",b"spacer",b"<metadata",b"gcode",b"/home/"]:
+            assert token not in content
+    for data,count in ((data,3),((browser/"coupon.3mf").read_bytes(),4)):
+        models,items,_=package(data,wrapper)
+        assert len(models)==len(items)==count
+        for i,(name,m) in enumerate(items,1):
+            assert name==f"part-{i:03}"
+            vs,fs=models[name]
+            points=[world(v,m) for v in vs]
+            assert abs(min(p[2] for p in points))<1e-6 and mesh_volume(points,fs)>0
     compare(result["a1"],check((browser/"default.3mf").read_bytes(),default,1))
     edited=json.loads((browser/"edited-report.json").read_text())
     result["edited"]=check((browser/"edited.3mf").read_bytes(),edited,1)
