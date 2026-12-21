@@ -29,7 +29,7 @@ async function run(name) {
   const design=fixture(name);
   const {page:p,browser,errors}=await session({noGpu:process.env.NO_GPU==='1'});
   const cdp=await p.context().newCDPSession(p);
-  const log={name,steps,browser:browser.version(),samples:[]};
+  const log={name,steps,browser:browser.version(),samples:[],started:new Date().toISOString()};
   const save=()=>fs.writeFileSync(`${root}/${name}.json`,JSON.stringify(log)+'\n');
   const button=name=>p.getByRole('button',{name,exact:true});
   let rev=0, baseline, count=0;
@@ -142,11 +142,22 @@ async function run(name) {
     for(let i=0;i<steps;i+=4) {
       if(i%100===0) await branch();
       if(i===4 && process.env.STACKS) await p.evaluate(()=>{Error.stackTraceLimit=20;window.blocks=new Map();});
+      if(i===4 && process.env.STACKS==='cancel') {
+        await move('tx',5,true);
+        await p.evaluate(()=>{window.frozen=true;});
+        await move('tx',5,true);
+        await move('tx',5,true);
+        const trace=await p.evaluate(()=>{
+          const live=window.blocks;window.blocks=null;
+          return [...live.values()].map(([size,e])=>[size,e.stack]);
+        });
+        fs.writeFileSync(`${root}/cancel.json`,JSON.stringify(trace));
+      }
       for(const [handle,d] of [['rz',15],['tx',5],['rz',-15],['tx',-5]]) {
         await move(handle,d);
         if(i===4 && process.env.STACKS) await p.evaluate(()=>{window.frozen=true;});
       }
-      if(i===4 && process.env.STACKS) {
+      if(i===4 && process.env.STACKS==='1') {
         const trace=await p.evaluate(()=>{
           const live=window.blocks;window.blocks=null;
           return [...live.values()].map(([size,e])=>[size,e.stack]);
@@ -157,10 +168,20 @@ async function run(name) {
       await check();
       if([4,60,64,68].includes(count)||count%100===0||count===steps) await sample('cycle');
     }
-    for(let i=0;i<(steps<100?4:100);i++) await move('tx',5,true);
+    for(let i=0;i<Number(process.env.CANCELS||(steps<100?4:100));i++) {
+      if(i && i%100===0) await sample(`cancel-${i}`);
+      await move('tx',5,true);
+    }
     await check();await sample('cancel');
+    if(!process.env.BASELINE && steps>=100) {
+      const last=log.samples.at(-1), before=log.samples.find(s=>s.phase==='cycle'&&s.commits===steps);
+      assert(Math.abs(last.live-before.live)<=65536 && Math.abs(last.count-before.count)<=256,
+        'cancellation retained allocations');
+      assert.equal(last.historyBytes,last.currentSource);
+    }
     baseline=null;
     await p.setInputFiles('#import','examples/chain.json');await ready();await sample('fresh');
+    log.finished=new Date().toISOString();
     log.pass=true;
   } catch(e) {log.failure=e.stack;throw e;}
   finally {save();await browser.close();}

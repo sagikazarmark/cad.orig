@@ -524,6 +524,16 @@ try {
   const {page,browser,errors} = await session({noGpu:log.noGpu});
   log.browser = browser.version();
   log.errors = errors;
+  const trace = process.env.COMPOSITOR==='1' ? await browser.newBrowserCDPSession() : null;
+  if(trace) {
+    // Separate diagnostic run. Retain counts, not frame contents or URLs.
+    log.compositor={};
+    trace.on('Tracing.dataCollected',({value})=>{
+      for(const {name} of value) if(/FramePresented|Display::DrawAndSwap|SubmitCompositorFrame|PresentationFeedback|DroppedFrame/.test(name))
+        log.compositor[name]=(log.compositor[name]||0)+1;
+    });
+    await trace.send('Tracing.start',{categories:'viz,cc,benchmark',transferMode:'ReportEvents'});
+  }
   try {
     await exercise(page,await page.context().newCDPSession(page));
     log.summary = summary();
@@ -544,6 +554,11 @@ try {
     console.error(errors,log.last?.engine?.status,log.last?.trial,log.last?.alerts);
     throw e;
   } finally {
+    if(trace) {
+      const done=new Promise(resolve=>trace.once('Tracing.tracingComplete',resolve));
+      await trace.send('Tracing.end');
+      await done;
+    }
     await browser.close();
   }
 } finally {

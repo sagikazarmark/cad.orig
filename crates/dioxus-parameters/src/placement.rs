@@ -10,7 +10,7 @@ use dioform::{
     use_form_handle, use_number_with,
 };
 use dioxus::prelude::*;
-use dioxus_field::Binding;
+use dioxus_field::{Binding, FieldContext};
 
 /// Translation in millimetres and extrinsic XYZ rotations in degrees.
 #[derive(Clone, PartialEq, Debug, Default, Form)]
@@ -81,9 +81,11 @@ type Axis = FieldPath<Placement, f64>;
 #[component]
 fn Quantity(form: FormHandle<Placement>, path: Axis, label: String) -> Element {
     let binding = use_number_with(&form, path, parse_number, f64::to_string).format_on_focus_exit();
+    let meta = binding.meta();
+    let text = use_hook(|| Binding::<String>::from(binding));
     rsx! {
         InputField {
-            context: binding,
+            context: FieldContext::new(text).with_meta(meta),
             label,
             size: InputSize::Sm,
             class: "w-full min-w-0 tabular-nums",
@@ -105,6 +107,11 @@ pub fn PlacementForm(
 ) -> Element {
     let form = use_form_handle(move || editor(value));
     let fields = Placement::fields();
+    // The form is keyed by occurrence and epoch. Its handles survive a
+    // rerender, while validation metadata must still update on every edit.
+    let name = form.text(fields.name());
+    let meta = name.meta();
+    let text = use_hook(|| Binding::<String>::from(name));
     let mut dirty = use_signal(|| false);
     let mut report = move |changed| {
         if *dirty.peek() != changed {
@@ -150,7 +157,7 @@ pub fn PlacementForm(
                 }
             },
             if !frame_only {InputField {
-                context: form.text(fields.name()),
+                context: FieldContext::new(text).with_meta(meta),
                 label: "Name",
                 size: InputSize::Sm,
                 class: "w-full min-w-0",
@@ -284,6 +291,9 @@ pub fn AttachmentForm(
     let choice = form.snapshot();
     let ready = choice.available(&children_anchors, &targets);
     let binding = |path| Binding::<Option<String>>::from(form.select(path));
+    let child = use_hook(|| binding(fields.child_anchor()));
+    let parent = use_hook(|| binding(fields.parent()));
+    let anchor = use_hook(|| binding(fields.parent_anchor()));
     let children = anchor_options(&children_anchors);
     let parents: Vec<_> = targets
         .iter()
@@ -319,7 +329,7 @@ pub fn AttachmentForm(
                 NativeSelect::<String> {
                     id: "child-anchor", name: "child_anchor", size: NativeSelectSize::Sm,
                     class: "w-full min-w-0", required: true, disabled: children.is_empty(),
-                    options: children, binding: binding(fields.child_anchor()),
+                    options: children, binding: child,
                 }
             }
             div { class: "grid min-w-0 gap-1",
@@ -327,7 +337,7 @@ pub fn AttachmentForm(
                 NativeSelect::<String> {
                     id: "parent-instance", name: "parent", size: NativeSelectSize::Sm,
                     class: "w-full min-w-0", required: true, disabled: parents.is_empty(),
-                    options: parents, binding: binding(fields.parent()),
+                    options: parents, binding: parent,
                     on_change: move |_| reset_parent_anchor(&switch, &choices),
                 }
             }
@@ -336,7 +346,7 @@ pub fn AttachmentForm(
                 NativeSelect::<String> {
                     id: "parent-anchor", name: "parent_anchor", size: NativeSelectSize::Sm,
                     class: "w-full min-w-0", required: true, disabled: anchors.is_empty(),
-                    options: anchors, binding: binding(fields.parent_anchor()),
+                    options: anchors, binding: anchor,
                 }
             }
             if !ready {
