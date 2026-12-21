@@ -5,6 +5,23 @@ use cad_kit::{Job, Quality};
 use cadrum::{DVec3, Mesh, Solid};
 use sha2::{Digest, Sha256};
 
+/// Private worker requests ride the existing ticketed binary transfer.
+pub fn transfer(job: &Job, ext: &str, payload: Option<&str>) -> Result<Vec<u8>> {
+    match ext {
+        "stock" => Ok(serde_json::to_vec(&Material::from_job(job)?.stock)?),
+        "plate" | "plates" => {
+            let (plan, plate): (Plan, Option<u32>) =
+                serde_json::from_str(payload.context("Missing plan")?)?;
+            ensure!(
+                (ext == "plate") == plate.is_some(),
+                "Specify one plate or all"
+            );
+            Material::from_job(job)?.export(job, &plan, plate)
+        }
+        _ => job.export(ext, payload),
+    }
+}
+
 fn digest(data: impl Serialize) -> String {
     format!("{:x}", Sha256::digest(serde_json::to_vec(&data).unwrap()))
 }

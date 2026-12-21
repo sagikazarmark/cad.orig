@@ -47,9 +47,9 @@ impl Backend for Native {
                     .as_ref()
                     .filter(|(id, _)| (id.epoch, id.revision) == (t.epoch, t.revision))
                     .ok_or("Missing native job")?;
-                let bytes = job
-                    .export(ext.extension(), part.as_deref())
-                    .map_err(|e| e.to_string())?;
+                let bytes =
+                    generators::prepare::kernel::transfer(job, ext.extension(), part.as_deref())
+                        .map_err(|e| e.to_string())?;
                 Ok(Output::Artifact { ext, part, bytes })
             }
         }

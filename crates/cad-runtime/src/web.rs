@@ -57,6 +57,13 @@ impl CadEngine {
         self.geometry.read().clone()
     }
 
+    pub fn stock(&self) -> Option<Rc<str>> {
+        let d = self.driver.read();
+        let (ticket, stock) = d.stock.as_ref()?;
+        (ticket.epoch == d.scheduler.epoch() && ticket.revision == d.scheduler.revision())
+            .then(|| stock.clone())
+    }
+
     pub fn manifest(&self) -> Value {
         self.driver.read().scheduler.manifest().clone()
     }
@@ -137,6 +144,7 @@ struct Metrics {
 
 #[derive(Default)]
 struct Driver {
+    stock: Option<(Ticket, Rc<str>)>,
     scheduler: Scheduler,
     worker: Option<Session>,
     timer: Option<Timer>,
@@ -263,8 +271,13 @@ impl Driver {
                 }
                 Body::Artifact { ext, part, ms } => {
                     let bytes = bytes()?;
+                    let public_part = if matches!(ext, ExportFormat::Plate | ExportFormat::Plates) {
+                        None
+                    } else {
+                        part.as_ref()
+                    };
                     metrics.artifact = json!({
-                        "ext": ext, "part": part, "ms": ms, "bytes": bytes.length(),
+                        "ext": ext, "part": public_part, "ms": ms, "bytes": bytes.length(),
                         "revision": ticket.revision, "transfer": transfer,
                     });
                     Ok(Output::Artifact { ext, part, bytes })
@@ -274,6 +287,16 @@ impl Driver {
             }
         });
         if let Some(a) = artifact {
+            if a.filename == "stock.json" {
+                match String::from_utf8(a.bytes.to_vec()) {
+                    Ok(text) => self.stock = Some((a.ticket, text.into())),
+                    Err(_) => self.fail(
+                        FailureKind::Serialization,
+                        "Invalid manufacturing response".into(),
+                    ),
+                }
+                return;
+            }
             match Download::new(a) {
                 Ok(url) => self.urls.push(url),
                 Err(e) => self.fail(FailureKind::Download, format!("Download failed: {e:?}")),

@@ -104,8 +104,7 @@ impl Job {
         self.0.manifest.to_string()
     }
     pub fn export(&self, ext: &str, part: Option<String>) -> Result<Vec<u8>, String> {
-        self.0
-            .export(ext, part.as_deref())
+        generators::prepare::kernel::transfer(&self.0, ext, part.as_deref())
             .map_err(|e| e.to_string())
     }
 }

@@ -28,6 +28,9 @@ pub enum ExportFormat {
     ThreeMf,
     Zip,
     Prototype,
+    Stock,
+    Plate,
+    Plates,
     Manifest,
 }
 
@@ -40,6 +43,9 @@ impl ExportFormat {
             Self::ThreeMf => "3mf",
             Self::Zip => "zip",
             Self::Prototype => "prototype",
+            Self::Stock => "stock",
+            Self::Plate => "plate",
+            Self::Plates => "plates",
             Self::Manifest => "manifest",
         }
     }
@@ -298,6 +304,7 @@ impl Scheduler {
             return false;
         }
         if let Some(id) = &part
+            && !matches!(ext, ExportFormat::Plate | ExportFormat::Plates)
             && !self.manifest["parts"].as_array().is_some_and(|parts| {
                 parts
                     .iter()
@@ -416,6 +423,19 @@ impl Scheduler {
                     bytes,
                 }),
             ) if ext == actual && part == target && self.current() => {
+                let prepared = match ext {
+                    ExportFormat::Stock => Some("stock.json"),
+                    ExportFormat::Plate => Some("plate.3mf"),
+                    ExportFormat::Plates => Some("plates.zip"),
+                    _ => None,
+                };
+                if let Some(filename) = prepared {
+                    return Some(Artifact {
+                        ticket,
+                        filename: filename.into(),
+                        bytes,
+                    });
+                }
                 let model = &self.latest.as_ref()?.design.model;
                 let part = part.map_or_else(String::new, |p| format!("-{p}"));
                 let suffix = match ext {
