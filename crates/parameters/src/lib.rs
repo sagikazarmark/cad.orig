@@ -167,7 +167,7 @@ fn child(path: &str, key: &str) -> String {
     format!("{path}/{}", key.replace('~', "~0").replace('/', "~1"))
 }
 
-pub fn decode<T: Parameters>(value: &Value) -> Result<T, Diagnostic> {
+pub fn decode<T: DeserializeOwned>(value: &Value) -> Result<T, Diagnostic> {
     serde_path_to_error::deserialize(value).map_err(|e| {
         let mut path = String::new();
         for segment in e.path() {
