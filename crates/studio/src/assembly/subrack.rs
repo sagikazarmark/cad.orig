@@ -40,12 +40,28 @@ impl Editor {
         if next == *self.design.peek() || materialize(&next).is_err() {
             return;
         }
-        let selected = self.session.peek().selected.clone();
-        let before = self
-            .session
-            .peek()
-            .capture(self.design.peek().clone(), selected);
+        let current = (self.design)();
+        let mut selected = self.session.peek().selected.clone();
+        if !current.parameters["bays"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|b| b["id"] == selected)
+        {
+            selected = display(&current.parameters["bays"][0]["id"]);
+        }
+        let before = self.session.peek().capture(current, selected.clone());
         self.session.write().snapshot(before, None);
+        self.session.write().selected = if next.parameters["bays"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|b| b["id"] == selected)
+        {
+            selected
+        } else {
+            display(&next.parameters["bays"][0]["id"])
+        };
         self.cancel_rack();
         self.show(next, true);
     }
@@ -100,7 +116,15 @@ impl Editor {
             let previous: Design =
                 serde_json::from_value(manifest["configuration"].clone()).ok()?;
             let old = materialize(&previous).ok()?;
-            if old.document.definitions != layout.document.definitions {
+            if old.document.definitions != layout.document.definitions
+                || old.document.instances.len() != layout.document.instances.len()
+                || old
+                    .document
+                    .instances
+                    .iter()
+                    .zip(&layout.document.instances)
+                    .any(|(a, b)| a.id != b.id || a.definition != b.definition)
+            {
                 return None;
             }
             let poses = layout.document.resolve().ok()?;
@@ -253,6 +277,7 @@ pub fn Configurator(mut editor: Editor, ready: bool, onfork: EventHandler<Design
                         oninput:move |e|editor.draft(|p|p["fit"]["provenance"]=e.value().into())}
                 }
             }
+            div {class:"sticky bottom-0 z-10 grid gap-2 bg-base-100 py-1",
             if let Err(issues)=&layout {
                 div {role:"alert",class:"text-error wrap-anywhere", "Last valid scene retained."
                     for error in issues {p {"{error.path}: {error.message}"}}
@@ -263,6 +288,7 @@ pub fn Configurator(mut editor: Editor, ready: bool, onfork: EventHandler<Design
                 button {class:"btn btn-sm",disabled:!dirty,onclick:move |_|editor.cancel_rack(),"Cancel"}
                 button {class:"btn btn-sm",disabled:dirty||undo==0,onclick:move |_|editor.history(false),"Undo"}
                 button {class:"btn btn-sm",disabled:dirty||redo==0,onclick:move |_|editor.history(true),"Redo"}
+            }
             }
             if let Ok(l)=&layout {
                 p {class:"tabular-nums","{l.report.profile} · {l.report.side_clearance_mm} per side · 0.3 above"}

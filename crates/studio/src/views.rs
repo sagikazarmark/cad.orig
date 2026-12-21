@@ -182,7 +182,7 @@ pub fn Parts(
     parts: Vec<Value>,
     mut selection: Signal<Option<Hit>>,
     mut whole: Signal<bool>,
-    mut hidden: Signal<Vec<usize>>,
+    mut hidden: Signal<Vec<String>>,
 ) -> Element {
     let [a, b] = mesh.0.bounds();
     let size = format!(
@@ -200,7 +200,8 @@ pub fn Parts(
                 let id = p["id"].as_str().unwrap_or_default();
                 let name = p["name"].as_str().unwrap_or_default();
                 let n = mesh.0.bodies().iter().filter(|b| b.part.0 as usize == i).count();
-                let visible = !hidden.read().contains(&i);
+                let part_id=id.to_owned();
+                let visible = !hidden.read().contains(&part_id);
                 let selected = selection().is_some_and(|h| h.part.0 as usize == i);
                 let body = mesh.0.bodies().iter().find(|b| b.part.0 as usize == i).unwrap();
                 let hit = Hit {
@@ -219,10 +220,10 @@ pub fn Parts(
                             checked:visible,
                             onchange: move |event| {
                                 if !event.checked() {
-                                    hidden.write().push(i);
+                                    hidden.write().push(part_id.clone());
                                     if selected { selection.set(None); }
                                 } else {
-                                    hidden.write().retain(|v| *v != i);
+                                    hidden.write().retain(|v| *v != part_id);
                                 }
                             },
                         }

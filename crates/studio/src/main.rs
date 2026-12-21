@@ -60,7 +60,7 @@ fn app() -> Element {
     let mut camera = use_signal(|| Pose::oriented(Orientation::Isometric));
     let mut selection = use_signal(|| None::<Hit>);
     let whole = use_signal(|| false);
-    let mut hidden = use_signal(Vec::<usize>::new);
+    let mut hidden = use_signal(Vec::<String>::new);
     let generation = use_signal(|| 0u32);
     let mut target = use_signal(|| Some(String::new()));
     let mut dark = use_signal(|| query().get("theme").as_deref() == Some("dark"));
@@ -142,8 +142,8 @@ fn app() -> Element {
         let offset = (hi[2] - lo[2]).max(10.) * 0.75;
         for b in &mut bodies {
             let id = &source["instances"][b.instance.0 as usize]["id"];
-            b.visible =
-                !hidden.contains(&(b.part.0 as usize)) && !suppressed.iter().any(|v| id == v);
+            let part = &source["parts"][b.part.0 as usize]["id"];
+            b.visible = !hidden.iter().any(|v| part == v) && !suppressed.iter().any(|v| id == v);
             if spread {
                 b.translation[2] += offset * b.part.0 as f32;
             }
@@ -372,6 +372,14 @@ fn app() -> Element {
                         assembly::Instances { editor, mesh:mesh() }
                         assembly::Measure {editor, ready}
                     } else if let Some(g) = mesh() {
+                        if rack && !coupon {
+                            button {class:"btn btn-sm",disabled:!ready,onclick:move |_|{
+                                selection.set(None);
+                                if hidden.peek().is_empty(){
+                                    hidden.set(vec!["front-rail".into(),"bearing".into(),"upper-band".into()]);
+                                }else{hidden.set(vec![]);}
+                            },if hidden.read().is_empty() {"Isolate bays"} else {"Show all parts"}}
+                        }
                         views::Parts { mesh: g, parts: parts.clone(), selection, whole, hidden }
                     }
                     if let Some(h) = selection() {
