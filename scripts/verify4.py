@@ -85,11 +85,14 @@ def expected(case):
     return origins
 
 
-def inspect(case, z, nominal=False):
+def inspect(case, z, nominal=False, root_shift=None):
     m = json.loads(z.read("manifest.json"))
     assert m["configuration"] == json.loads(z.read("config.json"))
     assert m["units"] == "mm"
     origins = expected(case)
+    if root_shift is not None:
+        assert case == "fork"
+        origins = {k: [x+root_shift, y, z] for k, (x, y, z) in expected("default").items()}
     assert len(origins) == len(m["instances"])
     assert set(origins) == {i["id"] for i in m["instances"]}
     parts = {p["id"]:p for p in m["parts"] if not p["reference"]}
@@ -126,8 +129,9 @@ def inspect(case, z, nominal=False):
               [(sizes[0]-2.4)/2,.3,5-sizes[2]])
         assert report["remaining_slots"] == (34 if case=="scale" else 73)
     if case != "coupon":
-        tall = case in ("fit","fork")
-        close(m["bounds"][0]+m["bounds"][1], (0,-2,-34 if tall else -8.5,420,150,143 if tall else 124))
+        tall = case in ("fit","fork") and root_shift is None
+        x = root_shift or 0
+        close(m["bounds"][0]+m["bounds"][1], (x,-2,-34 if tall else -8.5,x+420,150,143 if tall else 124))
     local, bodies = {}, {}
     for name in parts:
         solid, = step(z, f"parts/{name}.step", 1)

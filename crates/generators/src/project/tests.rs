@@ -124,3 +124,39 @@ fn never_diff_raw_step_even_when_definition_added() {
     assert!(p.commit(d).is_err());
     assert_eq!(p.current().revision, 1);
 }
+
+#[test]
+fn escaped_sources_at_both_embedded_limits_reopen() {
+    let make = |n: usize| {
+        let mut text = include_str!("../../../../examples/asymmetric.step").to_owned();
+        text.push_str(&"\n".repeat(n - text.len()));
+        Design::new(&crate::assembly::reference::Reference::import(text))
+    };
+    let mut d: Design =
+        serde_json::from_str(include_str!("../../../../examples/reference.json")).unwrap();
+    let mut doc = parameters::decode::<crate::assembly::v2::Document>(&d.parameters).unwrap();
+    let mut extra = doc.definitions[0].clone();
+    extra.id = "second".into();
+    doc.definitions.push(extra);
+    let mut copy = doc.instances[0].clone();
+    copy.id = "extra".into();
+    copy.definition = "second".into();
+    doc.instances.push(copy);
+    for (first, second, pass) in [
+        (262144, 131072, true),
+        (262145, 131071, false),
+        (262144, 131073, false),
+    ] {
+        doc.definitions[0].component = make(first);
+        doc.definitions[2].component = make(second);
+        d = Design::new(&doc);
+        let mut p = rack();
+        assert_eq!(p.add(id(2), "Boundary", d.clone()).is_ok(), pass);
+        if pass {
+            let standalone = serde_json::to_vec_pretty(&d).unwrap();
+            assert!(standalone.len() <= DESIGN_BYTES);
+            assert_eq!(serde_json::from_slice::<Design>(&standalone).unwrap(), d);
+            assert_eq!(Project::parse(&bytes(&p)).unwrap(), p);
+        }
+    }
+}

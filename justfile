@@ -13,6 +13,30 @@ project-native:
     scripts/verified.sh cargo build --locked --release -p cad-cli --bin cad
     python3 scripts/native45.py
 
+project-build:
+    cargo fmt --all --check
+    scripts/verified.sh cargo clippy --locked --release -p generators -p cad-cli --all-targets -- -D warnings
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p studio -- -D warnings
+    sh scripts/ui.sh studio
+    sh scripts/worker.sh
+
+project-browser:
+    sh scripts/check45.sh smoke
+
+project-full:
+    just project-native
+    just project-build
+    sh scripts/check45.sh full
+
+project-summary:
+    python3 scripts/summary45.py
+
+legacy-release:
+    SLICER_INFO_ONLY=1 sh scripts/check35.sh release
+
+configurator:
+    sh scripts/check4.sh full
+
 standalone:
     sh scripts/check425.sh standalone
 

@@ -1,0 +1,39 @@
+"""Recheck aggregate observations, without browser, network or geometry inputs."""
+import json
+import math
+from pathlib import Path
+from statistics import median
+import sys
+
+if not __debug__:
+    raise SystemExit("Enable assertions")
+root = Path(sys.argv[1] if len(sys.argv)>1 else "docs/m4.5/evidence")
+def read(name):
+    return json.loads((root/(name+".json")).read_text())
+
+geometry = read("geometry")
+assert geometry["inactive_source_bytes"] > 75000
+assert geometry["fork"]["solids"] == 5 and geometry["fork"]["fit"] == [2.9,6.1,3.8]
+assert geometry["coupon"]["solids"] == 4 and geometry["coupon"]["fit"] == [2.8,5.9,3.6]
+assert len(geometry["coupon"]["bed"]) == 4
+print("Geometry: five loose-fit study solids, four nominal coupon bodies")
+for group in ["baseline","timings"]:
+    timing=read(group)
+    print(group,timing["cpu"],timing["browser"],timing["display"]["adapter"])
+    for case in ["small","heavy"]:
+        rows=timing[case]
+        assert len(rows)>=20
+        for key in rows[0]:
+            nums=sorted(row[key] for row in rows)
+            assert all(math.isfinite(n) and n>=0 for n in nums)
+            print(case,key,len(nums),f"{median(nums):.2f}/{nums[math.ceil(.95*len(nums))-1]:.2f}")
+samples=read("soak")
+assert [s["i"] for s in samples]==list(range(100,1001,100))
+start=samples[1]
+for s in samples[1:]:
+    print(s["i"],s["live"],s["blocks"],s["stored"],s["db"],s["heap"])
+    assert s["undo"]==0 and s["frames"]==1 and s["uploads"]==start["uploads"]
+    assert abs(s["live"]-start["live"])<=65536
+    assert abs(s["blocks"]-start["blocks"])<=256
+    assert abs(s["stored"]-start["stored"])<64
+print("Archived samples checked. Inspect trends separately.")
