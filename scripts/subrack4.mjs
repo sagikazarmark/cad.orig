@@ -82,7 +82,7 @@ async function fit(){
 async function invalid(){
   const before=await engine();
   await p.fill('#bay-slot','5.');
-  await p.waitForSelector('#rack [role=alert]');
+  await p.locator('#rack [role=alert]').waitFor();
   assert(await p.locator('#bay-slot').evaluate(e=>e.value==='5.' && document.activeElement===e));
   for(const id of ['save','bundle','export','rack-apply','fork']){
     if(await p.locator('#'+id).count())assert(await p.isDisabled('#'+id));
@@ -96,7 +96,10 @@ async function tour(){
   await p.setViewportSize({width:1500,height:1040});
   const first=await start();
   await shot('default');
+  await click('Isolate bays');
+  assert.equal(await p.locator('.part input:not(:checked)').count(),3);
   await download('bundle','default.zip');
+  await click('Show all parts');
   await p.click('[data-bay=b]');
   await invalid();
   await p.fill('#bay-slot','4');

@@ -10,7 +10,11 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 import lib3mf
-from verify1 import (apply, box, close, glb, matrix, measure, mesh_volume,
+from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
+from OCP.gp import gp_Trsf, gp_Vec
+from OCP.TopAbs import TopAbs_SOLID
+from verify1 import (apply, box, close, disjoint, glb, matrix, measure, mesh_volume, shapes,
                      package, plate, step, stl, surfaces)
 
 root = Path(sys.argv[1])
@@ -110,11 +114,26 @@ def inspect(case, z):
     if case != "coupon":
         tall = case in ("fit","fork")
         close(m["bounds"][0]+m["bounds"][1], (0,-2,-34 if tall else -8.5,420,150,143 if tall else 124))
-    local = {}
+    local, bodies = {}, {}
     for name in parts:
         solid, = step(z, f"parts/{name}.step", 1)
         section(name, solid, *sizes)
         local[name] = measure(solid)
+        bodies[name] = solid
+    def moved(name,x,y,z):
+        t=gp_Trsf()
+        t.SetTranslation(gp_Vec(x,y,z))
+        return BRepBuilderAPI_Transform(bodies[name],t,True).Shape()
+    if case=="coupon":
+        for travel in range(16):
+            disjoint(bodies["key"],moved("slide",10,travel,3))
+    else:
+        # Straight axial insertion only. The square head and flange must
+        # remain clear too. Deliberately shift past the widest side gap.
+        for y in range(-150,1,5):
+            disjoint(bodies["guide"],moved("deck-25mm",0,y,0))
+        common=BRepAlgoAPI_Common(bodies["guide"],moved("deck-25mm",.4,0,0))
+        assert common.IsDone() and list(shapes(common.Shape(),TopAbs_SOLID))
     assert {s.split("/")[1].split(".")[0] for s in z.namelist() if s.startswith("parts/")} == set(parts)
     remaining = [measure(s) for s in step(z, "assembly.step", len(copies))]
     for name, pose in copies:
