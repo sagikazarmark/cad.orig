@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 
+fs.mkdirSync('out',{recursive:true});
 const mode=process.argv[2]||'tour', root=resolve(process.env.RESULTS||fs.mkdtempSync('out/grid5-'));
 fs.mkdirSync(root,{recursive:true});
 const profile=fs.mkdtempSync(`${root}/profile-`), dist=resolve(process.argv[3]||'dist');
