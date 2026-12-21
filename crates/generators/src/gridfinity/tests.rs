@@ -2,6 +2,90 @@ use super::*;
 use crate::project::{Kind, Project};
 
 #[test]
+fn nested_inputs_are_strict() {
+    let original = Design::new(&Layout::default());
+    for (field, bad) in [
+        ("profile", json!("PS2")),
+        ("floor", json!(0.9)),
+        ("rows", json!(0)),
+        ("columns", json!(5)),
+        ("width", json!(1.5)),
+        ("wall", json!("2")),
+        ("height", json!(37)),
+        ("magnets", json!(true)),
+    ] {
+        let mut d = original.clone();
+        d.parameters["bins"][2]["bin"][field] = bad;
+        assert!(
+            crate::validate(&d)
+                .iter()
+                .any(|e| !e.warning && e.path.starts_with("/bins/2/bin")),
+            "{d:?}"
+        );
+        assert!(crate::materialize(&d).is_err());
+    }
+    let mut l = Layout::default();
+    l.bins[0].bin.height = 2;
+    l.bins[0].bin.floor = 3.;
+    assert!(l.expand().is_err());
+    l.bins[0].bin.lip = false;
+    assert!(l.expand().is_ok());
+    l.bins[0].turns = 4;
+    assert!(l.expand().is_err());
+    l.bins[0].turns = 0;
+    for id in ["b", "", "plate", "../c", "Bin", "🤖"] {
+        l.bins[0].id = id.into();
+        assert!(l.expand().is_err());
+    }
+}
+
+#[cfg(feature = "kernel")]
+#[test]
+fn extremes_and_cached_edits() {
+    use cad_kit::{BuildCache, Quality};
+    let mut cache = BuildCache::default();
+    let mut build = |d| {
+        crate::generate_cached(&d, 1, Quality::Preview, || 0., &mut cache)
+            .unwrap()
+            .manifest
+    };
+    let mut l = Layout::default();
+    let m = build(Design::new(&l));
+    assert_eq!(m["cache"]["solid_builds"], 4);
+    l.bins.swap(2, 3);
+    l.bins[2].turns = 3;
+    let m = build(Design::new(&l));
+    assert_eq!(m["cache"]["solid_builds"], 0);
+    assert_eq!(m["cache"]["mesh_misses"], 0);
+    assert_eq!(m["instances"][3]["id"], "d");
+    l.bins[2].bin.height = 4;
+    let m = build(Design::new(&l));
+    assert_eq!(m["cache"]["solid_builds"], 1);
+    assert_eq!(m["gridfinity"]["bom"].as_array().unwrap().len(), 5);
+    for bin in [
+        Bin {
+            height: 2,
+            lip: false,
+            floor: 3.,
+            wall: 2.,
+            rows: 4,
+            columns: 4,
+            ..Default::default()
+        },
+        Bin {
+            width: 3,
+            depth: 3,
+            height: 36,
+            ..Default::default()
+        },
+    ] {
+        let m = build(Design::new(&bin));
+        assert_eq!(m["parts"].as_array().unwrap().len(), 1);
+        assert!(m["parts"][0]["volume_mm3"].as_f64().unwrap() > 0.);
+    }
+}
+
+#[test]
 fn rotate_asymmetric_footprint() {
     let mut l = Layout::default();
     l.bins.truncate(1);
