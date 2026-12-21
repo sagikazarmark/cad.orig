@@ -28,6 +28,8 @@ pub struct Document {
     pub design: Design,
     pub trashed: bool,
     pub origin: Option<Origin>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan: Option<crate::prepare::Plan>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -111,8 +113,13 @@ impl Project {
                 e.column()
             )
         })?;
-        if p.project_version != 1 {
-            return Err("/project_version: expected 1".into());
+        let version = if p.documents.iter().any(|d| d.plan.is_some()) {
+            2
+        } else {
+            1
+        };
+        if p.project_version != version {
+            return Err("/project_version: expected 1 without plans or 2 with plans".into());
         }
         if !id_ok(&p.id) {
             return Err("/id: expected 32 lowercase hex digits".into());
@@ -132,6 +139,12 @@ impl Project {
                 return Err(format!("{path}/revision: expected positive integer"));
             }
             d.design = checked(d.design.clone()).map_err(|e| format!("{path}/design{e}"))?;
+            if let Some(plan) = &d.plan {
+                plan.check().map_err(|e| format!("{path}/plan: {e}"))?;
+                if plan.document != d.id || plan.revision > d.revision {
+                    return Err(format!("{path}/plan: invalid source"));
+                }
+            }
         }
         for (i, d) in p.documents.iter().enumerate() {
             if let Some(o) = &d.origin {
@@ -179,6 +192,24 @@ impl Project {
     pub fn current(&self) -> &Document {
         self.live(&self.active).expect("validated active ID")
     }
+    pub fn save_plan(&mut self, plan: crate::prepare::Plan) -> Result<()> {
+        plan.check()?;
+        if plan.document != self.active || plan.revision != self.current().revision {
+            return Err("Review the current source first".into());
+        }
+        let mut next = self.clone();
+        next.project_version = 2;
+        next.documents
+            .iter_mut()
+            .find(|d| d.id == next.active)
+            .unwrap()
+            .plan = Some(plan);
+        if serde_json::to_vec(&next).unwrap().len() > PROJECT_BYTES {
+            return Err("Project exceeds 9 MiB".into());
+        }
+        *self = next;
+        Ok(())
+    }
     pub fn activate(&mut self, id: &str) -> Result<()> {
         self.live(id).ok_or("Unknown or trashed document")?;
         self.active = id.into();
@@ -198,6 +229,7 @@ impl Project {
             design: checked(design)?,
             trashed: false,
             origin: None,
+            plan: None,
         });
         self.active = id;
         Ok(())

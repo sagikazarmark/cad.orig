@@ -4,6 +4,8 @@ pub mod assembly;
 mod enclosure;
 mod gauge;
 pub mod gridfinity;
+mod packing;
+pub mod prepare;
 pub mod project;
 mod rack;
 pub mod subrack;

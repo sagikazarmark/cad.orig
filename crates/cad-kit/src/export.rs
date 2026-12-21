@@ -289,6 +289,75 @@ impl<'a> Selection<'a> {
     }
 }
 
+/// Prepared geometry exchange: unique resource per physical object. Never serialize
+/// a design label, source filename, manifest, or reusable definition ID.
+pub fn prepared_plate(objects: &[(&Mesh, [f64; 12])]) -> Result<Vec<u8>> {
+    ensure!(!objects.is_empty(), "Empty plate");
+    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+    entry(&mut zip, "[Content_Types].xml", TYPES)?;
+    entry(&mut zip, "_rels/.rels", RELS)?;
+    zip.start_file("3D/3dmodel.model", options())?;
+    let mut xml = BufWriter::new(&mut zip);
+    writeln!(
+        xml,
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>"#
+    )?;
+    for (i, (mesh, m)) in objects.iter().enumerate() {
+        let r = DMat3::from_cols_array(m[..9].try_into().unwrap());
+        ensure!(
+            m.iter().all(|x| x.is_finite())
+                && (r.determinant() - 1.).abs() < 1e-9
+                && (r.transpose() * r).abs_diff_eq(DMat3::IDENTITY, 1e-9),
+            "Invalid print pose"
+        );
+        let mut volume = 0.;
+        ensure!(
+            mesh.indices.len().is_multiple_of(3)
+                && mesh.indices.iter().all(|&j| j < mesh.vertices.len()),
+            "Invalid mesh indices"
+        );
+        for tri in mesh.indices.as_chunks::<3>().0 {
+            let [a, b, c] = tri.map(|j| mesh.vertices[j]);
+            ensure!(
+                (b - a).cross(c - a).length_squared() > 0.,
+                "Degenerate triangle"
+            );
+            volume += a.dot(b.cross(c));
+        }
+        ensure!(volume.is_finite() && volume > 0., "Nonpositive volume");
+        let id = i + 1;
+        writeln!(
+            xml,
+            r#"<object id="{id}" name="part-{id:03}" type="model">"#
+        )?;
+        write_mesh(&mut xml, mesh)?;
+        writeln!(xml, "</object>")?;
+    }
+    writeln!(xml, "</resources><build>")?;
+    for (i, (_, m)) in objects.iter().enumerate() {
+        let transform = m.map(|x| x.to_string()).join(" ");
+        writeln!(
+            xml,
+            r#"<item objectid="{}" transform="{transform}"/>"#,
+            i + 1
+        )?;
+    }
+    writeln!(xml, "</build></model>")?;
+    xml.flush()?;
+    drop(xml);
+    Ok(zip.finish()?.into_inner())
+}
+
+pub fn prepared_zip(files: &[(u32, Vec<u8>)]) -> Result<Vec<u8>> {
+    ensure!(!files.is_empty(), "Empty plan");
+    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+    for (id, bytes) in files {
+        entry(&mut zip, &format!("plate-{id:03}.3mf"), bytes)?
+    }
+    Ok(zip.finish()?.into_inner())
+}
+
 // Job fields are public; check again at the XML and archive path boundary.
 fn safe_id(part: &Part) -> Result<&str> {
     ensure!(
