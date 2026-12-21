@@ -50,6 +50,7 @@ This is a public sample, without access to every repository's history.
 |[meme-studio](https://github.com/sagikazarmark/meme-studio/tree/9d94d844f1a990315c9160da2673591f040ca9dd) Dec 17 `9d94d844f1a990315c9160da2673591f040ca9dd`|Tree `apps/web/wrangler.toml`, `Cargo.toml`: application organization. Prefer the newer library demo layout.|
 |[diotypst](https://github.com/sagikazarmark/diotypst/tree/46a3b0cffaa9051c4438d9c3dffe3b6ccc024a49) Dec 20 `46a3b0cffaa9051c4438d9c3dffe3b6ccc024a49`|`demo/Cargo.toml`, `README.md`, documentation commit Dec 19 `712ca80591963ee2d4f217ba415e9b0a510a942c`: self-contained crate guides.|
 |[dioform](https://github.com/sagikazarmark/dioform/tree/6cd1a7dde97c735bb0d6a567db782138cacb657a) Dec 21 `6cd1a7dde97c735bb0d6a567db782138cacb657a`|`demo/Cargo.toml`, `demo/wrangler.toml`, `justfile`: separate SPA target, worker APIs specific to forms. [Other integration pins](upstream/issues.md).|
+|[dioxus-field](https://github.com/sagikazarmark/dioxus-field/tree/26e74aadadf89f92f06369b9c5f0b28126ce9f28) Dec 7 `26e74aadadf89f92f06369b9c5f0b28126ce9f28`|Single-library comparison. `Cargo.toml`, `README.md`, license texts and `justfile`: explicit MSRV (1.92 there), minimal Dioxus features, dual terms. [Dec 7 CI transition](https://github.com/sagikazarmark/dioxus-field/commit/7c5ec60a71dfccad17f38a46341b56ae04022afa) predates the newer workspace.|
 
 ## Application
 
@@ -63,6 +64,9 @@ directly instead of depending on external shell modules. Keep `devenv`
 optional; no inherited account, fullstack, package proxy, fonts or theme
 assets. Demo styling uses local CSS and system fonts. Template release
 dispatch, shared tags and preview deployment are intentionally absent.
+Typkit also runs advisory, deny and Windows jobs. Those release checks
+are outstanding here; the current gate verifies Linux and wasm32,
+dependency boundaries, package contents and a real browser.
 
 Typkit runs `dx bundle --locked --release --platform web --fullstack false
 --debug-symbols false --out-dir dist`, serves `dist/public` using **Workers
