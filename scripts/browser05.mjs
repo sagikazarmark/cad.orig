@@ -6,8 +6,8 @@ import {readFile} from 'node:fs/promises';
 import {resolve, extname, sep} from 'node:path';
 
 // Local, read-only static server. Use an ephemeral port to allow independent runs.
-export async function serve() {
-  const root = resolve('dist');
+export async function serve(directory='dist', headers={}) {
+  const root = resolve(directory);
   const server = createServer(async (req,res) => {
     try {
       const url = new URL(req.url,'http://localhost');
@@ -15,7 +15,7 @@ export async function serve() {
       const type = {'.css':'text/css','.js':'text/javascript','.wasm':'application/wasm','.html':'text/html'}[extname(file)];
       if (!file.startsWith(root+sep) || !type) throw Error();
       const bytes = await readFile(file);
-      res.writeHead(200,{'Content-Type':type, 'Cache-Control':'max-age=600'});
+      res.writeHead(200,{'Content-Type':type, 'Cache-Control':'max-age=600', ...headers});
       res.end(bytes);
     } catch { res.writeHead(404); res.end(); }
   });

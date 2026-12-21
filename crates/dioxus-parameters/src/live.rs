@@ -82,6 +82,8 @@ fn Annotated(context: ControlRenderContext) -> Element {
     rsx! {
         fieldset { disabled, hidden, "data-path":path, class:"min-w-0",
             div { onkeydown:move |event| {
+                // Arrow keys belong to the IME while choosing a candidate.
+                if event.is_composing() { return; }
                 let Some(n)=number else {return};
                 let delta=match event.key(){Key::ArrowUp=>step,Key::ArrowDown=>-step,_=>return};
                 event.prevent_default();
@@ -339,7 +341,7 @@ fn BoundParameters(
                     NativeSelect::<usize> {
                         class:"flex-1", aria_label:"Preset",placeholder:"Preset",
                         options:presets.iter().enumerate().map(|(i,(s,_))|NativeSelectOption::new(i,s)).collect(),
-                        value:Some(ReadSignal::new(placeholder)),
+                        value:Some(ReadSignal::from(placeholder)),
                         on_change:move |next:Option<usize>| if let Some(i)=next {
                             switch.reinitialize(seed(presets[i].1.parameters.clone())).unwrap();
                         }

@@ -7,18 +7,18 @@ import os from 'node:os';
 import {resolve} from 'node:path';
 import {gzipSync} from 'node:zlib';
 
-const [version, source, after] = process.argv.slice(2);
+const [command, source, after] = process.argv.slice(2);
 const smoke = process.env.SMOKE === '1';
 const n = smoke ? 1 : 20;
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-function payload() {
+function payload(dist) {
   const files = {};
   for (const dir of ['studio', 'cad']) {
-    for (const file of fs.readdirSync(`dist/${dir}`, {recursive:true}).sort()) {
+    for (const file of fs.readdirSync(`${dist}/${dir}`, {recursive:true}).sort()) {
       if (!/\.(css|js|html|wasm)$/.test(file)) continue;
       const path = `${dir}/${file}`;
-      const b = fs.readFileSync(`dist/${path}`);
+      const b = fs.readFileSync(`${dist}/${path}`);
       files[path] = {bytes:b.length, gzip9:gzipSync(b, {level:9}).length,
         sha256:createHash('sha256').update(b).digest('hex')};
     }
@@ -160,7 +160,8 @@ async function selection(p, data, current) {
   }
 }
 
-async function exercise(p, data, save) {
+async function* exercise(p, data, save) {
+  const {version} = data;
   let current = data.startups.at(-1).warm;
   const remember = async (path, key, action) => {
     await action();
@@ -227,6 +228,7 @@ async function exercise(p, data, save) {
       data.exports.push(await step(p, current));
       console.log(a, i+1, 'shared / one bay / return (ms)', ...data.edits.slice(-3).map(s => Math.round(s.ms)));
       save();
+      yield `rack ${a} ${i}`;
     }
   }
   data.mixedStart = data.edits.length;
@@ -241,14 +243,15 @@ async function exercise(p, data, save) {
     await field('enclosure width', 'width', 100+i);
     await field('enclosure width', 'width', 120+i);
     save();
+    yield `mixed ${i}`;
   }
   assert.deepEqual(current.instances, ['base','lid']);
   await selection(p, data, current);
 }
 
-async function run() {
-  assert(['m1','m2'].includes(version), 'Usage: node scripts/bench2.mjs m1|m2 [dist directory]');
-  const out = resolve(`out/bench2-${version}${smoke ? '-smoke' : ''}`);
+async function* run(version, source, output) {
+  assert(['m1','m2','m2.5'].includes(version), 'Usage: node scripts/bench2.mjs m1|m2|m2.5 [dist directory] OR pair M2_DIST NEW_DIST');
+  const out = resolve(output || `out/bench2-${version}${smoke ? '-smoke' : ''}`);
   const dist = resolve(source ?? (version === 'm1' ? 'out/m2-before-dist' : 'dist'));
   fs.mkdirSync(out, {recursive:true});
   const scratch = fs.mkdtempSync(`${out}/scratch-`);
@@ -260,12 +263,14 @@ async function run() {
   const root = process.cwd();
   try {
     fs.cpSync(dist, `${scratch}/dist`, {recursive:true});
-    process.chdir(scratch);
-    data.payload = payload();
+    data.payload = payload(`${scratch}/dist`);
     if (version === 'm1') {
       assert.deepEqual(data.payload, read(`${root}/docs/m1/evidence/payload.json`));
     }
-    const server = await serve();
+    if (version === 'm2' && command === 'pair') {
+      assert.deepEqual(data.payload, read(`${root}/docs/m2/evidence/perf/final.json`).payload);
+    }
+    const server = await serve(`${scratch}/dist`);
     try {
       for (let i=0; i<n; i++) {
         const {browser,page:p,errors} = await session({noGpu:data.noGpu});
@@ -288,7 +293,10 @@ async function run() {
           pair.warm = await startup('warm');
           console.log(`Startup ${i+1}:`, pair.cold.ms, pair.warm.ms, pair.warm.adapter.adapter);
           save();
-          if (i === n-1) await exercise(p, data, save);
+          if (i === n-1) {
+            yield `startup ${i}`;
+            yield* exercise(p, data, save);
+          }
           assert.deepEqual(errors, []);
         } catch (e) {
           data.last = await p.evaluate(() => ({engine:bench.engine(), frames:bench.frames(),
@@ -298,6 +306,7 @@ async function run() {
         } finally {
           await browser.close();
         }
+        if (i !== n-1) yield `startup ${i}`;
       }
       data.pass = true;
     } catch (e) {
@@ -308,7 +317,6 @@ async function run() {
       server.close();
     }
   } finally {
-    process.chdir(root);
     fs.rmSync(scratch, {recursive:true, force:true});
   }
   fs.writeFileSync(`${out}/summary.md`, summary(data));
@@ -364,8 +372,7 @@ function summary(...runs) {
     assert.equal(data.noGpu, base.noGpu);
     assert.equal(data.n, base.n);
     if (data !== base) {
-      assert.equal(base.version, 'm1');
-      assert.equal(version, 'm2');
+      assert.equal(version, base.version === 'm1' ? 'm2' : 'm2.5');
       const inputs = ({path,configuration,instances}) => ({path,configuration,instances});
       assert.deepEqual(edits.map(inputs), base.edits.map(inputs), 'Workloads differ');
       for (const kind of ['cold','warm']) {
@@ -383,6 +390,11 @@ function summary(...runs) {
     const changed = base.edits.filter((s,i) => s.frame.triangles !== later[i].frame.triangles);
     const deltas = base.edits.flatMap((s,i) => s.volumes.map((v,j) => Math.abs(v-later[i].volumes[j])));
     nonnegative(...deltas);
+    if (runs[1].version === 'm2.5') {
+      assert.equal(changed.length, 0);
+      assert.equal(Math.max(...deltas), 0);
+      assert.deepEqual(base.exports.map(s=>s.bytes), runs[1].exports.map(s=>s.bytes));
+    }
     lines.push('', `Matched ${later.length} ordered preview requests by path, configuration and instance part IDs.`,
       `${changed.length} triangle-count changes; maximum absolute part-volume difference: ${Math.max(...deltas)} mm³.`);
   }
@@ -434,8 +446,9 @@ function summary(...runs) {
     row(key, ...groups.map(g => `${g[key].filter(s => s.ms >= 1000).length} / ${g[key].length}`));
   }
   if (groups.length === 2) {
-    lines.push('', 'Differences below pair the same rack inputs in order. Positive values mean M2 was faster.');
-    table('Rack path', 'Pairs', 'M2 faster', 'M1 − M2 event → submit', 'M1 − M2 solid', 'M1 − M2 mesh');
+    lines.push('', `Differences below pair the same rack inputs in order. Positive values mean ${names[1]} was faster.`);
+    const delta = names.join(' − ');
+    table('Rack path', 'Pairs', `${names[1]} faster`, `${delta} event → submit`, `${delta} solid`, `${delta} mesh`);
     for (const key of ['shared clearance','one bay','nuc7 → nuc8','nuc8 → nuc7','return to A']) {
       const diff = field => groups[0][key].map((s,i) => s[field]-groups[1][key][i][field]).sort((a,b) => a-b);
       const ms = diff('ms');
@@ -506,8 +519,25 @@ function summary(...runs) {
   return lines.join('\n')+'\n';
 }
 
-if (version === 'summary') {
+if (command === 'summary') {
   process.stdout.write(summary(...[source,after].filter(Boolean).map(read)));
+} else if (command === 'pair') {
+  assert(source && after);
+  const out = resolve(process.env.RESULTS || `out/pair25${smoke ? '-smoke' : ''}`);
+  const runs = [run('m2', source, `${out}/m2`), run('m2.5', after, `${out}/m2.5`)];
+  // AB, BA, ... over whole startup, rack and mixed cycles. Never drive two
+  // actions at once. Each last warm page retains its own worker until done.
+  try {
+    for (let i=0;;i++) {
+      const first = await runs[i%2].next();
+      const second = await runs[1-i%2].next();
+      assert.deepEqual(first, second);
+      if (first.done) break;
+    }
+  } finally {
+    await Promise.all(runs.map(r=>r.return()));
+  }
+  fs.writeFileSync(`${out}/comparison.md`, summary(read(`${out}/m2/results.json`),read(`${out}/m2.5/results.json`)));
 } else {
-  await run();
+  for await (const _ of run(command, source)) { /* standalone */ }
 }
