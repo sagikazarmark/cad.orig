@@ -27,7 +27,7 @@ on stdout. See the [complete fork](../../examples/subrack-fork.json).
   a bare S deck. Q and P give explicit unsupported diagnostics. The
   12/20/26 mm boxes are synthetic reference devices. The UI offers no
   arbitrary imported payload. The older NUC generator stays independent.
-- The 84-bit occupancy check uses whole positions and validates ranges
+- The 84-position occupancy check uses whole positions and validates ranges
   before addition. `slot` and `slots` are independent of array order.
   Swap exchanges the selected entry and its successor (wrapping at the
   end), then packs the **entire** list from zero, closing gaps. A move
@@ -103,7 +103,10 @@ itself can finish. Teal highlights the selected bay. Hiding uses definition
 IDs across moves. Visibility has no effect on manufacturing.
 
 **Open as editable assembly** is a one-way copy. The tab keeps one source
-snapshot; **Download source JSON** recovers it. Save both documents before
+snapshot; **Download source JSON** recovers it. This slot belongs to the
+tab and remains available even when a different assembly is opened there.
+It always holds the last fork's source until used to return or replaced.
+Save both documents before
 closing, opening a second fork or returning. Returning replaces the edited
 assembly; its edits do not propagate. Reloading a saved fork needs the
 compiled `subrack-part` recipe, no source configuration, browser state or

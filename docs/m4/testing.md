@@ -56,7 +56,9 @@ helpers are unnecessary on a configured PATH.
   swap, changed profile, device and width, label, add/remove, hidden
   references, coupon, save/reopen, edit fork, recover original, repeated
   switching, 360 px keyboard commit and 32/33 occurrence boundary. All
-  probes select WebGL2 by hiding `navigator.gpu` for that page only.
+  M4 probes select WebGL2 by hiding `navigator.gpu` for that page only.
+  The isolated draft must extend the visible width from 54 to 59 mm,
+  with no worker traffic or geometry upload, then return to 54 on Escape.
 - [Independent reader](../../scripts/verify4.py) opens each trusted worker
   ZIP, runs the CLI on its compact configuration in a fresh directory
   and checks the pair against hand-entered coordinates. OCP verifies
@@ -79,7 +81,10 @@ helpers are unnecessary on a configured PATH.
   and attribute bytes, no ZIP comments/extras and only expected 3MF
   elements and attributes. Checks include names and decompressed XML.
   Only four hard-coded part IDs can enter this recipe's manufacturing
-  package. No source ZIP is filtered or repackaged. This audit grants
+  package. The nominal example is generated twice with different private
+  labels and fit records. The private config, manifest and both BOMs must
+  reflect the change in fit record; the two prototype ZIPs must be identical.
+  No source ZIP is filtered or repackaged. This audit grants
   no distribution rights. [M3.5 sentinel](../m3.5/references.md) runs
   separately as part of full.
 - `full` adds M3.5 smoke, live allocation and cancellation controls and
@@ -105,6 +110,8 @@ The [geometry results](evidence/geometry.json), [worker checks](evidence/worker.
 [BOM](evidence/bom.txt), [machine-readable BOM](evidence/bom.json),
 [parametric save](evidence/fit.json) and [independent moved fork](evidence/fork.json)
 are synthetic. [Default](evidence/default.png) · [swapped](evidence/swapped.png)
-· [invalid](evidence/invalid.png) · [narrow](evidence/narrow.png).
+· [isolated draft](evidence/draft.png) · [invalid](evidence/invalid.png)
+· [short coupon](evidence/coupon.png) · [fork](evidence/fork.png)
+· [narrow](evidence/narrow.png).
 Recreate a package from [the demo](demo.md); binary geometry is excluded
 from the archive.

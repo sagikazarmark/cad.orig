@@ -1,5 +1,6 @@
 """Read trusted local Studio downloads and regenerate in fresh native processes."""
 from collections import Counter
+from hashlib import sha256
 from io import BytesIO
 import json
 import math
@@ -82,7 +83,7 @@ def expected(case):
     return origins
 
 
-def inspect(case, z):
+def inspect(case, z, nominal=False):
     m = json.loads(z.read("manifest.json"))
     assert m["configuration"] == json.loads(z.read("config.json"))
     assert m["units"] == "mm"
@@ -106,12 +107,22 @@ def inspect(case, z):
         else:
             assert not part["reference"]
             copies.append((part["id"], matrix({"rotation":[0]*3,"translation":xyz})))
-    sizes = (2.9,6.1,3.8) if case in ("fit","fork","coupon") else (2.8,5.9,3.6)
+    sizes = (2.9,6.1,3.8) if case in ("fit","fork","coupon") and not nominal else (2.8,5.9,3.6)
     if case != "fork":
         report = json.loads(z.read("bom.json"))
         assert report == m["subrack"] and z.read("bom.txt").decode() == m["bom_text"]
         assert {line["part"]:line["quantity"] for line in report["bom"] if line["role"]!="purchased"} == counts
+        expected_qty = 1 if case == "coupon" else counts["guide"]
+        assert {line["part"]:line["quantity"] for line in report["bom"] if line["role"]=="purchased"} == {
+            "DIN 562 M3":expected_qty, "M3 screw":expected_qty}
+        for line in report["bom"]:
+            if line["part"] in counts:
+                role = "printable" if case == "coupon" else "study"
+                assert line["role"] == (role if line["part"] in parts else "reference")
         assert report["fit"] == m["configuration"]["parameters"]["fit"]
+        close([report["side_clearance_mm"],report["roof_clearance_mm"],report["rail_ligament_mm"]],
+              [(sizes[0]-2.4)/2,.3,5-sizes[2]])
+        assert report["remaining_slots"] == (34 if case=="scale" else 73)
     if case != "coupon":
         tall = case in ("fit","fork")
         close(m["bounds"][0]+m["bounds"][1], (0,-2,-34 if tall else -8.5,420,150,143 if tall else 124))
@@ -149,6 +160,9 @@ def inspect(case, z):
     assert set(meshes)==set(parts) and [i[0] for i in items]==[i[0] for i in copies]
     bed=list(plate(meshes,items,parts))
     if case=="coupon":
+        for name,transform in items:
+            angle = -90 if name in ("head","rail-gauge") else 0
+            close(transform[:9],matrix({"rotation":[angle,0,0],"translation":[0]*3})[:9])
         for name,pts,b in bed:
             assert min(b[:3])>=0 and max(b[3:])<=256 and b[2]==0
             assert b[5] == {"key":6,"slide":5,"rail-gauge":2,"head":3.7}[name]
@@ -163,7 +177,7 @@ def inspect(case, z):
                 bed=[(key,b) for key,_,b in bed] if case=="coupon" else None)
 
 
-def audit(path, private):
+def audit(path, private, marked=True):
     def unpack(z):
         assert not z.comment and z.testzip() is None
         for info in z.infolist():
@@ -172,7 +186,8 @@ def audit(path, private):
             for token in [sentinel,b"M35_HEADER_",b"ISO-10303",b"modular-subrack",b"provenance",b"configuration"]:
                 assert token not in data and token not in info.filename.encode()
     with ZipFile(path) as z, ZipFile(private) as source:
-        assert sentinel in source.read("config.json")
+        for entry in ("config.json","manifest.json","bom.txt","bom.json"):
+            assert (sentinel in source.read(entry)) == marked
         expected=["plate.3mf","key.stl","slide.stl","rail-gauge.stl","head.stl"]
         assert z.namelist()==expected
         unpack(z)
@@ -199,6 +214,35 @@ def audit(path, private):
                     assert set(el.attrib)==fields[el.tag.split("}")[-1]]
         meshes,_,_=package(data,wrapper)
         assert set(meshes)=={name[:-4] for name in expected[1:]}
+        return {name:len(z.read(name)) for name in expected}
+
+
+def nominal_coupon(tmp):
+    """Regenerate the unmarked public example, then vary private fields alone."""
+    doc=json.loads(Path("examples/subrack-coupon.json").read_text())
+    source=Path(tmp)/"nominal.json"
+    result={}
+    for marked in (False,True):
+        if marked:
+            doc["parameters"]["fit"]["provenance"]=sentinel.decode()
+            doc["parameters"]["bays"][0]["label"]=sentinel.decode()
+        source.write_text(json.dumps(doc))
+        out=Path(tmp)/("marked" if marked else "nominal")
+        subprocess.run([cad,"generate",source,"--out",out,"--format","zip"],check=True)
+        private=out/"bundle.zip"
+        plate_zip=out/"prototype.zip"
+        sizes=audit(plate_zip,private,marked)
+        with ZipFile(private) as z:
+            for entry in ("bom.txt","bom.json"):
+                assert (out/entry).read_bytes()==z.read(entry)
+            if not marked:
+                result=inspect("coupon",z,nominal=True)
+                result["members_bytes"]=sizes
+                result["sha256"]=sha256(plate_zip.read_bytes()).hexdigest()
+            else:
+                assert sha256(plate_zip.read_bytes()).hexdigest()==result["sha256"]
+                result["private_fields_independent"]=True
+    return result
 
 
 def limits(tmp):
@@ -236,6 +280,7 @@ def main():
     results={}
     with TemporaryDirectory(dir=root) as tmp:
         results["boundary_decks_mm"]=limits(tmp)
+        results["nominal_coupon"]=nominal_coupon(tmp)
         for case in ["default","swapped","fit","coupon","fork","scale"]:
             native=Path(tmp)/case
             path=Path(tmp)/"source.json"
