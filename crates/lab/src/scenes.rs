@@ -4,6 +4,8 @@ use std::sync::Arc;
 pub fn body(mesh: Arc<Packet>, index: u32, translation: [f32; 3]) -> Body {
     Body {
         mesh,
+        rotation: Body::IDENTITY,
+        tessellation: None,
         instance: InstanceId(index),
         part: PartId(index),
         translation,

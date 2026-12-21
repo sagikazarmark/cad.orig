@@ -11,6 +11,15 @@ use dioxus::prelude::*;
 use dioxus_viewport::*;
 use serde_json::{Value, json};
 
+fn counters(c: Counters) -> Value {
+    let writes =
+        |w: Writes| json!({"bytes":w.bytes,"uploads":w.uploads,"allocations":w.allocations});
+    json!({
+        "geometry":writes(c.geometry), "instances":writes(c.instances), "uniforms":writes(c.uniforms),
+        "hits":c.hits, "misses":c.misses, "evictions":c.evictions,
+    })
+}
+
 #[component]
 pub fn Controls(
     mut camera: Signal<Pose>,
@@ -99,7 +108,7 @@ pub fn Panel(
     let mut bytes = use_signal(|| 0u64);
     let mut data = use_signal(String::new);
     let mut adapter = use_signal(String::new);
-    let revision = mesh.0.bodies()[0].mesh.revision;
+    let uncached = use_hook(|| crate::query().has("uncached"));
     let triangles = mesh
         .0
         .bodies()
@@ -123,14 +132,19 @@ pub fn Panel(
             }
             if debug { span { hidden: true, class: "adapter", "{adapter}" } }
             Viewport {
-                mesh, selection, camera, orientation, projection, whole_part: whole, show_edges: edges,
+                mesh, selection, camera, orientation, projection, uncached, whole_part: whole, show_edges: edges,
                 onselect: onpick, onready: move |s| adapter.set(s),
                 onframe: move |frame: Frame| {
                     if debug {
                         draws += 1;
                         bytes += frame.uploaded;
+                        let gpu = frame.gpu;
                         data.set(json!({
-                            "revision":revision, "draws":draws(), "submitted":frame.submitted,
+                            "revision":frame.revision, "draws":draws(), "submitted":frame.submitted,
+                            "bounds":frame.bounds, "uncached":gpu.uncached,
+                            "frame":counters(gpu.frame), "total":counters(gpu.total),
+                            "entries":gpu.entries, "residentBytes":gpu.resident_bytes,
+                            "inactiveBytes":gpu.inactive_bytes, "inactivePacketBytes":gpu.inactive_packet_bytes,
                             "uploadMs":frame.upload_ms, "uploaded":frame.uploaded, "totalBytes":bytes(),
                             "submitMs":frame.submit_ms, "pickMs":frame.pick_ms,
                             "hit":frame.selected.map(|h|json!({"part":h.part.0,"instance":h.instance.0,"face":h.face.0})),

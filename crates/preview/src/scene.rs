@@ -5,7 +5,7 @@ use bvh::{
     bounding_hierarchy::{BHShape, BoundingHierarchy},
     flat_bvh::{FlatBvh, FlatNode},
 };
-use glam::{DVec3, Vec3};
+use glam::{DMat3, DVec3, Mat3, Vec3};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{HashMap, HashSet},
@@ -31,15 +31,67 @@ pub struct Hit {
     pub distance: f32,
 }
 
-/// One translated instance of one part. Scene identity supersedes legacy Packet::parts.
+/// Effective mesher parameters, independent of the recipe or quality label.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Tessellation {
+    pub linear: f64,
+    pub angular: f64,
+    pub relative_linear: bool,
+}
+
+/// One rigid instance of one part. Scene identity supersedes legacy Packet::parts.
 #[derive(Clone, Debug)]
 pub struct Body {
     pub mesh: Arc<Packet>,
+    pub tessellation: Option<Tessellation>,
     pub instance: InstanceId,
     pub part: PartId,
+    /// Column-major local-to-world rotation; applied before translation.
+    pub rotation: [[f32; 3]; 3],
     pub translation: [f32; 3],
     pub visible: bool,
     pub color: [f32; 3],
+}
+
+impl Body {
+    pub const IDENTITY: [[f32; 3]; 3] = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
+
+    fn matrix(&self) -> DMat3 {
+        Mat3::from_cols_array_2d(&self.rotation).as_dmat3()
+    }
+
+    fn world_bounds(&self) -> Result<[Vec3; 2], String> {
+        let shift = Vec3::from(self.translation).as_dvec3();
+        let [lo, hi] = if self.rotation == Self::IDENTITY {
+            self.mesh.bounds.map(|p| Vec3::from(p).as_dvec3())
+        } else {
+            let m = self.matrix();
+            if !m.is_finite()
+                || m.determinant() <= 0.
+                || !(m.transpose() * m).abs_diff_eq(DMat3::IDENTITY, 1e-6)
+            {
+                return Err("invalid instance rotation".into());
+            }
+            // Rotating the local box overestimates the extent of sparse or
+            // curved parts. Find the actual extrema of the rendered mesh.
+            let mut lo = DVec3::splat(f64::INFINITY);
+            let mut hi = -lo;
+            for &p in &self.mesh.positions {
+                let p = m * Vec3::from(p).as_dvec3();
+                lo = lo.min(p);
+                hi = hi.max(p);
+            }
+            [lo, hi]
+        };
+        let [a, b] = [lo, hi].map(|p| (p + shift).as_vec3());
+        if !a.is_finite()
+            || !b.is_finite()
+            || (0..3).any(|axis| a[axis] == b[axis] && lo[axis] != hi[axis])
+        {
+            return Err("invalid transformed bounds".into());
+        }
+        Ok([a, b])
+    }
 }
 
 pub struct Scene {
@@ -61,6 +113,14 @@ struct WireBody {
 }
 
 const SCENE_V1: &[u8] = b"CADSC\x01";
+const SCENE_V2: &[u8] = b"CADSC\x02";
+
+#[derive(Serialize, Deserialize)]
+struct PlacedBody {
+    body: WireBody,
+    rotation: [[f32; 3]; 3],
+    tessellation: Option<Tessellation>,
+}
 
 impl Scene {
     /// Store each distinct mesh once. Acceleration is rebuilt locally on decode.
@@ -71,33 +131,60 @@ impl Scene {
             if mesh == packets.len() {
                 packets.push(b.mesh.as_ref());
             }
-            instances.push(WireBody {
-                mesh: mesh as u32,
-                instance: b.instance,
-                part: b.part,
-                translation: b.translation,
-                visible: b.visible,
-                color: b.color,
+            instances.push(PlacedBody {
+                body: WireBody {
+                    mesh: mesh as u32,
+                    instance: b.instance,
+                    part: b.part,
+                    translation: b.translation,
+                    visible: b.visible,
+                    color: b.color,
+                },
+                rotation: b.rotation,
+                tessellation: b.tessellation,
             });
         }
-        crate::encode_tagged(SCENE_V1, &(packets, instances))
+        crate::encode_tagged(SCENE_V2, &(packets, instances))
     }
 
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
-        let payload = bytes
-            .strip_prefix(SCENE_V1)
-            .ok_or("missing or unsupported scene schema version")?;
-        let (packets, instances): (Vec<Packet>, Vec<WireBody>) = crate::wire_options(payload)
-            .deserialize(payload)
-            .map_err(|e| e.to_string())?;
+        let (packets, instances): (Vec<Packet>, Vec<PlacedBody>) =
+            if let Some(payload) = bytes.strip_prefix(SCENE_V2) {
+                crate::wire_options(payload)
+                    .deserialize(payload)
+                    .map_err(|e| e.to_string())?
+            } else if let Some(payload) = bytes.strip_prefix(SCENE_V1) {
+                let (packets, old): (_, Vec<WireBody>) = crate::wire_options(payload)
+                    .deserialize(payload)
+                    .map_err(|e| e.to_string())?;
+                (
+                    packets,
+                    old.into_iter()
+                        .map(|body| PlacedBody {
+                            body,
+                            rotation: Body::IDENTITY,
+                            tessellation: None,
+                        })
+                        .collect(),
+                )
+            } else {
+                return Err("missing or unsupported scene schema version".into());
+            };
         let meshes: Vec<_> = packets.into_iter().map(Arc::new).collect();
         let mut bodies = Vec::with_capacity(instances.len());
-        for b in instances {
+        for PlacedBody {
+            body: b,
+            rotation,
+            tessellation,
+        } in instances
+        {
             let mesh = meshes
                 .get(b.mesh as usize)
                 .ok_or("invalid mesh reference")?;
             bodies.push(Body {
                 mesh: mesh.clone(),
+                rotation,
+                tessellation,
                 instance: b.instance,
                 part: b.part,
                 translation: b.translation,
@@ -116,6 +203,8 @@ impl Scene {
     pub fn single(packet: Packet) -> Self {
         Self::new(vec![Body {
             mesh: Arc::new(packet),
+            rotation: Body::IDENTITY,
+            tessellation: None,
             instance: InstanceId(0),
             part: PartId(0),
             translation: [0.; 3],
@@ -141,9 +230,15 @@ impl Scene {
             if !ids.insert(body.instance) {
                 return Err("duplicate instance ID".into());
             }
-            let shift = Vec3::from(body.translation);
-            if !shift.is_finite() || body.color.iter().any(|v| !(0. ..=1.).contains(v)) {
-                return Err("invalid instance translation or RGB".into());
+            if body.color.iter().any(|v| !(0. ..=1.).contains(v)) {
+                return Err("invalid instance RGB".into());
+            }
+            if body.tessellation.is_some_and(|t| {
+                [t.linear, t.angular]
+                    .iter()
+                    .any(|v| !v.is_finite() || *v <= 0.)
+            }) {
+                return Err("invalid tessellation settings".into());
             }
             let id = match shared.entry(Arc::as_ptr(&body.mesh)) {
                 std::collections::hash_map::Entry::Occupied(e) => *e.get(),
@@ -156,15 +251,7 @@ impl Scene {
                 }
             };
             mesh_ids.push(id);
-            let [a, b] = body.mesh.bounds.map(|p| Vec3::from(p) + shift);
-            if !a.is_finite()
-                || !b.is_finite()
-                || (0..3).any(|axis| {
-                    a[axis] == b[axis] && body.mesh.bounds[0][axis] != body.mesh.bounds[1][axis]
-                })
-            {
-                return Err("invalid transformed bounds".into());
-            }
+            let [a, b] = body.world_bounds()?;
             all_lo = all_lo.min(a);
             all_hi = all_hi.max(b);
             boxes.push(Leaf::new(a, b));
@@ -194,6 +281,16 @@ impl Scene {
     }
     pub fn bounds(&self) -> [[f32; 3]; 2] {
         self.bounds
+    }
+
+    pub fn contains_hit(&self, hit: Hit) -> bool {
+        self.bodies.iter().any(|body| {
+            body.visible
+                && body.instance == hit.instance
+                && body.part == hit.part
+                && body.mesh.revision == hit.revision
+                && body.mesh.faces.get(hit.triangle as usize) == Some(&hit.face.0)
+        })
     }
 
     /// Retained flat node and per-instance index buffers; excludes input and build scratch.
@@ -226,10 +323,17 @@ impl Scene {
                 return;
             }
             let mesh = &body.mesh;
-            let local = Ray {
+            let mut local = Ray {
                 o: world.o - Vec3::from(body.translation).as_dvec3(),
                 ..world
             };
+            if body.rotation != Body::IDENTITY {
+                // Invert the actual f32 matrix in double precision. Keep
+                // direction unnormalized so t is still a world distance.
+                let inverse = body.matrix().inverse();
+                local.o = inverse * local.o;
+                local.d = inverse * local.d;
+            }
             let mut visit_triangle = |j: usize| {
                 let Some(t) = local.intersect(mesh.vertices(mesh.triangles[j])) else {
                     return;

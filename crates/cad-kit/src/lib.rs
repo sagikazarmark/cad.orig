@@ -5,10 +5,7 @@ use parameters::{Design, Diagnostic, Parameters};
 use preview::{Body, InstanceId, PartId, Scene};
 use serde::Serialize;
 use serde_json::{Value, json};
-use std::{
-    collections::{HashMap, HashSet},
-    sync::Arc,
-};
+use std::{collections::HashSet, sync::Arc};
 
 mod cache;
 mod export;
@@ -245,36 +242,24 @@ impl Job {
                 .map(|p| pending.mesh(p, quality))
                 .collect::<Result<Vec<_>>>()?;
             let meshed = now();
-            // Bake one packet per distinct orientation. All translated copies
-            // share its vertices, BVH and GPU buffers on each canvas.
-            let mut packets: HashMap<_, Arc<preview::Packet>> = HashMap::new();
+            // Keep the worker's local coordinates for every occurrence.
+            let packets = meshes
+                .iter()
+                .map(|mesh| packet(mesh, revision).map(Arc::new))
+                .collect::<Result<Vec<_>>>()?;
+            let t = quality.tessellation();
+            let tessellation = Some(preview::Tessellation {
+                linear: t.deflection_linear,
+                angular: t.deflection_angular,
+                relative_linear: t.relative_linear,
+            });
             let mut bodies = Vec::new();
             for (index, &Instance { part, pose }) in assembly.instances.iter().enumerate() {
-                let key = (part, pose.rotation.map(f64::to_bits));
-                let mesh = match packets.entry(key) {
-                    std::collections::hash_map::Entry::Occupied(e) => e.get().clone(),
-                    std::collections::hash_map::Entry::Vacant(e) => {
-                        let mesh = meshes[part].as_ref();
-                        let packet = if pose.rotation == [0.; 3] {
-                            packet(mesh, revision)?
-                        } else {
-                            let mut mesh = mesh.clone();
-                            let q = pose.rotation();
-                            for p in mesh
-                                .vertices
-                                .iter_mut()
-                                .chain(&mut mesh.normals)
-                                .chain(&mut mesh.edges)
-                            {
-                                *p = q * *p;
-                            }
-                            packet(&mesh, revision)?
-                        };
-                        e.insert(Arc::new(packet)).clone()
-                    }
-                };
+                let q = pose.rotation();
                 bodies.push(Body {
-                    mesh,
+                    mesh: packets[part].clone(),
+                    tessellation,
+                    rotation: [V::X, V::Y, V::Z].map(|axis| (q * axis).as_vec3().to_array()),
                     part: PartId(part as u32),
                     instance: InstanceId(index as u32),
                     translation: pose.translation.map(|v| v as f32),

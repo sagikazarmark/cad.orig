@@ -1,5 +1,7 @@
 //! Shared, single-sample CAD renderer. One pipeline owner per GPU device/target format.
 mod geometry;
+mod metrics;
+pub use metrics::{Counters, Metrics, Writes};
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests;
 #[cfg(all(target_arch = "wasm32", any(feature = "webgpu", feature = "webgl")))]
@@ -8,7 +10,7 @@ mod web;
 pub use web::Web;
 
 use bytemuck::{Pod, Zeroable};
-use geometry::{Batch, InstanceData};
+use geometry::{Batches, InstanceData};
 use preview::{Camera, Hit, Scene};
 use wgpu::*;
 
@@ -51,7 +53,9 @@ pub struct Pipeline {
     line: RenderPipeline,
     uniform: Buffer,
     group: BindGroup,
-    batches: Vec<Batch>,
+    batches: Batches,
+    pending: Counters,
+    metrics: Metrics,
     depth: Option<(u32, u32, TextureView)>,
 }
 
@@ -143,7 +147,8 @@ impl Pipeline {
         let instances = VertexBufferLayout {
             array_stride: size_of::<InstanceData>() as u64,
             step_mode: VertexStepMode::Instance,
-            attributes: &vertex_attr_array![3=>Float32x3,4=>Float32x3,5=>Uint32x3],
+            attributes: &vertex_attr_array![3=>Float32x3,4=>Float32x3,5=>Uint32x3,
+                6=>Float32x3,7=>Float32x3,8=>Float32x3],
         };
         let solid = make(
             "vertex",
@@ -163,25 +168,27 @@ impl Pipeline {
                 },
             ],
         );
-        let line = make(
-            "line",
-            PrimitiveTopology::LineList,
-            &[
-                position,
-                VertexBufferLayout {
-                    attributes: &vertex_attr_array![3=>Float32x3],
-                    ..instances
-                },
-            ],
-        );
+        let line = make("line", PrimitiveTopology::LineList, &[position, instances]);
         Self {
             solid,
             line,
             uniform,
             group,
-            batches: vec![],
+            batches: Batches::default(),
+            pending: Counters::default(),
+            metrics: Metrics::default(),
             depth: None,
         }
+    }
+
+    /// For comparisons, bypass cross-scene retention on subsequent uploads.
+    pub fn set_uncached(&mut self, uncached: bool) {
+        self.metrics.uncached = uncached;
+    }
+
+    /// Most recent submitted draw and cumulative counters for this pipeline.
+    pub fn metrics(&self) -> Metrics {
+        self.metrics
     }
 
     /// Returns payload bytes queued, excluding the per-frame view uniform.
@@ -191,9 +198,12 @@ impl Pipeline {
         queue: &Queue,
         scene: &Scene,
     ) -> Result<u64, String> {
-        let (batches, bytes) = geometry::upload(device, queue, scene, &self.batches)?;
+        let (batches, delta) =
+            geometry::upload(device, queue, scene, &self.batches, self.metrics.uncached)?;
+        self.pending.add(delta);
+        batches.metrics(&mut self.metrics);
         self.batches = batches;
-        Ok(bytes)
+        Ok(delta.geometry.bytes + delta.instances.bytes)
     }
 
     pub fn draw(
@@ -260,16 +270,19 @@ impl Pipeline {
             });
             pass.set_pipeline(&self.solid);
             pass.set_bind_group(0, &self.group, &[]);
-            for batch in &self.batches {
-                batch.draw(&mut pass);
-            }
+            self.batches.draw(&mut pass);
             if style.edges {
                 pass.set_pipeline(&self.line);
-                for batch in &self.batches {
-                    batch.draw_lines(&mut pass);
-                }
+                self.batches.draw_lines(&mut pass);
             }
         }
         queue.submit([encoder.finish()]);
+        // Attribute the pipeline's one uniform allocation to its first draw.
+        self.pending.uniforms.write(
+            self.uniform.size(),
+            self.metrics.total.uniforms.allocations == 0,
+        );
+        self.metrics.frame = std::mem::take(&mut self.pending);
+        self.metrics.total.add(self.metrics.frame);
     }
 }

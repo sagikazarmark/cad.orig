@@ -27,9 +27,9 @@ fn pixels() {
     let h = scene.pick(&camera, 0.5, 0.5).unwrap();
     assert_eq!(
         pipe.upload_scene(&device, &queue, &scene).unwrap(),
-        24 * 28 + 12 * 12 + 12 * 24 + 36
+        24 * 28 + 12 * 12 + 12 * 24 + 72
     );
-    assert_eq!(pipe.upload_scene(&device, &queue, &scene).unwrap(), 36);
+    assert_eq!(pipe.upload_scene(&device, &queue, &scene).unwrap(), 72);
     let size = Extent3d {
         width: 256,
         height: 256,
@@ -82,6 +82,9 @@ fn pixels() {
         device.poll(PollType::Wait).unwrap();
         let pixels = read.slice(..).get_mapped_range().to_vec();
         read.unmap();
+        pixels
+    };
+    let counts = |pixels: &[u8]| {
         let rgba = pixels.as_chunks::<4>().0;
         let orange = rgba
             .iter()
@@ -90,7 +93,7 @@ fn pixels() {
         let dark = rgba.iter().filter(|p| p[0] < 10 && p[1] < 15).count();
         (orange, dark)
     };
-    let mut single = |hit, part, edges| render(&mut pipe, &camera, hit, part, edges);
+    let mut single = |hit, part, edges| counts(&render(&mut pipe, &camera, hit, part, edges));
     assert_eq!(single(None, false, false), (0, 0));
     assert_eq!(single(Some(Hit { revision: 1, ..h }), false, false), (0, 0));
     assert_eq!(
@@ -116,13 +119,83 @@ fn pixels() {
     front.instance = InstanceId(u32::MAX);
     let pair = Scene::new(vec![front, scene.bodies()[0].clone()]).unwrap();
     let top = Pose::oriented(Orientation::Top).view(&pair, 1., Projection::Orthographic);
-    assert_eq!(pipe.upload_scene(&device, &queue, &pair).unwrap(), 72);
-    assert_eq!(pipe.batches.len(), 1);
-    let rear = render(&mut pipe, &top, Some(h), true, false);
-    let near = render(&mut pipe, &top, pair.pick(&top, 0.5, 0.5), true, false);
+    assert_eq!(pipe.upload_scene(&device, &queue, &pair).unwrap(), 144);
+    assert_eq!(pipe.metrics().entries, 1);
+    let rear = counts(&render(&mut pipe, &top, Some(h), true, false));
+    let near = counts(&render(
+        &mut pipe,
+        &top,
+        pair.pick(&top, 0.5, 0.5),
+        true,
+        false,
+    ));
     println!("overlap rear={rear:?} front={near:?}");
     assert_eq!(rear.0, 0);
     assert!(near.0 > 100);
+    let stats = pipe.metrics();
+    assert_eq!(
+        stats.total.geometry,
+        Writes {
+            bytes: 1104,
+            uploads: 5,
+            allocations: 5
+        }
+    );
+    assert_eq!(
+        stats.total.instances,
+        Writes {
+            bytes: 288,
+            uploads: 3,
+            allocations: 2
+        }
+    );
+    assert_eq!(
+        stats.total.uniforms,
+        Writes {
+            bytes: 768,
+            uploads: 8,
+            allocations: 1
+        }
+    );
+    assert_eq!(stats.frame.geometry, Writes::default());
+    assert_eq!(stats.frame.instances, Writes::default());
+
+    // A decoded revision with different orientation, colour and placement.
+    // Check solid shading, edges and selection against an independent CPU
+    // bake as well as forced cold uploads.
+    let mut moved = scene.bodies()[0].clone();
+    moved.rotation = [[0., 1., 0.], [-1., 0., 0.], [0., 0., 1.]];
+    moved.translation = [120., 7., -3.];
+    moved.color = [0.83, 0.15, 0.35];
+    std::sync::Arc::make_mut(&mut moved.mesh).revision = 2;
+    let rotated = Scene::decode(&Scene::new(vec![moved.clone()]).unwrap().encode()).unwrap();
+    let mut baked = (*moved.mesh).clone();
+    for [x, y, _] in baked.positions.iter_mut().chain(&mut baked.normals) {
+        (*x, *y) = (-*y, *x);
+    }
+    baked.bounds = [[-60., 0., 0.], [0., 90., 38.]];
+    moved.mesh = std::sync::Arc::new(baked);
+    moved.rotation = preview::Body::IDENTITY;
+    let reference = Scene::new(vec![moved]).unwrap();
+    let cam = Pose::default().view(&rotated, 1., Projection::Orthographic);
+    let selected = rotated.pick(&cam, 0.5, 0.5).unwrap();
+    assert_eq!(rotated.bounds(), reference.bounds());
+    assert_eq!(selected.revision, 2);
+    assert_eq!(pipe.upload_scene(&device, &queue, &rotated).unwrap(), 72);
+    let cached = render(&mut pipe, &cam, Some(selected), false, true);
+    assert_eq!(pipe.metrics().frame.hits, 1);
+    assert_eq!(pipe.metrics().frame.geometry, Writes::default());
+    assert!(counts(&cached).0 > 100);
+    let stale = render(&mut pipe, &cam, Some(h), false, true);
+    assert_eq!(counts(&stale).0, 0);
+    pipe.set_uncached(true);
+    for scene in [&rotated, &reference] {
+        assert_eq!(pipe.upload_scene(&device, &queue, scene).unwrap(), 1176);
+        assert_eq!(render(&mut pipe, &cam, Some(selected), false, true), cached);
+        assert_eq!(pipe.metrics().frame.misses, 1);
+        assert_eq!(pipe.metrics().frame.instances.allocations, 0);
+        assert_eq!(pipe.metrics().frame.geometry.bytes, 1104);
+    }
 }
 
 #[test]

@@ -279,6 +279,14 @@ impl Web {
         self.diagnostics.clone()
     }
 
+    pub fn set_uncached(&mut self, uncached: bool) {
+        self.pipe.set_uncached(uncached);
+    }
+
+    pub fn metrics(&self) -> super::Metrics {
+        self.pipe.metrics()
+    }
+
     fn check(&self) -> Result<(), String> {
         if let Context::Gl(gl) = &self.context
             && gl.is_context_lost()

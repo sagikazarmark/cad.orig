@@ -3,7 +3,8 @@ use dioxus::{prelude::*, web::WebEventExt};
 use gloo_events::EventListener;
 use gloo_render::{AnimationFrame, request_animation_frame};
 pub use preview::{Hit, Orientation, Pose, Projection, Scene};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
+pub use view_wgpu::{Counters, Metrics, Writes};
 use view_wgpu::{Style, Web};
 use wasm_bindgen::JsCast;
 use web_sys::HtmlCanvasElement;
@@ -30,6 +31,9 @@ pub struct Frame {
     pub submit_ms: f64,
     pub upload_ms: f64,
     pub uploaded: u64,
+    pub gpu: Metrics,
+    pub bounds: [[f32; 3]; 2],
+    pub revision: Option<u32>,
     pub pose: Pose,
     pub selected: Option<Hit>,
     pub pick_ms: Option<f64>,
@@ -83,6 +87,9 @@ impl Surface {
                 submit_ms: submitted - start,
                 upload_ms,
                 uploaded,
+                gpu: self.gpu.metrics(),
+                bounds: mesh.0.bounds(),
+                revision: mesh.0.bodies().first().map(|b| b.mesh.revision),
                 pose,
                 selected: style.selected,
                 pick_ms: None,
@@ -92,8 +99,8 @@ impl Surface {
     }
 }
 
-#[derive(Clone, Copy)]
 struct Drag {
+    scene: Weak<Scene>,
     id: i32,
     x: f32,
     y: f32,
@@ -107,6 +114,9 @@ struct Drag {
 #[component]
 pub fn Viewport(
     mesh: Geometry,
+    /// Diagnostic mode, fixed for the lifetime of this mount.
+    #[props(default)]
+    uncached: bool,
     #[props(default = Orientation::Isometric)] orientation: Orientation,
     #[props(default = Projection::Orthographic)] projection: Projection,
     #[props(default = true)] show_axes: bool,
@@ -156,12 +166,7 @@ pub fn Viewport(
             let pose = pose();
             let mut selected = hit();
             if let Some(h) = selected
-                && !mesh.0.bodies().iter().any(|b| {
-                    b.visible
-                        && b.instance == h.instance
-                        && b.mesh.revision == h.revision
-                        && b.part == h.part
-                })
+                && !mesh.0.contains_hit(h)
             {
                 selected = None;
                 hit.set(None);
@@ -214,7 +219,8 @@ pub fn Viewport(
                         error.set("WebGL context lost. Remount to retry.".into());
                     });
                     match Web::new(canvas.clone()).await {
-                        Ok(gpu) => {
+                        Ok(mut gpu) => {
+                            gpu.set_uncached(uncached);
                             if let Some(report) = onready { report.call(gpu.diagnostics()); }
                             surface.set(Some(Surface { canvas, gpu, geometry: None, _lost: lost }));
                             ready.set(true);
@@ -232,9 +238,10 @@ pub fn Viewport(
                 },
                 onpointerdown: move |e| {
                     let ev = e.data().as_web_event();
-                    if let Some(s) = &*surface.peek() {
+                    if let Some(s) = &*surface.peek() && let Some(shown) = &s.geometry {
                         let _ = s.canvas.set_pointer_capture(ev.pointer_id());
-                        drag.set(Some(Drag { id: ev.pointer_id(), x: ev.client_x() as f32,
+                        drag.set(Some(Drag { scene: Rc::downgrade(&shown.0),
+                            id: ev.pointer_id(), x: ev.client_x() as f32,
                             y: ev.client_y() as f32, distance: 0., pan: ev.shift_key() || ev.button()!=0 }));
                     }
                 },
@@ -257,7 +264,9 @@ pub fn Viewport(
                     let ev = e.data().as_web_event();
                     if let Some(d) = drag.write().take()
                         && d.id == ev.pointer_id() && d.distance < 4.
-                        && let Some(s) = &*surface.peek() {
+                        && let Some(s) = &*surface.peek()
+                        && s.geometry.as_ref() == Some(&mesh)
+                        && d.scene.upgrade().is_some_and(|scene| Rc::ptr_eq(&scene, &mesh.0)) {
                         let rect = s.canvas.get_bounding_client_rect();
                         if rect.width() == 0. || rect.height() == 0. {return;}
                         let x = (f64::from(ev.client_x()) - rect.left()) / rect.width();

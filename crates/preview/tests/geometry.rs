@@ -1,10 +1,12 @@
-use glam::{Mat4, Vec3};
+use glam::{Mat3, Mat4, Vec3};
 use preview::*;
 use std::sync::Arc;
 
 fn body(id: u32, mesh: &Arc<Packet>, translation: [f32; 3]) -> Body {
     Body {
         mesh: mesh.clone(),
+        rotation: Body::IDENTITY,
+        tessellation: None,
         instance: InstanceId(id),
         part: PartId(42),
         translation,
@@ -139,6 +141,111 @@ fn axis_parallel_boundary_hit_and_clipped_surface() {
 }
 
 #[test]
+fn rigid_instances_match_baked_mesh_and_reject_stale_hits() {
+    let mesh = Arc::new(Packet::fixed());
+    let shift = Vec3::new(133., -17., 5.);
+    let rotation = Mat3::from_rotation_z(0.73) * Mat3::from_rotation_y(-0.49);
+    let mut placed = body(5, &mesh, shift.into());
+    placed.rotation = rotation.to_cols_array_2d();
+    let other = body(1, &mesh, [-32., -17., 0.]);
+    let scene = Scene::new(vec![other.clone(), placed.clone()]).unwrap();
+    let scene = Scene::decode(&scene.encode()).unwrap();
+    let transform = |p| rotation * Vec3::from(p);
+    let baked = Packet::new(
+        0,
+        mesh.positions
+            .iter()
+            .map(|&p| (transform(p) + shift).into())
+            .collect(),
+        mesh.normals.iter().map(|&p| transform(p).into()).collect(),
+        mesh.triangles.clone(),
+        mesh.faces.clone(),
+    )
+    .unwrap();
+    let reference = Scene::new(vec![other, body(5, &Arc::new(baked), [0.; 3])]).unwrap();
+    for (a, b) in scene.bounds().into_iter().zip(reference.bounds()) {
+        assert!(Vec3::from(a).abs_diff_eq(b.into(), 2e-5), "{a:?} {b:?}");
+    }
+    let mut hits = vec![];
+    for orientation in [Orientation::Top, Orientation::Front, Orientation::Isometric] {
+        for projection in [Projection::Orthographic, Projection::Perspective] {
+            let cam = Pose::oriented(orientation).view(&scene, 1., projection);
+            for i in 0..31 {
+                for j in 0..31 {
+                    let (x, y) = (i as f32 / 30., j as f32 / 30.);
+                    let hit = scene.pick(&cam, x, y);
+                    assert_eq!(hit, scene.pick_linear(&cam, x, y));
+                    let expected = reference.pick_linear(&cam, x, y);
+                    let ids = |h: Hit| (h.instance, h.face);
+                    assert_eq!(hit.map(ids), expected.map(ids));
+                    if let (Some(h), Some(e)) = (hit, expected)
+                        && h.instance == InstanceId(5)
+                    {
+                        assert!(Vec3::from(h.position).abs_diff_eq(e.position.into(), 0.002));
+                        assert!((h.distance - e.distance).abs() < 0.002);
+                        hits.push(h);
+                    }
+                }
+            }
+        }
+    }
+    assert!(hits.len() > 100);
+    let hit = hits[0];
+    assert!(scene.contains_hit(hit));
+    assert!(!scene.contains_hit(Hit { revision: 1, ..hit }));
+    assert!(!scene.contains_hit(Hit {
+        face: FaceId(u32::MAX),
+        ..hit
+    }));
+    assert!(!scene.contains_hit(Hit {
+        triangle: u32::MAX,
+        ..hit
+    }));
+    placed.visible = false;
+    assert!(!Scene::new(vec![placed]).unwrap().contains_hit(hit));
+}
+
+#[test]
+fn rotated_bounds_use_vertices_instead_of_local_box_corners() {
+    let mesh = Arc::new(
+        Packet::new(
+            3,
+            vec![[0., 0., 0.], [10., 0., 0.], [0., 10., 0.]],
+            vec![[0., 0., 1.]; 3],
+            vec![[0, 1, 2]],
+            vec![1],
+        )
+        .unwrap(),
+    );
+    let mut placed = body(5, &mesh, [2., 4., 6.]);
+    placed.rotation = Mat3::from_rotation_z(std::f32::consts::FRAC_PI_4).to_cols_array_2d();
+    let mut hidden = body(6, &mesh, [200., 400., 600.]);
+    hidden.visible = false;
+    let scene = Scene::new(vec![placed, hidden]).unwrap();
+    let [lo, hi] = scene.bounds().map(Vec3::from);
+    let span = 5. * std::f32::consts::SQRT_2;
+    assert!(lo.abs_diff_eq(Vec3::new(2. - span, 4., 6.), 1e-5));
+    assert!(hi.abs_diff_eq(Vec3::new(2. + span, 4. + span, 6.), 1e-5));
+}
+
+#[test]
+fn reject_scaled_reflected_or_invalid_rotation_and_tessellation() {
+    let mesh = Arc::new(Packet::fixed());
+    for x in [-1., 0., 1.1, f32::NAN, f32::INFINITY] {
+        let mut b = body(1, &mesh, [0.; 3]);
+        b.rotation[0][0] = x;
+        assert!(Scene::new(vec![b]).is_err());
+    }
+    let mut b = body(1, &mesh, [0.; 3]);
+    b.tessellation = Some(Tessellation {
+        linear: 0.1,
+        angular: f64::NAN,
+        relative_linear: false,
+    });
+    assert!(Scene::new(vec![b]).is_err());
+}
+
+#[test]
 fn no_visible_bodies_and_invalid_transforms() {
     let mesh = Arc::new(Packet::fixed());
     let mut b = body(1, &mesh, [0.; 3]);
@@ -187,13 +294,26 @@ fn scene_roundtrip_rebuilds_indices_and_rejects_bad_references() {
     let hit = scene.pick(&camera, 0.5, 0.5).unwrap();
     assert_eq!(Some(hit), original.pick(&camera, 0.5, 0.5));
     assert_eq!(scene.encode(), bytes);
-    // V1 ends with fixed-width instances: three u32s, 2x3 floats and a bool.
-    let last = bytes.len() - 37;
+    // V2 adds nine floats and a None tessellation tag per instance.
+    let last = bytes.len() - (37 + 36 + 1);
     bytes[last] = 1;
     assert!(Scene::decode(&bytes).is_err());
     bytes[last] = 0;
     bytes[5] = 0;
     assert!(matches!(Scene::decode(&bytes),Err(msg) if msg.contains("version")));
+    let mut legacy = b"CADSC\x01".to_vec();
+    let instance = (
+        0u32,
+        InstanceId(5),
+        PartId(42),
+        [0f32; 3],
+        true,
+        [0.5f32; 3],
+    );
+    legacy.extend(bincode::serialize(&(vec![mesh.as_ref()], vec![instance])).unwrap());
+    let decoded = Scene::decode(&legacy).unwrap();
+    assert_eq!(decoded.bodies()[0].rotation, Body::IDENTITY);
+    assert_eq!(decoded.bodies()[0].tessellation, None);
 }
 
 #[test]

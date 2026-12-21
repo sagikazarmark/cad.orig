@@ -1,10 +1,7 @@
+use crate::{Counters, Metrics};
 use bytemuck::{Pod, Zeroable};
-use preview::{Packet, Scene};
-use std::{
-    borrow::Cow,
-    collections::HashMap,
-    sync::{Arc, Weak},
-};
+use preview::{Packet, Scene, Tessellation};
+use std::{borrow::Cow, collections::HashMap, sync::Arc};
 use wgpu::{Buffer, BufferDescriptor, BufferUsages, Device, IndexFormat, Queue, RenderPass};
 
 type Point = [f32; 3];
@@ -15,32 +12,136 @@ pub(super) struct InstanceData {
     translation: Point,
     color: Point,
     ids: [u32; 3],
+    rotation: [Point; 3],
 }
 
-struct Group<'a> {
-    mesh: &'a Arc<Packet>,
+#[derive(Clone)]
+struct Source {
+    mesh: Arc<Packet>,
+    tessellation: Option<Tessellation>,
+}
+
+fn identical<T: Pod>(a: &[T], b: &[T]) -> bool {
+    bytemuck::cast_slice::<_, u8>(a) == bytemuck::cast_slice::<_, u8>(b)
+}
+
+impl PartialEq for Source {
+    fn eq(&self, other: &Self) -> bool {
+        let (a, b) = (&self.mesh, &other.mesh);
+        self.tessellation == other.tessellation
+            && (Arc::ptr_eq(a, b)
+                || (a.units == b.units
+                    && a.bounds == b.bounds
+                    && identical(&a.positions, &b.positions)
+                    && identical(&a.normals, &b.normals)
+                    && a.triangles == b.triangles
+                    && a.faces == b.faces
+                    && a.parts == b.parts
+                    && identical(&a.edges, &b.edges)))
+    }
+}
+
+impl Source {
+    fn packet_bytes(&self) -> u64 {
+        let p = &self.mesh;
+        (p.units.capacity()
+            + (p.positions.capacity() + p.normals.capacity()) * size_of::<Point>()
+            + p.triangles.capacity() * size_of::<[u32; 3]>()
+            + p.faces.capacity() * size_of::<u32>()
+            + p.parts.as_ref().map_or(0, Vec::capacity) * size_of::<u32>()
+            + p.edges.capacity() * size_of::<[Point; 2]>()) as u64
+    }
+}
+
+struct Group {
+    source: Source,
     instances: Vec<InstanceData>,
 }
 
-fn groups(scene: &Scene) -> Vec<Group<'_>> {
+fn groups(scene: &Scene) -> Vec<Group> {
     // Keep first-seen draw order, including for non-consecutive repeats.
-    let mut groups = Vec::new();
-    let mut slots = HashMap::new();
+    let mut groups: Vec<Group> = Vec::new();
     for b in scene.bodies().iter().filter(|b| b.visible) {
-        let slot = slots.entry(Arc::as_ptr(&b.mesh)).or_insert_with(|| {
-            groups.push(Group {
-                mesh: &b.mesh,
-                instances: vec![],
+        let source = Source {
+            mesh: b.mesh.clone(),
+            tessellation: b.tessellation,
+        };
+        let slot = groups
+            .iter()
+            .position(|g| g.source == source)
+            .unwrap_or_else(|| {
+                groups.push(Group {
+                    source,
+                    instances: vec![],
+                });
+                groups.len() - 1
             });
-            groups.len() - 1
-        });
-        groups[*slot].instances.push(InstanceData {
+        groups[slot].instances.push(InstanceData {
+            rotation: b.rotation,
             translation: b.translation,
             color: b.color,
             ids: [b.mesh.revision, b.part.0, b.instance.0],
         });
     }
     groups
+}
+
+// Current draws stay resident regardless of size. Bound the *additional*
+// undo/visibility history by both count and combined CPU/GPU payload.
+const MAX_INACTIVE: usize = 16;
+const MAX_INACTIVE_BYTES: u64 = 16 * 1024 * 1024;
+
+#[derive(Clone)]
+struct Entry<G> {
+    source: Source,
+    geometry: G,
+    bytes: u64,
+}
+
+// Active groups first; older entries follow in most recently used order.
+// Stage a replacement so a failed upload leaves the last scene usable.
+fn prepare<G: Clone>(
+    previous: &[Entry<G>],
+    groups: &[Group],
+    uncached: bool,
+    stats: &mut Counters,
+    mut upload: impl FnMut(&Packet) -> Result<(G, u64), String>,
+) -> Result<Vec<Entry<G>>, String> {
+    let mut entries = Vec::with_capacity(groups.len());
+    let mut used = vec![false; previous.len()];
+    for group in groups {
+        let (geometry, bytes) =
+            if !uncached && let Some(i) = previous.iter().position(|e| e.source == group.source) {
+                used[i] = true;
+                stats.hits += 1;
+                (previous[i].geometry.clone(), previous[i].bytes)
+            } else {
+                stats.misses += 1;
+                upload(&group.source.mesh)?
+            };
+        // Refresh the CPU reference on hits to avoid pinning an old revision.
+        entries.push(Entry {
+            source: group.source.clone(),
+            geometry,
+            bytes,
+        });
+    }
+    if !uncached {
+        let mut budget = MAX_INACTIVE_BYTES;
+        for (entry, used) in previous.iter().zip(used) {
+            if used {
+                continue;
+            }
+            let cost = entry.bytes + entry.source.packet_bytes();
+            if cost <= budget && entries.len() - groups.len() < MAX_INACTIVE {
+                budget -= cost;
+                entries.push(entry.clone());
+            } else {
+                stats.evictions += 1;
+            }
+        }
+    }
+    Ok(entries)
 }
 
 struct Streams<'a> {
@@ -94,8 +195,6 @@ impl<'a> Streams<'a> {
 
 #[derive(Clone)]
 struct Geometry {
-    // Prevent address reuse without retaining the packet's CPU arrays.
-    source: Weak<Packet>,
     positions: Buffer,
     normals: Buffer,
     faces: Buffer,
@@ -104,28 +203,40 @@ struct Geometry {
     lines: Option<(Buffer, u32)>,
 }
 
-pub(super) struct Batch {
-    geometry: Geometry,
-    instances: Buffer,
-    count: u32,
+#[derive(Default)]
+pub(super) struct Batches {
+    entries: Vec<Entry<Geometry>>,
+    instances: Vec<(Buffer, u32)>,
 }
 
-impl Batch {
+impl Batches {
+    pub fn metrics(&self, metrics: &mut Metrics) {
+        metrics.entries = self.entries.len();
+        metrics.resident_bytes = self.entries.iter().map(|e| e.bytes).sum();
+        let inactive = &self.entries[self.instances.len()..];
+        metrics.inactive_bytes = inactive.iter().map(|e| e.bytes).sum();
+        metrics.inactive_packet_bytes = inactive.iter().map(|e| e.source.packet_bytes()).sum();
+    }
+
     pub fn draw(&self, pass: &mut RenderPass<'_>) {
-        let g = &self.geometry;
-        pass.set_vertex_buffer(0, g.positions.slice(..));
-        pass.set_vertex_buffer(1, self.instances.slice(..));
-        pass.set_vertex_buffer(2, g.normals.slice(..));
-        pass.set_vertex_buffer(3, g.faces.slice(..));
-        pass.set_index_buffer(g.indices.slice(..), IndexFormat::Uint32);
-        pass.draw_indexed(0..g.count, 0, 0..self.count);
+        for (entry, (instances, count)) in self.entries.iter().zip(&self.instances) {
+            let g = &entry.geometry;
+            pass.set_vertex_buffer(0, g.positions.slice(..));
+            pass.set_vertex_buffer(1, instances.slice(..));
+            pass.set_vertex_buffer(2, g.normals.slice(..));
+            pass.set_vertex_buffer(3, g.faces.slice(..));
+            pass.set_index_buffer(g.indices.slice(..), IndexFormat::Uint32);
+            pass.draw_indexed(0..g.count, 0, 0..*count);
+        }
     }
 
     pub fn draw_lines(&self, pass: &mut RenderPass<'_>) {
-        if let Some((lines, n)) = &self.geometry.lines {
-            pass.set_vertex_buffer(0, lines.slice(..));
-            pass.set_vertex_buffer(1, self.instances.slice(..));
-            pass.draw(0..*n, 0..self.count);
+        for (entry, (instances, count)) in self.entries.iter().zip(&self.instances) {
+            if let Some((lines, n)) = &entry.geometry.lines {
+                pass.set_vertex_buffer(0, lines.slice(..));
+                pass.set_vertex_buffer(1, instances.slice(..));
+                pass.draw(0..*n, 0..*count);
+            }
         }
     }
 }
@@ -134,7 +245,7 @@ struct Upload<'a> {
     device: &'a Device,
     queue: &'a Queue,
     limit: u64,
-    bytes: u64,
+    writes: crate::Writes,
 }
 
 impl Upload<'_> {
@@ -159,15 +270,15 @@ impl Upload<'_> {
         });
         self.queue
             .write_buffer(&buffer, 0, bytemuck::cast_slice(data));
-        self.bytes += size;
+        self.writes.write(size, true);
         Ok(buffer)
     }
 
-    fn geometry(&mut self, mesh: &Arc<Packet>) -> Result<Geometry, String> {
+    fn geometry(&mut self, mesh: &Packet) -> Result<(Geometry, u64), String> {
+        let start = self.writes.bytes;
         let s = Streams::new(mesh);
         let vertex = BufferUsages::VERTEX;
-        Ok(Geometry {
-            source: Arc::downgrade(mesh),
+        let geometry = Geometry {
             positions: self.buffer("positions", &s.positions, vertex)?,
             normals: self.buffer("normals", &s.normals, vertex)?,
             faces: self.buffer("faces", &s.faces, vertex)?,
@@ -181,7 +292,8 @@ impl Upload<'_> {
                     (s.lines.len() * 2) as u32,
                 ))
             },
-        })
+        };
+        Ok((geometry, self.writes.bytes - start))
     }
 }
 
@@ -189,31 +301,45 @@ pub(super) fn upload(
     device: &Device,
     queue: &Queue,
     scene: &Scene,
-    previous: &[Batch],
-) -> Result<(Vec<Batch>, u64), String> {
+    previous: &Batches,
+    uncached: bool,
+) -> Result<(Batches, Counters), String> {
+    let mut stats = Counters::default();
     let mut upload = Upload {
         device,
         queue,
         limit: device.limits().max_buffer_size,
-        bytes: 0,
+        writes: Default::default(),
     };
-    let existing: HashMap<_, _> = previous
+    let groups = groups(scene);
+    if groups
         .iter()
-        .map(|b| (b.geometry.source.as_ptr(), &b.geometry))
-        .collect();
-    let mut batches = vec![];
-    for g in groups(scene) {
-        let geometry = match existing.get(&Arc::as_ptr(g.mesh)) {
-            Some(&geometry) => geometry.clone(),
-            None => upload.geometry(g.mesh)?,
-        };
-        batches.push(Batch {
-            geometry,
-            instances: upload.buffer("instances", &g.instances, BufferUsages::VERTEX)?,
-            count: g.instances.len() as u32,
-        });
+        .any(|g| size_of_val(g.instances.as_slice()) as u64 > upload.limit)
+    {
+        return Err("instance buffer exceeds device limit".into());
     }
-    Ok((batches, upload.bytes))
+    let entries = prepare(&previous.entries, &groups, uncached, &mut stats, |p| {
+        upload.geometry(p)
+    })?;
+    stats.geometry = std::mem::take(&mut upload.writes);
+    // All fallible mesh preparation is complete. Instance slots have no
+    // identity: rewrite the entire slot and reuse only exact-size buffers.
+    let mut instances = Vec::with_capacity(groups.len());
+    for (i, g) in groups.iter().enumerate() {
+        let count = g.instances.len() as u32;
+        let buffer = if let Some((buffer, n)) = previous.instances.get(i)
+            && *n == count
+        {
+            queue.write_buffer(buffer, 0, bytemuck::cast_slice(&g.instances));
+            upload.writes.write(buffer.size(), false);
+            buffer.clone()
+        } else {
+            upload.buffer("instances", &g.instances, BufferUsages::VERTEX)?
+        };
+        instances.push((buffer, count));
+    }
+    stats.instances = upload.writes;
+    Ok((Batches { entries, instances }, stats))
 }
 
 #[cfg(test)]
@@ -246,10 +372,12 @@ mod tests {
     }
 
     #[test]
-    fn batch_visible_instances_by_allocation() {
+    fn batch_visible_instances_by_content() {
         let mesh = Arc::new(Packet::fixed());
         let body = |i, mesh| Body {
             mesh,
+            rotation: Body::IDENTITY,
+            tessellation: None,
             part: PartId(22),
             instance: InstanceId(i),
             color: [0., 0.1 * i as f32, 1.],
@@ -264,11 +392,131 @@ mod tests {
         ])
         .unwrap();
         let batches = groups(&scene);
-        assert_eq!(batches.len(), 2);
-        assert_eq!(batches[0].instances.len(), 2);
-        let last = batches[0].instances[1];
+        assert_eq!(batches.len(), 1);
+        assert_eq!(batches[0].instances.len(), 3);
+        let last = batches[0].instances[2];
         assert_eq!(last.translation, [400., 0., 0.]);
         assert_eq!(last.color, [0., 0.4, 1.]);
         assert_eq!(last.ids, [0, 22, 4]);
+    }
+
+    fn submit(
+        previous: &[Entry<u32>],
+        scene: &Scene,
+        uncached: bool,
+    ) -> (Vec<Entry<u32>>, Counters) {
+        let mut stats = Counters::default();
+        let entries = prepare(previous, &groups(scene), uncached, &mut stats, |p| {
+            Ok((p.revision, 1024))
+        })
+        .unwrap();
+        (entries, stats)
+    }
+
+    #[test]
+    fn placement_independence_visibility_edits_and_undo() {
+        let mut a = Scene::single(Packet::fixed()).bodies()[0].clone();
+        let mut b = a.clone();
+        b.instance = InstanceId(1);
+        let original = Scene::new(vec![a.clone(), b.clone()]).unwrap();
+        let (first, stats) = submit(&[], &original, false);
+        assert_eq!((stats.misses, stats.hits), (1, 0));
+        Arc::make_mut(&mut a.mesh).revision = 7;
+        Arc::make_mut(&mut b.mesh).revision = 7;
+        b.part = PartId(42);
+        b.translation = [5., 8., 13.];
+        b.rotation = [[0., 1., 0.], [-1., 0., 0.], [0., 0., 1.]];
+        b.color = [0.2; 3];
+        let moved = Scene::new(vec![a.clone(), b.clone()]).unwrap();
+        let moved = Scene::decode(&moved.encode()).unwrap();
+        let (second, stats) = submit(&first, &moved, false);
+        assert_eq!((stats.misses, stats.hits), (0, 1));
+        assert_eq!(second[0].geometry, 0);
+        assert!(Arc::ptr_eq(&second[0].source.mesh, &moved.bodies()[0].mesh));
+        let data = groups(&moved)[0].instances[1];
+        assert_eq!(data.ids, [7, 42, 1]);
+        assert_eq!(data.rotation, b.rotation);
+        assert_eq!(data.color, b.color);
+        assert_eq!(data.translation, b.translation);
+        let (_, stats) = submit(&first, &moved, true);
+        assert_eq!((stats.misses, stats.hits), (1, 0));
+
+        Arc::make_mut(&mut b.mesh).faces[5] += 1;
+        let edited = Scene::new(vec![a.clone(), b.clone()]).unwrap();
+        let (third, stats) = submit(&second, &edited, false);
+        assert_eq!((stats.misses, stats.hits), (1, 1));
+        let (undo, stats) = submit(&third, &moved, false);
+        assert_eq!((stats.misses, stats.hits), (0, 1));
+        let (redo, stats) = submit(&undo, &edited, false);
+        assert_eq!((stats.misses, stats.hits), (0, 2));
+        a.visible = false;
+        b.visible = false;
+        let hidden = Scene::new(vec![a, b]).unwrap();
+        assert!(groups(&hidden).is_empty());
+        let (idle, stats) = submit(&redo, &hidden, false);
+        assert_eq!(stats, Counters::default());
+        let (_, stats) = submit(&idle, &edited, false);
+        assert_eq!((stats.misses, stats.hits), (0, 2));
+    }
+
+    #[test]
+    fn stable_ids_and_matching_bounds_cannot_hide_changed_streams() {
+        let mut body = Scene::single(Packet::fixed()).bodies()[0].clone();
+        body.tessellation = Some(Tessellation {
+            linear: 0.1,
+            angular: 0.3,
+            relative_linear: false,
+        });
+        Arc::make_mut(&mut body.mesh).edges = body.mesh.feature_edges();
+        let scene = Scene::new(vec![body.clone()]).unwrap();
+        let (first, _) = submit(&[], &scene, false);
+        for i in 0..10 {
+            let mut changed = body.clone();
+            let p = Arc::make_mut(&mut changed.mesh);
+            match i {
+                0 => p.positions[0][0] += 0.1,
+                1 => p.normals[0][0] += 0.01,
+                2 => p.triangles[0].rotate_left(1),
+                3 => p.faces[0] += 1,
+                4 => p.edges[0][0][0] += 0.1,
+                5 => p.edges.clear(),
+                6 => p.parts = Some(vec![1; p.faces.len()]),
+                7 => changed.tessellation.as_mut().unwrap().linear *= 2.,
+                8 => changed.tessellation.as_mut().unwrap().angular *= 2.,
+                _ => changed.tessellation.as_mut().unwrap().relative_linear = true,
+            }
+            let scene = Scene::new(vec![changed]).unwrap();
+            let (_, stats) = submit(&first, &scene, false);
+            assert_eq!((stats.misses, stats.hits), (1, 0), "case {i}");
+        }
+    }
+
+    #[test]
+    fn evict_by_count_and_payload_and_retry_cold() {
+        let mut entries = vec![];
+        for i in 0..MAX_INACTIVE + 2 {
+            let mut mesh = Packet::fixed();
+            mesh.faces[0] = i as u32;
+            let (next, stats) = submit(&entries, &Scene::single(mesh), false);
+            assert_eq!(stats.evictions, u64::from(i > MAX_INACTIVE));
+            entries = next;
+        }
+        assert_eq!(entries.len(), MAX_INACTIVE + 1);
+        let original = Scene::single(Packet::fixed());
+        let (mut entries, stats) = submit(&entries, &original, false);
+        assert_eq!(stats.misses, 1);
+        entries[0].bytes = MAX_INACTIVE_BYTES;
+        let (entries, stats) = submit(&entries, &Scene::new(vec![]).unwrap(), false);
+        assert_eq!(stats.evictions, 1);
+        assert_eq!(submit(&entries, &original, false).1.misses, 1);
+        let failed = prepare(
+            &entries,
+            &groups(&original),
+            false,
+            &mut Counters::default(),
+            |_| Err("failure".into()),
+        );
+        assert!(failed.is_err());
+        assert_eq!(entries.len(), MAX_INACTIVE);
     }
 }

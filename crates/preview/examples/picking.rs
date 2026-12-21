@@ -67,6 +67,8 @@ fn grid(source: &Packet, side: usize, shared: bool) -> Vec<Body> {
     (0..if shared { side * side } else { 1 })
         .map(|i| Body {
             mesh: mesh.clone(),
+            rotation: Body::IDENTITY,
+            tessellation: None,
             instance: InstanceId(i as u32),
             part: PartId(1),
             visible: true,

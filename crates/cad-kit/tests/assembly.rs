@@ -48,7 +48,10 @@ fn placed_bounds_pick_and_sharing() {
     let scene = Scene::decode(&j.scene.encode()).unwrap();
     let b = scene.bodies();
     assert!(Arc::ptr_eq(&b[0].mesh, &b[1].mesh));
-    assert!(!Arc::ptr_eq(&b[0].mesh, &b[2].mesh));
+    assert!(Arc::ptr_eq(&b[0].mesh, &b[2].mesh));
+    assert_ne!(b[0].rotation, b[2].rotation);
+    let t = b[0].tessellation.unwrap();
+    assert_eq!((t.linear, t.angular, t.relative_linear), (0.1, 0.3, false));
     assert_eq!(scene.bounds(), [[-2., 0., 0.], [24., 4., 1.]]);
     let cam = preview::Pose::oriented(Orientation::Top).view(&scene, 1., Projection::Orthographic);
     for (i, x) in [-1., 9., 22.].into_iter().enumerate() {
