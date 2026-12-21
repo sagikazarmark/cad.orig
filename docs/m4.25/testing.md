@@ -37,6 +37,9 @@ CARGO_BUILD_JOBS=6`. Historical checks and current results are separate.
    resolved packages, 16 local members, default preview; SHA-256
    `ed6f303036f1c0ad65965b1a3ccef9f71f28732e7887fc932e9639182e9f9851`).
    The separate `--no-deps` output also compared byte-identically.
+   [Provenance](evidence/provenance.json) records the digests of these
+   path-sensitive snapshots on this machine, both lockfiles and delivered
+   JS, HTML and CSS. Compare metadata on the same host and paths.
    `cargo build --locked --release` passed at the parent root. No change
    to `Cargo.toml`, `Cargo.lock` or `crates/`.
 2. Copied only `projects/dioxus-viewport/` to a new temporary directory,

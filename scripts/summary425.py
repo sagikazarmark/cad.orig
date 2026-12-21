@@ -101,6 +101,20 @@ for key in results[0]:
     a,b = (stats(r[key]) for r in results)
     print(f"{key:26} {a[0]:7.2f}/{a[1]:7.2f} {b[0]:7.2f}/{b[1]:7.2f}",
           "*" if any(y > 1.1*x for x,y in zip(a,b)) else "")
+if root.resolve() == Path("docs/m4.25/evidence").resolve():
+    provenance = read("provenance")
+    for key in ("metadata", "no_deps"):
+        graph = provenance[key]
+        assert graph["before"] == graph["after"] and graph["defaults"] == ["preview"]
+    assert provenance["local_files"]["candidate"] == provenance["local_files"]["base"]
+    assert provenance["application_locks"]["base"] == provenance["Cargo.lock"]
+    assert len(read("packages")) == 3
+    assert len(read("cross")) == 4
+    assert read("probe")["browser"] == devices[0][1]
+    for build in ("base", "candidate"):
+        assert read(build+"-soak") == read("reverse/"+build+"-soak")
+    assert sizes == read("reverse/sizes")
+
 if (root/"probe.json").exists():
     probe = read("probe")
     assert not probe["plain"]["profiled"]
