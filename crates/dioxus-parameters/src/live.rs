@@ -123,20 +123,7 @@ pub fn draft(form: &FormHandle, template: &Design) -> Result<Design, HandleError
     })
 }
 
-/// Keep arbitrary-precision form and file spellings out of comparisons with
-/// the binary64 worker. Integer tokens stay intact for typed validation.
-pub fn normalize_numbers(value: &mut Value) {
-    match value {
-        Value::Number(n) if n.is_f64() => {
-            if let Some(v) = n.as_f64() {
-                *value = Value::from(v);
-            }
-        }
-        Value::Array(a) => a.iter_mut().for_each(normalize_numbers),
-        Value::Object(o) => o.values_mut().for_each(normalize_numbers),
-        _ => {}
-    }
-}
+pub use parameters::normalize_numbers;
 
 struct Live;
 impl FixedObjectRenderer for Live {

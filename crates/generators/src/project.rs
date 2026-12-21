@@ -65,6 +65,7 @@ fn diagnostic(issues: Vec<parameters::Diagnostic>) -> String {
 }
 
 pub fn checked(mut d: Design) -> Result<Design> {
+    parameters::normalize_numbers(&mut d.parameters);
     if d.model == "assembly" && d.model_version == 1 {
         d = crate::assembly::v2::migrate(&d).map_err(diagnostic)?;
     }
@@ -99,8 +100,13 @@ impl Project {
             return Err("Project exceeds 9 MiB".into());
         }
         let mut p: Self = serde_json::from_slice(bytes).map_err(|e| {
+            let path = serde_json::from_slice::<Value>(bytes)
+                .ok()
+                .and_then(|v| parameters::decode::<Self>(&v).err())
+                .map(|d| d.path)
+                .unwrap_or_default();
             format!(
-                "Invalid project JSON at line {}, column {}",
+                "Invalid project JSON {path} at line {}, column {}",
                 e.line(),
                 e.column()
             )

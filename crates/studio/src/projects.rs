@@ -174,6 +174,8 @@ impl Library {
             format!("{error} · unsaved")
         } else if s.deleting {
             "Removing local data".into()
+        } else if !s.local && s.notice.starts_with("Storage unavailable") {
+            "Storage unavailable · session only".into()
         } else if !s.local {
             "Session only".into()
         } else if s.writing {
@@ -521,6 +523,11 @@ pub fn Switcher(desk: Desk, valid: bool) -> Element {
         .map(|p| format!("{} · {}", p.name, p.current().name));
     rsx! {
         div {class:"min-w-0 text-xs",
+            if s.project.is_some(){
+                button{id:"project-shortcut",hidden:true,onclick:move |_|{
+                    if library.local(){library.save();}else{library.backup();}
+                },"Save project"}
+            }
             button{id:"projects",class:"btn btn-sm max-w-full",aria_expanded:"{s.open}",aria_controls:"library",
                 onclick:move |_|{
                     let open=!state.peek().open;
@@ -528,7 +535,7 @@ pub fn Switcher(desk: Desk, valid: bool) -> Element {
                     if open{desk.list(false);}
                 },
                 "Projects"
-                if let Some(title)=current {span {class:"max-w-40 truncate","{title}"}}
+                if let Some(title)=current {span {class:"hidden max-w-40 truncate sm:inline","{title}"}}
             }
             if s.project.is_some()||s.open||!s.notice.is_empty(){
                 div{id:"save-status",role:"status",class:"pt-1 wrap-anywhere","{status}"}

@@ -71,6 +71,12 @@ export class Library {
                 last.onsuccess = () => { if (last.result?.last === id) index.delete('last'); };
                 return null;
             }
+            // Merely opening a project updates the launcher, never evicts
+            // the previous distinct body or invalidates other tabs.
+            if (row?.body === body) {
+                index.put({last: id}, 'last');
+                return expected;
+            }
             const revision = (row?.revision || 0) + 1;
             if (!Number.isSafeInteger(revision)) throw 'Conflict';
             store.put({revision, body, previous: row?.body}, id);
@@ -111,6 +117,15 @@ export function protect(on) {
 export function focusProjects() {
     requestAnimationFrame(() => document.getElementById('projects')?.focus());
 }
+document.addEventListener('keydown', event => {
+    if (event.isComposing || event.defaultPrevented || !(event.ctrlKey || event.metaKey)
+        || event.key.toLowerCase() !== 's') return;
+    const save = document.getElementById('project-shortcut');
+    if (save) {
+        event.preventDefault();
+        save.click();
+    }
+});
 export function downloadProject(text) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], {type:'application/json'}));

@@ -95,6 +95,8 @@ fn app() -> Element {
         original,
     };
     use_hook(move || desk.list(!query().has("model")));
+    let removing = use_memo(move || library.deleting());
+    let form_session = revision_key();
     let mut edit = move |next: Design, committed: bool| {
         import_id += 1;
         message.set(String::new());
@@ -205,15 +207,10 @@ fn app() -> Element {
         .collect::<Vec<_>>();
     rsx! {
         main {
-            inert:library.deleting().then_some(""),
+            inert:removing().then_some(""),
             class: "studio bg-base-100 text-base-content text-sm",
             "data-theme": theme, "data-engine": info,
             onkeydown:move |event| {
-                if !event.is_composing() && event.modifiers().intersects(Modifiers::CONTROL|Modifiers::META)
-                    && event.key()==Key::Character("s".into()) && library.active(){
-                    event.prevent_default();
-                    if library.local(){library.save();}else{library.backup();}
-                }
                 if event.key()==Key::Escape && !event.is_composing() {editor.cancel(); editor.cancel_rack();}
             },
             header {
@@ -338,6 +335,7 @@ fn app() -> Element {
                     ParameterForm {
                         reset_id: revision_key(), spec: spec.clone(), value: current,
                         onchange: move |next: Design| {
+                            if form_session!=*revision_key.peek(){return;}
                             let choice = discrete_edit(&design.peek(), &next, &spec.schema);
                             edit(next, choice);
                         }, external,
