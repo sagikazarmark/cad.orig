@@ -19,6 +19,8 @@ cad=$CARGO_TARGET_DIR/release/cad
 "$cad" validate assembly.json
 "$cad" generate stand.json --out demo --format step,zip
 test -s demo/bom.json
+"$cad" quantities stand.json --json >counts.json
+python3 -c 'import json; assert json.load(open("demo/bom.json")) == json.load(open("counts.json"))'
 sed 's/"lift": 0/"lift": 21/' stand.json >invalid.json
 if "$cad" validate invalid.json; then exit 1; fi
 ln -s "$base/node_modules" node_modules

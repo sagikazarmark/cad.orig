@@ -351,12 +351,17 @@ async function soak(){
   }
 }
 async function third(){
-  await start('?model=test-stand&debug');await ready();
+  await start('?model=washer&debug');await ready();
   await p.click('#create');
-  assert.equal(await p.locator('#create-test-stand').count(),1);
-  await click('Back to design');
-  await p.locator('.parameter-form input').first().waitFor();
+  await p.locator('summary').filter({hasText:/^Lab$/}).click();
+  await accept('create',()=>p.click('#create-test-stand'));
+  const field=p.locator('.parameter-form input[name="/lift"]');
+  await field.fill('21');
+  await p.locator('#export:disabled').waitFor();
+  await field.fill('6');
+  await ready();
   assert.equal((await engine()).manifest.configuration.model,'test-stand');
+  assert.equal((await engine()).manifest.configuration.parameters.lift,6);
   await accept('fork',()=>click('Open as editable assembly'));
   assert.equal((await engine()).manifest.configuration.model,'assembly');
 }
