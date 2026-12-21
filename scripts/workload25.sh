@@ -2,6 +2,7 @@
 # Link-only measurement. Keep the public Workload API in the real worker.
 set -eu
 run=$(mktemp -d out/workload25.XXXXXXXX)
+echo "Comparison directory: $run" >&2
 export OCCT_CACHE="${OCCT_CACHE:-$PWD/target/occt-cache}"
 git archive 8233176 | tar -xf - -C "$run"
 mkdir "$run/target"

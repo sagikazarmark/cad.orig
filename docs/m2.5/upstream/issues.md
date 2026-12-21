@@ -46,3 +46,29 @@ queries also found [Schemaform PR 68](https://github.com/sagikazarmark/schemafor
 - [Allow use_number to preserve decimal text until Focus Exit](https://github.com/sagikazarmark/dioform/issues/145) · [submitted body](drafts/dioform-spelling.md)
 
 - [Document why validate_for_submit() can return true with a parse blocker](https://github.com/sagikazarmark/dioform/issues/146) · [submitted body](drafts/dioform-submit.md)
+
+## Other dispositions
+
+* **Already documented / local decoder.** [Schemaform #31](https://github.com/sagikazarmark/schemaform/issues/31)
+  and [#41](https://github.com/sagikazarmark/schemaform/issues/41) cover
+  `serde_json/arbitrary_precision`. [wire.rs](schemaform/wire.rs) reproduced
+  flattened `f64` failure without Schemaform; the versions and controls
+  are in [the investigation](schemaform.md). Keep the `Number` adapter.
+* **Supported.** [Dioform](dioform.md) has reactive dirty and parse readers.
+  The pending predicate needs both; #146 addresses interpretation of the
+  submit API. There is no separate pending-edits API request.
+* **Intentional.** [DaisyUI](daisy.md) selection does not commit the same
+  value twice. Clear a controlled value on an external change; #67 covers
+  the example. No command-mode API request. No proposed change to the
+  behavior of a native select.
+* **Local integration.** The IME arrow handler and optional group CSS
+  selector belonged to this application. The probes in [testing](../testing.md)
+  exercise the fixes.
+* **Insufficient evidence for an upstream size defect.** The [held-feature
+  probes](../attribution.md) separate validator, rendering and kit usage.
+  They establish costs, without demonstrating a redundant shipped dependency
+  that a supported upstream change could safely eliminate. The plain shell's
+  missing `web-sys/Location` feature is outside the three repositories.
+
+No unresolved drafts or ambiguous submissions. For a rerun, check these
+URLs and the linked investigation records before any new search.

@@ -1,5 +1,5 @@
 // Matched multi-viewport edits; compare with the cold renderer on the same adapter.
-import {diagnostics,frames,serve,session} from './browser05.mjs';
+import {args,diagnostics,frames,serve,session} from './browser05.mjs';
 import {createHash} from 'node:crypto';
 import {PNG} from 'pngjs';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ const count = process.env.SMOKE==='1' ? 2 : 20;
 async function* exercise(mode) {
   const server = await serve(mode==='m2' ? before : after);
   const {page:p,browser,errors} = await session({noGpu:process.env.NO_GPU==='1'});
-  const log = report[mode] = {browser:browser.version(),errors,placements:[]};
+  const log = report[mode] = {browser:browser.version(),args,headed:process.env.HEADED==='1',errors,placements:[]};
   const field = name=>p.locator(`input[name="${name}"]`);
   const row = id=>p.click(`[data-instance="${id}"]`);
   const button = name=>p.getByRole('button',{name,exact:true}).click();
@@ -29,12 +29,28 @@ async function* exercise(mode) {
     return state();
   };
   const capture = async () => {
+    // Submission can precede composition. The three headed windows overlap.
+    await p.bringToFront();
+    await p.evaluate(async ()=>{
+      await window.testGPU?.queue.onSubmittedWorkDone();
+      for (let i=0;i<4;i++) await new Promise(resolve=>requestAnimationFrame(resolve));
+    });
     const images = [];
     for (let i=0;i<3;i++) {
-      const {data} = PNG.sync.read(await p.locator('canvas').nth(i).screenshot());
+      const {data,width,height} = PNG.sync.read(await p.locator('canvas').nth(i).screenshot({
+        path:process.env.SHOTS ? `${process.env.SHOTS}/${mode}-${log.shot||0}-${i}.png` : undefined
+      }));
+      // Fractional CSS canvas rectangles can include the surrounding divider
+      // and the adjacent panel's focus ring. Compare all interior RGBA bytes.
+      const interior = new PNG({width:width-4,height:height-4});
+      PNG.bitblt({data,width,height},interior,2,2,width-4,height-4,0,0);
       assert(new Set(data).size>10);
-      images.push(hash(data));
+      let colored=0;
+      for(let j=0;j<data.length;j+=4) if (Math.abs(data[j]-data[j+2])>40) colored++;
+      assert(colored>500,`empty view ${i} (${mode})`);
+      images.push({width,height,sha256:hash(interior.data)});
     }
+    log.shot = (log.shot||0)+1;
     return images;
   };
   const edit = async action => {
@@ -50,6 +66,8 @@ async function* exercise(mode) {
       },true);
     });
     await p.goto(server.root+'/studio/?model=assembly&multi&debug'+(mode==='uncached'?'&uncached':''));
+    // Exclude non-GPU overlays: text antialiasing can vary across captures.
+    await p.addStyleTag({content:'section .caption,section svg { visibility:hidden !important }'});
     const first = await ready();
     log.device = await diagnostics(p);
     log.initial = await frames(p);
@@ -57,6 +75,7 @@ async function* exercise(mode) {
     assert.equal(first.manifest.cache.solid_builds,3);
     yield;
     for (let i=1;i<=count;i++) {
+      if (process.env.HEADED==='1') await p.bringToFront();
       // Unlike the historical fixed +17° series, change both every time.
       const angle = 17*i/count, x = 2*i/count;
       await field('x').fill(String(x));
@@ -92,7 +111,7 @@ async function* exercise(mode) {
         assert(f.total.uniforms.bytes>old.uniforms.bytes);
       }
       assert(sample.frames.every(f=>!f.hit && f.triangles===log.initial[0].triangles));
-      log.placements.push({...sample,ms,delta,x,angle,worker:e.timings,packetBytes:e.bytes,
+      log.placements.push({...sample,ms,delta,x,angle,bounds:e.manifest.bounds,worker:e.timings,packetBytes:e.bytes,
         decode:e.decode,transfer:e.transfer,encoding:e.encoding});
       yield;
     }
@@ -186,11 +205,16 @@ for (const other of [m2,uncached]) {
 }
 for (const key of ['rotated','highlight','changedPixels','splitPixels']) {
   assert.deepEqual(retained[key],uncached[key],key);
+  assert.deepEqual(retained[key],m2[key],`M2 ${key}`);
 }
 for (const [i,row] of retained.placements.entries()) {
+  const baseline = m2.placements[i].bounds.flat();
+  assert(row.bounds.flat().every((v,k)=>Math.abs(v-baseline[k])<1e-5));
   for (const [j,f] of row.frames.entries()) {
     const cold = uncached.placements[i].frames[j];
     assert.deepEqual(f.bounds,cold.bounds);
+    // UI JSON uses shortest f32 spellings while the manifest promotes to f64.
+    assert.deepEqual(f.bounds.flat().map(Math.fround),row.bounds.flat().map(Math.fround));
     assert.equal(f.bounds.length,2);
     assert(row.delta[j] < uncached.placements[i].delta[j]);
   }

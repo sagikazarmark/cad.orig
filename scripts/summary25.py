@@ -29,7 +29,7 @@ root = Path(sys.argv[1])
 print("# Browser counters\n\nTimes in ms, median / nearest-rank p95. Byte counts are per viewport unless specified.")
 table("Adapter", "Mode", "n", "Apply → last submit", "Worker total", "Encode", "Transfer", "Decode",
       "Worker scene bytes", "Geometry + instance bytes")
-for adapter in ["webgl", "webgpu"]:
+for adapter in ["webgl", "webgpu", "swiftshader"]:
     runs = load(f"{adapter}.json")
     for mode, data in runs.items():
         points = data["placements"]
@@ -83,3 +83,40 @@ for label, predicate in [
 print("\nCumulative single-view counters after the last edit:\n\n```json")
 print(json.dumps(edits[-1]["frame"]["total"], indent=2))
 print("```")
+
+print("\nEach paired difference is M2 minus M2.5 in ms. Dispatch includes any debounce.")
+table("Path", "Pairs", "Faster", "End to end", "Dispatch", "Job", "Packet", "Decode", "After receipt")
+old = load("m2.json")
+new = load("m2.5.json")
+for group in ["cold", "warm", "one bay", "shared clearance", "return to A", "mixed"]:
+    def select(data):
+        if group in ("cold", "warm"):
+            return [r[group] for r in data["startups"]]
+        if group == "mixed":
+            return data["edits"][data["mixedStart"]:]
+        return [r for r in data["edits"] if r["path"] == group or (group == "one bay" and "→" in r["path"])]
+
+    pairs = list(zip(select(old), select(new), strict=True))
+    for a, b in pairs:
+        for key in ["path", "configuration", "instances", "volumes"]:
+            assert a[key] == b[key]
+        assert a["frame"]["triangles"] == b["frame"]["triangles"]
+    line(group, len(pairs), sum(a["ms"] > b["ms"] for a, b in pairs),
+         *(stats(fn(a) - fn(b) for a, b in pairs) for fn in [
+             lambda r: r["ms"], lambda r: r["start"] - r["input"], lambda r: r["total"],
+             lambda r: r["packet"], lambda r: r["decode"], lambda r: r["frame"]["submitted"] - r["received"],
+         ]))
+
+print("\nCold no-store gzip-9 responses (bytes); times from navigation except streaming instantiate.")
+table("Build", "Route", "n", "Raw", "Compressed", "UI WASM gzip", "Streaming", "Form mounted", "Ready")
+routes = load("routes.json")
+for version in ["m2", "m2.5"]:
+    run = routes[version]
+    for path, meta in load(f"{version}.json")["payload"].items():
+        assert run["assets"][path] == meta
+    for name, row in run["routes"].items():
+        points = [s for s in run["samples"] if s["name"] == name]
+        assert len(points) == 20
+        line(version, name, len(points), row["bytes"], row["gzip9"],
+             run["assets"][f"{name}/{name}_bg.wasm"]["gzip9"],
+             *(stats(s[k] for s in points) for k in ("streamMs", "mountMs", "readyMs")))
