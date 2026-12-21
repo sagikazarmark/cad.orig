@@ -101,6 +101,7 @@ pub fn PlacementForm(
     value: Placement,
     onapply: EventHandler<Placement>,
     ondirty: EventHandler<bool>,
+    #[props(default)] frame_only: bool,
 ) -> Element {
     let form = use_form_handle(move || editor(value));
     let fields = Placement::fields();
@@ -148,14 +149,14 @@ pub fn PlacementForm(
                     report(false);
                 }
             },
-            InputField {
+            if !frame_only {InputField {
                 context: form.text(fields.name()),
                 label: "Name",
                 size: InputSize::Sm,
                 class: "w-full min-w-0",
                 required: true,
                 autocomplete: "off",
-            }
+            }}
             div { class: "grid min-w-0 grid-cols-2 gap-3",
                 for (path, label) in [
                     (fields.x(), "X (mm)"),

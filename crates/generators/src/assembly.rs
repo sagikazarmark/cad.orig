@@ -5,6 +5,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::{collections::HashSet, sync::LazyLock};
 
+pub mod reference;
 #[cfg(test)]
 mod tests;
 pub mod v2;
@@ -99,6 +100,10 @@ pub fn components() -> Vec<Spec> {
 }
 
 fn lookup(design: &Design) -> Option<&'static Component> {
+    static STEP: LazyLock<Component> = LazyLock::new(component::<reference::Reference>);
+    if design.model == reference::Reference::ID {
+        return Some(&STEP);
+    }
     COMPONENTS.iter().find(|c| c.spec.id == design.model)
 }
 
@@ -137,6 +142,17 @@ impl Parameters for Document {
 
     fn validate(&self) -> Vec<Diagnostic> {
         let mut issues = v2::Document::from(self.clone()).validate_fields();
+        if self
+            .definitions
+            .iter()
+            .any(|d| d.component.model == reference::Reference::ID)
+        {
+            issues.push(Diagnostic::error(
+                "/definitions",
+                "assembly.component",
+                "STEP references require assembly version 2.",
+            ));
+        }
         for issue in &mut issues {
             if issue.path.starts_with("/instances/") && issue.path.ends_with("/rotation/2") {
                 issue.path.truncate(issue.path.len() - 2);
@@ -168,8 +184,28 @@ impl v2::Document {
         if !issues.is_empty() {
             return issues;
         }
+        let mut asset_bytes = 0;
         for (i, def) in self.definitions.iter().enumerate() {
             let path = format!("/definitions/{i}");
+            if def.component.model == reference::Reference::ID {
+                if !def.reference {
+                    issues.push(Diagnostic::error(
+                        &format!("{path}/reference"),
+                        "assembly.reference",
+                        "An imported STEP component must be reference only.",
+                    ));
+                }
+                asset_bytes += def.component.parameters["step"]
+                    .as_str()
+                    .map_or(0, str::len);
+                if asset_bytes > 384 * 1024 {
+                    issues.push(Diagnostic::error(
+                        &path,
+                        "assembly.assets",
+                        "Limit embedded STEP sources to 384 KiB per design.",
+                    ));
+                }
+            }
             check_id(
                 &def.id,
                 &format!("{path}/id"),
@@ -379,7 +415,16 @@ mod kernel {
             let mut assembly = Assembly::default();
             for def in &self.definitions {
                 let recipe = lookup(&def.component).context("unsupported component")?;
-                let key = serde_json::to_string(&("assembly/solid/v1", &def.component))?;
+                // Manual frame edits affect placement only. The validated digest
+                // identifies the exact imported bytes independently of that frame.
+                let key = if def.component.model == reference::Reference::ID {
+                    serde_json::to_string(&(
+                        "assembly/step/v1",
+                        &def.component.parameters["sha256"],
+                    ))?
+                } else {
+                    serde_json::to_string(&("assembly/solid/v1", &def.component))?
+                };
                 let mut part = cache
                     .part(key, || (recipe.build)(&def.component))
                     .with_context(|| format!("building {}", def.id))?;

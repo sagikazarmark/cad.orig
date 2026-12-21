@@ -117,7 +117,21 @@ try {
   check(spaced,26,4);
   const thick=await commit('thickness 6',()=>field('/thickness').fill('6'));
   check(thick,26,6);
+  const measured=await builds();
+  await p.click('#measure');
+  await p.click('[data-measure="left_hole"]');
+  await p.click('[data-measure="right_hole"]');
+  log.distance=await p.innerText('#distance');
+  assert.match(log.distance,/ΔXYZ 52\.000, 0\.000, 0\.000\s+Analytic · 52\.000 mm/);
+  await p.waitForFunction(()=>document.querySelectorAll('[data-marker]').length===6);
   await p.screenshot({path:`${dir}/attached.png`});
+  const top=await p.locator('canvas').nth(1).boundingBox();
+  await p.mouse.click(top.x+top.width/2,top.y+top.height/2);
+  await p.click('[data-measure="right_hole"]');
+  log.estimate=await p.innerText('#distance');
+  assert.match(log.estimate,/A \(mesh\).*[\s\S]*Mesh estimate/);
+  await p.click('#measure');
+  assert.equal(await builds(),measured);
   await p.click('#handles');
   await p.click('#snap');
   const moveStart=await frames(p), initialBuilds=await builds();
@@ -176,6 +190,22 @@ try {
   const opened=await commit('reopen',()=>load(`${dir}/edited.json`),true);
   assert.deepEqual(opened.configuration,rotatedDoc.configuration);
   const chain=await commit('three-level chain',()=>load('examples/chain.json'));
+  await select('base');
+  await p.click('#handles');
+  await p.click('#space');
+  const arrow=await p.locator('[data-handle="tx"]').first().boundingBox();
+  const origin=[arrow.x+arrow.width/2,arrow.y+arrow.height/2];
+  await p.mouse.move(...origin);
+  await p.mouse.down();
+  await p.mouse.move(origin[0]+40,origin[1]-30,{steps:10});
+  await p.waitForSelector('[data-trial=true]');
+  const shifted=await commit('move chain on rotated local X',()=>p.mouse.up(),true);
+  const dy=shifted.instances[0].pose.translation[1]-20;
+  assert(Math.abs(dy)>0.1);
+  chain.instances.forEach(({pose:{translation:[x,y,z]}},i)=>
+    close(shifted.instances[i].pose.translation,[x,y+dy,z]));
+  await commit('undo chain motion',()=>click('Undo'),true);
+  await p.click('#handles');
   const child=chain.configuration.parameters.instances.find(i=>i.attachment &&
     chain.configuration.parameters.instances.some(j=>j.id===i.attachment.parent && j.attachment));
   assert(child);

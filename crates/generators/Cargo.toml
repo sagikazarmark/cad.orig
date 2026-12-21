@@ -11,6 +11,7 @@ parameters.workspace=true
 serde.workspace=true
 serde_json.workspace=true
 schemars.workspace=true
+sha2="0.10"
 model={path="../model",optional=true}
 cad-kit={workspace=true,optional=true}
 cadrum={workspace=true,optional=true}

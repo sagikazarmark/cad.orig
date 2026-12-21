@@ -5,21 +5,25 @@ use daisy::components::{
     button::{Button, ButtonSize},
     checkbox::{Checkbox, CheckboxSize, CheckboxState},
 };
-use dioxus::prelude::*;
+use dioxus::{prelude::*, web::WebEventExt};
 use dioxus_parameters::{
     ParameterForm,
     placement::{Placement, PlacementForm},
 };
 use dioxus_viewport::{Geometry, Hit};
+use generators::assembly::reference::Reference;
 use generators::assembly::{
     Definition, components,
     v2::{Document, Occurrence},
 };
 use parameters::{Design, Parameters};
+use wasm_bindgen::JsCast;
 
 mod interaction;
+mod measure;
 use interaction::{Action, Tools};
 pub use interaction::{Overlay, Trial};
+pub use measure::{Measure, Measurement};
 
 type Snapshot = (Design, String);
 
@@ -37,6 +41,7 @@ pub struct Session {
     handles: bool,
     local: bool,
     snap: bool,
+    manual: bool,
 }
 
 impl Session {
@@ -78,6 +83,7 @@ pub struct Editor {
     pub trial: Signal<Option<Trial>>,
     pub submitted: Signal<Option<Geometry>>,
     pub exploded: Signal<bool>,
+    pub measurement: Signal<Measurement>,
 }
 
 impl Editor {
@@ -90,6 +96,7 @@ impl Editor {
         self.hidden.set(vec![]);
         self.trial.set(None);
         self.submitted.set(None);
+        self.measurement.set(Measurement::default());
         self.engine.set_draft(false);
         self.selection.set(None);
     }
@@ -110,6 +117,8 @@ impl Editor {
             return;
         }
         state.selected = id;
+        state.manual = false;
+        self.import_id += 1;
         state.epoch += 1;
         state.gesture = None;
         if state.placing || state.invalid {
@@ -129,6 +138,16 @@ impl Editor {
         }
         if let Some(h) = hit {
             let manifest = self.engine.manifest();
+            if self.measurement.peek().active
+                && self.engine.can_export()
+                && !(self.exploded)()
+                && manifest["revision"] == h.revision
+            {
+                self.measurement
+                    .write()
+                    .push(h.position.map(f64::from), false);
+                return;
+            }
             if manifest["revision"] == h.revision
                 && let Some(id) = manifest["instances"][h.instance.0 as usize]["id"].as_str()
                 && self.doc().instances.iter().any(|i| i.id == id)
@@ -142,6 +161,7 @@ impl Editor {
 
     fn show(mut self, design: Design, committed: bool) {
         self.submitted.set(None);
+        self.measurement.set(Measurement::default());
         self.import_id += 1;
         self.selection.set(None);
         self.message.set(String::new());
@@ -233,10 +253,19 @@ impl Editor {
                 doc.definitions[def].component = draft;
             }
             Change::Apply(p) => {
-                let item = &mut doc.instances[index];
-                item.name = p.name;
-                item.translation = [p.x, p.y, p.z];
-                item.rotation = [p.rotation_x, p.rotation_y, p.rotation];
+                if self.session.peek().manual
+                    && doc.definitions[def].component.model == Reference::ID
+                {
+                    let params = &mut doc.definitions[def].component.parameters;
+                    params["translation"] = serde_json::json!([p.x, p.y, p.z]);
+                    params["rotation"] =
+                        serde_json::json!([p.rotation_x, p.rotation_y, p.rotation]);
+                } else {
+                    let item = &mut doc.instances[index];
+                    item.name = p.name;
+                    item.translation = [p.x, p.y, p.z];
+                    item.rotation = [p.rotation_x, p.rotation_y, p.rotation];
+                }
             }
             Change::Replace(next) => doc = next,
             Change::Add(component, name) => {
@@ -244,8 +273,8 @@ impl Editor {
                 id = self.session.write().fresh(&doc);
                 doc.definitions.push(Definition {
                     id: definition.clone(),
+                    reference: component.model == Reference::ID,
                     component,
-                    reference: false,
                 });
                 doc.instances.push(Occurrence {
                     id: id.clone(),
@@ -355,13 +384,12 @@ pub fn Inspector(mut editor: Editor) -> Element {
         .filter(|i| i.definition == def.id)
         .count();
     let choices = use_hook(components);
-    let spec = choices
-        .iter()
-        .find(|s| s.id == def.component.model)
-        .unwrap();
+    let spec = choices.iter().find(|s| s.id == def.component.model);
+    let imported = def.component.model == Reference::ID;
+    let manual = state.manual && imported;
     let epoch = state.epoch;
     let [x, y, z] = item.translation;
-    let placement = Placement {
+    let mut placement = Placement {
         name: item.name.clone(),
         x,
         y,
@@ -370,6 +398,15 @@ pub fn Inspector(mut editor: Editor) -> Element {
         rotation_y: item.rotation[1],
         rotation: item.rotation[2],
     };
+    if manual {
+        let frame = parameters::decode::<Reference>(&def.component.parameters).unwrap();
+        [placement.x, placement.y, placement.z] = frame.translation;
+        [
+            placement.rotation_x,
+            placement.rotation_y,
+            placement.rotation,
+        ] = frame.rotation;
+    }
     let blocked = state.placing || state.invalid || state.action != Action::Idle;
     let referenced = doc
         .instances
@@ -389,12 +426,40 @@ pub fn Inspector(mut editor: Editor) -> Element {
                     rsx!{ Button {key:"{s.id}",size:ButtonSize::Sm,"data-add":s.id,
                         onclick:move |_|editor.change(Change::Add(d.clone(),name.clone())), "+ {s.name}" }}}
                 }
+                label {class:"file btn btn-sm relative overflow-hidden focus-within:outline-2",
+                    "+ STEP reference"
+                    daisy::components::file_input::FileInput {
+                        id:"reference",aria_label:"Import STEP reference",accept:".stp,.step",
+                        class:"absolute inset-0 w-full h-full cursor-pointer opacity-0",
+                        onchange:move |event:FormEvent|{
+                            let input=event.data().as_web_event().target().unwrap().unchecked_into::<web_sys::HtmlInputElement>();
+                            let Some(file)=input.files().and_then(|list|list.get(0)) else{return};
+                            input.set_value("");
+                            editor.import_id+=1;
+                            let id=(editor.import_id)();
+                            spawn(async move {
+                                let result=crate::files::reference(file).await;
+                                if id!=(editor.import_id)() || editor.pending() {return;}
+                                match result {
+                                    Ok(design)=>editor.change(Change::Add(design,"STEP reference".into())),
+                                    Err(message)=>editor.message.set(message),
+                                }
+                            });
+                        }
+                    }
+                }
             }
             div {class:"border-t border-base-300 pt-3",
-                h2 {class:"font-semibold", if item.attachment.is_some() {"Anchor offset"} else {"World placement"} " · {item.id}"}
+                if imported {
+                    p {class:"text-xs mb-2","Embedded STEP · reference only. The manual anchor is local to this definition ({count} copies)."}
+                    Button {id:"manual",size:ButtonSize::Sm,disabled:blocked,onclick:move |_|{
+                        let mut s=editor.session.write();s.manual = !s.manual;s.epoch+=1;
+                    }, if manual {"Edit placement"}else{"Edit manual anchor"}}
+                }
+                h2 {class:"font-semibold", if manual {"Manual anchor"} else if item.attachment.is_some() {"Anchor offset"} else {"World placement"} " · {item.id}"}
                 fieldset {disabled:state.invalid || state.action!=Action::Idle,class:"mt-2 min-w-0",
                     for version in [epoch] {
-                        PlacementForm {key:"{item.id}:{version}", value:placement.clone(),
+                        PlacementForm {key:"{item.id}:{version}", value:placement.clone(),frame_only:manual,
                             ondirty:move |dirty| {
                                 if editor.session.peek().epoch!=version{return;}
                                 editor.import_id+=1;
@@ -417,10 +482,10 @@ pub fn Inspector(mut editor: Editor) -> Element {
                 if count>1 {
                     Button {size:ButtonSize::Sm, onclick:move |_|editor.change(Change::Independent),"Make independent"}
                 }
-                Button {size:ButtonSize::Sm, aria_pressed:"{def.reference}",onclick:move |_|editor.change(Change::Reference),"Reference only"}
+                Button {size:ButtonSize::Sm,disabled:imported, aria_pressed:"{def.reference}",onclick:move |_|editor.change(Change::Reference),"Reference only"}
             }
             if referenced {p {class:"text-xs", "Detach children before removing this parent."}}
-            fieldset {class:"grid min-w-0 gap-2 border-t border-base-300 pt-3",disabled:state.placing || state.action!=Action::Idle,
+            if let Some(spec)=spec {fieldset {class:"grid min-w-0 gap-2 border-t border-base-300 pt-3",disabled:state.placing || state.action!=Action::Idle,
                 onfocusout:move |_|editor.session.write().gesture=None,
                 onpointerup:move |_|editor.session.write().gesture=None,
                 h2 {class:"font-semibold","{spec.name} · {def.id}"}
@@ -428,7 +493,7 @@ pub fn Inspector(mut editor: Editor) -> Element {
                 ParameterForm {spec:spec.clone(),value:def.component.clone(),reset_id:epoch,
                     onchange:move |draft| if editor.session.peek().epoch==epoch {editor.change(Change::Parameters(draft))}
                 }
-            }
+            }}
         }
     }
 }

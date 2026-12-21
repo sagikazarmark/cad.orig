@@ -71,6 +71,7 @@ fn app() -> Element {
         import_id,
         trial: use_signal(|| None),
         submitted,
+        measurement: use_signal(assembly::Measurement::default),
         exploded,
     };
     let mut edit = move |next: Design, committed: bool| {
@@ -322,6 +323,7 @@ fn app() -> Element {
                     }
                     if assembling {
                         assembly::Instances { editor, mesh:mesh() }
+                        assembly::Measure {editor, ready}
                     } else if let Some(g) = mesh() {
                         views::Parts { mesh: g, parts: parts.clone(), selection, whole, hidden }
                     }

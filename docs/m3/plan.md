@@ -9,8 +9,8 @@ Local development only. No upstream writes or publication.
 |---|---|---|
 | P0 | Baseline: review integration contracts, locked headless tests, existing release assets | 26 native tests, adapter and injected diagnostic checks passed; strict CSP expected failure |
 | P0 | A: pin libraries, retire redundant glue, verify both applications, commit separately | `2422f71` passed; [all eight standalone replays](repros/README.md) in `ebb25ac` |
-| P0 | B: shared rigid poses, versioned graph, editor, local gestures, plate demonstration | In progress |
-| P1 | Inspection, interference and bounded reference investigation | Pending B |
+| P0 | B: shared rigid poses, versioned graph, editor, local gestures, plate demonstration | `4f7edb6`, acceptance and independent geometry passed |
+| P1 | Inspection, interference and bounded reference investigation | In progress |
 | Verification | Native/SDK/browser release, independent exports, paired workload, gestures and decision | Pending |
 
 Run inside `devenv shell`: `cargo test --locked --release -p dioxus-parameters

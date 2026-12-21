@@ -1,0 +1,94 @@
+// Exercise the real file picker, worker reader, manual frame and saved asset.
+import {serve,session,diagnostics} from './browser05.mjs';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const out=process.env.RESULTS||'out/reference3';
+await mkdir(out,{recursive:true});
+const server=await serve(process.argv[2]||'dist');
+const {page:p,browser,errors}=await session({noGpu:process.env.NO_GPU==='1'});
+const log={browser:browser.version(),errors,requests:[],steps:[]};
+const ready=async(prev=0)=>{
+  await p.waitForFunction(prev=>{
+    const e=JSON.parse(document.querySelector('main')?.dataset.engine||'null');
+    return e?.failure || (e?.can_export && e.accepted>prev &&
+      [...document.querySelectorAll('section')].filter(el=>el.dataset.frame &&
+          JSON.parse(el.dataset.frame).revision===e.accepted).length===3);
+  },prev);
+  const state=await p.evaluate(()=>JSON.parse(document.querySelector('main').dataset.engine));
+  assert(!state.failure,state.status);
+  return state.manifest;
+};
+const button=name=>p.getByRole('button',{name,exact:true});
+async function change(name,action,warm=true) {
+  const prev=await p.evaluate(()=>JSON.parse(document.querySelector('main').dataset.engine).accepted);
+  await action();
+  const next=await ready(prev);
+  log.steps.push({name,cache:next.cache,revision:next.revision,instances:next.instances});
+  if(warm)assert.equal(next.cache.solid_builds,0);
+  console.log('PASS',name);
+  return next;
+}
+async function save(id,file) {
+  const [dl]=await Promise.all([p.waitForEvent('download'),p.click(id)]);
+  await dl.saveAs(`${out}/${file}`);
+  assert.equal(await dl.failure(),null);
+  await ready();
+}
+async function apply(fields) {
+  for(const [name,value] of Object.entries(fields))
+    await p.fill(`input[name="${name}"]`,String(value));
+  await button('Apply').click();
+}
+try {
+  p.on('request',req=>log.requests.push([req.method(),req.url()]));
+  await p.setViewportSize({width:1500,height:960});
+  await p.goto(server.root+'/studio/?model=assembly&multi&debug');
+  const initial=await ready();
+  log.device=await diagnostics(p);
+  for(const buffer of [Buffer.alloc(262145),Buffer.from('bad STEP')]){
+    await p.setInputFiles('#reference',{name:'bad.step',mimeType:'model/step',buffer});
+    const alert=p.locator('.inputs [role=alert]');
+    await alert.waitFor();
+    if(buffer.length<256)await p.waitForFunction(()=>document.querySelector('.inputs [role=alert]')?.innerText.includes('/step'));
+    assert.equal((await ready()).revision,initial.revision);
+  }
+  const source='examples/asymmetric.step';
+  const imported=await change('import',()=>p.setInputFiles('#reference',source),false);
+  const fixture=imported.configuration.parameters.definitions.at(-1);
+  const id=imported.configuration.parameters.instances.at(-1).id;
+  assert(fixture.reference && imported.parts.at(-1).reference);
+  assert.equal(fixture.component.parameters.sha256,createHash('sha256').update(await readFile(source)).digest('hex'));
+  assert(await button('Reference only').isDisabled());
+  await change('place and rotate',()=>apply({x:50,y:-10,z:8,rotation:90}));
+  await p.click('#manual');
+  await change('move manual frame',()=>apply({x:4,y:3,z:6,rotation_x:30}));
+  await p.click('[data-instance="spacer-left"]');
+  await button('Attach').click();
+  await p.selectOption('#parent-instance',id);
+  await p.selectOption('#parent-anchor','manual');
+  await p.selectOption('#child-anchor','bottom_center');
+  await button('Preview alignment').click();
+  await p.waitForSelector('[data-marker="manual"]');
+  await p.screenshot({path:`${out}/reference.png`});
+  const attached=await change('attach to reference',()=>button('Confirm attachment').click());
+  const pose=attached.instances[1].pose;
+  [...pose.translation,...pose.rotation].forEach((v,i)=>assert(Math.abs(v-[47,-6,14,30,0,90][i])<1e-8));
+  assert.equal(await p.locator(`#target option[value="${fixture.id}"]`).count(),0);
+  await save('#save','reference.json');
+  await save('#bundle','reference.zip');
+  await change('undo',()=>button('Undo').click());
+  const restored=await change('reopen',()=>p.setInputFiles('#import',`${out}/reference.json`));
+  assert.deepEqual(restored.configuration,attached.configuration);
+  assert(log.requests.every(([method,url])=>method==='GET' && url.startsWith(server.root+'/')));
+  assert.deepEqual(errors,[]);
+  log.pass=true;
+} catch(e) {
+  log.failure=e.stack;
+  console.error(errors,await p.locator('body').innerText());
+  await p.screenshot({path:`${out}/failure.png`});
+  throw e;
+} finally {
+  await writeFile(`${out}/results.json`,JSON.stringify(log,null,2)+'\n');
+  await browser.close();server.close();
+}

@@ -1,0 +1,83 @@
+{
+  "format_version": 1,
+  "model": "assembly",
+  "model_version": 2,
+  "parameters": {
+    "definitions": [
+      {
+        "id": "fixture",
+        "component": {
+          "format_version": 1,
+          "model": "step-reference",
+          "model_version": 1,
+          "parameters": {
+            "step": "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('Clipped wedge, top plane z = 9 + x/4 mm'),'2;1');\nFILE_NAME('asymmetric.step','2026-12-21T00:00:00',('Part Studio'),('Part Studio'),'hand authored','Part Studio','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN'));\nENDSEC;\nDATA;\n#1=APPLICATION_CONTEXT('automotive design');\n#2=APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,#1);\n#3=PRODUCT_CONTEXT('',#1,'mechanical');\n#4=PRODUCT('wedge','Clipped wedge','',(#3));\n#5=PRODUCT_DEFINITION_FORMATION('1','',#4);\n#6=PRODUCT_DEFINITION_CONTEXT('part definition',#1,'design');\n#7=PRODUCT_DEFINITION('design','',#5,#6);\n#8=PRODUCT_DEFINITION_SHAPE('','',#7);\n#9=SHAPE_DEFINITION_REPRESENTATION(#8,#10);\n#10=FACETED_BREP_SHAPE_REPRESENTATION('',(#11),#13);\n#11=FACETED_BREP('Clipped wedge',#12);\n#12=CLOSED_SHELL('',(#40,#41,#42,#43,#44,#45,#46));\n#13=(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#17))\nGLOBAL_UNIT_ASSIGNED_CONTEXT((#14,#15,#16)) REPRESENTATION_CONTEXT('','3D'));\n#14=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));\n#15=(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.));\n#16=(NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT());\n#17=UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-7),#14,'distance_accuracy_value','');\n#20=CARTESIAN_POINT('',(-20.,-12.,0.));\n#21=CARTESIAN_POINT('',(20.,-12.,0.));\n#22=CARTESIAN_POINT('',(20.,5.,0.));\n#23=CARTESIAN_POINT('',(12.,12.,0.));\n#24=CARTESIAN_POINT('',(-20.,12.,0.));\n#30=CARTESIAN_POINT('',(-20.,-12.,4.));\n#31=CARTESIAN_POINT('',(20.,-12.,14.));\n#32=CARTESIAN_POINT('',(20.,5.,14.));\n#33=CARTESIAN_POINT('',(12.,12.,12.));\n#34=CARTESIAN_POINT('',(-20.,12.,4.));\n#40=FACE_SURFACE('',(#50),#70,.T.);\n#41=FACE_SURFACE('',(#51),#71,.T.);\n#42=FACE_SURFACE('',(#52),#72,.T.);\n#43=FACE_SURFACE('',(#53),#73,.T.);\n#44=FACE_SURFACE('',(#54),#74,.T.);\n#45=FACE_SURFACE('',(#55),#75,.T.);\n#46=FACE_SURFACE('',(#56),#76,.T.);\n#50=FACE_OUTER_BOUND('',#60,.T.);\n#51=FACE_OUTER_BOUND('',#61,.T.);\n#52=FACE_OUTER_BOUND('',#62,.T.);\n#53=FACE_OUTER_BOUND('',#63,.T.);\n#54=FACE_OUTER_BOUND('',#64,.T.);\n#55=FACE_OUTER_BOUND('',#65,.T.);\n#56=FACE_OUTER_BOUND('',#66,.T.);\n#60=POLY_LOOP('',(#24,#23,#22,#21,#20));\n#61=POLY_LOOP('',(#30,#31,#32,#33,#34));\n#62=POLY_LOOP('',(#20,#21,#31,#30));\n#63=POLY_LOOP('',(#21,#22,#32,#31));\n#64=POLY_LOOP('',(#22,#23,#33,#32));\n#65=POLY_LOOP('',(#23,#24,#34,#33));\n#66=POLY_LOOP('',(#24,#20,#30,#34));\n#70=PLANE('',#80);\n#71=PLANE('',#81);\n#72=PLANE('',#82);\n#73=PLANE('',#83);\n#74=PLANE('',#84);\n#75=PLANE('',#85);\n#76=PLANE('',#86);\n#80=AXIS2_PLACEMENT_3D('',#20,#90,#93);\n#81=AXIS2_PLACEMENT_3D('',#30,#91,#95);\n#82=AXIS2_PLACEMENT_3D('',#20,#92,#93);\n#83=AXIS2_PLACEMENT_3D('',#21,#93,#95);\n#84=AXIS2_PLACEMENT_3D('',#22,#94,#90);\n#85=AXIS2_PLACEMENT_3D('',#23,#95,#96);\n#86=AXIS2_PLACEMENT_3D('',#24,#96,#92);\n#90=DIRECTION('',(0.,0.,-1.));\n#91=DIRECTION('',(-1.,0.,4.));\n#92=DIRECTION('',(0.,-1.,0.));\n#93=DIRECTION('',(1.,0.,0.));\n#94=DIRECTION('',(7.,8.,0.));\n#95=DIRECTION('',(0.,1.,0.));\n#96=DIRECTION('',(-1.,0.,0.));\nENDSEC;\nEND-ISO-10303-21;\n",
+            "sha256": "6a6be69c076ccc72e27932a2b160a197b7648ad5ae8c47141b1dce70c2860543",
+            "translation": [
+              4.0,
+              -2.0,
+              10.0
+            ],
+            "rotation": [
+              0.0,
+              -14.03624346792648,
+              0.0
+            ]
+          }
+        },
+        "reference": true
+      },
+      {
+        "id": "washer",
+        "component": {
+          "format_version": 1,
+          "model": "washer",
+          "model_version": 1,
+          "parameters": {
+            "outside_diameter": 12.0,
+            "bore": 5.4,
+            "thickness": 2.0
+          }
+        },
+        "reference": false
+      }
+    ],
+    "instances": [
+      {
+        "id": "fixture-base",
+        "definition": "fixture",
+        "name": "Clipped wedge",
+        "translation": [
+          10.0,
+          20.0,
+          5.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          90.0
+        ]
+      },
+      {
+        "id": "washer-top",
+        "definition": "washer",
+        "name": "Washer on slope",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "attachment": {
+          "parent": "fixture-base",
+          "parent_anchor": "manual",
+          "child_anchor": "bottom_center"
+        }
+      }
+    ]
+  }
+}

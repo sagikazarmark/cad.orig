@@ -2,6 +2,20 @@ use parameters::Design;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{File, HtmlAnchorElement};
 
+pub async fn reference(file: File) -> Result<Design, String> {
+    if file.size() > 262_144. {
+        return Err("Use a single-solid STEP file up to 256 KiB.".into());
+    }
+    let text = wasm_bindgen_futures::JsFuture::from(file.text())
+        .await
+        .ok()
+        .and_then(|v| v.as_string())
+        .ok_or("Could not read the STEP file.")?;
+    Ok(Design::new(
+        &generators::assembly::reference::Reference::import(text),
+    ))
+}
+
 pub async fn load(file: File) -> Result<Design, String> {
     if file.size() > 1_048_576. {
         return Err("Use a design JSON file smaller than 1 MiB.".into());

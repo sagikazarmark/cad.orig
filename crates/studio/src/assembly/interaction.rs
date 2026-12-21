@@ -124,6 +124,10 @@ impl Editor {
             locked: state.action != Action::Idle,
             ..Default::default()
         };
+        if ready && !(self.exploded)() && self.measurement.read().active {
+            overlay.markers = self.measurement.read().markers();
+            return overlay;
+        }
         if !state.handles || !ready || (self.exploded)() {
             return overlay;
         }
@@ -431,14 +435,14 @@ pub(super) fn Tools(mut editor: Editor) -> Element {
                             editor.session.write().action=Action::Choose;
                             editor.engine.set_draft(true);
                         }, if linked {"Reattach"} else {"Attach"} }
-                    if !linked {
+                    if !linked && !editor.measurement.read().active {
                         Button {size:ButtonSize::Sm, disabled:!enabled, aria_pressed:"{state.handles}", id:"handles",
                             class:"aria-pressed:bg-primary aria-pressed:text-primary-content",
                             onclick:move |_| {let mut s=editor.session.write();s.handles = !s.handles;},
                             "Move / rotate"}
                     }
                 }
-                if state.handles && !linked {
+                if state.handles && !linked && !editor.measurement.read().active {
                     div {class:"flex gap-2",
                         Button {size:ButtonSize::Sm,disabled:!enabled, id:"space",onclick:move |_|{
                             let mut s=editor.session.write();s.local = !s.local;
