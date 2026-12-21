@@ -19,6 +19,7 @@ just m5-native project-native project-build
 just m5-examples                             # CLI only
 just m5-check                                # CLI, Chromium, readers and sample
 just m5-sample                               # only the portable project in Chromium
+just m5-storage                              # only the packaged IDB bridge
 just m5-cross                                # Firefox/Geckodriver and WPE, Xvfb
 just m5-third                                # tracked HEAD, separate compiler targets
 ```

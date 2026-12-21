@@ -57,6 +57,9 @@ m5-browser:
 m5-sample:
     node scripts/grid5.mjs sample "${DIST:-dist}"
 
+m5-storage:
+    node scripts/storage5.mjs "${DIST:-dist}"
+
 m5-rollback:
     node scripts/grid5.mjs rollback "${DIST:-dist}"
 

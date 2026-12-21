@@ -55,6 +55,19 @@ client cannot validate a new generator even with identical storage.
 
 ## Direct control and rollback
 
+`just m5-storage` imports the exact `store.js` referenced in the
+release's generated glue on a fresh loopback origin. In Chromium, all 15
+read/write transactions reported `strict` and included both object stores.
+Six resolved after completion. Seven conflicts (including matching
+revision with wrong body, matching body with wrong revision and a stale
+write after deletion) and two injected aborts rejected after abort.
+The aborts occurred after queuing a replacement and a deletion. Both
+preserved the previous and current bodies, revision, launcher and names.
+An identical save did not rotate recovery. Deleting the non-current
+project preserved the other launcher; deleting the last removed it.
+This tests the browser transaction contract, including requested durability.
+It cannot establish how the filesystem responds to power loss.
+
 Use the [standalone repro](upstream/abort.md), add `js-sys="0.3"` and
 append this control to its Rust source, then rebuild in that isolated
 directory. Call `await m.direct(()=>new Promise(r=>setTimeout(r,40)))` in

@@ -24,6 +24,7 @@ python3 scripts/native5.py "$RESULTS"
 node scripts/grid5.mjs tour "$release"
 "$py" scripts/verify5.py "$RESULTS"
 RESULTS="$RESULTS/sample" node scripts/grid5.mjs sample "$release"
+node scripts/storage5.mjs "$release"
 if [ "$1" = full ]; then
     RESULTS="$RESULTS/rollback" node scripts/grid5.mjs rollback "$release"
     profile=${PROFILE_DIST:-$RESULTS/profile}
