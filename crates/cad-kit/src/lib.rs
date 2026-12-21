@@ -10,6 +10,7 @@ use std::{collections::HashSet, sync::Arc};
 mod cache;
 mod export;
 pub mod features;
+pub mod interference;
 mod packet;
 pub use cache::BuildCache;
 pub use packet::packet;

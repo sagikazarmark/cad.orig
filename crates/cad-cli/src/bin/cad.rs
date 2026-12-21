@@ -1,5 +1,5 @@
 use anyhow::{Context, Result, ensure};
-use cad_kit::{Job, Quality};
+use cad_kit::{Job, Quality, interference::Finding};
 use cadrum::Solid;
 use clap::{Args, Parser, Subcommand};
 use parameters::{Design, Diagnostic, Spec};
@@ -65,6 +65,8 @@ enum Command {
     },
     /// Measure the solids in a STEP file.
     Inspect { path: PathBuf },
+    /// Check all placed pairs, including references, for contact or overlap.
+    Interference { file: PathBuf },
 }
 
 #[derive(Args)]
@@ -218,6 +220,40 @@ fn run(cli: Cli) -> Checked<()> {
                 );
             }
         }
+        Command::Interference { file } => {
+            let design = load(&file)?;
+            let diagnostics = validate(&design)?;
+            let start = Instant::now();
+            let job = generators::generate(&design, 1, Quality::Preview, || {
+                start.elapsed().as_secs_f64() * 1000.
+            })?;
+            let report = job.interference();
+            if cli.json {
+                println!("{}", json!(report));
+            } else {
+                print_diagnostics(&diagnostics);
+                println!(
+                    "{} pairs, {} kernel candidates",
+                    report.pairs.len(),
+                    report.candidates
+                );
+                for pair in report.pairs {
+                    let [a, b] = pair.instances.map(|i| {
+                        let item = &report.instances[i];
+                        let label = item.id.unwrap_or(item.part);
+                        let suffix = if item.reference { " (reference)" } else { "" };
+                        format!("{i}:{label}{suffix}")
+                    });
+                    print!("{a} / {b}: ");
+                    match pair.finding {
+                        Finding::Contact => println!("contact"),
+                        Finding::Separation => println!("separation"),
+                        Finding::Overlap { volume_mm3 } => println!("overlap, {volume_mm3} mm³"),
+                        Finding::Unknown { reason } => println!("unknown: {reason}"),
+                    }
+                }
+            }
+        }
     }
     Ok(())
 }
@@ -345,6 +381,7 @@ mod tests {
             "cad defaults",
             "cad defaults --preset foo",
             "cad validate",
+            "cad interference",
             "cad generate --out out",
             "cad generate --model example",
             "cad generate --config design.json --model example --out out",
@@ -355,6 +392,38 @@ mod tests {
                 "{args}"
             );
         }
+    }
+
+    #[test]
+    fn interference_uses_resolved_occurrences() {
+        let cli = Cli::try_parse_from(["cad", "interference", "chain.json", "--json"]).unwrap();
+        assert!(cli.json && matches!(cli.command, Command::Interference { .. }));
+        let design = serde_json::from_str(include_str!("../../../../examples/chain.json")).unwrap();
+        let job = generators::generate(&design, 1, Quality::Preview, || 0.).unwrap();
+        let report = json!(job.interference());
+        assert_eq!(report["instances"][1]["id"], "lower");
+        assert_eq!(report["instances"][2]["id"], "upper");
+        assert_eq!(report["pairs"].as_array().unwrap().len(), 6);
+        assert_eq!(report["pairs"][0]["status"], "contact");
+        assert_eq!(report["pairs"][1]["status"], "separation");
+        assert_eq!(report["pairs"][3]["instances"], json!([1, 2]));
+        assert_eq!(report["pairs"][3]["status"], "contact");
+    }
+
+    #[test]
+    fn interference_includes_references_and_coincident_copies() {
+        let mut design: Design =
+            serde_json::from_str(include_str!("../../../../examples/attached.json")).unwrap();
+        design.parameters["instances"][2]["attachment"]["parent_anchor"] = json!("left_hole");
+        let job = generators::generate(&design, 1, Quality::Preview, || 0.).unwrap();
+        let report = job.interference();
+        assert_eq!(report.candidates, 4);
+        assert!(report.instances[3].reference);
+        assert_eq!(report.pairs[2].finding, Finding::Contact);
+        let Finding::Overlap { volume_mm3 } = report.pairs[3].finding else {
+            panic!("coincident spacers: {:?}", report.pairs[3]);
+        };
+        assert!((volume_mm3 - job.assembly.parts[1].solid.volume()).abs() < 1e-8);
     }
 
     #[test]
