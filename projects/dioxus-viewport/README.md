@@ -112,7 +112,8 @@ The [reference renderer](crates/dioxus-viewport-three-d) trades instancing
 and inactive mesh caching for a simpler WebGL2 implementation.
 
 Run `just browser-three-d` to build and test the alternative, or `just compare`
-to measure both WebGL2 paths with identical demo inputs. The reference bundle
+to measure both WebGL2 paths with identical demo inputs. See the
+[comparison and methodology](COMPARISON.md). The reference bundle
 is in `demo/target/three-d/public`; `demo/dist/public` stays on wgpu.
 
 ## Development
