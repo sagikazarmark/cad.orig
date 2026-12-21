@@ -26,6 +26,7 @@ cmp examples/subrack.json "$root/default.json"
 cmp examples/subrack-fork.json "$root/default-fork.json"
 "$cad" validate "$root/default-fork.json"
 "$cad" interference "$root/default.json" --json >"$root/interference.json"
+node scripts/worker4.mjs "$dist"
 node scripts/subrack4.mjs tour "$dist"
 "$py" scripts/verify4.py "$root"
 if [ "${1:-smoke}" = full ]; then
