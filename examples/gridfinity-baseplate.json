@@ -1,0 +1,10 @@
+{
+  "format_version": 1,
+  "model": "gridfinity-baseplate",
+  "model_version": 1,
+  "parameters": {
+    "profile": "PS1",
+    "width": 3,
+    "depth": 2
+  }
+}

@@ -3,6 +3,7 @@ use parameters::{Design, Diagnostic, Spec};
 pub mod assembly;
 mod enclosure;
 mod gauge;
+pub mod gridfinity;
 pub mod project;
 mod rack;
 pub mod subrack;
@@ -67,6 +68,11 @@ fn entries() -> Vec<Entry> {
             .family("Rack")
             .layout(subrack::expand),
         entry::<assembly::v2::Document>().family("Assembly"),
+        entry::<gridfinity::Bin>().family("Gridfinity"),
+        entry::<gridfinity::Baseplate>().family("Gridfinity"),
+        entry::<gridfinity::Layout>()
+            .family("Gridfinity")
+            .layout(gridfinity::expand),
     ]
 }
 static REGISTRY: std::sync::LazyLock<Vec<Entry>> = std::sync::LazyLock::new(entries);

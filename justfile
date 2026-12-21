@@ -40,6 +40,15 @@ project-full:
 project-summary:
     python3 scripts/summary45.py
 
+m5-native:
+    cargo test --locked --release -p generators
+
+m5-cli:
+    scripts/verified.sh cargo build --locked --release -p cad-cli --bin cad
+
+m5-examples:
+    python3 scripts/native5.py "$(mktemp -d "$PWD/out/m5-cli.XXXXXXXX")"
+
 legacy-release:
     SLICER_INFO_ONLY=1 sh scripts/check35.sh release
 

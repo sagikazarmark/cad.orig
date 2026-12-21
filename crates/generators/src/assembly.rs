@@ -102,15 +102,18 @@ pub fn components() -> Vec<Spec> {
 fn lookup(design: &Design) -> Option<&'static Component> {
     // Product-specific shapes can be placed and attached in a fork, but
     // aren't standalone primitives in the generic Add menu.
-    static SUBRACK: LazyLock<Component> = LazyLock::new(component::<crate::subrack::Shape>);
-    if design.model == crate::subrack::Shape::ID {
-        return Some(&SUBRACK);
-    }
-    static STEP: LazyLock<Component> = LazyLock::new(component::<reference::Reference>);
-    if design.model == reference::Reference::ID {
-        return Some(&STEP);
-    }
-    COMPONENTS.iter().find(|c| c.spec.id == design.model)
+    static INTERNAL: LazyLock<Vec<Component>> = LazyLock::new(|| {
+        vec![
+            component::<crate::subrack::Shape>(),
+            component::<reference::Reference>(),
+            component::<crate::gridfinity::Bin>(),
+            component::<crate::gridfinity::Baseplate>(),
+        ]
+    });
+    COMPONENTS
+        .iter()
+        .chain(INTERNAL.iter())
+        .find(|c| c.spec.id == design.model)
 }
 
 fn check_id<'a>(

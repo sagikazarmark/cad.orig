@@ -1,0 +1,1 @@
+{"profile":"PS1","dimensions_mm":[126.0,84.0,26.8],"bom":[{"part":"plate","quantity":1,"dimensions_mm":[126.0,84.0,6.25],"fits_a1":true},{"part":"bin-1","quantity":1,"dimensions_mm":[83.5,41.5,24.8],"fits_a1":true},{"part":"bin-2","quantity":1,"dimensions_mm":[41.5,83.5,24.8],"fits_a1":true},{"part":"bin-3","quantity":2,"dimensions_mm":[41.5,41.5,24.8],"fits_a1":true}]}

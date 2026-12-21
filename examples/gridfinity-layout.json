@@ -1,0 +1,82 @@
+{
+  "format_version": 1,
+  "model": "gridfinity-layout",
+  "model_version": 1,
+  "parameters": {
+    "plate": {
+      "profile": "PS1",
+      "width": 3,
+      "depth": 2
+    },
+    "bins": [
+      {
+        "id": "a",
+        "x": 0,
+        "y": 0,
+        "turns": 0,
+        "bin": {
+          "profile": "PS1",
+          "width": 2,
+          "depth": 1,
+          "height": 3,
+          "wall": 1.2,
+          "floor": 2.25,
+          "lip": true,
+          "columns": 1,
+          "rows": 1
+        }
+      },
+      {
+        "id": "b",
+        "x": 2,
+        "y": 0,
+        "turns": 0,
+        "bin": {
+          "profile": "PS1",
+          "width": 1,
+          "depth": 2,
+          "height": 3,
+          "wall": 1.2,
+          "floor": 2.25,
+          "lip": true,
+          "columns": 1,
+          "rows": 1
+        }
+      },
+      {
+        "id": "c",
+        "x": 0,
+        "y": 1,
+        "turns": 0,
+        "bin": {
+          "profile": "PS1",
+          "width": 1,
+          "depth": 1,
+          "height": 3,
+          "wall": 1.2,
+          "floor": 2.25,
+          "lip": true,
+          "columns": 1,
+          "rows": 1
+        }
+      },
+      {
+        "id": "d",
+        "x": 1,
+        "y": 1,
+        "turns": 0,
+        "bin": {
+          "profile": "PS1",
+          "width": 1,
+          "depth": 1,
+          "height": 3,
+          "wall": 1.2,
+          "floor": 2.25,
+          "lip": true,
+          "columns": 1,
+          "rows": 1
+        }
+      }
+    ]
+  }
+}

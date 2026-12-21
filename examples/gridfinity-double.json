@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "model": "gridfinity-bin",
+  "model_version": 1,
+  "parameters": {
+    "profile": "PS1",
+    "width": 2,
+    "depth": 1,
+    "height": 3,
+    "wall": 1.2,
+    "floor": 2.25,
+    "lip": true,
+    "columns": 1,
+    "rows": 1
+  }
+}
