@@ -7,6 +7,8 @@ on:
       - rust-toolchain.toml
       - scripts/*45.*
       - scripts/*5.*
+      - scripts/packing55/**
+      - docs/m5.5/evidence/**
       - scripts/verified.sh
       - scripts/occt.*
       - docs/m4.5/evidence/**
@@ -30,3 +32,4 @@ jobs:
       - run: just project-lint
       - run: just project-summary
       - run: just m5-native m5-examples m5-summary
+      - run: just m55-native m55-summary

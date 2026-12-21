@@ -88,6 +88,29 @@ m5-full:
 m5-summary:
     python3 scripts/summary5.py
 
+m55-native:
+    cargo test --locked --release -p generators -p cad-runtime
+    just m5-cli
+    sh scripts/check55.sh native
+
+m55-browser:
+    sh scripts/check55.sh browser
+
+m55-packing:
+    bash scripts/packing55.sh
+
+m55-fixtures:
+    sh scripts/check55.sh fixtures
+
+m55-full:
+    just project-native m5-native project-build
+    just m55-packing
+    sh scripts/check55.sh full
+    just m5-check project-browser
+
+m55-summary:
+    python3 scripts/summary55.py
+
 legacy-release:
     SLICER_INFO_ONLY=1 sh scripts/check35.sh release
 

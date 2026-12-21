@@ -23,3 +23,7 @@ preview.workspace=true
 [[example]]
 name="quality"
 required-features=["kernel"]
+
+[[example]]
+name="prepare55"
+required-features=["kernel"]
