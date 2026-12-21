@@ -1,12 +1,13 @@
-//! Flat experimental assembly. Only the single-part recipes below are composable.
+//! Assembly v1 compatibility and shared single-part recipes. See [`v2`] for attachments.
 use super::{Registered, washer::Washer};
-use parameters::{Design, Diagnostic, Parameters, Spec};
+use parameters::{Design, Diagnostic, Parameters, Rigid, Spec};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::{collections::HashSet, sync::LazyLock};
 
 #[cfg(test)]
 mod tests;
+pub mod v2;
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -49,15 +50,27 @@ impl Default for Document {
     }
 }
 
+type Anchors = Vec<(String, Rigid)>;
+
+trait Anchored: Registered {
+    fn anchors(&self) -> Anchors;
+}
+
 struct Component {
     spec: Spec,
+    anchors: fn(&Design) -> Anchors,
     #[cfg(feature = "kernel")]
     build: fn(&Design) -> anyhow::Result<cad_kit::Part>,
 }
 
-fn component<T: Registered>() -> Component {
+fn component<T: Anchored>() -> Component {
     Component {
         spec: Spec::of::<T>(),
+        anchors: |design| {
+            parameters::decode::<T>(&design.parameters)
+                .expect("validated component")
+                .anchors()
+        },
         #[cfg(feature = "kernel")]
         build: |design| {
             let inputs = parameters::decode::<T>(&design.parameters)
@@ -123,6 +136,18 @@ impl Parameters for Document {
     const DESCRIPTION: &str = "Place and reuse components in a small assembly.";
 
     fn validate(&self) -> Vec<Diagnostic> {
+        let mut issues = v2::Document::from(self.clone()).validate_fields();
+        for issue in &mut issues {
+            if issue.path.starts_with("/instances/") && issue.path.ends_with("/rotation/2") {
+                issue.path.truncate(issue.path.len() - 2);
+            }
+        }
+        issues
+    }
+}
+
+impl v2::Document {
+    fn validate_fields(&self) -> Vec<Diagnostic> {
         let mut issues = Vec::new();
         let mut definitions = HashSet::new();
         let mut instances = HashSet::new();
@@ -214,12 +239,14 @@ impl Parameters for Document {
                     ));
                 }
             }
-            if !(-360.0..=360.0).contains(&o.rotation) {
-                issues.push(Diagnostic::error(
-                    &format!("{path}/rotation"),
-                    "value.range",
-                    "Enter a rotation from −360 to 360 degrees.",
-                ));
+            for (axis, angle) in o.rotation.iter().enumerate() {
+                if !(-360.0..=360.0).contains(angle) {
+                    issues.push(Diagnostic::error(
+                        &format!("{path}/rotation/{axis}"),
+                        "value.range",
+                        "Enter a rotation from −360 to 360 degrees.",
+                    ));
+                }
             }
         }
         issues
@@ -237,7 +264,7 @@ struct Plate {
     depth: f64,
     #[schemars(range(min = 1, max = 12), extend("x-unit"="mm", "x-step"=0.1))]
     thickness: f64,
-    /// Centre distance of the two holes. Move spacers separately.
+    /// Centre distance of the two holes.
     #[schemars(range(min = 12, max = 190), extend("x-unit"="mm", "x-step"=1))]
     spacing: f64,
     /// Through-hole diameter.
@@ -272,6 +299,31 @@ impl Parameters for Plate {
             )];
         }
         vec![]
+    }
+}
+
+fn frame(name: &str, x: f64, z: f64) -> (String, Rigid) {
+    (
+        name.into(),
+        Rigid::from_xyz([x, 0., z], [0.; 3]).expect("validated dimensions"),
+    )
+}
+
+impl Anchored for Plate {
+    fn anchors(&self) -> Anchors {
+        vec![
+            frame("left_hole", -self.spacing / 2., self.thickness),
+            frame("right_hole", self.spacing / 2., self.thickness),
+        ]
+    }
+}
+
+impl Anchored for Washer {
+    fn anchors(&self) -> Anchors {
+        vec![
+            frame("bottom_center", 0., 0.),
+            frame("top_center", 0., self.thickness),
+        ]
     }
 }
 
@@ -310,9 +362,20 @@ mod kernel {
         }
 
         fn build_cached(&self, cache: &mut BuildCache) -> Result<Assembly> {
-            if let Some(issue) = self.validate().into_iter().find(|d| !d.warning) {
-                anyhow::bail!("{}: {}", issue.path, issue.message);
-            }
+            v2::Document::from(self.clone()).build_cached(cache)
+        }
+    }
+
+    impl Build for v2::Document {
+        fn build(&self) -> Result<Assembly> {
+            self.build_cached(&mut BuildCache::default())
+        }
+
+        fn build_cached(&self, cache: &mut BuildCache) -> Result<Assembly> {
+            let worlds = self.resolve().map_err(|issues| {
+                let issue = &issues[0];
+                anyhow::anyhow!("{}: {}", issue.path, issue.message)
+            })?;
             let mut assembly = Assembly::default();
             for def in &self.definitions {
                 let recipe = lookup(&def.component).context("unsupported component")?;
@@ -328,7 +391,7 @@ mod kernel {
                 }
                 assembly.add(part);
             }
-            for o in &self.instances {
+            for (o, world) in self.instances.iter().zip(worlds) {
                 let part = self
                     .definitions
                     .iter()
@@ -337,8 +400,13 @@ mod kernel {
                 assembly.place(
                     part,
                     Pose {
-                        translation: o.translation,
-                        rotation: [0., 0., o.rotation],
+                        translation: world.translation(),
+                        // Keep the author's exact Euler representation for free poses.
+                        rotation: if o.attachment.is_some() {
+                            world.degrees()
+                        } else {
+                            o.rotation
+                        },
                     },
                 );
             }

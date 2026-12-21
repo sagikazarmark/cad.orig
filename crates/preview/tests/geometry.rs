@@ -206,6 +206,51 @@ fn rigid_instances_match_baked_mesh_and_reject_stale_hits() {
 }
 
 #[test]
+fn reposition_preserves_order_validates_and_reindexes_instances() {
+    let mesh = Arc::new(Packet::fixed());
+    let mut hidden = body(5, &mesh, [200., 20., 0.]);
+    hidden.visible = false;
+    let scene = Scene::new(vec![
+        body(7, &mesh, [0.; 3]),
+        hidden,
+        body(1, &mesh, [120., 0., 0.]),
+    ])
+    .unwrap();
+    let before = scene.encode();
+    let rotate = Mat3::from_rotation_y(0.7).to_cols_array_2d();
+    let mut poses = [
+        (rotate, [125., 5., 8.]),
+        (rotate, [1000.; 3]),
+        (Body::IDENTITY, [0.; 3]),
+    ];
+    let moved = scene.reposition(&poses).unwrap();
+    let rebuilt = Scene::new(moved.bodies().to_vec()).unwrap();
+    assert_eq!(moved.bounds(), rebuilt.bounds());
+    assert!(moved.bounds()[1][0] < 250.);
+    assert_eq!(moved.encode(), rebuilt.encode());
+    for ((a, b), pose) in scene.bodies().iter().zip(moved.bodies()).zip(poses) {
+        assert!(Arc::ptr_eq(&a.mesh, &b.mesh));
+        assert_eq!((b.rotation, b.translation), pose);
+        assert_eq!((a.instance, a.visible), (b.instance, b.visible));
+    }
+    let pose = Pose::oriented(Orientation::Top);
+    let camera = pose.frame(scene.bounds(), 1., Projection::Orthographic);
+    assert_eq!(camera, pose.view(&scene, 1., Projection::Orthographic));
+    for (x, id) in [(0.25, 1), (0.75, 7)] {
+        let hit = moved.pick(&camera, x, 0.5).unwrap();
+        assert_eq!(hit.instance, InstanceId(id));
+        assert_eq!(Some(hit), moved.pick_linear(&camera, x, 0.5));
+    }
+    assert!(scene.reposition(&poses[..2]).is_err());
+    poses[1].1[1] = f32::INFINITY;
+    assert!(scene.reposition(&poses).is_err());
+    poses[1] = (Body::IDENTITY, [0.; 3]);
+    poses[1].0[0][0] = -1.;
+    assert!(scene.reposition(&poses).is_err());
+    assert_eq!(before, scene.encode());
+}
+
+#[test]
 fn rotated_bounds_use_vertices_instead_of_local_box_corners() {
     let mesh = Arc::new(
         Packet::new(

@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use serde_path_to_error::Segment;
 
+mod rigid;
+pub use rigid::Rigid;
+
 pub trait Parameters: Default + Serialize + DeserializeOwned + JsonSchema {
     const ID: &'static str;
     const NAME: &'static str;

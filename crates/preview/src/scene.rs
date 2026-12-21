@@ -118,7 +118,7 @@ pub struct Scene {
     bodies: Vec<Body>,
     bounds: [[f32; 3]; 2],
     instances: Index,
-    meshes: Vec<Index>,
+    meshes: Arc<Vec<Index>>,
     mesh_ids: Vec<usize>,
 }
 
@@ -239,10 +239,6 @@ impl Scene {
         let mut shared = HashMap::new();
         let mut mesh_ids = Vec::new();
         let mut meshes = Vec::new();
-        let mut lo = Vec3::splat(f32::INFINITY);
-        let mut hi = -lo;
-        let (mut all_lo, mut all_hi) = (lo, hi);
-        let mut boxes = Vec::new();
         if bodies.len() > u32::MAX as usize / 3 {
             return Err("too many instances".into());
         }
@@ -271,6 +267,40 @@ impl Scene {
                 }
             };
             mesh_ids.push(id);
+        }
+        Self::place(bodies, Arc::new(meshes), mesh_ids)
+    }
+
+    /// Replace all world poses in `bodies()` order, including hidden instances.
+    /// Shares immutable packets and triangle indexes; rebuilds only world bounds
+    /// and the instance hierarchy. Rotations use the columns of the local basis.
+    #[allow(clippy::type_complexity)]
+    pub fn reposition(&self, poses: &[([[f32; 3]; 3], [f32; 3])]) -> Result<Self, String> {
+        if poses.len() != self.bodies.len() {
+            return Err(format!(
+                "expected {} instance poses, received {}",
+                self.bodies.len(),
+                poses.len()
+            ));
+        }
+        let mut bodies = self.bodies.clone();
+        for (body, &(rotation, translation)) in bodies.iter_mut().zip(poses) {
+            body.rotation = rotation;
+            body.translation = translation;
+        }
+        Self::place(bodies, self.meshes.clone(), self.mesh_ids.clone())
+    }
+
+    fn place(
+        bodies: Vec<Body>,
+        meshes: Arc<Vec<Index>>,
+        mesh_ids: Vec<usize>,
+    ) -> Result<Self, String> {
+        let mut lo = Vec3::splat(f32::INFINITY);
+        let mut hi = -lo;
+        let (mut all_lo, mut all_hi) = (lo, hi);
+        let mut boxes = Vec::with_capacity(bodies.len());
+        for body in &bodies {
             let [a, b] = body.world_bounds()?;
             all_lo = all_lo.min(a);
             all_hi = all_hi.max(b);
@@ -390,6 +420,13 @@ impl Scene {
             position: (world.o + world.d * distance).as_vec3().into(),
         })
     }
+}
+
+#[test]
+fn reposition_shares_triangle_indexes() {
+    let scene = Scene::single(Packet::fixed());
+    let moved = scene.reposition(&[(Body::IDENTITY, [1.; 3])]).unwrap();
+    assert!(Arc::ptr_eq(&scene.meshes, &moved.meshes));
 }
 
 // Keep input order and amortize build cost over short runs of adjacent triangles.

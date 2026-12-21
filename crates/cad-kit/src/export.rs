@@ -101,7 +101,7 @@ impl<'a> Selection<'a> {
         let mut plate = Vec::new();
         for &(i, _) in &self.instances {
             let mut pose = self.parts[i].print;
-            let rotation = DMat3::from_quat(pose.rotation());
+            let rotation = pose.rotation();
             let mut min = V::splat(f64::INFINITY);
             let mut max = -min;
             for &v in &meshes[i].vertices {
@@ -150,7 +150,7 @@ impl<'a> Selection<'a> {
         for &(i, pose) in instances {
             let mesh = &meshes[i];
             let offset = out.vertices.len();
-            let mut r = DMat3::from_quat(pose.rotation());
+            let mut r = pose.rotation();
             let mut t = V::from(pose.translation);
             if glb {
                 // Z-up mm -> Y-up metres, preserving handedness.
@@ -264,7 +264,7 @@ fn safe_id(part: &Part) -> Result<&str> {
 // 3MF §3.3: row vectors, with translation in row four.
 fn matrix(pose: Pose) -> [f64; 12] {
     let mut m = [0.; 12];
-    m[..9].copy_from_slice(&DMat3::from_quat(pose.rotation()).to_cols_array());
+    m[..9].copy_from_slice(&pose.rotation().to_cols_array());
     m[9..].copy_from_slice(&pose.translation);
     m
 }

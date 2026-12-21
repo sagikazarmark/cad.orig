@@ -68,7 +68,14 @@ try {
   assert(parseFloat(generated.height)>=28 && parseFloat(generated.radius)>0 && generated.border==='solid');
   assert.match(generated.label,/Spacing \(mm\)/);
   log.plateControl=generated;
-  assert.deepEqual(first.configuration,JSON.parse(await readFile('examples/mount.json')));
+  const legacy=JSON.parse(await readFile('examples/mount.json'));
+  const migrated=structuredClone(legacy);
+  migrated.model_version=2;
+  for (const item of migrated.parameters.instances) {
+    item.rotation=[0,0,item.rotation];
+    if ('attachment' in first.configuration.parameters.instances[0]) item.attachment=null;
+  }
+  assert.deepEqual(first.configuration,migrated);
   assert.equal(first.cache.solid_builds,3);
   assert.deepEqual(first.instances.map(i=>i.id),['base','spacer-left','spacer-right','keepout']);
   await save('#bundle','mount.zip');
@@ -197,7 +204,7 @@ try {
   await shot('narrow',360,800);
   await p.setViewportSize({width:1280,height:800});
   await p.setInputFiles('#import',{name:'future.json',mimeType:'application/json',
-    buffer:Buffer.from(JSON.stringify({...edited,model_version:2}))});
+    buffer:Buffer.from(JSON.stringify({...edited,model_version:99}))});
   await p.waitForSelector('.inputs [role=alert]');
   assert.deepEqual((await engine()).manifest.configuration,edited);
   const cold=await commit(()=>p.click('#restart'));

@@ -102,6 +102,8 @@ pub fn Controls(
 #[component]
 pub fn Panel(
     mesh: Geometry,
+    editor: crate::assembly::Editor,
+    overlay: crate::assembly::Overlay,
     selection: Signal<Option<Hit>>,
     whole: bool,
     edges: bool,
@@ -116,6 +118,13 @@ pub fn Panel(
     let mut data = use_signal(String::new);
     let mut adapter = use_signal(String::new);
     let uncached = use_hook(|| crate::query().has("uncached"));
+    let base = mesh.clone();
+    let (mesh, overlay) = editor
+        .trial
+        .read()
+        .as_ref()
+        .map(|t| (t.mesh.clone(), t.overlay.clone()))
+        .unwrap_or((mesh, overlay));
     let triangles = mesh
         .0
         .bodies()
@@ -139,6 +148,8 @@ pub fn Panel(
             }
             if debug { span { hidden: true, class: "adapter", "{adapter}" } }
             Viewport {
+                gizmo:overlay.gizmo, markers:overlay.markers, locked:overlay.locked,
+                onmanipulate:move |event|editor.manipulate(event,&base),
                 mesh, selection, camera, orientation, projection, uncached, whole_part: whole, show_edges: edges,
                 onselect: onpick, onready: move |s| adapter.set(s),
                 onframe: move |frame: Frame| {

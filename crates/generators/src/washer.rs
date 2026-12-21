@@ -10,7 +10,7 @@ pub struct Washer {
     #[schemars(range(min=1,max=75),extend("x-unit"="mm","x-step"=0.1))]
     bore: f64,
     #[schemars(range(min=0.4,max=15),extend("x-unit"="mm","x-step"=0.1))]
-    thickness: f64,
+    pub(super) thickness: f64,
 }
 impl Default for Washer {
     fn default() -> Self {

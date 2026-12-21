@@ -28,6 +28,15 @@ impl Parameters for Pad {
     const DESCRIPTION: &str = "Rectangular pad centred on the Z axis.";
 }
 
+impl super::Anchored for Pad {
+    fn anchors(&self) -> super::Anchors {
+        vec![
+            super::frame("bottom_center", 0., 0.),
+            super::frame("top_center", 0., self.height),
+        ]
+    }
+}
+
 #[cfg(feature = "kernel")]
 impl cad_kit::Build for Pad {
     fn build(&self) -> anyhow::Result<cad_kit::Assembly> {

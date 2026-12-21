@@ -14,6 +14,10 @@ pub async fn load(file: File) -> Result<Design, String> {
     let mut design: Design =
         serde_json::from_str(&text).map_err(|e| format!("Invalid design: {e}"))?;
     dioxus_parameters::normalize_numbers(&mut design.parameters);
+    if design.model == "assembly" {
+        return generators::assembly::v2::migrate(&design)
+            .map_err(|issues| format!("{}: {}", issues[0].path, issues[0].message));
+    }
     if let Some(issue) = generators::validate(&design)
         .into_iter()
         .find(|d| !d.warning)

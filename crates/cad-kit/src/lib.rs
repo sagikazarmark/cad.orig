@@ -1,7 +1,7 @@
 //! Retained exact assemblies and derived geometry.
 use anyhow::{Result, ensure};
-use cadrum::{DQuat, DVec3 as V, Solid, Tessellation};
-use parameters::{Design, Diagnostic, Parameters};
+use cadrum::{DMat3, DVec3 as V, Solid, Tessellation};
+use parameters::{Design, Diagnostic, Parameters, Rigid};
 use preview::{Body, InstanceId, PartId, Scene};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -38,14 +38,19 @@ impl Pose {
             ..Self::default()
         }
     }
-    fn rotation(self) -> DQuat {
-        let [x, y, z] = self.rotation.map(f64::to_radians);
-        DQuat::from_rotation_z(z) * DQuat::from_rotation_y(y) * DQuat::from_rotation_x(x)
+    fn rigid(self) -> Rigid {
+        Rigid::from_xyz(self.translation, self.rotation).expect("validated pose")
+    }
+    fn rotation(self) -> DMat3 {
+        let r = self.rigid();
+        DMat3::from_cols_array_2d(&V::AXES.map(|axis| r.vector(axis.to_array())))
     }
     pub fn point(self, p: V) -> V {
-        self.rotation() * p + V::from(self.translation)
+        self.rigid().point(p.to_array()).into()
     }
     pub fn apply(self, mut solid: Solid) -> Solid {
+        // OCCT accepts axis-angle operations. Apply the same extrinsic
+        // sequence as Rigid::from_xyz, retaining the original exact angles.
         for (axis, degree) in [V::X, V::Y, V::Z].into_iter().zip(self.rotation) {
             if degree != 0. {
                 solid = solid.rotate(V::ZERO, axis, degree.to_radians());
@@ -57,10 +62,7 @@ impl Pose {
         solid
     }
     fn valid(self) -> bool {
-        self.rotation
-            .into_iter()
-            .chain(self.translation)
-            .all(f64::is_finite)
+        Rigid::from_xyz(self.translation, self.rotation).is_some()
     }
 }
 
@@ -258,11 +260,10 @@ impl Job {
             });
             let mut bodies = Vec::new();
             for (index, &Instance { part, pose }) in assembly.instances.iter().enumerate() {
-                let q = pose.rotation();
                 bodies.push(Body {
                     mesh: packets[part].clone(),
                     tessellation,
-                    rotation: [V::X, V::Y, V::Z].map(|axis| (q * axis).as_vec3().to_array()),
+                    rotation: pose.rotation().as_mat3().to_cols_array_2d(),
                     part: PartId(part as u32),
                     instance: InstanceId(index as u32),
                     translation: pose.translation.map(|v| v as f32),

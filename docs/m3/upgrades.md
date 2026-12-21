@@ -14,8 +14,9 @@ consumers deliberately exercise missing features and defects.
 
 [Release and PR checks](upstream.md) · locked Studio identities
 [before](evidence/upgrade/tree-before.txt) and [after](evidence/upgrade/tree.txt)
-· [target graphs](evidence/upgrade/graphs.json). Independent consumer
-replay is tracked separately from this application checkpoint.
+· [target graphs](evidence/upgrade/graphs.json). The [standalone replay](repros/README.md)
+at `ebb25ac` covers the old and new consumers for all eight issues. The
+application checkpoint is `2422f71`.
 Only the form families, the kit and the validator dependencies changed in
 Cargo.lock (jsonschema 0.66.1, fancy-regex 0.21.0). `scripts/graphs2.py`
 also compares source strings. One Dioxus 0.7.10, dioxus-field 0.9.0,

@@ -8,8 +8,8 @@ Local development only. No upstream writes or publication.
 | Priority | Checkpoint | Status |
 |---|---|---|
 | P0 | Baseline: review integration contracts, locked headless tests, existing release assets | 26 native tests, adapter and injected diagnostic checks passed; strict CSP expected failure |
-| P0 | A: pin libraries, retire redundant glue, verify both applications, commit separately | Release gate passed; independent repro evidence tracked separately |
-| P0 | B: shared rigid poses, versioned graph, editor, local gestures, plate demonstration | Pending A |
+| P0 | A: pin libraries, retire redundant glue, verify both applications, commit separately | `2422f71` passed; [all eight standalone replays](repros/README.md) in `ebb25ac` |
+| P0 | B: shared rigid poses, versioned graph, editor, local gestures, plate demonstration | In progress |
 | P1 | Inspection, interference and bounded reference investigation | Pending B |
 | Verification | Native/SDK/browser release, independent exports, paired workload, gestures and decision | Pending |
 

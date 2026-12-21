@@ -58,6 +58,7 @@ fn app() -> Element {
     let mut target = use_signal(|| Some(String::new()));
     let mut dark = use_signal(|| query().get("theme").as_deref() == Some("dark"));
     let mut revision_key = use_signal(|| 0usize);
+    let mut submitted = use_signal(|| None);
     let editor = assembly::Editor {
         design,
         session: use_signal(assembly::Session::default),
@@ -68,6 +69,9 @@ fn app() -> Element {
         target,
         message,
         import_id,
+        trial: use_signal(|| None),
+        submitted,
+        exploded,
     };
     let mut edit = move |next: Design, committed: bool| {
         import_id += 1;
@@ -126,6 +130,19 @@ fn app() -> Element {
     let ready =
         engine.can_export() && valid && manifest["configuration"] == serde_json::json!(&current);
     let failure = engine.failure();
+    use_effect(move || {
+        if submitted.read().is_some() && (engine.failure().is_some() || engine.can_export()) {
+            submitted.set(None);
+        }
+    });
+    let awaiting = submitted().filter(|_| failure.is_none() && !ready);
+    let busy = editor.busy() || awaiting.is_some();
+    let mut overlay = if assembling {
+        editor.overlay(ready)
+    } else {
+        Default::default()
+    };
+    overlay.locked |= awaiting.is_some();
     let rejected = failure == Some(FailureKind::Modeling);
     let trace = if debug || rejected {
         engine.diagnostics()
@@ -151,7 +168,11 @@ fn app() -> Element {
         main {
             class: "studio bg-base-100 text-base-content text-sm",
             "data-theme": theme, "data-engine": info,
+            onkeydown:move |event| {
+                if event.key()==Key::Escape && !event.is_composing() {editor.cancel();}
+            },
             header {
+                inert:busy.then_some(""),
                 class: "col-span-full flex flex-wrap items-center gap-2 border-b border-base-300 px-4 py-2.5 md:gap-5 md:px-5",
                 div { class: "brand flex items-center gap-2 text-base font-bold tracking-tight md:text-xl",
                     svg {
@@ -247,8 +268,8 @@ fn app() -> Element {
                 }
             }
             article { class: "flex min-h-0 min-w-0 flex-col bg-base-200", aria_label: "Model preview",
-                views::Controls { camera, generation, edges, perspective, multi }
-                if let Some(g) = mesh() {
+                div {inert:busy.then_some(""),views::Controls { camera, generation, edges, perspective, multi }}
+                if let Some(g) = awaiting.or(mesh()) {
                     // Dioxus diffs keys in fragments. Reset must replace every
                     // mounted surface, including one with a lost GPU context.
                     for epoch in [generation()] {
@@ -256,12 +277,14 @@ fn app() -> Element {
                             key: "{epoch}", "data-theme": "dark",
                             class: "stage bg-base-300 text-base-content", class: if multi() { "three" },
                             views::Panel {
+                                editor, overlay:overlay.clone(),
                                 mesh: g.clone(), camera, selection, whole: whole(), edges: edges(),
                                 perspective: perspective(), debug, onpick: move |h| editor.pick(h),
                             }
                             if multi() {
                                 for orientation in [Orientation::Top, Orientation::Front] {
                                     views::Panel {
+                                        editor, overlay:overlay.clone(),
                                         key: "{orientation:?}", mesh: g.clone(), orientation, selection,
                                         whole: whole(), edges: edges(), debug, onpick: move |h| editor.pick(h),
                                     }
@@ -285,7 +308,7 @@ fn app() -> Element {
                 }
             }
             aside { class: "output border-l border-base-300 p-4", aria_label: "Assembly and export",
-                div { class: "grid min-w-0 content-start gap-2",
+                div { inert:busy.then_some(""),class: "grid min-w-0 content-start gap-2",
                     div { class: "flex flex-wrap items-center justify-between gap-2",
                         h2 { class: "text-base font-semibold tracking-tight", "Assembly" }
                         if parts.len() > 1 {
@@ -319,7 +342,7 @@ fn app() -> Element {
                 }
                 output { role: "status", class: "wrap-anywhere", "{status}" }
                 if failure.is_some() || debug {
-                    Button { id: "restart", size: ButtonSize::Xs, class: "shrink-0", onclick: move |_| engine.restart(), "Restart CAD" }
+                    Button { id: "restart", disabled:busy, size: ButtonSize::Xs, class: "shrink-0", onclick: move |_| engine.restart(), "Restart CAD" }
                 }
                 span { class: "units ml-auto hidden text-base-content/75 sm:inline", "Millimetres" }
                 if debug {

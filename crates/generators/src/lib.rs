@@ -38,13 +38,18 @@ fn entries() -> Vec<Entry> {
         entry::<enclosure::Enclosure>(),
         entry::<gauge::Gauge>(),
         entry::<washer::Washer>(),
-        entry::<assembly::Document>(),
+        entry::<assembly::v2::Document>(),
     ]
 }
 pub fn catalog() -> Vec<Spec> {
     entries().into_iter().map(|e| e.spec).collect()
 }
 fn lookup(design: &Design) -> Result<Entry, Vec<Diagnostic>> {
+    // Keep v1's schema, validator and original configuration on CLI export.
+    // Only the latest version appears in the catalog.
+    if design.model == "assembly" && design.model_version == 1 {
+        return Ok(entry::<assembly::Document>());
+    }
     entries()
         .into_iter()
         .find(|e| e.spec.id == design.model)

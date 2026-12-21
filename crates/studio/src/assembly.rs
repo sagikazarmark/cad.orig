@@ -1,4 +1,4 @@
-//! A flat editor for the approved component registry. Only accepted document
+//! Editor for the approved component registry. Only accepted document
 //! snapshots enter history; selections never retain topology across revisions.
 use cad_runtime::CadEngine;
 use daisy::components::{
@@ -11,8 +11,15 @@ use dioxus_parameters::{
     placement::{Placement, PlacementForm},
 };
 use dioxus_viewport::{Geometry, Hit};
-use generators::assembly::{Definition, Document, Occurrence, components};
+use generators::assembly::{
+    Definition, components,
+    v2::{Document, Occurrence},
+};
 use parameters::{Design, Parameters};
+
+mod interaction;
+use interaction::{Action, Tools};
+pub use interaction::{Overlay, Trial};
 
 type Snapshot = (Design, String);
 
@@ -26,6 +33,10 @@ pub struct Session {
     epoch: usize,
     placing: bool,
     invalid: bool,
+    action: Action,
+    handles: bool,
+    local: bool,
+    snap: bool,
 }
 
 impl Session {
@@ -64,6 +75,9 @@ pub struct Editor {
     pub target: Signal<Option<String>>,
     pub message: Signal<String>,
     pub import_id: Signal<u64>,
+    pub trial: Signal<Option<Trial>>,
+    pub submitted: Signal<Option<Geometry>>,
+    pub exploded: Signal<bool>,
 }
 
 impl Editor {
@@ -74,13 +88,15 @@ impl Editor {
             ..Default::default()
         });
         self.hidden.set(vec![]);
+        self.trial.set(None);
+        self.submitted.set(None);
         self.engine.set_draft(false);
         self.selection.set(None);
     }
 
     pub fn pending(self) -> bool {
         let state = self.session.read();
-        state.invalid || state.placing
+        state.invalid || state.placing || state.action != Action::Idle
     }
 
     fn doc(self) -> Document {
@@ -88,6 +104,7 @@ impl Editor {
     }
 
     fn select(mut self, id: String) {
+        self.cancel();
         let mut state = self.session.write();
         if state.selected == id {
             return;
@@ -107,7 +124,7 @@ impl Editor {
 
     pub fn pick(mut self, hit: Option<Hit>) {
         self.whole.set(false);
-        if self.design.peek().model != Document::ID {
+        if self.design.peek().model != Document::ID || self.busy() {
             return;
         }
         if let Some(h) = hit {
@@ -124,6 +141,7 @@ impl Editor {
     }
 
     fn show(mut self, design: Design, committed: bool) {
+        self.submitted.set(None);
         self.import_id += 1;
         self.selection.set(None);
         self.message.set(String::new());
@@ -157,6 +175,9 @@ impl Editor {
     }
 
     fn change(mut self, cmd: Change) {
+        if self.busy() {
+            return;
+        }
         let mut doc = self.doc();
         let index = doc
             .instances
@@ -215,8 +236,9 @@ impl Editor {
                 let item = &mut doc.instances[index];
                 item.name = p.name;
                 item.translation = [p.x, p.y, p.z];
-                item.rotation = p.rotation;
+                item.rotation = [p.rotation_x, p.rotation_y, p.rotation];
             }
+            Change::Replace(next) => doc = next,
             Change::Add(component, name) => {
                 let definition = self.session.write().fresh(&doc);
                 id = self.session.write().fresh(&doc);
@@ -230,12 +252,18 @@ impl Editor {
                     definition,
                     name,
                     translation: [0., 0., 0.],
-                    rotation: 0.,
+                    rotation: [0.; 3],
+                    attachment: None,
                 });
             }
             Change::Duplicate => {
                 id = self.session.write().fresh(&doc);
                 let mut copy = selected.clone();
+                if copy.attachment.take().is_some() {
+                    let pose = doc.resolve().unwrap()[index];
+                    copy.translation = pose.translation();
+                    copy.rotation = pose.degrees();
+                }
                 copy.id = id.clone();
                 copy.name = format!("{} copy", copy.name.chars().take(59).collect::<String>());
                 copy.translation[0] += if copy.translation[0] <= 980. {
@@ -253,6 +281,15 @@ impl Editor {
             }
             Change::Reference => doc.definitions[def].reference = !doc.definitions[def].reference,
             Change::Remove => {
+                if doc.instances.iter().any(|o| {
+                    o.attachment
+                        .as_ref()
+                        .is_some_and(|a| a.parent == selected.id)
+                }) {
+                    self.message
+                        .set("Detach direct children before removing their parent.".into());
+                    return;
+                }
                 doc.instances.remove(index);
                 doc.definitions
                     .retain(|d| doc.instances.iter().any(|i| i.definition == d.id));
@@ -289,6 +326,7 @@ impl Editor {
 
 enum Change {
     Parameters(Design),
+    Replace(Document),
     Apply(Placement),
     Add(Design, String),
     Duplicate,
@@ -328,15 +366,22 @@ pub fn Inspector(mut editor: Editor) -> Element {
         x,
         y,
         z,
-        rotation: item.rotation,
+        rotation_x: item.rotation[0],
+        rotation_y: item.rotation[1],
+        rotation: item.rotation[2],
     };
-    let blocked = state.placing || state.invalid;
+    let blocked = state.placing || state.invalid || state.action != Action::Idle;
+    let referenced = doc
+        .instances
+        .iter()
+        .any(|o| o.attachment.as_ref().is_some_and(|a| a.parent == item.id));
     rsx! {
         div {class:"grid gap-3",
             div {class:"flex gap-2",
                 Button {size:ButtonSize::Sm, disabled:blocked || state.undo.is_empty(), onclick:move |_|editor.history(false), "Undo"}
                 Button {size:ButtonSize::Sm, disabled:blocked || state.redo.is_empty(), onclick:move |_|editor.history(true), "Redo"}
             }
+            Tools {editor}
             fieldset {disabled:blocked,class:"flex flex-wrap gap-2",
                 legend {class:"mb-2 font-semibold","Add component"}
                 for s in &choices {
@@ -346,8 +391,8 @@ pub fn Inspector(mut editor: Editor) -> Element {
                 }
             }
             div {class:"border-t border-base-300 pt-3",
-                h2 {class:"font-semibold","Placement · {item.id}"}
-                fieldset {disabled:state.invalid,class:"mt-2 min-w-0",
+                h2 {class:"font-semibold", if item.attachment.is_some() {"Anchor offset"} else {"World placement"} " · {item.id}"}
+                fieldset {disabled:state.invalid || state.action!=Action::Idle,class:"mt-2 min-w-0",
                     for version in [epoch] {
                         PlacementForm {key:"{item.id}:{version}", value:placement.clone(),
                             ondirty:move |dirty| {
@@ -368,13 +413,14 @@ pub fn Inspector(mut editor: Editor) -> Element {
             }
             fieldset {disabled:blocked,class:"flex flex-wrap gap-2",
                 Button {size:ButtonSize::Sm, onclick:move |_|editor.change(Change::Duplicate),"Duplicate"}
-                Button {size:ButtonSize::Sm, disabled:doc.instances.len()==1, onclick:move |_|editor.change(Change::Remove),"Remove"}
+                Button {size:ButtonSize::Sm, disabled:doc.instances.len()==1 || referenced, onclick:move |_|editor.change(Change::Remove),"Remove"}
                 if count>1 {
                     Button {size:ButtonSize::Sm, onclick:move |_|editor.change(Change::Independent),"Make independent"}
                 }
                 Button {size:ButtonSize::Sm, aria_pressed:"{def.reference}",onclick:move |_|editor.change(Change::Reference),"Reference only"}
             }
-            fieldset {class:"grid min-w-0 gap-2 border-t border-base-300 pt-3",disabled:state.placing,
+            if referenced {p {class:"text-xs", "Detach children before removing this parent."}}
+            fieldset {class:"grid min-w-0 gap-2 border-t border-base-300 pt-3",disabled:state.placing || state.action!=Action::Idle,
                 onfocusout:move |_|editor.session.write().gesture=None,
                 onpointerup:move |_|editor.session.write().gesture=None,
                 h2 {class:"font-semibold","{spec.name} · {def.id}"}
@@ -394,8 +440,9 @@ pub fn Instances(mut editor: Editor, mesh: Option<Geometry>) -> Element {
     let ids = &manifest["instances"];
     let selected = editor.session.read().selected.clone();
     rsx! {
-        for (index,item) in doc.instances.iter().enumerate() {
+        for (index, depth) in tree(&doc) {
             {
+                let item=&doc.instances[index];
                 let id=item.id.clone();
                 let check=id.clone();
                 let active=if selected.is_empty(){index==0}else{selected==id};
@@ -405,7 +452,7 @@ pub fn Instances(mut editor: Editor, mesh: Option<Geometry>) -> Element {
                     .map(|b| Hit {revision:b.mesh.revision,part:b.part,instance:b.instance,
                         face:preview::FaceId(b.mesh.faces[0]),triangle:0,distance:0.,position:[0.;3]});
                 rsx!{
-                    div {key:"{id}",class:"flex gap-2 min-w-0 items-center",
+                    div {key:"{id}",class:"flex gap-2 min-w-0 items-center",style:"margin-left:{depth.min(4)*10}px",
                         Checkbox {size:CheckboxSize::Sm,aria_label:"Show {item.name}",
                             value:Some(if visible {CheckboxState::Checked}else{CheckboxState::Unchecked}),
                             on_change:move |s| {
@@ -424,10 +471,27 @@ pub fn Instances(mut editor: Editor, mesh: Option<Geometry>) -> Element {
                             },
                             "{item.name}"
                             small {class:"font-normal text-xs","{item.definition} · {item.id}" if reference {" · reference"}}
+                            if let Some(link)=&item.attachment {
+                                small {class:"text-xs", "↳ {link.parent}.{link.parent_anchor}"}
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+fn tree(doc: &Document) -> Vec<(usize, usize)> {
+    fn walk(doc: &Document, parent: Option<&str>, depth: usize, out: &mut Vec<(usize, usize)>) {
+        for (i, item) in doc.instances.iter().enumerate() {
+            if item.attachment.as_ref().map(|a| a.parent.as_str()) == parent {
+                out.push((i, depth));
+                walk(doc, Some(&item.id), depth + 1, out);
+            }
+        }
+    }
+    let mut order = Vec::new();
+    walk(doc, None, 0, &mut order);
+    order
 }

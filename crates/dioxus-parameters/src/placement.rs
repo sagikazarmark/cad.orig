@@ -1,21 +1,27 @@
-//! Fixed, typed occurrence editor. Dioform owns the draft and submit gate.
+//! Typed occurrence editors. Dioform owns the drafts and submit gates.
 use daisy::components::{
     button::{Button, ButtonColor, ButtonSize},
     input::{InputField, InputSize},
+    label::{Label, LabelAppearance},
+    native_select::{NativeSelect, NativeSelectOption, NativeSelectSize},
 };
 use dioform::{
     ErrorVisibilityPolicy, FieldPath, Form, FormConfig, FormHandle, ValidationMode,
     use_form_handle, use_number_with,
 };
 use dioxus::prelude::*;
+use dioxus_field::Binding;
 
-/// Translation in millimetres and rotation about Z in degrees.
+/// Translation in millimetres and extrinsic XYZ rotations in degrees.
 #[derive(Clone, PartialEq, Debug, Default, Form)]
 pub struct Placement {
     pub name: String,
     pub x: f64,
     pub y: f64,
     pub z: f64,
+    pub rotation_x: f64,
+    pub rotation_y: f64,
+    /// Rotation about Z, retaining the original field name.
     pub rotation: f64,
 }
 
@@ -39,6 +45,8 @@ fn editor(value: Placement) -> FormHandle<Placement> {
         (fields.x(), 1000.0),
         (fields.y(), 1000.0),
         (fields.z(), 1000.0),
+        (fields.rotation_x(), 360.0),
+        (fields.rotation_y(), 360.0),
         (fields.rotation(), 360.0),
     ] {
         config = config
@@ -153,6 +161,8 @@ pub fn PlacementForm(
                     (fields.x(), "X (mm)"),
                     (fields.y(), "Y (mm)"),
                     (fields.z(), "Z (mm)"),
+                    (fields.rotation_x(), "X rotation (°)"),
+                    (fields.rotation_y(), "Y rotation (°)"),
                     (fields.rotation(), "Z rotation (°)"),
                 ] {
                     Quantity { form: form.clone(), path, label }
@@ -166,6 +176,179 @@ pub fn PlacementForm(
                     color: ButtonColor::Primary,
                     disabled: !form.can_submit() || !dirty(),
                     "Apply"
+                }
+            }
+        }
+    }
+}
+
+/// A proposed alignment. The host resolves the anchors and owns confirmation.
+#[derive(Clone, PartialEq, Debug, Default, Form)]
+pub struct AttachmentChoice {
+    pub parent: String,
+    pub parent_anchor: String,
+    pub child_anchor: String,
+}
+
+type Target = (String, String, Vec<String>);
+
+// NativeSelect reserves the empty string and requires unique form values.
+fn clean_options(children: &mut Vec<String>, targets: &mut Vec<Target>) {
+    fn clean(anchors: &mut Vec<String>) {
+        let mut seen = std::collections::HashSet::new();
+        anchors.retain(|name| !name.is_empty() && seen.insert(name.clone()));
+    }
+    clean(children);
+    let mut ids = std::collections::HashSet::new();
+    targets.retain_mut(|(id, _, anchors)| {
+        clean(anchors);
+        !id.is_empty() && !anchors.is_empty() && ids.insert(id.clone())
+    });
+}
+
+fn anchors_for<'a>(targets: &'a [Target], parent: &str) -> &'a [String] {
+    targets
+        .iter()
+        .find(|(id, _, _)| id == parent)
+        .map_or(&[], |(_, _, anchors)| anchors.as_slice())
+}
+
+// NativeSelect has already written the parent. Reset even when both parents
+// have an anchor with the same name.
+fn reset_parent_anchor(form: &FormHandle<AttachmentChoice>, targets: &[Target]) {
+    let fields = AttachmentChoice::fields();
+    let parent = form.field_value(fields.parent());
+    let first = anchors_for(targets, &parent)
+        .first()
+        .cloned()
+        .unwrap_or_default();
+    form.set_field(fields.parent_anchor(), first);
+}
+
+impl AttachmentChoice {
+    fn reconcile(&mut self, children: &[String], targets: &[Target]) {
+        if !children.contains(&self.child_anchor) {
+            self.child_anchor = children.first().cloned().unwrap_or_default();
+        }
+        if anchors_for(targets, &self.parent).is_empty() {
+            self.parent = targets.first().map(|t| t.0.clone()).unwrap_or_default();
+            self.parent_anchor.clear();
+        }
+        let anchors = anchors_for(targets, &self.parent);
+        if !anchors.contains(&self.parent_anchor) {
+            self.parent_anchor = anchors.first().cloned().unwrap_or_default();
+        }
+    }
+
+    fn available(&self, children: &[String], targets: &[Target]) -> bool {
+        children.contains(&self.child_anchor)
+            && anchors_for(targets, &self.parent).contains(&self.parent_anchor)
+    }
+}
+
+fn anchor_options(anchors: &[String]) -> Vec<NativeSelectOption<String>> {
+    anchors
+        .iter()
+        .map(|name| NativeSelectOption::new(name.clone(), name).form_value(name))
+        .collect()
+}
+
+/// Pick anchors for a preview. Each target is a parent ID, display name and
+/// list of anchor names. Parents without anchors cannot be attachment targets.
+#[component]
+pub fn AttachmentForm(
+    mut children_anchors: Vec<String>,
+    mut targets: Vec<(String, String, Vec<String>)>,
+    onpreview: EventHandler<AttachmentChoice>,
+    oncancel: EventHandler<()>,
+) -> Element {
+    clean_options(&mut children_anchors, &mut targets);
+    let mut initial = AttachmentChoice::default();
+    initial.reconcile(&children_anchors, &targets);
+    let form = use_form_handle(move || FormHandle::new(initial));
+    let refresh = form.clone();
+    use_effect(use_reactive(
+        (&children_anchors, &targets),
+        move |(children, targets)| {
+            let current = refresh.snapshot();
+            let mut next = current.clone();
+            next.reconcile(&children, &targets);
+            if next != current {
+                refresh.reinitialize(next);
+            }
+        },
+    ));
+
+    let fields = AttachmentChoice::fields();
+    let choice = form.snapshot();
+    let ready = choice.available(&children_anchors, &targets);
+    let binding = |path| Binding::<Option<String>>::from(form.select(path));
+    let children = anchor_options(&children_anchors);
+    let parents: Vec<_> = targets
+        .iter()
+        .map(|(id, name, _)| NativeSelectOption::new(id.clone(), name).form_value(id))
+        .collect();
+    let anchors = anchor_options(anchors_for(&targets, &choice.parent));
+    let switch = form.clone();
+    let choices = targets.clone();
+    let preview = form.clone();
+    rsx! {
+        form {
+            aria_label: "Attachment",
+            class: "grid min-w-0 gap-3 text-sm",
+            onkeydown: move |event| {
+                if event.key() == Key::Escape && !event.is_composing() {
+                    event.prevent_default();
+                    event.stop_propagation();
+                    oncancel.call(());
+                }
+            },
+            onsubmit: move |event| {
+                event.prevent_default();
+                event.stop_propagation();
+                if preview.snapshot().available(&children_anchors, &targets)
+                    && let Some(snapshot) = preview.begin_submission().into_started()
+                {
+                    preview.finish_submission_success();
+                    onpreview.call(snapshot.into_value());
+                }
+            },
+            div { class: "grid min-w-0 gap-1",
+                Label { html_for: "child-anchor", appearance: LabelAppearance::None, "Child anchor" }
+                NativeSelect::<String> {
+                    id: "child-anchor", name: "child_anchor", size: NativeSelectSize::Sm,
+                    class: "w-full min-w-0", required: true, disabled: children.is_empty(),
+                    options: children, binding: binding(fields.child_anchor()),
+                }
+            }
+            div { class: "grid min-w-0 gap-1",
+                Label { html_for: "parent-instance", appearance: LabelAppearance::None, "Parent instance" }
+                NativeSelect::<String> {
+                    id: "parent-instance", name: "parent", size: NativeSelectSize::Sm,
+                    class: "w-full min-w-0", required: true, disabled: parents.is_empty(),
+                    options: parents, binding: binding(fields.parent()),
+                    on_change: move |_| reset_parent_anchor(&switch, &choices),
+                }
+            }
+            div { class: "grid min-w-0 gap-1", key: "{choice.parent}",
+                Label { html_for: "parent-anchor", appearance: LabelAppearance::None, "Parent anchor" }
+                NativeSelect::<String> {
+                    id: "parent-anchor", name: "parent_anchor", size: NativeSelectSize::Sm,
+                    class: "w-full min-w-0", required: true, disabled: anchors.is_empty(),
+                    options: anchors, binding: binding(fields.parent_anchor()),
+                }
+            }
+            if !ready {
+                p { role: "status", "Select a child and parent with available anchors." }
+            }
+            div { class: "flex flex-wrap justify-end gap-2",
+                Button { r#type: "button", size: ButtonSize::Sm, onclick: move |_| oncancel.call(()), "Cancel" }
+                Button {
+                    r#type: "submit",
+                    size: ButtonSize::Sm,
+                    color: ButtonColor::Primary,
+                    disabled: !ready || !form.can_submit(),
+                    "Preview alignment"
                 }
             }
         }
@@ -198,7 +381,11 @@ pub fn PlacementDemo() -> Element {
                     class: "wrap-anywhere tabular-nums",
                     aria_label: "Applied placement",
                     "data-dirty": "{dirty}",
-                    "{value.name} · ({value.x}, {value.y}, {value.z}) mm · {value.rotation}° about Z"
+                    "{value.name} · ({value.x}, {value.y}, {value.z}) mm · "
+                    if value.rotation_x != 0.0 || value.rotation_y != 0.0 {
+                        "{value.rotation_x}° about X · {value.rotation_y}° about Y · "
+                    }
+                    "{value.rotation}° about Z"
                 }
             }
         }
@@ -215,6 +402,124 @@ mod tests {
             name: "Spacer".into(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn rotation_fields_submit_independently_with_legacy_z_name() {
+        let fields = Placement::fields();
+        let form = editor(sample());
+        for (path, name, raw) in [
+            (fields.rotation_x(), "rotation_x", "-15.25"),
+            (fields.rotation_y(), "rotation_y", "90"),
+            (fields.rotation(), "rotation", "47"),
+        ] {
+            let field = form.number_with(path, parse_number, f64::to_string);
+            assert_eq!(field.name(), name);
+            field.on_input(raw);
+        }
+        let pose = form.begin_submission().into_started().unwrap().into_value();
+        assert_eq!(
+            [pose.rotation_x, pose.rotation_y, pose.rotation],
+            [-15.25, 90.0, 47.0]
+        );
+    }
+
+    #[test]
+    fn attachment_labels_target_the_selects_in_keyboard_order() {
+        use dioxus::dioxus_core::{AttributeValue, Mutation};
+
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                AttachmentForm {
+                    children_anchors: vec!["base".into()],
+                    targets: vec![("p".into(), "Plate".into(), vec!["center".into()])],
+                    onpreview: |_| -> () { panic!("mount must not preview") },
+                    oncancel: |_| -> () { panic!("mount must not cancel") },
+                }
+            }
+        });
+        let mutations = dom.rebuild_to_vec();
+        for attr in ["id", "for"] {
+            // Dioxus fills dynamic template slots from last to first.
+            let values: Vec<_> = mutations
+                .edits
+                .iter()
+                .rev()
+                .filter_map(|edit| match edit {
+                    Mutation::SetAttribute {
+                        name,
+                        value: AttributeValue::Text(value),
+                        ..
+                    } if *name == attr => Some(value.as_str()),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(values, ["child-anchor", "parent-instance", "parent-anchor"]);
+        }
+    }
+
+    #[test]
+    fn switching_parent_resets_its_anchor_before_preview() {
+        let children = vec!["top".into(), "base".into()];
+        let targets = vec![
+            (
+                "a".into(),
+                "Plate".into(),
+                vec!["left".into(), "center".into()],
+            ),
+            (
+                "b".into(),
+                "Plate".into(),
+                vec!["right".into(), "center".into()],
+            ),
+        ];
+        let mut initial = AttachmentChoice::default();
+        initial.reconcile(&children, &targets);
+        assert_eq!(initial.parent, "a");
+        assert_eq!(initial.parent_anchor, "left");
+        assert_eq!(initial.child_anchor, "top");
+        let form = FormHandle::new(initial);
+        let fields = AttachmentChoice::fields();
+        form.select(fields.child_anchor()).select("base".into());
+        form.select(fields.parent_anchor()).select("center".into());
+        for (id, anchor) in [("b", "right"), ("a", "left")] {
+            form.select(fields.parent()).select(id.into());
+            reset_parent_anchor(&form, &targets);
+            let choice = form.begin_submission().into_started().unwrap().into_value();
+            assert!(choice.available(&children, &targets));
+            assert_eq!(choice.parent, id);
+            assert_eq!(choice.parent_anchor, anchor);
+            assert_eq!(choice.child_anchor, "base");
+            form.finish_submission_success();
+        }
+    }
+
+    #[test]
+    fn attachment_reconciles_changed_or_unavailable_options() {
+        let mut children = vec!["".into(), "top".into(), "top".into()];
+        let mut targets = vec![
+            ("empty".into(), "Empty".into(), vec![]),
+            (
+                "a".into(),
+                "Plate".into(),
+                vec!["left".into(), "left".into()],
+            ),
+        ];
+        clean_options(&mut children, &mut targets);
+        assert_eq!(children, ["top"]);
+        assert_eq!(targets.len(), 1);
+        assert_eq!(targets[0].2, ["left"]);
+        let mut choice = AttachmentChoice::default();
+        choice.reconcile(&children, &targets);
+        assert!(choice.available(&children, &targets));
+        targets[0].2 = vec!["right".into()];
+        assert!(!choice.available(&children, &targets));
+        choice.reconcile(&children, &targets);
+        assert_eq!(choice.parent_anchor, "right");
+        assert!(!choice.available(&[], &targets));
+        assert!(!choice.available(&children, &[]));
+        choice.reconcile(&[], &[]);
+        assert_eq!(choice, AttachmentChoice::default());
     }
 
     #[test]
@@ -259,6 +564,8 @@ mod tests {
             (fields.x(), 1000.0),
             (fields.y(), 1000.0),
             (fields.z(), 1000.0),
+            (fields.rotation_x(), 360.0),
+            (fields.rotation_y(), 360.0),
             (fields.rotation(), 360.0),
         ] {
             for value in [limit + 0.001, -limit - 0.001, f64::INFINITY, f64::NAN] {

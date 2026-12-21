@@ -362,7 +362,8 @@ impl Pose {
     pub fn camera(&self, packet: &Packet, aspect: f32) -> Camera {
         self.frame(packet.bounds, aspect, Projection::Orthographic)
     }
-    fn frame(&self, bounds: [[f32; 3]; 2], aspect: f32, projection: Projection) -> Camera {
+    /// Frame explicit world bounds, e.g. the pre-drag bounds of a moving scene.
+    pub fn frame(&self, bounds: [[f32; 3]; 2], aspect: f32, projection: Projection) -> Camera {
         let aspect = if aspect.is_finite() && aspect > 0. {
             aspect
         } else {
