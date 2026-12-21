@@ -334,7 +334,7 @@ pub(super) fn Workspace(data: Rc<str>, editor: Editor, mut preparing: Signal<boo
                         for name in ["Bambu Lab A1","Generic","Custom"]{option{value:name,selected:profile.name==name,"{name}"}}
                     }
                     p{class:"text-xs","{width} × {depth} × {height} · usable {uw} × {uh}"}
-                    div{class:"grid grid-cols-2 gap-2",
+                    fieldset{class:"grid grid-cols-2 gap-2",disabled:!free,
                         for (j,title) in ["Width","Depth","Height","Edge","Gap"].into_iter().enumerate(){
                             if j>=3||profile.name=="Custom"{
                                 Field{key:"bed-{s.fields}-{j}",state,j,title,value:[width,depth,height,mm(profile.edge),mm(profile.gap)][j]}
@@ -344,13 +344,13 @@ pub(super) fn Workspace(data: Rc<str>, editor: Editor, mut preparing: Signal<boo
                     if profile.name=="Custom"{
                         details{
                             summary{class:"cursor-pointer","Printable area & exclusions"}
-                            div{class:"grid grid-cols-2 gap-2",
+                            fieldset{class:"grid grid-cols-2 gap-2",disabled:!free,
                                 for (j,title) in ["Min X","Min Y","Span X","Span Y"].into_iter().enumerate(){
                                     Field{key:"bounds-{s.fields}-{j}",state,j:7+j,title,value:mm(profile.printable[j])}
                                 }
                             }
                             for (k,r) in profile.keepouts.iter().enumerate(){
-                                div{class:"grid grid-cols-2 gap-2",
+                                fieldset{class:"grid grid-cols-2 gap-2",disabled:!free,
                                     for (j,title) in ["X","Y","Width","Depth"].into_iter().enumerate(){
                                         Field{key:"ko-{s.fields}-{k}-{j}",state,j:11+k*4+j,title,value:mm(r[j])}
                                     }
@@ -452,7 +452,7 @@ pub(super) fn Workspace(data: Rc<str>, editor: Editor, mut preparing: Signal<boo
                     p{class:"text-xs","Lower-left position · mm"}
                     div{class:"grid grid-cols-2 gap-2",
                         for (j,title) in ["X","Y"].into_iter().enumerate(){
-                            Field{key:"xy-{s.fields}-{j}",state,j:5+j,title,value:mm(c.xy[j]),disabled:locked||!current}
+                            Field{key:"xy-{s.fields}-{j}",state,j:5+j,title,value:mm(c.xy[j]),disabled:locked||!current||!free}
                         }
                     }
                     div{class:"flex flex-wrap gap-2",

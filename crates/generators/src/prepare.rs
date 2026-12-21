@@ -139,7 +139,9 @@ impl Part {
     }
     pub fn reason(&self, c: &Copy, p: &Profile) -> &'static str {
         let [_, _, w, h] = p.usable();
-        if self.restricted {
+        if self.restricted && self.size[0].max(self.size[1]) > w.max(h) {
+            "Oversize restricted rack study · use Fit coupon"
+        } else if self.restricted {
             "Restricted rack study · use Fit coupon"
         } else if self.size[2] > p.bed[2] {
             "Exceeds height"

@@ -13,6 +13,7 @@
   overflow: auto;
   scrollbar-width: thin;
 }
+.studio .actions { flex-wrap:wrap; }
 
 .studio .stage {
   display: grid;

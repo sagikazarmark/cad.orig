@@ -50,6 +50,31 @@ fn committed_choice_skips_typing_delay_but_cannot_overtake_a_flight() {
 }
 
 #[test]
+fn manufacturing_replies_after_a_b_a_are_discarded() {
+    let (mut scheduler, mut mock) = ready();
+    for (ext, name) in [
+        (ExportFormat::Stock, "stock.json"),
+        (ExportFormat::Plate, "plate.3mf"),
+        (ExportFormat::Plates, "plates.zip"),
+    ] {
+        let payload = (ext != ExportFormat::Stock).then(|| "private55".to_string());
+        assert!(scheduler.export(ext, payload.clone()));
+        let old = scheduler.poll(10).unwrap();
+        scheduler.commit(design("box", 1.).unwrap(), 11);
+        scheduler.commit(design("box", 0.3).unwrap(), 12);
+        assert!(
+            scheduler
+                .receive::<()>(old.ticket, || panic!("stale"))
+                .is_none()
+        );
+        run(&mut scheduler, &mut mock, 13);
+        assert!(scheduler.export(ext, payload));
+        let a = run(&mut scheduler, &mut mock, 14).unwrap();
+        assert_eq!(a.filename, name);
+    }
+}
+
+#[test]
 fn cancel_draft_never_revives_an_interrupted_download_or_rebuilds() {
     let (mut scheduler, _) = ready();
     assert!(scheduler.export(ExportFormat::Step, None));
