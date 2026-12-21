@@ -8,6 +8,9 @@ review [design attribution and redistribution blockers](docs/m1/distribution.md)
 before sharing. These are unqualified mechanical designs. Check the fit tray,
 clearance coupon and fasteners before committing to a full print.
 
+[M3.5 decision](docs/m3.5/decision.md) · [Replay](docs/m3.5/testing.md) ·
+[Memory](docs/m3.5/memory.md) · [Benchmarks](docs/m3.5/benchmarks.md) ·
+[Upstream issues](docs/m3.5/upstream/issues.md) ·
 [M3 decision](docs/m3/decision.md) · [UI upgrades](docs/m3/upgrades.md) ·
 [Editor](docs/m3/editor.md) · [Measured performance](docs/m3/benchmarks.md) ·
 [Verification](docs/m3/testing.md) · [Add a component](docs/m2/authoring.md) ·
@@ -53,6 +56,11 @@ Use **Save JSON** and **Open JSON** for the editable design. Select a part
 in **Export** for one printable copy. **All files · ZIP** includes the
 configuration, manifest, assembly and individual files. See [coordinates
 and formats](docs/m1/exports.md) before placing prints.
+
+**STEP privacy:** Save JSON, Manifest (including per-part downloads) and
+ZIP contain the original STEP text and headers even when the reference is
+hidden. For printing share only a reviewed, authorised loose 3MF or STL.
+See [safe sharing and CLI output](docs/m3.5/references.md).
 
 ### Five-minute assembly tour
 
