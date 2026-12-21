@@ -157,3 +157,7 @@ profile and keep the baseline binaries immutable.
   `backup.json` path after verification. A separate `soak-backup.json`
   now keeps the synthetic sentinel backup available for reader replays.
   No baseline or application project was overwritten.
+* Final `m5-native`: 29 headless and 46 kernel-enabled tests passed.
+  The M4 smoke replay again passed native/worker parity, prototype
+  checks and slicer import. `just summary project-summary m5-summary`
+  passed with [all three grid runs](measurements.md#final-grid).

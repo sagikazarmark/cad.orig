@@ -18,9 +18,9 @@ need separate evidence. [Demo](demo.md) · [Plan](plan.md) ·
 
 ## What remains
 
-* In the [serial repeat](measurements.md#serial-repeat), a local grid
-  preview took 9.70 ms median, committing the move 55.15 ms and opening
-  the layout 1.04 s. Repeated placement reused geometry. Height and divider
+* In the [final grid run](measurements.md#final-grid), a local grid
+  preview took 9.60 ms median, committing the move 55.65 ms and opening
+  the layout 1.02 s. Repeated placement reused geometry. Height and divider
   edits took about a quarter second each. The rack's steady memory use
   increased and several p95 times were higher, especially swap and coupon.
   Keep both runs for comparison. No general speed guarantee.

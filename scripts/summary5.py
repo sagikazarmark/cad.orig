@@ -78,7 +78,7 @@ def grid_timings(folder):
     grid=group(read("grid-bench",folder))
     assert {"preview","layout","move","rotate","height","divider","undo","fork","export"}<=grid.keys()
     display=read("display",folder)
-    assert display==read("candidate/timings",folder)["display"]
+    assert display==read("display")
     print(display["adapter"])
     print("median/p95 ms · total, dispatch, worker, solid, mesh, upload, submit; counts · hits, misses, builds, uploads")
     for name,cases in grid.items():
@@ -98,6 +98,7 @@ def controls(folder,file):
         assert a[k]==b[k],(k,a[k],b[k])
     print(file,a["cpu"],a["browser"],a["display"]["pixels"])
     if file=="timings":
+        assert b["display"]==read("display",folder)
         for size in ("small","heavy"):
             for key in a[size][0]:
                 print(size,key,stats(a[size],key),stats(b[size],key))
@@ -114,3 +115,8 @@ for folder in [root,root/"repeat"] if len(sys.argv)==1 else [root]:
     grid_timings(folder)
     controls(folder,"timings")
     controls(folder,"bench")
+
+if len(sys.argv)==1:
+    print("Final grid")
+    grid_soak(root/"final")
+    grid_timings(root/"final")

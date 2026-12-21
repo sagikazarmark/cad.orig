@@ -1,0 +1,202 @@
+[
+ {
+  "i": 100,
+  "live": 1678344,
+  "blocks": 16120,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 33292288,
+  "entries": 4,
+  "resident": 416704,
+  "marks": 0,
+  "stored": 1566,
+  "db": 805120,
+  "heap": 4078448,
+  "dom": {
+   "documents": 3,
+   "nodes": 1082,
+   "jsEventListeners": 125
+  }
+ },
+ {
+  "i": 200,
+  "live": 1678071,
+  "blocks": 16113,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 33292288,
+  "entries": 4,
+  "resident": 416704,
+  "marks": 0,
+  "stored": 1566,
+  "db": 1604153,
+  "heap": 4108032,
+  "dom": {
+   "documents": 3,
+   "nodes": 1082,
+   "jsEventListeners": 125
+  }
+ },
+ {
+  "i": 300,
+  "live": 1678065,
+  "blocks": 16113,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 33292288,
+  "entries": 4,
+  "resident": 416704,
+  "marks": 0,
+  "stored": 1568,
+  "db": 2404554,
+  "heap": 4156716,
+  "dom": {
+   "documents": 3,
+   "nodes": 1082,
+   "jsEventListeners": 125
+  }
+ },
+ {
+  "i": 400,
+  "live": 1678104,
+  "blocks": 16113,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 33292288,
+  "entries": 4,
+  "resident": 416704,
+  "marks": 0,
+  "stored": 1568,
+  "db": 3205522,
+  "heap": 4160436,
+  "dom": {
+   "documents": 3,
+   "nodes": 1082,
+   "jsEventListeners": 125
+  }
+ },
+ {
+  "i": 500,
+  "live": 1678096,
+  "blocks": 16113,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 33292288,
+  "entries": 4,
+  "resident": 416704,
+  "marks": 0,
+  "stored": 1568,
+  "db": 1014168,
+  "heap": 4175328,
+  "dom": {
+   "documents": 3,
+   "nodes": 1082,
+   "jsEventListeners": 125
+  }
+ },
+ {
+  "i": 600,
+  "live": 1678206,
+  "blocks": 16113,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 33292288,
+  "entries": 4,
+  "resident": 416704,
+  "marks": 0,
+  "stored": 1568,
+  "db": 1815136,
+  "heap": 4503964,
+  "dom": {
+   "documents": 3,
+   "nodes": 1082,
+   "jsEventListeners": 125
+  }
+ },
+ {
+  "i": 700,
+  "live": 1678009,
+  "blocks": 16113,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 33292288,
+  "entries": 4,
+  "resident": 416704,
+  "marks": 0,
+  "stored": 1568,
+  "db": 2616104,
+  "heap": 4208836,
+  "dom": {
+   "documents": 3,
+   "nodes": 1082,
+   "jsEventListeners": 125
+  }
+ },
+ {
+  "i": 800,
+  "live": 1678094,
+  "blocks": 16113,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 33292288,
+  "entries": 4,
+  "resident": 416704,
+  "marks": 0,
+  "stored": 1568,
+  "db": 3417072,
+  "heap": 4215712,
+  "dom": {
+   "documents": 3,
+   "nodes": 1082,
+   "jsEventListeners": 125
+  }
+ },
+ {
+  "i": 900,
+  "live": 1678176,
+  "blocks": 16113,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 33292288,
+  "entries": 4,
+  "resident": 416704,
+  "marks": 0,
+  "stored": 1568,
+  "db": 4218047,
+  "heap": 4216916,
+  "dom": {
+   "documents": 3,
+   "nodes": 1082,
+   "jsEventListeners": 125
+  }
+ },
+ {
+  "i": 1000,
+  "live": 1678180,
+  "blocks": 16113,
+  "undo": 0,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 33292288,
+  "entries": 4,
+  "resident": 416704,
+  "marks": 0,
+  "stored": 1568,
+  "db": 421559,
+  "heap": 4218160,
+  "dom": {
+   "documents": 3,
+   "nodes": 1082,
+   "jsEventListeners": 125
+  }
+ }
+]

@@ -208,3 +208,37 @@ The [older rack soak](../m4.5/measurements.md) began at 2,021,120 live
 bytes and 13,086 blocks at 200 actions. The M5 rack run began 284,655
 bytes and 3,023 blocks higher. That fixed cost includes a larger catalog
 and UI; no individual allocation source was isolated.
+
+## Final grid
+
+After the multi-cell drag, duplication and inspector changes, I repeated
+the [release sequence](evidence/final/grid-bench.json) and a separate
+[1,000-action allocator run](evidence/final/grid-soak.json). Same display
+and method as above. Twenty observations per action, median / p95 in ms.
+
+|Action|Total|Worker|Solid|Mesh|
+|---|---:|---:|---:|---:|
+|Cold layout|1021.40 / 1048.80|1002.80 / 1028.20|888.45 / 910.20|103.65 / 108.70|
+|Remove|50.10 / 62.90|40.60 / 44.40|33.25 / 34.60|0.10 / 0.20|
+|Local preview|9.60 / 10.60|—|—|—|
+|Drop|55.65 / 57.40|39.50 / 42.00|32.40 / 35.00|0 / 0|
+|Turn|47.50 / 51.10|38.70 / 41.50|31.90 / 34.50|0 / 0|
+|Undo|46.60 / 58.20|38.25 / 41.50|31.50 / 34.40|0 / 0|
+|Raise|260.70 / 278.70|243.15 / 265.90|221.00 / 244.20|14.40 / 15.60|
+|Divide|262.85 / 266.20|248.20 / 258.00|226.10 / 234.00|15.80 / 16.80|
+|Fork|49.20 / 62.90|39.90 / 43.40|32.25 / 34.20|0 / 0|
+|Return|47.30 / 48.80|38.40 / 40.50|31.80 / 33.60|0 / 0.10|
+|3MF download|58.90 / 62.50|—|—|—|
+
+Drop: four mesh hits, no new solids or immutable uploads, 0.30 / 0.40
+dispatch, 0.20 / 0.30 upload and 0.40 / 0.80 submission. Raise and divide
+each built one solid and uploaded five buffers. The long-bin offset drag
+and duplication in the separate [tour](evidence/grid-tour.json) reused all
+three then-present meshes and built no solids.
+
+Action 200 → 1,000: 1,678,071 → 1,678,180 live bytes (+109; maximum
+deviation 135), 16,113 blocks throughout, 125 listeners, 1,082 nodes,
+four GPU entries, 416,704 resident bytes, 20 cumulative immutable uploads
+and 33,292,288 worker capacity. JS heap rose 110,128 bytes, the stored
+body grew by two bytes and IDB usage fell by 1,182,594 bytes. All three
+grid runs met the predeclared retention and cache gates.
