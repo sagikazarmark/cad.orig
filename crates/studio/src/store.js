@@ -98,4 +98,3 @@ export async function storage(op, id, expected, body, name) {
         throw error?.name === 'QuotaExceededError' ? 'Quota exceeded' : 'Storage unavailable';
     }
 }
-

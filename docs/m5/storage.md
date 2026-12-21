@@ -37,11 +37,11 @@ not commitments by maintainers.
 ## Runtime inventory
 
 `git ls-files 'web/*.js' 'crates/*.js' | xargs wc -l`: 5 files, 349 →
-315 lines. Studio's wasm-bindgen module store.js 135 → 101 (IDB open,
+314 lines. Studio's wasm-bindgen module store.js 135 → 100 (IDB open,
 upgrade, list/load, compare/write/delete and errors). Moved Web Crypto IDs,
 history, focus next frame, timer, scoped keyboard and unload listeners,
 private Blob download and 10 s URL release to projects.rs. This trades
-34 lines of JS for more explicit Rust callback ownership and Web API
+35 lines of JS for more explicit Rust callback ownership and Web API
 features. No eval substitute. Unchanged web/canvas.js 57, controls.js 72
 (viewport/demo input), engine-worker.js 66, worker.js 19 (worker bootstrap
 and transfer). Generated bindgen and Dioxus/form dependency glue including
@@ -52,3 +52,43 @@ Keep [v1 semantics](../m4.5/recovery.md): compare exact body and token and
 mutate projects/index during the same success callback, request strict
 durability and acknowledge only on complete. No implicit migration. An old
 client cannot validate a new generator even with identical storage.
+
+## Direct control and rollback
+
+Use the [standalone repro](upstream/abort.md), add `js-sys="0.3"` and
+append this control to its Rust source, then rebuild in that isolated
+directory. Call `await m.direct(()=>new Promise(r=>setTimeout(r,40)))` in
+the same console. The tested result is `true`. A request on the original
+read transaction after the timer fails. No live Studio database is involved.
+
+```rust
+#[wasm_bindgen]
+pub async fn direct(timer: js_sys::Function) -> bool {
+    let db = DatabaseBuilder::new("direct").version(1)
+        .add_object_store(ObjectStoreBuilder::new("items"))
+        .build().await.unwrap();
+    let tx=db.transaction(&["items"],idb::TransactionMode::ReadWrite).unwrap();
+    let store=tx.object_store("items").unwrap();
+    let k=JsValue::from_str("sample");
+    assert!(store.get(k.clone()).unwrap().await.unwrap().is_none());
+    store.put(&k,Some(&k)).unwrap().await.unwrap();
+    tx.abort().unwrap().await.unwrap();
+    let tx=db.transaction(&["items"],idb::TransactionMode::ReadOnly).unwrap();
+    let store=tx.object_store("items").unwrap();
+    assert!(store.get(k.clone()).unwrap().await.unwrap().is_none());
+    let wait=timer.call0(&JsValue::NULL).unwrap();
+    wasm_bindgen_futures::JsFuture::from(js_sys::Promise::resolve(&wait)).await.unwrap();
+    store.get(k).is_err()
+}
+```
+
+`just m5-rollback` creates a rack project on M4.5 in a disposable Chromium
+profile. M5 reopens it, wins a two-version write race, then M4.5 reopens
+and edits the winner. M5 reads that edit after a restart. Parsed backups
+match at each transfer. Keep the exact project format and body comparison
+even when the revision matches. Recovery and deletion tests remain in
+`projects45.mjs`. Back up first and use a separate profile when testing a
+downgrade. Reconsider Rust IDB only after one implementation demonstrates
+strict mode, explicit keys, synchronous conditional requests, completion
+and abort across all stores, and passes those same failure tests. A
+successful request or an elapsed debounce interval cannot signal a save.

@@ -1,0 +1,93 @@
+# M5 replay
+
+Read the [plan](plan.md) and [profile gates](profile.md). Use a developer
+shell with the [M4 reader, browser and container setup](../m4/testing.md).
+Tested with Chromium 157.0.8103.78, Firefox 160.0.1, WPE WebKit 27.2,
+OCP 8.0.1.1, lib3mf 2.5.0 and PrusaSlicer 2.9.7. Enable Python assertions.
+Set `PYTHON` to the reader interpreter and put `prusa-slicer` on PATH.
+Both native and SDK builds use the pinned, SHA-256 verified OCCT 8.0.2
+archives. The reader calls the slicer with `--info` only. Keep all private
+inputs out of replay. Use synthetic fixtures in disposable browser profiles.
+
+```sh
+export ENGINE=podman CHROME="$(command -v chromium)"
+export OCCT_CACHE="$PWD/target/occt-cache" SLICER_INFO_ONLY=1
+mkdir -p out
+just summary project-summary m5-summary       # offline historical checks
+npm ci
+just m5-native project-native project-build
+just m5-examples                             # CLI only
+just m5-check                                # CLI, Chromium and readers
+just m5-cross                                # Firefox/Geckodriver and WPE, Xvfb
+just m5-third                                # tracked HEAD, separate compiler targets
+```
+
+For comparison, prepare a tracked checkout of `3d240594e773acc33e6f9e454ea0556c885ea5c1`
+with `npm ci` and `just project-build`. Copy the matching `dist/studio`
+and `dist/cad` directories together. Retain the old `cad` executable and
+disposable synthetic fixtures separately. Never point `M45_DIST` at the
+directory being rebuilt. For M4.5 regression `BASE_DIST` is the earlier
+[pre-project build](../m4.5/testing.md) at `2da8921`, a different baseline.
+
+```sh
+export M45_DIST=/absolute/path/to/frozen-m45
+export BASE_DIST=/absolute/path/to/pre-project
+just project-full
+just m5-rollback
+just m5-full
+```
+
+`m5-full` rebuilds, runs `scripts/check5.sh full` with fresh outputs,
+then verifies the results offline. It includes both timing controls, the
+mixed-version race and an allocator build. With matching artifacts,
+`DIST` selects a release, `PROFILE_DIST` selects a separate build made
+with `sh scripts/profile35.sh "$dest" "$DIST"`. `just m5-browser`,
+`m5-bench` and `m5-soak` run the individual Chromium stages. Specify
+a new `RESULTS` directory per workflow. Run timing suites serially on
+an idle system. Avoid simultaneous builds sharing a Cargo target, especially
+between archives. Build the disposable third family separately; allow
+space for fresh Rust and worker targets. Legacy release must run in a
+[disposable tracked archive](../m4/testing.md) with `just legacy-release`.
+Use `sh scripts/check4.sh smoke` for rack geometry and coupon regression,
+`just configurator` for its extended workload. Do not copy entire result
+trees into evidence: they can contain IDB profiles, downloads, credentials
+from local tooling or source-bearing project files.
+
+The existing read-only projects workflow runs native kernel tests,
+the example CLI workflow and offline evidence checks through `just`.
+CI does not run the browser, container SDK or slicer campaigns. No CI
+job uploads the designs. To reuse a local Rust cache in the third-family
+exercise only, set `THIRD_TARGET` to an absolute path and rebuild the
+normal CLI afterward. Always give its container a separate worker target.
+
+## What the assertions cover
+
+* `m5-native`: defaults, presets, missing capabilities, unknown revisions,
+  extreme bin dimensions, ordered comparisons, mixed project history,
+  overlap and integer limits, all quarter turns, cache reuse and a
+  single-recipe change. `native5.py`: discovery, extraction, materialization,
+  counts, STEP, interference, invalid placement and penetration controls.
+* `grid5.mjs tour`: Create all three designs, local project, hover and
+  focus, invalid keyboard moves, remove, drag, undo twice, shared and
+  single edits, variant, comparison, restart, fork, separate documents,
+  copies of saved bins and plates, inactive synthetic STEP, narrow dark
+  mode and downloads. An export must correspond to the accepted revision.
+  The existing `project-full` tests cover deferred IDB and generation,
+  failure, abrupt termination and rescue. See [storage](storage.md).
+* `verify5.py` uses OCP on actual ZIP members from separate native and
+  worker executions. It transfers all roots, checks millimetres, topology,
+  solid count, world bounds and positive-volume intersection, shoots rays
+  through trimmed faces, and classifies material on either side. Independent
+  drawing gauges use full widths, arcs and through-sections. The independent
+  reader and production kernel both use Open Cascade. This checks separate
+  constructions and serialized output and carries a shared-kernel risk.
+* Mesh checks follow `verify1.py`: directed edges, vertex links, connectivity,
+  orientation, nonzero triangles, volume within 0.2% of STEP, STL records,
+  strict lib3mf and ZIP/XML transforms, GLB corner positions and normals.
+  The turned 2×1 case exchanges world axes while preserving the original
+  bed orientation. The divided part has four sampled voids and continuous
+  crossed walls to z=18. Selected browser 3MF matches the bundle. A synthetic
+  private marker must survive backup and be absent in every active ZIP member.
+* `summary5.py` rechecks [sanitized observations](evidence/) and calculates
+  median and nearest-rank p95. It cannot regenerate CAD or catch a visual
+  regression. Use the actual browser and reader stages for that.

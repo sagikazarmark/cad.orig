@@ -8,6 +8,9 @@ review [design attribution and redistribution blockers](docs/m1/distribution.md)
 before sharing. These are unqualified mechanical designs. Check the fit tray,
 clearance coupon and fasteners before committing to a full print.
 
+[Gridfinity bin, baseplate and layout](docs/m5/demo.md) ·
+[M5 decision](docs/m5/decision.md) · [PS1 dimensions](docs/m5/profile.md) ·
+[Compiled generators](docs/m5/architecture.md) · [Replay](docs/m5/testing.md) ·
 [Local projects · five-minute demo](docs/m4.5/demo.md) ·
 [Crash recovery](docs/m4.5/recovery.md) ·
 [Project files and CLI](docs/m4.5/format.md) ·
@@ -49,6 +52,7 @@ before hosting.
 
 |Open on localhost|Try|
 |---|---|
+|[Gridfinity layout · experimental](http://127.0.0.1:8785/studio/?model=gridfinity-layout)|Remove c, move d left, undo twice. Try **Create** for a standalone bin or plate. [Example project](examples/gridfinity.cadproject.json) · [Quantities](examples/gridfinity-bom.json).|
 |[Modular subrack · experimental](http://127.0.0.1:8785/studio/?model=modular-subrack)|Move B by 5 mm, swap and repack, change the fit, then select **Fit coupon** for the short test plate. Full-width parts exceed A1.|
 |[Assembly · experimental](http://127.0.0.1:8785/studio/?model=assembly&multi)|Select the left spacer, change its thickness and watch both copies update. Choose **Make independent** to change one.|
 |[Forms](http://127.0.0.1:8785/forms/)|Edit a nested practice plan without loading OCCT or the renderer.|
