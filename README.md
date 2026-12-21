@@ -60,6 +60,12 @@ in **Export** for one printable copy. **All files · ZIP** includes the
 configuration, manifest, assembly and individual files. See [coordinates
 and formats](docs/m1/exports.md) before placing prints.
 
+For the [modular subrack](docs/m4/demo.md), the field export includes
+oversize study solids. Keep the compact configuration, materialized
+assembly, BOMs and All files ZIP private. **Coupon ZIP** is a separate
+geometry-only package for the four [fit specimens](docs/m4/mechanics.md).
+The designs have no physical validation.
+
 **STEP privacy:** Save JSON, Manifest (including per-part downloads) and
 ZIP contain the original STEP text and headers even when the reference is
 hidden. For printing share only a reviewed, authorised loose 3MF or STL.
