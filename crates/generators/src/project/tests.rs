@@ -19,6 +19,34 @@ fn bytes(p: &Project) -> Vec<u8> {
 }
 
 #[test]
+fn plan_is_document_local_through_variants_trash_and_revisions() {
+    let mut p = Project::parse(include_bytes!(
+        "../../../../examples/prepare-a1.cadproject.json"
+    ))
+    .unwrap();
+    let source = p.current().clone();
+    let plan = source.plan.clone().unwrap();
+    p.rename("Renamed").unwrap();
+    p.save_plan(plan.clone()).unwrap();
+    assert_eq!(p.current().revision, source.revision);
+    p.derive(id(3), "Variant", Kind::Variant).unwrap();
+    assert!(p.current().plan.is_none());
+    assert!(p.save_plan(plan.clone()).is_err());
+    p.trash(&source.id, true).unwrap();
+    p = Project::parse(&bytes(&p)).unwrap();
+    p.trash(&source.id, false).unwrap();
+    p.activate(&source.id).unwrap();
+    assert_eq!(p.current().plan.as_ref(), Some(&plan));
+    let mut changed = source.design.clone();
+    changed.parameters["bins"][0]["bin"]["height"] = 4.into();
+    p.commit(changed).unwrap();
+    p.commit(source.design).unwrap();
+    assert_eq!(p.current().revision, source.revision + 2);
+    assert!(p.save_plan(plan).is_err());
+    assert_eq!(Project::parse(&bytes(&p)).unwrap(), p);
+}
+
+#[test]
 fn independent_copies_and_historical_sources() {
     let mut p = rack();
     p.derive(id(2), "Same", Kind::Variant).unwrap();

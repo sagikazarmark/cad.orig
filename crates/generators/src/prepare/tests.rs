@@ -86,9 +86,40 @@ fn bounds_obstacles_and_partial() {
     assert!(!p.errors(&s, Some(1)).is_empty());
     assert_eq!(ticks(80.00001, true), Some(80001));
     assert_eq!(ticks(80.00001, false), Some(80000));
+    for n in [1001, 1003, 252005, 1024001] {
+        assert_eq!(ticks(mm(n), false), Some(n));
+        assert_eq!(ticks(mm(n), true), Some(n));
+    }
     assert!(ticks(f64::NAN, true).is_none());
     p.profile.gap = i64::MAX;
     assert!(p.arrange(&s, None).is_err());
+}
+#[test]
+fn current_plate_preserves_others_and_rejects_insufficient_gaps() {
+    let s = stock(&[[10000; 3]; 3]);
+    let mut p = Plan::seed(&s, "source".into(), 1);
+    let other = p.add_plate().unwrap();
+    p.copies[1].plate = Some(other);
+    p.copies[1].xy = [11000, 11000];
+    p.copies[0].plate = Some(1);
+    p.copies[0].xy = [5000; 2];
+    p.copies[0].locked = true;
+    let saved = p.copies.clone();
+    p.arrange(&s, Some(1)).unwrap();
+    assert_eq!(p.copies[..2], saved[..2]);
+    assert_eq!(p.copies[2].plate, Some(1));
+    assert!(p.errors(&s, None).is_empty());
+    p.copies[2].xy = [19999, 5000];
+    assert!(!p.errors(&s, None).is_empty());
+    assert!(p.errors(&s, Some(other)).is_empty());
+    p.copies[2].xy[0] += 1;
+    assert!(p.errors(&s, None).is_empty());
+    p.profile.keepouts.push([20000, 5000, 100, 100]);
+    assert!(!p.errors(&s, None).is_empty());
+    p.arrange(&s, Some(1)).unwrap();
+    assert!(p.errors(&s, None).is_empty());
+    p.copies[2].xy = [-1, 5000];
+    assert!(!p.errors(&s, None).is_empty());
 }
 #[test]
 fn asymmetric_turn_and_source_review() {

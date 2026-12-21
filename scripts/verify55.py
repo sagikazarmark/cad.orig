@@ -68,6 +68,14 @@ for f,count in (("subrack-coupon",4),("mount",3)):
         vs,fs=models[name]
         points=[world(v,m) for v in vs]
         assert abs(min(p[2] for p in points))<1e-6 and mesh_volume(points,fs)>0
+for f,count in (("extra-file",6),("public",3)):
+    with ZipFile(root/f/"plates.zip") as z:
+        assert z.namelist()==["plate-001.3mf"]
+        models,items,_=package(z.read(z.namelist()[0]),wrapper)
+        assert len(models)==len(items)==count
+        if f=="extra-file":
+            assert models[items[3][0]]==models[items[5][0]]
+            assert items[3][1]!=items[5][1]
 if browser:
     compare(result["a1"],check((browser/"default.3mf").read_bytes(),default,1))
     edited=json.loads((browser/"edited-report.json").read_text())

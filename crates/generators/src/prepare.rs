@@ -18,6 +18,11 @@ pub fn ticks(value: f64, outward: bool) -> Option<i64> {
         return None;
     }
     let scaled = value * 1000.;
+    // Decimal millimetres already on the grid must round-trip in either direction.
+    let nearest = scaled.round() as i64;
+    if mm(nearest) == value {
+        return Some(nearest);
+    }
     Some(if outward {
         scaled.ceil()
     } else {

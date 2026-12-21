@@ -7,6 +7,7 @@ import subprocess
 import sys
 from zipfile import ZipFile
 from io import BytesIO
+from copy import deepcopy
 
 cad = Path(os.environ.get("CARGO_TARGET_DIR","target"))/"release/cad"
 root = Path(sys.argv[1])
@@ -43,7 +44,11 @@ assert sum(a*b for a,b,*_ in [c["size_mm"] for c in multi["copies"]])>140**2
 assert [p["quantity"] for p in multi["plates"]]==[3,2]
 run("export",small,"--all","--out",root/"multi")
 assert run("export",small,"--plate","2","--out",root/"single")["partial"]
+run("export",small,"--plate","3","--out",root/"rejected",fail=True)
 save("multi-report.json",multi)
+for suffix,baseline in (("a1",report),("small",multi)):
+    assert run("validate",f"examples/prepare-{suffix}.cadproject.json")==baseline
+assert run("validate","examples/prepare-edited.cadproject.json")["valid"]
 for name in ("subrack","subrack-fork","subrack-coupon","mount"):
     path,r=arrange(name,"examples/"+name+".json")
     if name in ("mount","subrack-coupon"):
@@ -52,11 +57,40 @@ for name in ("subrack","subrack-fork","subrack-coupon","mount"):
     else:
         assert r["copies"][0]["size_mm"][0]==420 and r["unplaced"]==r["requested"]
         run("export",path,"--all","--out",root/"rejected",fail=True)
+coupon=json.loads((root/"subrack-coupon/project.cadproject.json").read_text())
+for mode in ("extra","exclude","split"):
+    altered=deepcopy(coupon)
+    plan=altered["documents"][0]["plan"]
+    copy=plan["copies"][-1]
+    if mode=="extra":
+        plan["copies"].append(dict(copy,id=plan["next_copy"],extra=True,plate=None))
+        plan["next_copy"]+=1
+    elif mode=="exclude":
+        copy.update(included=False,plate=None)
+    else:
+        plan.update(plates=[1,2],next_plate=3)
+        copy.update(plate=2)
+    run("export",save(mode+".json",altered),"--plate","1","--out",root/"rejected",fail=True)
 short,r=arrange("short","examples/gridfinity-layout.json","--bed","256","256","10")
 assert r["unplaced"]==4
 run("export",short,"--all","--out",root/"rejected",fail=True)
 assert run("export",short,"--plate","1","--out",root/"partial")["partial"]
 assert not (root/"rejected").exists()
+edited=json.loads(grid.read_text())
+doc=edited["documents"][0]
+plan=doc["plan"]
+plan["copies"].append(dict(plan["copies"][3],extra=True,id=6,plate=None))
+plan["next_copy"]=7
+extra,added=arrange("extra-arranged",save("requested.json",edited))
+assert added["valid"] and added["requested"]==6
+run("export",extra,"--all","--out",root/"extra-file")
+doc["design"]["parameters"]["bins"][2]["bin"]["height"]=4
+doc["revision"]+=1
+changed=save("height.json",edited)
+run("validate",changed,fail=True)
+reviewed,updated=arrange("changed",changed,"--review")
+assert [c["copy"] for c in updated["copies"]]==[1,2,3,5,7]
+assert updated["valid"] and updated["requested"]==5
 for i,mutation in enumerate(("revision","duplicate","deleted","tamper","overlap","stale","future","wrong_doc","overflow")):
     project=json.loads(grid.read_text())
     d=project["documents"][0]
@@ -103,6 +137,8 @@ with ZipFile(root/"public/plates.zip") as z:
     with ZipFile(BytesIO(z.read(z.namelist()[0]))) as inner:
         assert not inner.comment
         data=json.dumps(public).encode()+b"".join(x.filename.encode()+x.comment+inner.read(x) for x in inner.infolist())
-        for token in [marker,project["id"],source["id"],inactive["id"],"clearance","spacer","/home/"]:
+        assert sorted(inner.namelist())==["3D/3dmodel.model","[Content_Types].xml","_rels/.rels"]
+        for token in [marker,project["id"],source["id"],inactive["id"],"clearance","spacer","/home/",
+                      ref["sha256"],"ISO-10303","asymmetric.step","<metadata","<components","gcode"]:
             assert token.encode() not in data
 print("Plan controls passed: PS1, spill, partial, quantity, rack, stale source, privacy")
