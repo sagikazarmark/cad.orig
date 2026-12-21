@@ -52,8 +52,9 @@ try {
   const button = name=>page.getByRole('button',{name,exact:true});
   async function ready() {
     await page.waitForFunction(count=>document.querySelectorAll('canvas').length===count &&
-      [...document.querySelectorAll('canvas')].every(c=>c.width>300 && c.height>150) &&
-      document.querySelectorAll('svg').length>=count,triangle?1:3);
+      [...document.querySelectorAll('canvas')].every(c=>c.width>300 && c.height>150 &&
+        c.parentElement.querySelector('svg') && (count===1 || c.parentElement.querySelector('[data-handle]'))),
+        triangle?1:3);
     assert.equal(await page.locator('[role=alert]').count(),0);
   }
   await page.goto(origin);
@@ -80,21 +81,36 @@ try {
   await canvas.first().click({position:point,force:true});
   if (!triangle) {
     await page.waitForFunction(()=>document.querySelector('output').textContent.includes('Face'));
-    for (const name of ['Whole copy','Top','Edges','Fit','Isometric']) await button(name).click();
+    for (const name of ['Whole copy','Top','Edges','Fit']) await button(name).click();
+    const main = page.locator('section').first();
+    await main.locator('[data-handle=tz]').waitFor({state:'detached'});
+    await button('Isometric').click();
+    await main.locator('[data-handle=tz]').waitFor();
     const pivot = page.locator('#position');
     const initial = await pivot.innerText();
     for (const cancel of [true,false]) {
-      const grip = page.locator('[data-handle=tx]').first();
-      const b = await grip.boundingBox();
-      await page.mouse.move(b.x+b.width/2,b.y+b.height/2);
+      const grip = main.locator('[data-handle=tx]');
+      await grip.hover();
       await page.mouse.down();
-      await page.mouse.move(b.x+50,b.y-40,{steps:6});
+      await page.waitForFunction(()=>document.querySelector('nav button').disabled);
+      const b = await grip.boundingBox();
+      await page.mouse.move(b.x+60,b.y+35,{steps:6});
       await page.waitForFunction(s=>document.querySelector('#position').textContent!==s,initial);
       if (cancel) await page.keyboard.press('Escape');
       await page.mouse.up();
       await page.waitForFunction(()=>!document.querySelector('nav button').disabled);
       assert.equal((await pivot.innerText())===initial,cancel);
     }
+    const ring=main.locator('[data-handle=rz]');
+    await ring.hover();
+    const beforeTurn=await canvas.first().screenshot();
+    const r=await ring.boundingBox();
+    await page.mouse.down();
+    await page.waitForFunction(()=>document.querySelector('nav button').disabled);
+    await page.mouse.move(r.x+27,r.y+25,{steps:8});
+    await page.mouse.up();
+    await page.waitForFunction(()=>!document.querySelector('nav button').disabled);
+    assert(!beforeTurn.equals(await canvas.first().screenshot()),'rotation left canvas unchanged');
     const open = buffer=>page.locator('input').setInputFiles({
       name:'local.stl', mimeType:'application/octet-stream',buffer
     });
@@ -112,10 +128,13 @@ try {
     }
     await button('Sample').click();
     for (let n=0;n<6;n++) {
-      const old = await canvas.first().elementHandle();
+      const old = await canvas.elementHandles();
       await button('Remount').click();
-      await old.waitForElementState('hidden');
-      await old.dispose();
+      for (const handle of old) {
+        await handle.waitForElementState('hidden');
+        await page.waitForFunction(c=>c.getContext('webgl2').isContextLost(),handle);
+        await handle.dispose();
+      }
       await ready();
     }
   }
