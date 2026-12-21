@@ -46,8 +46,9 @@ for build in ["base", "candidate"]:
         directory = tree / "out/quick/soak" if action == "soak" else paired
         save(build + "-" + action, json.loads((directory / (action + ".json")).read_text()))
     save(build + "-motion", motion_samples(paired))
-    if run == "first" and (tree / "out/virtual").is_dir():
-        save(build + "-virtual", motion_samples(tree / "out/virtual"))
+    virtual = tree / "out" / ("virtual" if run == "first" else "virtual-reverse")
+    if virtual.is_dir():
+        save(build + "-virtual", motion_samples(virtual))
 save("sizes", sizes)
 
 if run == "first" and (stage / "cross").is_dir():

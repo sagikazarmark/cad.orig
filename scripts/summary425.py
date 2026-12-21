@@ -25,6 +25,12 @@ def gaps(values):
     return [b-a for a,b in zip(values, values[1:])]
 
 
+def compare(key, a, b):
+    review = any(y > 1.1*x for x, y in zip(a, b))
+    print(f"{key:26} {a[0]:7.2f}/{a[1]:7.2f} {b[0]:7.2f}/{b[1]:7.2f}",
+          "*" if review else "")
+
+
 def check_motion(build, motion):
     summary = motion["summary"]
     assert not summary["smoke"] and summary["gestures"] == len(motion["samples"]) == 120
@@ -99,8 +105,7 @@ assert devices[0] == devices[1]
 print("ms: baseline median/p95, candidate median/p95; * = review >10%")
 for key in results[0]:
     a,b = (stats(r[key]) for r in results)
-    print(f"{key:26} {a[0]:7.2f}/{a[1]:7.2f} {b[0]:7.2f}/{b[1]:7.2f}",
-          "*" if any(y > 1.1*x for x,y in zip(a,b)) else "")
+    compare(key, a, b)
 if root.resolve() == Path("docs/m4.25/evidence").resolve():
     provenance = read("provenance")
     for key in ("metadata", "no_deps"):
@@ -110,6 +115,12 @@ if root.resolve() == Path("docs/m4.25/evidence").resolve():
     assert provenance["application_locks"]["base"] == provenance["Cargo.lock"]
     assert len(read("packages")) == 3
     assert len(read("cross")) == 4
+    for mode in ("plain", "synthetic", "fill"):
+        control = [r for r in read("cancel") if r["mode"] == mode]
+        assert [r["i"] for r in control] == list(range(0,1301,100))
+        tail = [r["nodes"] for r in control[-4:]]
+        assert max(tail) - min(tail) <= 16
+        print(mode, "nodes 1000-1300", tail)
     assert read("probe")["browser"] == devices[0][1]
     for build in ("base", "candidate"):
         assert read(build+"-soak") == read("reverse/"+build+"-soak")
@@ -148,6 +159,13 @@ if (root/"base-virtual.json").exists():
             assert run[field] == virtual[0][field]
         assert run["summary"]["device"] == virtual[0]["summary"]["device"]
         check_motion("virtual "+name, run)
+        assert [g["handle"] for g in run["paced"]] == ["tx", "rz"]
+        assert all(g["inputIntervals"]["n"] == 95 for g in run["paced"])
+    for kind in ("translation", "rotation"):
+        for field in ("inputMs", "rafMs", "mainFrameMs", "topFrameMs", "frontFrameMs",
+                      "moveToAllViewsMs", "releaseToAcceptedViewsMs"):
+            pair = [r["summary"][kind][field] for r in virtual]
+            compare("WebGPU "+kind[0]+" "+field, *[(r["median"], r["p95"]) for r in pair])
 
 if (root/"rays.csv").exists():
     with (root/"rays.csv").open() as source:

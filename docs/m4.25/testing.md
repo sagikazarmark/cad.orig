@@ -14,6 +14,7 @@ just viewport-workflows        # actionlint
 just profile-viewport          # root npm ci and CHROME required
 ENGINE=podman just disposable-integration
 just virtual-display "$stage"  # optional, printed integration directory, requires Xvfb
+REVERSE=1 just virtual-display "$stage"
 ```
 
 Integration needs Podman or Docker, verified OCCT archives, Chromium,
@@ -121,12 +122,18 @@ CARGO_BUILD_JOBS=6`. Historical checks and current results are separate.
    `node scripts/gestures3.mjs dist` and `node scripts/subrack4.mjs bench
    dist` sequentially with WebGPU hidden. `scripts/evidence425.py` strips
    documents and traces, retaining samples and counters. See [measurements](measurements.md).
+8. `RESULTS=out/quick node scripts/cancel4.mjs dist` in the candidate
+   compared three 1,300-cancellation sessions. `just virtual-display`
+   used the same two releases with a headed browser in Xvfb and forced
+   native Vulkan WebGPU. These timings are separate from headless WebGL.
+   Re-ran `just check` on the final isolated files and exercised the
+   independently built triangle with the final browser driver.
 
 Use the printed temporary directory as `stage`. The aggregate now also
 runs `sh scripts/crossover425.sh "$stage"` on the two builds. That
 diagnostic assumes compatible protocols; never distribute its mixed
-directories. After a virtual display run, re-export the first pair to
-include its extra data. Use a fresh destination:
+directories. After the optional virtual display runs, re-export both
+pairs to include their extra data. Use a fresh destination:
 
 ```sh
 demo="$stage/candidate/projects/dioxus-viewport/demo/dist/public"
