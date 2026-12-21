@@ -1,6 +1,6 @@
 // Local, visible browser benchmark. Open the printed URL in the target browser.
 import {serve} from './browser05.mjs';
-import {mkdtempSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 async function benchmark() {
@@ -54,6 +54,7 @@ async function benchmark() {
     throw e;
   }
 }
+mkdirSync('out',{recursive:true});
 const dir = mkdtempSync('out/display-');
 symlinkSync(resolve(process.argv[2] || 'dist'),dir+'/parts');
 writeFileSync(dir+'/index.html',`<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><title>Three-view placement test</title>

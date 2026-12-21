@@ -14,7 +14,7 @@ const count = process.env.SMOKE==='1' ? 2 : 20;
 async function* exercise(mode) {
   const server = await serve(mode==='m2' ? before : after);
   const {page:p,browser,errors} = await session({noGpu:process.env.NO_GPU==='1'});
-  const log = report[mode] = {browser:browser.version(),args,headed:process.env.HEADED==='1',errors,placements:[]};
+  const log = report[mode] = {browser:browser.version(),args,headed:process.env.HEADED==='1',errors,placements:[],order:[]};
   const field = name=>p.locator(`input[name="${name}"]`);
   const row = id=>p.click(`[data-instance="${id}"]`);
   const button = name=>p.getByRole('button',{name,exact:true}).click();
@@ -180,6 +180,29 @@ with ZipFile(sys.argv[1]) as z:
       await p.mouse.click(area.x+area.width/2,area.y+area.height/2);
       await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(el=>
         JSON.parse(el.dataset.frame).hit?.instance===0));
+      const current = (await state()).accepted;
+      const firstCanvas = await p.locator('canvas').first().elementHandle();
+      const gpu = log.device.backend.startsWith('WebGPU');
+      await firstCanvas.evaluate(async (canvas,gpu)=>{
+        if (gpu) {
+          const device = canvas.getContext('webgpu').getConfiguration().device;
+          device.destroy();
+          await device.lost;
+        } else {
+          canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();
+        }
+      },gpu);
+      if (gpu) await p.click('#edges');
+      log.loss = await p.locator('[role=alert]').first().innerText();
+      assert.match(log.loss,gpu ? /WebGPU device lost/ : /WebGL.*context lost/);
+      assert(await p.isEnabled('#export'));
+      await p.click('#reset-view');
+      await p.waitForFunction(old=>!old.isConnected,firstCanvas);
+      assert.equal((await ready()).accepted,current);
+      log.remounted = await frames(p);
+      assert(log.remounted.every(f=>f.total.geometry.bytes===f.residentBytes &&
+        f.total.misses===4 && f.inactiveBytes===0));
+      assert.equal(await p.locator('[role=alert]').count(),0);
     }
     assert.deepEqual(errors,[]);
   } finally {
@@ -191,8 +214,15 @@ with ZipFile(sys.argv[1]) as z:
 const runs = modes.map(exercise);
 try {
   for (let i=0;i<count+2;i++) {
-    const order = i%2 ? runs.toReversed() : runs;
-    for (const r of order) assert.equal((await r.next()).done,i===count+1);
+    // Alternate direction and rotate the starting mode for each pair of
+    // edits. Reversal alone would always test retention in the middle.
+    const offset = Math.floor(Math.max(0,i-1)/2)%3;
+    const indices = [offset, (offset+1)%3, (offset+2)%3];
+    if (i%2) indices.reverse();
+    for (const [position,index] of indices.entries()) {
+      if (i>0 && i<=count) report[modes[index]].order.push(position);
+      assert.equal((await runs[index].next()).done,i===count+1);
+    }
   }
 } finally {
   await Promise.all(runs.map(r=>r.return()));

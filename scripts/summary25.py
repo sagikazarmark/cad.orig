@@ -28,17 +28,46 @@ def load(name):
 root = Path(sys.argv[1])
 print("# Browser counters\n\nTimes in ms, median / nearest-rank p95. Byte counts are per viewport unless specified.")
 table("Adapter", "Mode", "n", "Apply → last submit", "Worker total", "Encode", "Transfer", "Decode",
-      "Worker scene bytes", "Geometry + instance bytes")
+      "Max CPU upload", "Worker scene bytes", "Geometry + instance bytes")
+placements = {}
 for adapter in ["webgl", "webgpu", "swiftshader"]:
-    runs = load(f"{adapter}.json")
+    runs = placements[adapter] = load(f"{adapter}.json")
+    assert set(runs) == {"m2", "retained", "uncached"}
+    for positions in zip(*(run["order"] for run in runs.values()), strict=True):
+        assert sorted(positions) == [0, 1, 2]
     for mode, data in runs.items():
         points = data["placements"]
         assert not data["errors"] and len(points) == 20
-        assert all(p["cache"]["solid_builds"] == 0 for p in points)
+        assert len(data["order"]) == 20 and all(data["order"].count(i) in (6, 7) for i in range(3))
+        for key in ["device", "browser", "args", "headed", "rotated", "highlight", "changedPixels", "splitPixels", "exports"]:
+            assert data[key] == runs["m2"][key]
+        previous = data["initial"]
+        for i, p in enumerate(points, 1):
+            assert (p["x"], p["angle"]) == (i / 10, 17 * i / 20)
+            assert p["cache"]["solid_builds"] == 0 and p["cache"]["mesh_hits"] == 3
+            assert p["delta"] == [{"retained": 288, "uncached": 48960, "m2": 48816}[mode]] * 3
+            for f, old_frame in zip(p["frames"], previous, strict=True):
+                assert f["revision"] == p["revision"] and f["totalBytes"] - old_frame["totalBytes"] == p["delta"][0]
+                if mode == "retained":
+                    assert f["total"]["geometry"] == old_frame["total"]["geometry"]
+                    assert f["total"]["hits"] == old_frame["total"]["hits"] + 3
+            previous = p["frames"]
         line(adapter, mode, len(points), stats(p["ms"] for p in points),
              stats(p["worker"]["total"] for p in points),
              *(stats(p[k] for p in points) for k in ("encoding", "transfer", "decode")),
+             stats(max(f["uploadMs"] for f in p["frames"]) for p in points),
              stats(p["packetBytes"] for p in points), stats(b for p in points for b in p["delta"]))
+
+print("\nPlacement differences per matched pose. Positive means retention was faster.")
+table("Adapter", "Control", "Pairs", "Faster", "Apply → submit", "Worker", "Transfer", "Max CPU upload")
+for adapter, runs in placements.items():
+    for mode in ["m2", "uncached"]:
+        pairs = list(zip(runs[mode]["placements"], runs["retained"]["placements"], strict=True))
+        line(adapter, mode, len(pairs), sum(a["ms"] > b["ms"] for a, b in pairs),
+             *(stats(fn(a) - fn(b) for a, b in pairs) for fn in [
+                 lambda p: p["ms"], lambda p: p["worker"]["total"], lambda p: p["transfer"],
+                 lambda p: max(f["uploadMs"] for f in p["frames"]),
+             ]))
 
 print("\nContemporaneous memory samples in MiB, first / peak / last. WASM is capacity; heap is a Chromium estimate.")
 table("Build", "Phase", "n", "UI", "Worker", "Combined WASM", "JS heap", "Worker mesh capacity",
@@ -61,6 +90,7 @@ for version in ["m2", "m2.5"]:
     if version == "m2.5":
         for r in edits:
             frame = r["frame"]
+            assert frame["entries"] <= 16 + len(r["instances"])
             assert frame["inactiveBytes"] + frame["inactivePacketBytes"] <= 16 * 2**20
             assert frame["frame"]["geometry"]["bytes"] + frame["frame"]["instances"]["bytes"] == frame["uploaded"]
             if "→" in r["path"]:
@@ -117,6 +147,17 @@ for version in ["m2", "m2.5"]:
     for name, row in run["routes"].items():
         points = [s for s in run["samples"] if s["name"] == name]
         assert len(points) == 20
+        for field in ("bytes", "gzip9"):
+            assert row[field] == sum(run["assets"][k][field] for k in row["requests"])
         line(version, name, len(points), row["bytes"], row["gzip9"],
              run["assets"][f"{name}/{name}_bg.wasm"]["gzip9"],
              *(stats(s[k] for s in points) for k in ("streamMs", "mountMs", "readyMs")))
+
+print("\nCold route differences per matched round, M2 minus M2.5 in ms.")
+table("Route", "Pairs", "Ready sooner", "Streaming", "Form mounted", "Ready")
+for name in ["studio", "forms"]:
+    pairs = [(a, b) for a, b in zip(routes["m2"]["samples"], routes["m2.5"]["samples"], strict=True)
+             if a["name"] == name]
+    assert all(a["round"] == b["round"] and b["name"] == name for a, b in pairs)
+    line(name, len(pairs), sum(a["readyMs"] > b["readyMs"] for a, b in pairs),
+         *(stats(a[k] - b[k] for a, b in pairs) for k in ("streamMs", "mountMs", "readyMs")))

@@ -1,0 +1,670 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 45.5ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 22.9ms
+
+added 32 packages, and audited 39 packages in 2s
+
+8 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   @parcel/watcher@2.6.0 (install: node scripts/build-from-source.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+    Blocking waiting for file lock on build directory
+   Compiling cadrum v0.9.3
+   Compiling parameters v0.1.0 (./out/m25-release/crates/parameters)
+   Compiling preview v0.1.0 (./out/m25-release/crates/preview)
+   Compiling cad-kit v0.1.0 (./out/m25-release/crates/cad-kit)
+   Compiling model v0.1.0 (./out/m25-release/crates/model)
+   Compiling generators v0.1.0 (./out/m25-release/crates/generators)
+   Compiling cad-runtime v0.1.0 (./out/m25-release/crates/cad-runtime)
+   Compiling dioxus-parameters v0.1.0 (./out/m25-release/crates/dioxus-parameters)
+   Compiling cad-cli v0.1.0 (./out/m25-release/crates/cad-cli)
+    Finished `release` profile [optimized] target(s) in 1m 18s
+     Running unittests src/bin/cad.rs (./target/release/build/cad-cli/c7ce3668b970086f/out/cad-c7ce3668b970086f)
+
+running 2 tests
+test tests::grammar_requires_a_source_and_destination ... ok
+test tests::inspect_all_solids_in_world_coordinates ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/main.rs (./target/release/build/cad-cli/9864bdcdb2d570f0/out/cad_cli-9864bdcdb2d570f0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (./target/release/build/cad-kit/2e47a7003b7f9f45/out/cad_kit-2e47a7003b7f9f45)
+
+running 6 tests
+test cache::tests::mesh_budget_can_evict_independently_and_bypass_oversized_entries ... ok
+test cache::tests::least_recent_part_and_all_its_meshes_are_evicted_together ... ok
+test export::tests::invalid_requests ... ok
+test export::tests::packed_build_and_bundle ... ok
+test export::tests::manufacturing_after_interactive ... ok
+test export::tests::assembled_and_local_coordinates ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/assembly.rs (./target/release/build/cad-kit/0af4ac85ebefc0e1/out/assembly-0af4ac85ebefc0e1)
+
+running 1 test
+test placed_bounds_pick_and_sharing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cache.rs (./target/release/build/cad-kit/7e43ffe78d05aa89/out/cache-7e43ffe78d05aa89)
+
+running 3 tests
+test failed_job_does_not_publish_pending_entries ... ok
+test return_to_a_and_move_without_rebuilding ... ok
+test quality_is_separate_and_export_uses_exact_geometry ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running unittests src/lib.rs (./target/release/build/cad-runtime/e8bb03311958e8e5/out/cad_runtime-e8bb03311958e8e5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/scheduler.rs (./target/release/build/cad-runtime/47cbab25a00466ff/out/scheduler-47cbab25a00466ff)
+
+running 16 tests
+test busy_build_coalesces_and_stale_error_cannot_abort_current_work ... ok
+test all_scene_instances_belong_to_one_revision ... ok
+test invalid_input_clears_pending_and_supersedes_active_even_after_revert ... ok
+test edits_while_starting_only_send_the_latest_after_debounce ... ok
+test incomplete_design_never_starts_or_replays_a_build ... ok
+test last_good_survives_malformed_and_failed_builds_and_retry ... ok
+test cancel_draft_never_revives_an_interrupted_download_or_rebuilds ... ok
+test committed_choice_skips_typing_delay_but_cannot_overtake_a_flight ... ok
+test no_stale_download_before_or_after_dispatch ... ok
+test restart_during_export_never_replays_download ... ok
+test same_revision_duplicate_export_and_wrong_format ... ok
+test rejected_build_can_be_corrected_in_place_but_traps_require_new_worker ... ok
+test timeout_during_start_build_or_export_requires_explicit_retry ... ok
+test part_exports_require_a_matching_target ... ok
+test threaded_native_build_and_exports ... ok
+test native_replaces_job_and_rejects_stale_part_requests ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+     Running unittests src/lib.rs (./target/release/build/dioxus-parameters/1b36a56590cb5764/out/dioxus_parameters-1b36a56590cb5764)
+
+running 5 tests
+test placement::tests::dioform_number_spelling_and_submit_preflight ... ok
+test placement::tests::parsed_drafts_block_submission_without_changing_the_typed_value ... ok
+test placement::tests::placement_validates_each_field_including_initial_values ... ok
+test live::schemaform_resolves_local_references_in_an_extension_schema ... ok
+test live::catalog_compiles_with_defaults_and_presets ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/forms.rs (./target/release/build/dioxus-parameters/fc0d9587b2be102e/out/forms-fc0d9587b2be102e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (./target/release/build/generators/b5531413608f05ca/out/generators-b5531413608f05ca)
+
+running 16 tests
+test enclosure::tests::configurations_and_field_diagnostics ... ok
+test assembly::tests::sample_and_registry_round_trip ... ok
+test rack::geometry::checks::holder_keys_include_only_active_machining_inputs ... ok
+test assembly::tests::limits_and_references ... ok
+test washer::inclusive_radial_wall ... ok
+test assembly::tests::nested_errors_retain_field_path_and_code ... ok
+test rack::tests::presets_and_conflicts ... ok
+test rack::geometry::checks::coupon_reuses_only_the_recess_and_separates_mesh_quality ... ok
+test assembly::tests::kernel::cache_tracks_geometry_independently_of_placement_and_identity ... ok
+test assembly::tests::kernel::sample_geometry_and_export_selection ... ok
+test rack::geometry::checks::options_and_spacers ... ok
+test rack::geometry::checks::tray_fit_and_openings ... ok
+test rack::geometry::checks::pair_and_joint ... ok
+test enclosure::tests::solid_dimensions_fit_and_manufacturing_meshes ... ok
+test rack::geometry::checks::asymmetric_edits_and_shared_clearance ... ok
+test rack::geometry::checks::repeated_spacers_envelopes_and_exports ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.73s
+
+     Running unittests src/lib.rs (./target/release/build/model/e7496b9efccf0952/out/model-e7496b9efccf0952)
+
+running 9 tests
+test tests::invalid ... ok
+test workloads::parts::tests::invalid_part_dimensions ... ok
+test tests::features ... ok
+test workloads::parts::tests::rounded_walls_and_open_top ... ok
+test workloads::parts::tests::bracket_holes_and_slots ... ok
+test workloads::tests::phase_clock ... ok
+test workloads::tests::errors_then_recover ... ok
+test workloads::tests::batch_matches_sequential ... ok
+test tests::roundtrip ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+     Running unittests src/lib.rs (./target/release/build/parameters/38a00453e342a7e4/out/parameters-38a00453e342a7e4)
+
+running 1 test
+test tests::typed_roundtrip_and_nested_limits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cad_kit
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cad_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dioxus_parameters
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests generators
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests model
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests parameters
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+    Blocking waiting for file lock on build directory
+   Compiling cadrum v0.9.3
+    Checking preview v0.1.0 (./out/m25-release/crates/preview)
+    Checking parameters v0.1.0 (./out/m25-release/crates/parameters)
+    Checking cad-kit v0.1.0 (./out/m25-release/crates/cad-kit)
+    Checking model v0.1.0 (./out/m25-release/crates/model)
+    Checking generators v0.1.0 (./out/m25-release/crates/generators)
+    Checking dioxus-parameters v0.1.0 (./out/m25-release/crates/dioxus-parameters)
+    Checking cad-runtime v0.1.0 (./out/m25-release/crates/cad-runtime)
+    Checking cad-cli v0.1.0 (./out/m25-release/crates/cad-cli)
+    Finished `release` profile [optimized] target(s) in 1m 24s
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+    Blocking waiting for file lock on build directory
+   Compiling cadrum v0.9.3
+   Compiling preview v0.1.0 (./out/m25-release/crates/preview)
+   Compiling parameters v0.1.0 (./out/m25-release/crates/parameters)
+   Compiling cad-kit v0.1.0 (./out/m25-release/crates/cad-kit)
+   Compiling model v0.1.0 (./out/m25-release/crates/model)
+   Compiling generators v0.1.0 (./out/m25-release/crates/generators)
+   Compiling cad-cli v0.1.0 (./out/m25-release/crates/cad-cli)
+    Finished `release` profile [optimized] target(s) in 19.60s
+CLI checks: ./out/m25-release/out/cli1-q1ziikls
+nuc-rackmount 2 STEP solids [482.6000002597181, 121.16478466030301, 44.500000259741434] mm
+enclosure 2 STEP solids [96.00000019999999, 64.00000019999999, 32.0000002] mm
+nuc-gauge 1 STEP solids [123.6000002, 117.00000019999999, 10.000000199999999] mm
+washer 1 STEP solids [12.0000002, 12.0000002, 2.0000001999999997] mm
+assembly 3 STEP solids [72.0000002, 30.0000002, 6.000000200000001] mm
+CLI checks passed: ./out/m25-release/out/cli1-q1ziikls
+    Blocking waiting for file lock on build directory
+    Checking parameters v0.1.0 (./out/m25-release/crates/parameters)
+    Checking preview v0.1.0 (./out/m25-release/crates/preview)
+    Checking generators v0.1.0 (./out/m25-release/crates/generators)
+    Checking view-wgpu v0.1.0 (./out/m25-release/crates/view-wgpu)
+    Checking cad-runtime v0.1.0 (./out/m25-release/crates/cad-runtime)
+    Checking dioxus-parameters v0.1.0 (./out/m25-release/crates/dioxus-parameters)
+    Checking dioxus-viewport v0.1.0 (./out/m25-release/crates/dioxus-viewport)
+    Checking lab v0.1.0 (./out/m25-release/crates/lab)
+    Checking studio v0.1.0 (./out/m25-release/crates/studio)
+    Finished `release` profile [optimized] target(s) in 3.71s
+≈ tailwindcss v4.3.5
+
+/*! 🌼 daisyUI 5.8.3 */
+Done in 368ms
+    Blocking waiting for file lock on build directory
+   Compiling parameters v0.1.0 (./out/m25-release/crates/parameters)
+   Compiling generators v0.1.0 (./out/m25-release/crates/generators)
+   Compiling dioxus-parameters v0.1.0 (./out/m25-release/crates/dioxus-parameters)
+    Finished `release` profile [optimized] target(s) in 1m 13s
+    Blocking waiting for file lock on build directory
+   Compiling bvh v0.13.0
+   Compiling glam v0.30.10
+   Compiling dioxus-parameters v0.1.0 (./out/m25-release/crates/dioxus-parameters)
+   Compiling preview v0.1.0 (./out/m25-release/crates/preview)
+   Compiling view-wgpu v0.1.0 (./out/m25-release/crates/view-wgpu)
+   Compiling cad-runtime v0.1.0 (./out/m25-release/crates/cad-runtime)
+   Compiling dioxus-viewport v0.1.0 (./out/m25-release/crates/dioxus-viewport)
+   Compiling studio v0.1.0 (./out/m25-release/crates/studio)
+    Finished `release` profile [optimized] target(s) in 1m 12s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling parameters v0.1.0 (./out/m25-release/crates/parameters)
+   Compiling cad-runtime v0.1.0 (./out/m25-release/crates/cad-runtime)
+   Compiling lab v0.1.0 (./out/m25-release/crates/lab)
+    Finished `release` profile [optimized] target(s) in 4.28s
+   Compiling preview v0.1.0 (./out/m25-release/crates/preview)
+   Compiling view-wgpu v0.1.0 (./out/m25-release/crates/view-wgpu)
+   Compiling cad-runtime v0.1.0 (./out/m25-release/crates/cad-runtime)
+   Compiling dioxus-viewport v0.1.0 (./out/m25-release/crates/dioxus-viewport)
+   Compiling lab v0.1.0 (./out/m25-release/crates/lab)
+    Finished `release` profile [optimized] target(s) in 5.13s
+   Compiling cad-runtime v0.1.0 (./out/m25-release/crates/cad-runtime)
+   Compiling lab v0.1.0 (./out/m25-release/crates/lab)
+    Finished `release` profile [optimized] target(s) in 3.44s
+Verified occt-8_0_2_rev0-wasm32_unknown_unknown.tar.xz SHA-256 a706e9dafc33ed12ad981bb41ec907f2432b6e5b656cd8bd4fb32bf812ae58d5
+   Compiling parameters v0.1.0 (/work/crates/parameters)
+   Compiling preview v0.1.0 (/work/crates/preview)
+   Compiling cad-kit v0.1.0 (/work/crates/cad-kit)
+   Compiling model v0.1.0 (/work/crates/model)
+   Compiling generators v0.1.0 (/work/crates/generators)
+   Compiling cad-worker v0.1.0 (/work/crates/cad-worker)
+    Finished `release` profile [optimized] target(s) in 11.48s
+Verified occt-8_0_2_rev0-wasm32_unknown_unknown.tar.xz SHA-256 a706e9dafc33ed12ad981bb41ec907f2432b6e5b656cd8bd4fb32bf812ae58d5
+info: downloading component clippy
+    Checking parameters v0.1.0 (/work/crates/parameters)
+    Checking preview v0.1.0 (/work/crates/preview)
+    Checking cad-kit v0.1.0 (/work/crates/cad-kit)
+    Checking model v0.1.0 (/work/crates/model)
+    Checking generators v0.1.0 (/work/crates/generators)
+    Checking cad-worker v0.1.0 (/work/crates/cad-worker)
+    Finished `release` profile [optimized] target(s) in 2.62s
+forms PASS {
+  browser: '157.0.8103.78',
+  route: '/forms/',
+  checks: [
+    'Standalone defaults, no GPU or worker',
+    'Partial drafts, fractional typing, integer, bounds, warning, keyboard slider and repair',
+    'Conditional numeric field and slider disabled together; value retained',
+    'Enum, conditional retention, optional object, semantic error and keyboard toggles',
+    'List insertion, nested error and repair, stable reordering with invalid text, removal, minItems',
+    'Advanced disclosure and custom field',
+    'Preset, external replacement of invalid draft and reset',
+    '320px width and console'
+  ],
+  errors: [],
+  desktop: { client: 460, scroll: 460, page: 1280, window: 1280 },
+  mobile: { client: 248, scroll: 248, page: 320, window: 320 },
+  pass: true
+}
+PASS /forms/
+PASS /studio/?model=nuc-rackmount
+PASS /studio/?model=enclosure
+PASS /studio/?model=enclosure&multi
+PASS /studio/?model=washer
+PASS /studio/?model=nuc-gauge
+PASS /studio/?model=assembly&multi
+PASS /auto/?bench
+PASS rack, invalid draft, edit, config round trip, future version rejected
+PASS model switch suppressed pending export
+PASS invalid hidden repair, retained geometry, preset over interrupted draft and reset
+PASS three live cameras, synchronized hits, visibility, display-only edits, replacement and remount
+PASS individual exports, current manifest, phone and tablet layout
+PASS nuc-gauge discovery, build and ZIP download
+PASS washer discovery, build and ZIP download
+PASS obsolete recoverable error with pending valid request; same worker
+PASS current recoverable error; edit recovered without worker replacement
+PASS restart with pending request
+PASS worker Worker failed: injected worker failure · Restart CAD to retry r8 · last valid r7 retained preview and explicit restart
+PASS malformed EOF while parsing an object at line 1 column 1 · Restart CAD to retry r10 · last valid r9 retained preview and explicit restart
+PASS trap WASM trap: injected trap · Restart CAD to retry r12 · last valid r11 retained preview and explicit restart
+PASS timeout CAD timeout: the worker did not finish in time · Restart CAD to retry r14 · last valid r13 retained preview and explicit restart
+PASS real WebGL context loss, export remains enabled, fresh canvas recovered
+    Blocking waiting for file lock on build directory
+   Compiling parameters v0.1.0 (./out/m25-release/crates/parameters)
+   Compiling preview v0.1.0 (./out/m25-release/crates/preview)
+   Compiling generators v0.1.0 (./out/m25-release/crates/generators)
+   Compiling cad-runtime v0.1.0 (./out/m25-release/crates/cad-runtime)
+   Compiling dioxus-parameters v0.1.0 (./out/m25-release/crates/dioxus-parameters)
+    Finished `release` profile [optimized] target(s) in 1m 58s
+     Running unittests src/lib.rs (./target/release/build/cad-runtime/7241426901bfa5ca/out/cad_runtime-7241426901bfa5ca)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/scheduler.rs (./target/release/build/cad-runtime/30a033fea33e7e6a/out/scheduler-30a033fea33e7e6a)
+
+running 14 tests
+test busy_build_coalesces_and_stale_error_cannot_abort_current_work ... ok
+test cancel_draft_never_revives_an_interrupted_download_or_rebuilds ... ok
+test all_scene_instances_belong_to_one_revision ... ok
+test incomplete_design_never_starts_or_replays_a_build ... ok
+test committed_choice_skips_typing_delay_but_cannot_overtake_a_flight ... ok
+test invalid_input_clears_pending_and_supersedes_active_even_after_revert ... ok
+test no_stale_download_before_or_after_dispatch ... ok
+test edits_while_starting_only_send_the_latest_after_debounce ... ok
+test part_exports_require_a_matching_target ... ok
+test last_good_survives_malformed_and_failed_builds_and_retry ... ok
+test same_revision_duplicate_export_and_wrong_format ... ok
+test rejected_build_can_be_corrected_in_place_but_traps_require_new_worker ... ok
+test timeout_during_start_build_or_export_requires_explicit_retry ... ok
+test restart_during_export_never_replays_download ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (./target/release/build/dioxus-parameters/af0f76e5f95b6449/out/dioxus_parameters-af0f76e5f95b6449)
+
+running 5 tests
+test placement::tests::dioform_number_spelling_and_submit_preflight ... ok
+test placement::tests::parsed_drafts_block_submission_without_changing_the_typed_value ... ok
+test placement::tests::placement_validates_each_field_including_initial_values ... ok
+test live::schemaform_resolves_local_references_in_an_extension_schema ... ok
+test live::catalog_compiles_with_defaults_and_presets ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/forms.rs (./target/release/build/dioxus-parameters/632bcaa336ff29fe/out/forms-632bcaa336ff29fe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (./target/release/build/generators/a55977c59756d311/out/generators-a55977c59756d311)
+
+running 6 tests
+test rack::tests::presets_and_conflicts ... ok
+test assembly::tests::sample_and_registry_round_trip ... ok
+test enclosure::tests::configurations_and_field_diagnostics ... ok
+test washer::inclusive_radial_wall ... ok
+test assembly::tests::limits_and_references ... ok
+test assembly::tests::nested_errors_retain_field_path_and_code ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (./target/release/build/parameters/81b04e3455fe5606/out/parameters-81b04e3455fe5606)
+
+running 1 test
+test tests::typed_roundtrip_and_nested_limits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Doc-tests cad_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dioxus_parameters
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests generators
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests parameters
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Checking parameters v0.1.0 (./out/m25-release/crates/parameters)
+    Checking preview v0.1.0 (./out/m25-release/crates/preview)
+    Checking generators v0.1.0 (./out/m25-release/crates/generators)
+    Checking cad-runtime v0.1.0 (./out/m25-release/crates/cad-runtime)
+    Checking dioxus-parameters v0.1.0 (./out/m25-release/crates/dioxus-parameters)
+    Finished `release` profile [optimized] target(s) in 31.11s
+Washer and placement PASS
+PASS Three-way picking, list highlight, visibility, camera and exploded view without builds
+PASS Invalid placement, interrupted export, dirty selection change and cross-field rejection
+PASS Shared edits, coalesced undo, redo, make independent, add, duplicate and remove
+PASS 20 placement-only edits, exports, JSON reopen, rejected import and cold restart
+{"valid":true,"diagnostics":[]}
+Wrote ./out/m25-release/out/roundtrip.kN2l8RRn/edited
+{"units":"mm","solids":3,"bounds":[[-36.81254688551133,-24.86995280947193,-1e-7],[40.81254688551133,22.238607466965046,6.0000001]],"dimensions":[77.62509377102266,47.108560276436975,6.000000200000001],"volume_mm3":8637.562816780917,"faces":18,"measurements":[{"bounds":[[-36.81254688551133,-24.86995280947193,-1e-7],[40.81254688551133,22.238607466965046,4.0000001]],"dimensions":[77.62509377102266,47.108560276436975,4.000000200000001],"volume_mm3":8276.782316442657,"faces":10},{"bounds":[[-30.0000001,-6.0000001,3.9999999],[-17.9999999,6.0000001,6.0000001]],"dimensions":[12.000000200000002,12.0000002,2.0000002],"volume_mm3":180.3902501691298,"faces":4},{"bounds":[[17.9999999,-6.0000001,3.9999999],[30.0000001,6.0000001,6.0000001]],"dimensions":[12.000000200000002,12.0000002,2.0000002],"volume_mm3":180.39025016912979,"faces":4}]}
+Matching occurrence IDs and poses, reference flags and exact volumes
+Native reproduction: out/roundtrip.kN2l8RRn/edited
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+   Compiling preview v0.1.0 (./out/m25-release/crates/preview)
+   Compiling cadrum v0.9.3
+   Compiling view-wgpu v0.1.0 (./out/m25-release/crates/view-wgpu)
+   Compiling cad-kit v0.1.0 (./out/m25-release/crates/cad-kit)
+    Finished `release` profile [optimized] target(s) in 16.68s
+     Running unittests src/lib.rs (./target/release/build/cad-kit/1234a211c50a98a3/out/cad_kit-1234a211c50a98a3)
+
+running 6 tests
+test cache::tests::mesh_budget_can_evict_independently_and_bypass_oversized_entries ... ok
+test export::tests::invalid_requests ... ok
+test export::tests::packed_build_and_bundle ... ok
+test export::tests::manufacturing_after_interactive ... ok
+test cache::tests::least_recent_part_and_all_its_meshes_are_evicted_together ... ok
+test export::tests::assembled_and_local_coordinates ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/assembly.rs (./target/release/build/cad-kit/0271bc2bd0f85c77/out/assembly-0271bc2bd0f85c77)
+
+running 1 test
+test placed_bounds_pick_and_sharing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cache.rs (./target/release/build/cad-kit/8a92a5792b878ca2/out/cache-8a92a5792b878ca2)
+
+running 3 tests
+test failed_job_does_not_publish_pending_entries ... ok
+test return_to_a_and_move_without_rebuilding ... ok
+test quality_is_separate_and_export_uses_exact_geometry ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running unittests src/lib.rs (./target/release/build/view-wgpu/ee2b59bb6d710283/out/view_wgpu-ee2b59bb6d710283)
+
+running 8 tests
+test geometry::tests::batch_visible_instances_by_content ... ok
+test geometry::tests::borrow_streams_except_shared_face_seams ... ok
+test tests::pixels ... ignored, requires --features wgpu/vulkan and an available Vulkan adapter
+test tests::selection_cost ... ignored, release microbenchmark; requires --features wgpu/vulkan and Vulkan
+test geometry::tests::interleaved_groups_and_late_size_failure ... ok
+test geometry::tests::stable_ids_and_matching_bounds_cannot_hide_changed_streams ... ok
+test geometry::tests::placement_independence_visibility_edits_and_undo ... ok
+test geometry::tests::evict_by_count_and_payload_and_retry_cold ... ok
+
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cad_kit
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests view_wgpu
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+    Checking preview v0.1.0 (./out/m25-release/crates/preview)
+   Compiling cadrum v0.9.3
+    Checking parameters v0.1.0 (./out/m25-release/crates/parameters)
+    Checking view-wgpu v0.1.0 (./out/m25-release/crates/view-wgpu)
+    Checking cad-kit v0.1.0 (./out/m25-release/crates/cad-kit)
+    Finished `release` profile [optimized] target(s) in 7.40s
+   Compiling preview v0.1.0 (./out/m25-release/crates/preview)
+    Finished `release` profile [optimized] target(s) in 2.50s
+     Running unittests src/lib.rs (./target/release/build/preview/2f1ba83bca0d3870/out/preview-2f1ba83bca0d3870)
+
+running 5 tests
+test tests::fit ... ok
+test tests::malformed ... ok
+test tests::nearest_and_group ... ok
+test tests::roundtrip ... ok
+test tests::reference_stl ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/geometry.rs (./target/release/build/preview/29078ac0138d17cf/out/geometry-29078ac0138d17cf)
+
+running 13 tests
+test aliases_share_index_and_exact_ties_respect_draw_order ... ok
+test axes_zoom_pan_orbit_and_fit ... ok
+test axis_parallel_boundary_hit_and_clipped_surface ... ok
+test crease_welds_split_vertices_and_hides_diagonals ... ok
+test legacy_and_versioned_packets ... ok
+test malformed_metadata_and_stl ... ok
+test nearest_instance_identity_and_hidden_geometry ... ok
+test no_visible_bodies_and_invalid_transforms ... ok
+test reject_scaled_reflected_or_invalid_rotation_and_tessellation ... ok
+test rotated_bounds_use_vertices_instead_of_local_box_corners ... ok
+test scene_roundtrip_rebuilds_indices_and_rejects_bad_references ... ok
+test rigid_instances_match_baked_mesh_and_reject_stale_hits ... ok
+test projection_fit_and_ray_reprojection ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests preview
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Checking serde v1.0.230
+    Checking num-complex v0.4.6
+    Checking bincode v1.3.3
+    Checking simba v0.10.2
+    Checking nalgebra v0.35.0
+    Checking bvh v0.13.0
+    Checking preview v0.1.0 (./out/m25-release/crates/preview)
+    Finished `release` profile [optimized] target(s) in 7.85s
+    Checking preview v0.1.0 (./out/m25-release/crates/preview)
+    Checking view-wgpu v0.1.0 (./out/m25-release/crates/view-wgpu)
+    Finished `release` profile [optimized] target(s) in 0.60s
+    Checking preview v0.1.0 (./out/m25-release/crates/preview)
+    Checking view-wgpu v0.1.0 (./out/m25-release/crates/view-wgpu)
+    Finished `release` profile [optimized] target(s) in 0.55s
+    Checking view-wgpu v0.1.0 (./out/m25-release/crates/view-wgpu)
+    Finished `release` profile [optimized] target(s) in 0.35s
+{"strict":true,"csp":"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-uo1wwCXOyDrGWpGdb+lWJIbJywv1g/igaWT26e+5Sw4=' 'sha256-+X037mCzri7KPr6WF4ddoWxbvGmY/QmmOr6u5OZGXW8='","browser":"157.0.8103.78","errors":["EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'wasm-unsafe-eval' 'sha256-uo1wwCXOyDrGWpGdb+lWJIbJywv1g/igaWT26e+5Sw4=' 'sha256-+X037mCzri7KPr6WF4ddoWxbvGmY/QmmOr6u5OZGX
+{"strict":false,"csp":"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-uo1wwCXOyDrGWpGdb+lWJIbJywv1g/igaWT26e+5Sw4=' 'sha256-+X037mCzri7KPr6WF4ddoWxbvGmY/QmmOr6u5OZGXW8=' 'unsafe-eval'","browser":"157.0.8103.78","errors":[],"preset":"repeated after invalid edit; placeholder and focus restored","formsViolations":[],"view":"Front, reset, Front, orbit, classic ArrowDown twice; same pixels and focus","offline":{"name":"面板","x":-1.05},"durations":[0.125,0.375],"studioViolations":[]}
+Prefix /parts: PASS /forms/
+PASS /studio/?model=nuc-rackmount
+PASS /studio/?model=enclosure
+PASS /studio/?model=enclosure&multi
+PASS /studio/?model=washer
+PASS /studio/?model=nuc-gauge
+PASS /studio/?model=assembly&multi
+PASS /auto/?bench
+
+webgl { noGpu: true } PASS {
+  backend: 'WebGL2 (Gl); adapter: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 8192',
+  adapter: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+  dpr: 1,
+  pixels: [ 898, 544 ],
+  css: [ 898, 544 ],
+  navigatorGPU: false
+}
+webgpu { noGpu: false } PASS {
+  backend: 'WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192',
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    id: '',
+    description: ''
+  },
+  dpr: 1,
+  pixels: [ 898, 544 ],
+  css: [ 898, 544 ],
+  navigatorGPU: true
+}
+auto { noGpu: false } PASS {
+  backend: 'WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192',
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    id: '',
+    description: ''
+  },
+  dpr: 1,
+  pixels: [ 898, 544 ],
+  css: [ 898, 544 ],
+  navigatorGPU: true
+}
+auto { noGpu: true } PASS {
+  backend: 'WebGL2 (Gl); adapter: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 8192; fallback after WebGPU: navigator.gpu missing',
+  adapter: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+  dpr: 1,
+  pixels: [ 898, 544 ],
+  css: [ 898, 544 ],
+  navigatorGPU: false
+}
+auto { nullAdapter: true } PASS {
+  backend: 'WebGL2 (Gl); adapter: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 8192; fallback after WebGPU: adapter: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl not requested, webgpu found no adapters',
+  adapter: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+  dpr: 1,
+  pixels: [ 898, 544 ],
+  css: [ 898, 544 ],
+  navigatorGPU: true
+}
+auto { rejectDevice: true } PASS {
+  backend: 'WebGL2 (Gl); adapter: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 8192; fallback after WebGPU: device: JsValue(Error: injected device failure Error: injected device failure at GPUAdapter.requestDevice (<anonymous>:3:58) at __wbg_requestDevice_1b8f321791aa8b00 (http://127.0.0.1:34939/auto/lab.js:1885:30) at lab.wasm.<wgpu[51fee446c69a731f]::backend::webgpu::webgpu_sys::gen_GpuAdapter::GpuAdapter>::request_device_with_descriptor::__wbg_requestDevice_1b8f321791aa8b00 externref shim (http://127.0.0.1:34939/auto/lab_bg.wasm:wasm-function[7454]:0x33f180) at lab.wasm.<wgpu[51fee446c69a731f]::backend::webgpu::WebAdapter as wgpu[51fee446c69a731f]::dispatch::AdapterInterface>::request_device (http://127.0.0.1:34939/auto/lab_bg.wasm:wasm-function[887]:0xdc8d9) at lab.wasm.<wgpu[51fee446c69a731f]::api::adapter::Adapter>::request_device (http://127.0.0.1:34939/auto/lab_bg.wasm:wasm-function[5967]:0x32c37a) at lab.wasm.<view_wgpu[554af0c98508edf3]::web::Web>::connect::{closure#0} (http://127.0.0.1:34939/auto/lab_bg.wasm:wasm-function[901]:0xe9699) at lab.wasm.dioxus_viewport[6410f1ba81380ed9]::Viewport::{closure#15}::{closure#0} (http://127.0.0.1:34939/auto/lab_bg.wasm:wasm-function[980]:0x124766) at lab.wasm.<dioxus_viewport[6410f1ba81380ed9]::Viewport::{closure#15}::{closure#0} as dioxus_core[d4c0f62716c718f2]::events::SpawnIfAsync<dioxus_core[d4c0f62716c718f2]::events::AsyncMarker>>::spawn::{closure#0} (http://127.0.0.1:34939/auto/lab_bg.wasm:wasm-function[5584]:0x3240c7) at lab.wasm.<dioxus_core[d4c0f62716c718f2]::runtime::Runtime>::handle_task_wakeup (http://127.0.0.1:34939/auto/lab_bg.wasm:wasm-function[1894]:0x221b10) at lab.wasm.<dioxus_core[d4c0f62716c718f2]::virtual_dom::VirtualDom>::poll_tasks (http://127.0.0.1:34939/auto/lab_bg.wasm:wasm-function[837]:0xa780f))',
+  adapter: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)',
+  dpr: 1,
+  pixels: [ 898, 544 ],
+  css: [ 898, 544 ],
+  navigatorGPU: true
+}
+auto { noGpu: true, noGl: true } PASS undefined
+auto {} PASS {
+  backend: 'WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192',
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    id: '',
+    description: ''
+  },
+  dpr: 1,
+  pixels: [ 898, 264 ],
+  css: [ 898, 264 ],
+  navigatorGPU: true
+}
+auto {} PASS {
+  backend: 'WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192',
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    id: '',
+    description: ''
+  },
+  dpr: 1,
+  pixels: [ 898, 544 ],
+  css: [ 898, 544 ],
+  navigatorGPU: true
+}
+webgpu { noGpu: true } PASS undefined
+webgpu {} PASS {
+  backend: 'WebGPU (BrowserWebGpu); adapter: google swiftshader; Rgba8Unorm; max 2D 8192',
+  adapter: {
+    vendor: 'google',
+    architecture: 'swiftshader',
+    id: '',
+    description: ''
+  },
+  dpr: 1,
+  pixels: [ 898, 544 ],
+  css: [ 898, 544 ],
+  navigatorGPU: true
+}
+auto { noGpu: true } PASS undefined

@@ -1,0 +1,21 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 11.9ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 16.1ms
+Wrote ./out/m25-release/out/geometry25.lA7G4I9B/rack
+Wrote ./out/m25-release/out/geometry25.lA7G4I9B/enclosure
+Wrote ./out/m25-release/out/geometry25.lA7G4I9B/washer
+Wrote ./out/m25-release/out/geometry25.lA7G4I9B/nuc-gauge
+Wrote ./out/m25-release/out/geometry25.lA7G4I9B/nuc8
+Wrote ./out/m25-release/out/geometry25.lA7G4I9B/sample
+Wrote ./out/m25-release/out/geometry25.lA7G4I9B/edited
+rack: native/worker parity passed
+enclosure: native/worker parity passed
+washer: native/worker parity passed
+nuc-gauge: native/worker parity passed
+nuc8: native/worker parity passed
+assembly: native/worker parity passed
+edited: native/worker parity passed
+All five reports match M1 except for input ZIP hashes.
+enclosure slice passed: 99 layers, {'lid id:1 copy 0': 22183, 'base id:0 copy 0': 103578} XY moves with extrusion.
+assembly slice passed: 13 layers, {'plate id:0 copy 0': 6345, 'spacer id:1 copy 0': 2192, 'spacer id:2 copy 0': 2178} XY moves with extrusion.

@@ -11,6 +11,8 @@ checking its digest and rechecking all-state issues **and** PRs. Each URL
 was recorded immediately and verified with `gh issue view` (repository,
 author, number, title, body, open state). The `drafts/` copies are the
 public text. No blocked drafts, comments, labels, pushes or pull requests.
+The [verification record](verified.json) includes a second read of all
+eight issues and checksums of the matched body files.
 
 The linked investigations contain versions, standalone consumers, test
 commands, prior art, searches, classifications and details for each row.

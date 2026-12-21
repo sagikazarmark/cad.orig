@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://github.com/sagikazarmark/schemaform/issues/89",
+    "title": "schemaform-dioxus: expose a reactive read of canonical data, blocked edits and validation status",
+    "number": 89,
+    "state": "OPEN",
+    "author": "sagikazarmark",
+    "body_file": "drafts/schemaform-live.md",
+    "sha256": "a416871ce8cf40a9f121272cca592d1e4a53825362af69eb42d55f0a024363be"
+  },
+  {
+    "url": "https://github.com/sagikazarmark/schemaform/issues/90",
+    "title": "Support distinct absent, null and object states for optional fixed-object properties",
+    "number": 90,
+    "state": "OPEN",
+    "author": "sagikazarmark",
+    "body_file": "drafts/schemaform-nullable.md",
+    "sha256": "7ec6bba1975848cc539bc0d85a94c4c16072666e1d628a399fe8414fc996b638"
+  },
+  {
+    "url": "https://github.com/sagikazarmark/schemaform/issues/91",
+    "title": "schemaform-dioxus: add a fixed-object renderer for group layout and presence actions",
+    "number": 91,
+    "state": "OPEN",
+    "author": "sagikazarmark",
+    "body_file": "drafts/schemaform-fixed-object.md",
+    "sha256": "8ac026417cc3b6806e6f380d40cb33d4b4355c9bd8586e3e3bc7b3b16dd9648d"
+  },
+  {
+    "url": "https://github.com/sagikazarmark/dioxus-daisyui-components/issues/65",
+    "title": "NativeSelect: opening or navigating the base-select picker fires on_focus_exit",
+    "number": 65,
+    "state": "OPEN",
+    "author": "sagikazarmark",
+    "body_file": "drafts/daisy-focus-exit.md",
+    "sha256": "b74933c8ebb93b62ffcba39d83571d5ac1e5023e2089139ed75089ed735d4f9c"
+  },
+  {
+    "url": "https://github.com/sagikazarmark/dioxus-daisyui-components/issues/66",
+    "title": "NativeSelect: a declined controlled change leaves the rejected option in FormData",
+    "number": 66,
+    "state": "OPEN",
+    "author": "sagikazarmark",
+    "body_file": "drafts/daisy-controlled-value.md",
+    "sha256": "f5c1d24fa8bedf20364af39fb4ceac743a2ba7873b74a8ec578e9367e135bfa8"
+  },
+  {
+    "url": "https://github.com/sagikazarmark/dioxus-daisyui-components/issues/67",
+    "title": "NativeSelect: show how to clear a preset when the view changes externally",
+    "number": 67,
+    "state": "OPEN",
+    "author": "sagikazarmark",
+    "body_file": "drafts/daisy-repeatable-presets.md",
+    "sha256": "da61043d4cf3aeae689827a4bb412e90671ce8a641b5dff35957db21e12d1b83"
+  },
+  {
+    "url": "https://github.com/sagikazarmark/dioform/issues/145",
+    "title": "Allow use_number to preserve decimal text until Focus Exit",
+    "number": 145,
+    "state": "OPEN",
+    "author": "sagikazarmark",
+    "body_file": "drafts/dioform-spelling.md",
+    "sha256": "9e0a4589c703e63d954ee1897e3cba603751233635c79122e2ef2101cc3e3df4"
+  },
+  {
+    "url": "https://github.com/sagikazarmark/dioform/issues/146",
+    "title": "Document why validate_for_submit() can return true with a parse blocker",
+    "number": 146,
+    "state": "OPEN",
+    "author": "sagikazarmark",
+    "body_file": "drafts/dioform-submit.md",
+    "sha256": "499a9ec11e84037fa9a5962b4bcd721dbd246730603ce0a2c2805b96d0a04930"
+  }
+]

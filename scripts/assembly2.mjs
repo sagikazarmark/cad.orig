@@ -81,7 +81,13 @@ try {
   const visible=p.getByRole('checkbox',{name:'Show Left spacer'});
   await visible.uncheck();
   await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(f=>!JSON.parse(f.dataset.frame).hit));
+  const hidden=await frames(p);
   await visible.check();
+  // Picking deliberately rejects events across a pending scene replacement.
+  await p.waitForFunction(before=>[...document.querySelectorAll('section')].every((el,i)=>{
+    const frame=JSON.parse(el.dataset.frame);
+    return frame.totalBytes>before[i].totalBytes && frame.triangles>before[i].triangles;
+  }),hidden);
   const box=await p.locator('canvas').nth(1).boundingBox();
   await p.mouse.click(box.x+box.width/2,box.y+box.height/2);
   await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(f=>JSON.parse(f.dataset.frame).hit?.instance===0));

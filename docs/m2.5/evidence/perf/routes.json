@@ -1,0 +1,919 @@
+{
+  "browser": "157.0.8103.78",
+  "m2": {
+    "assets": {
+      "studio/app.css": {
+        "bytes": 287238,
+        "gzip9": 44103,
+        "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+      },
+      "studio/engine-worker.js": {
+        "bytes": 2083,
+        "gzip9": 824,
+        "sha256": "1bdda93edf2dab9cec6269c5bb9f73a35be4816a96345c4b6aaac8b62f0b9ab7"
+      },
+      "studio/index.html": {
+        "bytes": 511,
+        "gzip9": 344,
+        "sha256": "5a479a0864f4e04c07a0175bc2d06f08586a98aee2644f27d71c9c74359efdd1"
+      },
+      "studio/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+        "bytes": 259,
+        "gzip9": 160,
+        "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+      },
+      "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+        "bytes": 20855,
+        "gzip9": 4391,
+        "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+      },
+      "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+        "bytes": 488,
+        "gzip9": 195,
+        "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+      },
+      "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+        "bytes": 937,
+        "gzip9": 278,
+        "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+      },
+      "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+        "bytes": 1887,
+        "gzip9": 680,
+        "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+      },
+      "studio/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+        "bytes": 267,
+        "gzip9": 173,
+        "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+      },
+      "studio/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+        "bytes": 1278,
+        "gzip9": 452,
+        "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+      },
+      "studio/studio.js": {
+        "bytes": 172977,
+        "gzip9": 24975,
+        "sha256": "04d419ba9e6f2a98c6fc5282d77bded239934118362146c55ea5cb5ec883640e"
+      },
+      "studio/studio_bg.wasm": {
+        "bytes": 18627110,
+        "gzip9": 4480158,
+        "sha256": "f499b8c50bbe7e8ed77c951df1ea0b542302dbd80842798aad899747e6ea3e8a"
+      },
+      "cad/cad_worker.js": {
+        "bytes": 17701,
+        "gzip9": 3680,
+        "sha256": "5720e9a46892d04e1df3e388fa7d7899857899bc863bab0fac24675179c6ac24"
+      },
+      "cad/cad_worker_bg.wasm": {
+        "bytes": 25133542,
+        "gzip9": 7052067,
+        "sha256": "0ba401f6a98a4a9c828cc11c8b72385e377d25ef6c7531efed9155cd898e4f78"
+      },
+      "forms/app.css": {
+        "bytes": 287238,
+        "gzip9": 44103,
+        "sha256": "6010a311c109666277dfa9ef8fc08b6b90cd498994e38f31b9ad72a927443951"
+      },
+      "forms/forms.js": {
+        "bytes": 72633,
+        "gzip9": 11564,
+        "sha256": "1d693635e171b7f3023cbdbf0d7973c88794a2b3cbb8a09c04782de0327c7a68"
+      },
+      "forms/forms_bg.wasm": {
+        "bytes": 13095957,
+        "gzip9": 3139700,
+        "sha256": "aa368fee572c03f1b628fcdc22f3a1769ae0d639b6b42253e10e0e532821b40d"
+      },
+      "forms/index.html": {
+        "bytes": 384,
+        "gzip9": 269,
+        "sha256": "e944f2719ec17e0ccb2af0ac29404250a3308a6964ec7752cf4d9003fee334ab"
+      },
+      "forms/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+        "bytes": 259,
+        "gzip9": 160,
+        "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+      },
+      "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+        "bytes": 20855,
+        "gzip9": 4391,
+        "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+      },
+      "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+        "bytes": 488,
+        "gzip9": 195,
+        "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+      },
+      "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+        "bytes": 937,
+        "gzip9": 278,
+        "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+      },
+      "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+        "bytes": 1887,
+        "gzip9": 680,
+        "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+      },
+      "forms/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+        "bytes": 267,
+        "gzip9": 173,
+        "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+      },
+      "forms/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+        "bytes": 1278,
+        "gzip9": 452,
+        "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+      }
+    },
+    "routes": {
+      "studio": {
+        "requests": [
+          "cad/cad_worker.js",
+          "cad/cad_worker_bg.wasm",
+          "studio/app.css",
+          "studio/engine-worker.js",
+          "studio/index.html",
+          "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+          "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+          "studio/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+          "studio/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js",
+          "studio/studio.js",
+          "studio/studio_bg.wasm"
+        ],
+        "device": {
+          "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: navigator.gpu missing",
+          "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+          "dpr": 1,
+          "pixels": [
+            742,
+            605
+          ],
+          "css": [
+            742,
+            605
+          ],
+          "navigatorGPU": false
+        },
+        "bytes": 44265449,
+        "gzip9": 11611847
+      },
+      "forms": {
+        "requests": [
+          "forms/app.css",
+          "forms/forms.js",
+          "forms/forms_bg.wasm",
+          "forms/index.html",
+          "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+          "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+          "forms/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+          "forms/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+        ],
+        "bytes": 13480499,
+        "gzip9": 3201332
+      }
+    },
+    "samples": [
+      {
+        "round": 0,
+        "name": "studio",
+        "mountMs": 387,
+        "streamMs": 160.20000004768372,
+        "readyMs": 988.2999999523163
+      },
+      {
+        "round": 0,
+        "name": "forms",
+        "mountMs": 304.60000014305115,
+        "streamMs": 101.10000014305115,
+        "readyMs": 304.60000014305115
+      },
+      {
+        "round": 1,
+        "name": "studio",
+        "mountMs": 247.20000004768372,
+        "streamMs": 112.89999985694885,
+        "readyMs": 735.9000000953674
+      },
+      {
+        "round": 1,
+        "name": "forms",
+        "mountMs": 216.29999995231628,
+        "streamMs": 79.09999990463257,
+        "readyMs": 216.29999995231628
+      },
+      {
+        "round": 2,
+        "name": "studio",
+        "mountMs": 293.40000009536743,
+        "streamMs": 120.79999995231628,
+        "readyMs": 880.9000000953674
+      },
+      {
+        "round": 2,
+        "name": "forms",
+        "mountMs": 221.79999995231628,
+        "streamMs": 82.90000009536743,
+        "readyMs": 221.79999995231628
+      },
+      {
+        "round": 3,
+        "name": "studio",
+        "mountMs": 253.30000019073486,
+        "streamMs": 110.90000009536743,
+        "readyMs": 769.7000000476837
+      },
+      {
+        "round": 3,
+        "name": "forms",
+        "mountMs": 219,
+        "streamMs": 80.70000004768372,
+        "readyMs": 219
+      },
+      {
+        "round": 4,
+        "name": "studio",
+        "mountMs": 245.39999985694885,
+        "streamMs": 106.60000014305115,
+        "readyMs": 733.1999998092651
+      },
+      {
+        "round": 4,
+        "name": "forms",
+        "mountMs": 208.90000009536743,
+        "streamMs": 75.39999985694885,
+        "readyMs": 208.90000009536743
+      },
+      {
+        "round": 5,
+        "name": "studio",
+        "mountMs": 251.79999995231628,
+        "streamMs": 112.80000019073486,
+        "readyMs": 752.0999999046326
+      },
+      {
+        "round": 5,
+        "name": "forms",
+        "mountMs": 216.59999990463257,
+        "streamMs": 71.90000009536743,
+        "readyMs": 216.59999990463257
+      },
+      {
+        "round": 6,
+        "name": "studio",
+        "mountMs": 270.7999999523163,
+        "streamMs": 119.20000004768372,
+        "readyMs": 810.5999999046326
+      },
+      {
+        "round": 6,
+        "name": "forms",
+        "mountMs": 216.29999995231628,
+        "streamMs": 69.39999985694885,
+        "readyMs": 216.29999995231628
+      },
+      {
+        "round": 7,
+        "name": "studio",
+        "mountMs": 269.10000014305115,
+        "streamMs": 107.30000019073486,
+        "readyMs": 755.5
+      },
+      {
+        "round": 7,
+        "name": "forms",
+        "mountMs": 234.39999985694885,
+        "streamMs": 81.10000014305115,
+        "readyMs": 234.39999985694885
+      },
+      {
+        "round": 8,
+        "name": "studio",
+        "mountMs": 262.39999985694885,
+        "streamMs": 107.80000019073486,
+        "readyMs": 786.5
+      },
+      {
+        "round": 8,
+        "name": "forms",
+        "mountMs": 219.90000009536743,
+        "streamMs": 79.30000019073486,
+        "readyMs": 219.90000009536743
+      },
+      {
+        "round": 9,
+        "name": "studio",
+        "mountMs": 268.7000000476837,
+        "streamMs": 109.5,
+        "readyMs": 783.7000000476837
+      },
+      {
+        "round": 9,
+        "name": "forms",
+        "mountMs": 233.60000014305115,
+        "streamMs": 85.09999990463257,
+        "readyMs": 233.60000014305115
+      },
+      {
+        "round": 10,
+        "name": "studio",
+        "mountMs": 290.69999980926514,
+        "streamMs": 123.09999990463257,
+        "readyMs": 747.7999999523163
+      },
+      {
+        "round": 10,
+        "name": "forms",
+        "mountMs": 210.59999990463257,
+        "streamMs": 70.20000004768372,
+        "readyMs": 210.59999990463257
+      },
+      {
+        "round": 11,
+        "name": "studio",
+        "mountMs": 238.70000004768372,
+        "streamMs": 99.20000004768372,
+        "readyMs": 714.9000000953674
+      },
+      {
+        "round": 11,
+        "name": "forms",
+        "mountMs": 195.09999990463257,
+        "streamMs": 64.60000014305115,
+        "readyMs": 195.09999990463257
+      },
+      {
+        "round": 12,
+        "name": "studio",
+        "mountMs": 240,
+        "streamMs": 106.09999990463257,
+        "readyMs": 684.3000001907349
+      },
+      {
+        "round": 12,
+        "name": "forms",
+        "mountMs": 218.80000019073486,
+        "streamMs": 83,
+        "readyMs": 218.80000019073486
+      },
+      {
+        "round": 13,
+        "name": "studio",
+        "mountMs": 224.09999990463257,
+        "streamMs": 98.39999985694885,
+        "readyMs": 694.2999999523163
+      },
+      {
+        "round": 13,
+        "name": "forms",
+        "mountMs": 213.79999995231628,
+        "streamMs": 83.09999990463257,
+        "readyMs": 213.79999995231628
+      },
+      {
+        "round": 14,
+        "name": "studio",
+        "mountMs": 242.40000009536743,
+        "streamMs": 105,
+        "readyMs": 909.3000001907349
+      },
+      {
+        "round": 14,
+        "name": "forms",
+        "mountMs": 200.70000004768372,
+        "streamMs": 71.40000009536743,
+        "readyMs": 200.70000004768372
+      },
+      {
+        "round": 15,
+        "name": "studio",
+        "mountMs": 245.70000004768372,
+        "streamMs": 108.09999990463257,
+        "readyMs": 781.8000001907349
+      },
+      {
+        "round": 15,
+        "name": "forms",
+        "mountMs": 231.20000004768372,
+        "streamMs": 87.39999985694885,
+        "readyMs": 231.20000004768372
+      },
+      {
+        "round": 16,
+        "name": "studio",
+        "mountMs": 272.2999999523163,
+        "streamMs": 125.5,
+        "readyMs": 752.7999999523163
+      },
+      {
+        "round": 16,
+        "name": "forms",
+        "mountMs": 180.5,
+        "streamMs": 61.09999990463257,
+        "readyMs": 180.5
+      },
+      {
+        "round": 17,
+        "name": "studio",
+        "mountMs": 210.29999995231628,
+        "streamMs": 87.89999985694885,
+        "readyMs": 644.5999999046326
+      },
+      {
+        "round": 17,
+        "name": "forms",
+        "mountMs": 176.5,
+        "streamMs": 61.40000009536743,
+        "readyMs": 176.5
+      },
+      {
+        "round": 18,
+        "name": "studio",
+        "mountMs": 223.60000014305115,
+        "streamMs": 99.60000014305115,
+        "readyMs": 650.9000000953674
+      },
+      {
+        "round": 18,
+        "name": "forms",
+        "mountMs": 178.29999995231628,
+        "streamMs": 61,
+        "readyMs": 178.29999995231628
+      },
+      {
+        "round": 19,
+        "name": "studio",
+        "mountMs": 222.5,
+        "streamMs": 99.09999990463257,
+        "readyMs": 644
+      },
+      {
+        "round": 19,
+        "name": "forms",
+        "mountMs": 183.70000004768372,
+        "streamMs": 68.30000019073486,
+        "readyMs": 183.70000004768372
+      }
+    ]
+  },
+  "m2.5": {
+    "assets": {
+      "studio/app.css": {
+        "bytes": 287267,
+        "gzip9": 44115,
+        "sha256": "bbb31a06c239052206645e791e1d59a4a7669c0cc09a7ed923bab20ea3e76e48"
+      },
+      "studio/engine-worker.js": {
+        "bytes": 2083,
+        "gzip9": 824,
+        "sha256": "1bdda93edf2dab9cec6269c5bb9f73a35be4816a96345c4b6aaac8b62f0b9ab7"
+      },
+      "studio/index.html": {
+        "bytes": 511,
+        "gzip9": 344,
+        "sha256": "5a479a0864f4e04c07a0175bc2d06f08586a98aee2644f27d71c9c74359efdd1"
+      },
+      "studio/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+        "bytes": 259,
+        "gzip9": 160,
+        "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+      },
+      "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+        "bytes": 20855,
+        "gzip9": 4391,
+        "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+      },
+      "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+        "bytes": 488,
+        "gzip9": 195,
+        "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+      },
+      "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+        "bytes": 937,
+        "gzip9": 278,
+        "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+      },
+      "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+        "bytes": 1887,
+        "gzip9": 680,
+        "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+      },
+      "studio/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+        "bytes": 267,
+        "gzip9": 173,
+        "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+      },
+      "studio/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+        "bytes": 1278,
+        "gzip9": 452,
+        "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+      },
+      "studio/studio.js": {
+        "bytes": 173033,
+        "gzip9": 24961,
+        "sha256": "c553d5576b7362fb1c72a41f05ab77c47fe1a55989750ae3fe5704c6398f72b2"
+      },
+      "studio/studio_bg.wasm": {
+        "bytes": 8241711,
+        "gzip9": 2799712,
+        "sha256": "a674cea60e83bb36970b10f4d326b95585c478825a01250ea6ab0a154dcc9808"
+      },
+      "cad/cad_worker.js": {
+        "bytes": 17701,
+        "gzip9": 3680,
+        "sha256": "5720e9a46892d04e1df3e388fa7d7899857899bc863bab0fac24675179c6ac24"
+      },
+      "cad/cad_worker_bg.wasm": {
+        "bytes": 22072004,
+        "gzip9": 6396024,
+        "sha256": "a6a7a450a3adab915c76a1c1c73374c779e269ba6f61ec195ad9289ab7c2cbdc"
+      },
+      "forms/app.css": {
+        "bytes": 287267,
+        "gzip9": 44115,
+        "sha256": "bbb31a06c239052206645e791e1d59a4a7669c0cc09a7ed923bab20ea3e76e48"
+      },
+      "forms/forms.js": {
+        "bytes": 72611,
+        "gzip9": 11564,
+        "sha256": "8dafaebcb099eb423fb620c218cb3badda6059f3a3c7670ace28cbf9d3922f67"
+      },
+      "forms/forms_bg.wasm": {
+        "bytes": 5667359,
+        "gzip9": 1923177,
+        "sha256": "d069b81d45f81b4d2fce16a87c078b72305b1681ef416a53766b5b55fa4e8f0a"
+      },
+      "forms/index.html": {
+        "bytes": 384,
+        "gzip9": 269,
+        "sha256": "e944f2719ec17e0ccb2af0ac29404250a3308a6964ec7752cf4d9003fee334ab"
+      },
+      "forms/snippets/dioxus-cli-config-74c4aa43f52789a0/inline0.js": {
+        "bytes": 259,
+        "gzip9": 160,
+        "sha256": "07027f8ccbb9ba3619deeb861233594ccab582d7eb3da34ca86559c932a09e6b"
+      },
+      "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js": {
+        "bytes": 20855,
+        "gzip9": 4391,
+        "sha256": "cd533b7b9f2192fa535f92f4f266d03d47c23105cf500498d0bc8d6cc90dc6cf"
+      },
+      "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/hydrate.js": {
+        "bytes": 488,
+        "gzip9": 195,
+        "sha256": "0659b58e105fbc8e7e97feb8aa123f455520333ae10c326fa37ec0eb4b08e833"
+      },
+      "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/patch_console.js": {
+        "bytes": 937,
+        "gzip9": 278,
+        "sha256": "9ef1d21e8c05e91f5dd9e46c8f47ae574185a64497527b687f8fdb9b98045f83"
+      },
+      "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js": {
+        "bytes": 1887,
+        "gzip9": 680,
+        "sha256": "5b56995f71fe629934f4ab5eb292d5cfccd9d99037eb9a39ede5078c78db88df"
+      },
+      "forms/snippets/dioxus-web-eae67878b22d6805/inline0.js": {
+        "bytes": 267,
+        "gzip9": 173,
+        "sha256": "853d44dbc9d2696e80d66c056e21d69e77b2bf68f9636826becd029f67c884a5"
+      },
+      "forms/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js": {
+        "bytes": 1278,
+        "gzip9": 452,
+        "sha256": "2cd20723c2c3cc52d648d1f5670df929733b359036044d3fd6c9507d929f28b6"
+      }
+    },
+    "routes": {
+      "studio": {
+        "requests": [
+          "cad/cad_worker.js",
+          "cad/cad_worker_bg.wasm",
+          "studio/app.css",
+          "studio/engine-worker.js",
+          "studio/index.html",
+          "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+          "studio/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+          "studio/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+          "studio/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js",
+          "studio/studio.js",
+          "studio/studio_bg.wasm"
+        ],
+        "device": {
+          "backend": "WebGL2 (Gl); adapter: ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA) WebGL 2.0 (OpenGL ES 3.0 Chromium); Rgba8UnormSrgb; max 2D 32768; fallback after WebGPU: navigator.gpu missing",
+          "adapter": "ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 3060 (0x00002504)), NVIDIA)",
+          "dpr": 1,
+          "pixels": [
+            742,
+            605
+          ],
+          "css": [
+            742,
+            605
+          ],
+          "navigatorGPU": false
+        },
+        "bytes": 30818597,
+        "gzip9": 9275356
+      },
+      "forms": {
+        "requests": [
+          "forms/app.css",
+          "forms/forms.js",
+          "forms/forms_bg.wasm",
+          "forms/index.html",
+          "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/inline0.js",
+          "forms/snippets/dioxus-interpreter-js-20451f6aefec841d/src/js/set_attribute.js",
+          "forms/snippets/dioxus-web-eae67878b22d6805/inline0.js",
+          "forms/snippets/dioxus-web-eae67878b22d6805/src/js/eval.js"
+        ],
+        "bytes": 6051908,
+        "gzip9": 1984821
+      }
+    },
+    "samples": [
+      {
+        "round": 0,
+        "name": "studio",
+        "mountMs": 173.29999995231628,
+        "streamMs": 55.40000009536743,
+        "readyMs": 689.5999999046326
+      },
+      {
+        "round": 0,
+        "name": "forms",
+        "mountMs": 193.90000009536743,
+        "streamMs": 45.700000047683716,
+        "readyMs": 193.90000009536743
+      },
+      {
+        "round": 1,
+        "name": "studio",
+        "mountMs": 186,
+        "streamMs": 58.80000019073486,
+        "readyMs": 696.4000000953674
+      },
+      {
+        "round": 1,
+        "name": "forms",
+        "mountMs": 183.69999980926514,
+        "streamMs": 42.59999990463257,
+        "readyMs": 183.69999980926514
+      },
+      {
+        "round": 2,
+        "name": "studio",
+        "mountMs": 179.10000014305115,
+        "streamMs": 53,
+        "readyMs": 617.2000000476837
+      },
+      {
+        "round": 2,
+        "name": "forms",
+        "mountMs": 156.79999995231628,
+        "streamMs": 31.799999952316284,
+        "readyMs": 156.79999995231628
+      },
+      {
+        "round": 3,
+        "name": "studio",
+        "mountMs": 184.60000014305115,
+        "streamMs": 56.5,
+        "readyMs": 685.9000000953674
+      },
+      {
+        "round": 3,
+        "name": "forms",
+        "mountMs": 153.30000019073486,
+        "streamMs": 39.09999990463257,
+        "readyMs": 153.30000019073486
+      },
+      {
+        "round": 4,
+        "name": "studio",
+        "mountMs": 180,
+        "streamMs": 58.799999952316284,
+        "readyMs": 642.7999999523163
+      },
+      {
+        "round": 4,
+        "name": "forms",
+        "mountMs": 157.90000009536743,
+        "streamMs": 34,
+        "readyMs": 157.90000009536743
+      },
+      {
+        "round": 5,
+        "name": "studio",
+        "mountMs": 179.79999995231628,
+        "streamMs": 51.89999985694885,
+        "readyMs": 649
+      },
+      {
+        "round": 5,
+        "name": "forms",
+        "mountMs": 158.5,
+        "streamMs": 35.90000009536743,
+        "readyMs": 158.5
+      },
+      {
+        "round": 6,
+        "name": "studio",
+        "mountMs": 189.80000019073486,
+        "streamMs": 60.700000047683716,
+        "readyMs": 719.8000001907349
+      },
+      {
+        "round": 6,
+        "name": "forms",
+        "mountMs": 171,
+        "streamMs": 47.700000047683716,
+        "readyMs": 171
+      },
+      {
+        "round": 7,
+        "name": "studio",
+        "mountMs": 187.5,
+        "streamMs": 50,
+        "readyMs": 690.3000001907349
+      },
+      {
+        "round": 7,
+        "name": "forms",
+        "mountMs": 166.70000004768372,
+        "streamMs": 35.799999952316284,
+        "readyMs": 166.70000004768372
+      },
+      {
+        "round": 8,
+        "name": "studio",
+        "mountMs": 194.69999980926514,
+        "streamMs": 56.200000047683716,
+        "readyMs": 698.0999999046326
+      },
+      {
+        "round": 8,
+        "name": "forms",
+        "mountMs": 183.90000009536743,
+        "streamMs": 49.59999990463257,
+        "readyMs": 183.90000009536743
+      },
+      {
+        "round": 9,
+        "name": "studio",
+        "mountMs": 204.90000009536743,
+        "streamMs": 61.10000014305115,
+        "readyMs": 704.5
+      },
+      {
+        "round": 9,
+        "name": "forms",
+        "mountMs": 179.79999995231628,
+        "streamMs": 47.799999952316284,
+        "readyMs": 179.79999995231628
+      },
+      {
+        "round": 10,
+        "name": "studio",
+        "mountMs": 185.39999985694885,
+        "streamMs": 49.60000014305115,
+        "readyMs": 666.8999998569489
+      },
+      {
+        "round": 10,
+        "name": "forms",
+        "mountMs": 158.60000014305115,
+        "streamMs": 33.40000009536743,
+        "readyMs": 158.60000014305115
+      },
+      {
+        "round": 11,
+        "name": "studio",
+        "mountMs": 184.20000004768372,
+        "streamMs": 54.299999952316284,
+        "readyMs": 666.0999999046326
+      },
+      {
+        "round": 11,
+        "name": "forms",
+        "mountMs": 155.40000009536743,
+        "streamMs": 42.09999990463257,
+        "readyMs": 155.40000009536743
+      },
+      {
+        "round": 12,
+        "name": "studio",
+        "mountMs": 163.5,
+        "streamMs": 51.90000009536743,
+        "readyMs": 599.2000000476837
+      },
+      {
+        "round": 12,
+        "name": "forms",
+        "mountMs": 190.90000009536743,
+        "streamMs": 50.40000009536743,
+        "readyMs": 190.90000009536743
+      },
+      {
+        "round": 13,
+        "name": "studio",
+        "mountMs": 245.79999995231628,
+        "streamMs": 63.799999952316284,
+        "readyMs": 768.2999999523163
+      },
+      {
+        "round": 13,
+        "name": "forms",
+        "mountMs": 167.79999995231628,
+        "streamMs": 42.299999952316284,
+        "readyMs": 167.79999995231628
+      },
+      {
+        "round": 14,
+        "name": "studio",
+        "mountMs": 259.30000019073486,
+        "streamMs": 67.69999980926514,
+        "readyMs": 803.8000001907349
+      },
+      {
+        "round": 14,
+        "name": "forms",
+        "mountMs": 154.5,
+        "streamMs": 40.40000009536743,
+        "readyMs": 154.5
+      },
+      {
+        "round": 15,
+        "name": "studio",
+        "mountMs": 174.70000004768372,
+        "streamMs": 58.10000014305115,
+        "readyMs": 646.9000000953674
+      },
+      {
+        "round": 15,
+        "name": "forms",
+        "mountMs": 170.60000014305115,
+        "streamMs": 42.09999990463257,
+        "readyMs": 170.60000014305115
+      },
+      {
+        "round": 16,
+        "name": "studio",
+        "mountMs": 205,
+        "streamMs": 55.59999990463257,
+        "readyMs": 703.2000000476837
+      },
+      {
+        "round": 16,
+        "name": "forms",
+        "mountMs": 143.5,
+        "streamMs": 37.700000047683716,
+        "readyMs": 143.5
+      },
+      {
+        "round": 17,
+        "name": "studio",
+        "mountMs": 160.80000019073486,
+        "streamMs": 50.799999952316284,
+        "readyMs": 578.2000000476837
+      },
+      {
+        "round": 17,
+        "name": "forms",
+        "mountMs": 139.70000004768372,
+        "streamMs": 38.60000014305115,
+        "readyMs": 139.70000004768372
+      },
+      {
+        "round": 18,
+        "name": "studio",
+        "mountMs": 151.20000004768372,
+        "streamMs": 42.69999980926514,
+        "readyMs": 559
+      },
+      {
+        "round": 18,
+        "name": "forms",
+        "mountMs": 137.39999985694885,
+        "streamMs": 38.30000019073486,
+        "readyMs": 137.39999985694885
+      },
+      {
+        "round": 19,
+        "name": "studio",
+        "mountMs": 158.89999985694885,
+        "streamMs": 50.799999952316284,
+        "readyMs": 578.7999999523163
+      },
+      {
+        "round": 19,
+        "name": "forms",
+        "mountMs": 138.40000009536743,
+        "streamMs": 38.59999990463257,
+        "readyMs": 138.40000009536743
+      }
+    ]
+  }
+}

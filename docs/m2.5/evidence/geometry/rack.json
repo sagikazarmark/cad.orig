@@ -1,0 +1,471 @@
+{
+  "ocp": "8.0.1.1",
+  "lib3mf": [
+    2,
+    5,
+    0
+  ],
+  "parity": "pass",
+  "max_vertex_delta_mm": {
+    "left": 3.075220458290822e-07,
+    "right": 3.0752293332582884e-07
+  },
+  "bundles": [
+    {
+      "design": {
+        "format_version": 1,
+        "model": "nuc-rackmount",
+        "model_version": 1,
+        "parameters": {
+          "layout": "paired",
+          "device": "nuc7",
+          "right_device": "nuc8",
+          "side_clearance": 0.2,
+          "end_clearance": 0.3,
+          "foot_clearance": 0.4,
+          "ventilation": true,
+          "hold_downs": true,
+          "spacers": false,
+          "show_devices": false,
+          "post_height": 28.0,
+          "recess_diameter": 6.5,
+          "recess_depth": 2.0
+        }
+      },
+      "job_quality": "manufacturing",
+      "job_triangles": 137012,
+      "parts": {
+        "left": {
+          "bounds_mm": [
+            -120.65,
+            0,
+            0,
+            120.65,
+            120.0,
+            44.5
+          ],
+          "centroid_mm": [
+            11.316416,
+            41.105379,
+            9.933463
+          ],
+          "volume_mm3": 95067.749116,
+          "faces": 275,
+          "vertices": 33920,
+          "triangles": 67912,
+          "mesh_mm3": 95070.320232,
+          "stl_mm3": 95070.324692,
+          "manifest_bounds_delta_mm": 0.164785
+        },
+        "right": {
+          "bounds_mm": [
+            -120.65,
+            0,
+            0,
+            120.65,
+            121.0,
+            44.5
+          ],
+          "centroid_mm": [
+            -10.883291,
+            41.903506,
+            9.755047
+          ],
+          "volume_mm3": 96631.856186,
+          "faces": 260,
+          "vertices": 34514,
+          "triangles": 69100,
+          "mesh_mm3": 96634.832146,
+          "stl_mm3": 96634.834678,
+          "manifest_bounds_delta_mm": 0.164785
+        }
+      },
+      "assembly": [
+        {
+          "bounds_mm": [
+            -241.3,
+            0,
+            0,
+            0,
+            120.0,
+            44.5
+          ],
+          "centroid_mm": [
+            -109.333584,
+            41.105379,
+            9.933463
+          ],
+          "volume_mm3": 95067.749116,
+          "faces": 275,
+          "part": "left"
+        },
+        {
+          "bounds_mm": [
+            0,
+            0,
+            0,
+            241.3,
+            121.0,
+            44.5
+          ],
+          "centroid_mm": [
+            109.766709,
+            41.903506,
+            9.755047
+          ],
+          "volume_mm3": 96631.856186,
+          "faces": 260,
+          "part": "right"
+        }
+      ],
+      "plate": [
+        {
+          "part": "left",
+          "bounds_mm": [
+            0,
+            0,
+            0,
+            241.3,
+            120.0,
+            44.5
+          ]
+        },
+        {
+          "part": "right",
+          "bounds_mm": [
+            246.3,
+            0,
+            0,
+            487.6,
+            121.0,
+            44.5
+          ]
+        }
+      ],
+      "dimensions": {
+        "left": {
+          "guide_span_mm": 115.4,
+          "stop_span_mm": 111.6,
+          "foot_rows_mm": [
+            14.6,
+            105.4
+          ],
+          "vents": 8,
+          "screw_paths": 2
+        },
+        "right": {
+          "guide_span_mm": 117.4,
+          "stop_span_mm": 112.6,
+          "foot_rows_mm": [
+            15.55,
+            106.4
+          ],
+          "vents": 8,
+          "screw_paths": 2
+        }
+      },
+      "references": [],
+      "instances": [
+        [
+          "left",
+          [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            -120.65,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "right",
+          [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            120.65,
+            0.0,
+            0.0
+          ]
+        ]
+      ],
+      "build": [
+        [
+          "left",
+          [
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            120.65,
+            0,
+            0
+          ]
+        ],
+        [
+          "right",
+          [
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            366.95,
+            0,
+            0
+          ]
+        ]
+      ],
+      "sha256": "bc6a22377fc604604af481c953c8540496f27cfb0f192ba9a798ab2887b7ecf2"
+    },
+    {
+      "design": {
+        "format_version": 1,
+        "model": "nuc-rackmount",
+        "model_version": 1,
+        "parameters": {
+          "layout": "paired",
+          "device": "nuc7",
+          "right_device": "nuc8",
+          "side_clearance": 0.2,
+          "end_clearance": 0.3,
+          "foot_clearance": 0.4,
+          "ventilation": true,
+          "hold_downs": true,
+          "spacers": false,
+          "show_devices": false,
+          "post_height": 28.0,
+          "recess_diameter": 6.5,
+          "recess_depth": 2.0
+        }
+      },
+      "job_quality": "preview",
+      "job_triangles": 30832,
+      "parts": {
+        "left": {
+          "bounds_mm": [
+            -120.65,
+            0,
+            0,
+            120.65,
+            120.0,
+            44.5
+          ],
+          "centroid_mm": [
+            11.316416,
+            41.105379,
+            9.933463
+          ],
+          "volume_mm3": 95067.749116,
+          "faces": 275,
+          "vertices": 33920,
+          "triangles": 67912,
+          "mesh_mm3": 95070.320232,
+          "stl_mm3": 95070.324692,
+          "manifest_bounds_delta_mm": 0.164785
+        },
+        "right": {
+          "bounds_mm": [
+            -120.65,
+            0,
+            0,
+            120.65,
+            121.0,
+            44.5
+          ],
+          "centroid_mm": [
+            -10.883291,
+            41.903506,
+            9.755047
+          ],
+          "volume_mm3": 96631.856186,
+          "faces": 260,
+          "vertices": 34514,
+          "triangles": 69100,
+          "mesh_mm3": 96634.832146,
+          "stl_mm3": 96634.834676,
+          "manifest_bounds_delta_mm": 0.164785
+        }
+      },
+      "assembly": [
+        {
+          "bounds_mm": [
+            -241.3,
+            0,
+            0,
+            0,
+            120.0,
+            44.5
+          ],
+          "centroid_mm": [
+            -109.333584,
+            41.105379,
+            9.933463
+          ],
+          "volume_mm3": 95067.749116,
+          "faces": 275,
+          "part": "left"
+        },
+        {
+          "bounds_mm": [
+            0,
+            0,
+            0,
+            241.3,
+            121.0,
+            44.5
+          ],
+          "centroid_mm": [
+            109.766709,
+            41.903506,
+            9.755047
+          ],
+          "volume_mm3": 96631.856186,
+          "faces": 260,
+          "part": "right"
+        }
+      ],
+      "plate": [
+        {
+          "part": "left",
+          "bounds_mm": [
+            0,
+            0,
+            0,
+            241.3,
+            120.0,
+            44.5
+          ]
+        },
+        {
+          "part": "right",
+          "bounds_mm": [
+            246.3,
+            0,
+            0,
+            487.6,
+            121.0,
+            44.5
+          ]
+        }
+      ],
+      "dimensions": {
+        "left": {
+          "guide_span_mm": 115.4,
+          "stop_span_mm": 111.6,
+          "foot_rows_mm": [
+            14.6,
+            105.4
+          ],
+          "vents": 8,
+          "screw_paths": 2
+        },
+        "right": {
+          "guide_span_mm": 117.4,
+          "stop_span_mm": 112.6,
+          "foot_rows_mm": [
+            15.55,
+            106.4
+          ],
+          "vents": 8,
+          "screw_paths": 2
+        }
+      },
+      "references": [],
+      "instances": [
+        [
+          "left",
+          [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            -120.65,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "right",
+          [
+            1.0,
+            0.0,
+            -0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            120.65,
+            0.0,
+            0.0
+          ]
+        ]
+      ],
+      "build": [
+        [
+          "left",
+          [
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            120.65,
+            0,
+            0
+          ]
+        ],
+        [
+          "right",
+          [
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            0,
+            0,
+            0,
+            1.0,
+            366.95,
+            0,
+            0
+          ]
+        ]
+      ],
+      "sha256": "317f667ae094b7808c8684b024cf9231a1b11b4812db327613c0af5b4b14aa1f"
+    }
+  ]
+}

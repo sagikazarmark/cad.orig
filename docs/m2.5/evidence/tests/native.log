@@ -1,0 +1,361 @@
+• Running devenv:files:cleanup
+✓ Running devenv:files:cleanup in 10.4ms
+• Running devenv:enterShell
+✓ Running devenv:enterShell in 10.7ms
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+   Compiling num-integer v0.1.47
+   Compiling bytemuck v1.25.2
+   Compiling num-complex v0.4.6
+   Compiling zerocopy v0.8.66
+   Compiling num-bigint v0.4.8
+   Compiling wide v1.8.0
+   Compiling tiny-skia-path v0.11.4
+   Compiling num-rational v0.4.2
+   Compiling cadrum v0.9.3
+   Compiling tiny-skia v0.11.4
+   Compiling parameters v0.1.0 (./out/m25-release/crates/parameters)
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.9.0
+   Compiling euclid v0.22.14
+   Compiling dioxus-html v0.7.10
+   Compiling simba v0.10.2
+   Compiling rand v0.9.5
+   Compiling tungstenite v0.28.0
+   Compiling nalgebra v0.35.0
+   Compiling num-iter v0.1.46
+   Compiling dioxus-router v0.7.10
+   Compiling num v0.4.3
+   Compiling dioxus-devtools v0.7.10
+   Compiling ahash v0.8.17
+   Compiling dioxus-document v0.7.10
+   Compiling fraction v0.17.1
+   Compiling dioxus v0.7.10
+   Compiling jsonschema-value v0.65.0
+   Compiling referencing v0.65.0
+   Compiling jsonschema-graph v0.65.0
+   Compiling half v2.7.1
+   Compiling naga v26.0.0
+   Compiling jsonschema v0.65.0
+   Compiling wgpu-types v26.0.0
+   Compiling bvh v0.13.0
+   Compiling preview v0.1.0 (./out/m25-release/crates/preview)
+   Compiling cad-kit v0.1.0 (./out/m25-release/crates/cad-kit)
+   Compiling model v0.1.0 (./out/m25-release/crates/model)
+   Compiling generators v0.1.0 (./out/m25-release/crates/generators)
+   Compiling num-bigint v0.5.1
+   Compiling wgpu-hal v26.0.6
+   Compiling palette v0.7.7
+   Compiling schemaform v0.9.0
+   Compiling dioxus-sdk-time v0.7.0
+   Compiling dioxus-field v0.9.0
+   Compiling dioxus-primitives v0.0.1 (https://github.com/DioxusLabs/components?rev=8db95e8d6e024f3181547100ba74724db0793780#8db95e8d)
+   Compiling schemaform-dioxus v0.9.0
+   Compiling wgpu-core-deps-windows-linux-android v26.0.0
+   Compiling dioform v0.10.0
+   Compiling wgpu-core v26.0.1
+   Compiling dioxus-daisyui-components v0.1.0 (https://github.com/sagikazarmark/dioxus-daisyui-components?rev=bc4656cef841c87b4483c05aa407de0e34aecf64#bc4656ce)
+   Compiling wgpu v26.0.1
+   Compiling cad-runtime v0.1.0 (./out/m25-release/crates/cad-runtime)
+   Compiling view-wgpu v0.1.0 (./out/m25-release/crates/view-wgpu)
+   Compiling cad-cli v0.1.0 (./out/m25-release/crates/cad-cli)
+   Compiling dioxus-parameters v0.1.0 (./out/m25-release/crates/dioxus-parameters)
+    Finished `release` profile [optimized] target(s) in 1m 55s
+     Running unittests src/bin/cad.rs (./target/release/build/cad-cli/dadd03b2e9eb72b9/out/cad-dadd03b2e9eb72b9)
+
+running 2 tests
+test tests::grammar_requires_a_source_and_destination ... ok
+test tests::inspect_all_solids_in_world_coordinates ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/main.rs (./target/release/build/cad-cli/9095ae98fc16342f/out/cad_cli-9095ae98fc16342f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (./target/release/build/cad-kit/42743aebc5fdf76b/out/cad_kit-42743aebc5fdf76b)
+
+running 6 tests
+test cache::tests::mesh_budget_can_evict_independently_and_bypass_oversized_entries ... ok
+test export::tests::invalid_requests ... ok
+test export::tests::packed_build_and_bundle ... ok
+test cache::tests::least_recent_part_and_all_its_meshes_are_evicted_together ... ok
+test export::tests::manufacturing_after_interactive ... ok
+test export::tests::assembled_and_local_coordinates ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/assembly.rs (./target/release/build/cad-kit/660b5f0aeeb67bfd/out/assembly-660b5f0aeeb67bfd)
+
+running 1 test
+test placed_bounds_pick_and_sharing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cache.rs (./target/release/build/cad-kit/a990eb64bc460308/out/cache-a990eb64bc460308)
+
+running 3 tests
+test failed_job_does_not_publish_pending_entries ... ok
+test return_to_a_and_move_without_rebuilding ... ok
+test quality_is_separate_and_export_uses_exact_geometry ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running unittests src/lib.rs (./target/release/build/cad-runtime/096930d16f2942bc/out/cad_runtime-096930d16f2942bc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/scheduler.rs (./target/release/build/cad-runtime/710f98818cff2adf/out/scheduler-710f98818cff2adf)
+
+running 16 tests
+test busy_build_coalesces_and_stale_error_cannot_abort_current_work ... ok
+test cancel_draft_never_revives_an_interrupted_download_or_rebuilds ... ok
+test all_scene_instances_belong_to_one_revision ... ok
+test committed_choice_skips_typing_delay_but_cannot_overtake_a_flight ... ok
+test incomplete_design_never_starts_or_replays_a_build ... ok
+test invalid_input_clears_pending_and_supersedes_active_even_after_revert ... ok
+test edits_while_starting_only_send_the_latest_after_debounce ... ok
+test last_good_survives_malformed_and_failed_builds_and_retry ... ok
+test part_exports_require_a_matching_target ... ok
+test no_stale_download_before_or_after_dispatch ... ok
+test rejected_build_can_be_corrected_in_place_but_traps_require_new_worker ... ok
+test restart_during_export_never_replays_download ... ok
+test same_revision_duplicate_export_and_wrong_format ... ok
+test timeout_during_start_build_or_export_requires_explicit_retry ... ok
+test threaded_native_build_and_exports ... ok
+test native_replaces_job_and_rejects_stale_part_requests ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+     Running unittests src/lib.rs (./target/release/build/dioxus-parameters/6e762a6f3a4371bc/out/dioxus_parameters-6e762a6f3a4371bc)
+
+running 5 tests
+test placement::tests::dioform_number_spelling_and_submit_preflight ... ok
+test placement::tests::parsed_drafts_block_submission_without_changing_the_typed_value ... ok
+test placement::tests::placement_validates_each_field_including_initial_values ... ok
+test live::schemaform_resolves_local_references_in_an_extension_schema ... ok
+test live::catalog_compiles_with_defaults_and_presets ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/bin/forms.rs (./target/release/build/dioxus-parameters/daf54fda3084c5a2/out/forms-daf54fda3084c5a2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (./target/release/build/generators/0a548125067e82ae/out/generators-0a548125067e82ae)
+
+running 16 tests
+test assembly::tests::sample_and_registry_round_trip ... ok
+test enclosure::tests::configurations_and_field_diagnostics ... ok
+test assembly::tests::limits_and_references ... ok
+test rack::geometry::checks::holder_keys_include_only_active_machining_inputs ... ok
+test assembly::tests::nested_errors_retain_field_path_and_code ... ok
+test rack::tests::presets_and_conflicts ... ok
+test washer::inclusive_radial_wall ... ok
+test rack::geometry::checks::coupon_reuses_only_the_recess_and_separates_mesh_quality ... ok
+test assembly::tests::kernel::cache_tracks_geometry_independently_of_placement_and_identity ... ok
+test assembly::tests::kernel::sample_geometry_and_export_selection ... ok
+test rack::geometry::checks::options_and_spacers ... ok
+test rack::geometry::checks::tray_fit_and_openings ... ok
+test rack::geometry::checks::pair_and_joint ... ok
+test enclosure::tests::solid_dimensions_fit_and_manufacturing_meshes ... ok
+test rack::geometry::checks::asymmetric_edits_and_shared_clearance ... ok
+test rack::geometry::checks::repeated_spacers_envelopes_and_exports ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.11s
+
+     Running unittests src/lib.rs (./target/release/build/model/7019430f3037b4b4/out/model-7019430f3037b4b4)
+
+running 9 tests
+test tests::invalid ... ok
+test workloads::parts::tests::invalid_part_dimensions ... ok
+test tests::features ... ok
+test workloads::parts::tests::rounded_walls_and_open_top ... ok
+test workloads::parts::tests::bracket_holes_and_slots ... ok
+test workloads::tests::phase_clock ... ok
+test workloads::tests::batch_matches_sequential ... ok
+test workloads::tests::errors_then_recover ... ok
+test tests::roundtrip ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+
+     Running unittests src/lib.rs (./target/release/build/parameters/38a00453e342a7e4/out/parameters-38a00453e342a7e4)
+
+running 1 test
+test tests::typed_roundtrip_and_nested_limits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (./target/release/build/preview/bb04b082d25c557c/out/preview-bb04b082d25c557c)
+
+running 5 tests
+test tests::nearest_and_group ... ok
+test tests::fit ... ok
+test tests::roundtrip ... ok
+test tests::malformed ... ok
+test tests::reference_stl ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/geometry.rs (./target/release/build/preview/718759bfe6e0af8e/out/geometry-718759bfe6e0af8e)
+
+running 13 tests
+test axes_zoom_pan_orbit_and_fit ... ok
+test aliases_share_index_and_exact_ties_respect_draw_order ... ok
+test axis_parallel_boundary_hit_and_clipped_surface ... ok
+test legacy_and_versioned_packets ... ok
+test crease_welds_split_vertices_and_hides_diagonals ... ok
+test nearest_instance_identity_and_hidden_geometry ... ok
+test malformed_metadata_and_stl ... ok
+test no_visible_bodies_and_invalid_transforms ... ok
+test reject_scaled_reflected_or_invalid_rotation_and_tessellation ... ok
+test rotated_bounds_use_vertices_instead_of_local_box_corners ... ok
+test scene_roundtrip_rebuilds_indices_and_rejects_bad_references ... ok
+test rigid_instances_match_baked_mesh_and_reject_stale_hits ... ok
+test projection_fit_and_ray_reprojection ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (./target/release/build/view-wgpu/2cf4f883d9d21deb/out/view_wgpu-2cf4f883d9d21deb)
+
+running 8 tests
+test geometry::tests::batch_visible_instances_by_content ... ok
+test geometry::tests::borrow_streams_except_shared_face_seams ... ok
+test geometry::tests::interleaved_groups_and_late_size_failure ... ok
+test tests::pixels ... ignored, requires --features wgpu/vulkan and an available Vulkan adapter
+test tests::selection_cost ... ignored, release microbenchmark; requires --features wgpu/vulkan and Vulkan
+test geometry::tests::stable_ids_and_matching_bounds_cannot_hide_changed_streams ... ok
+test geometry::tests::placement_independence_visibility_edits_and_undo ... ok
+test geometry::tests::evict_by_count_and_payload_and_retry_cold ... ok
+
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cad_kit
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cad_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dioxus_parameters
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests generators
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests model
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests parameters
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests preview
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests view_wgpu
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Checking num-integer v0.1.47
+    Checking bytemuck v1.25.2
+    Checking num-complex v0.4.6
+    Checking zerocopy v0.8.66
+    Checking num-bigint v0.4.8
+    Checking wide v1.8.0
+    Checking tiny-skia-path v0.11.4
+   Compiling cadrum v0.9.3
+    Checking num-rational v0.4.2
+    Checking tiny-skia v0.11.4
+    Checking parameters v0.1.0 (./out/m25-release/crates/parameters)
+    Checking euclid v0.22.14
+    Checking ppv-lite86 v0.2.21
+    Checking dioxus-html v0.7.10
+    Checking rand_chacha v0.9.0
+    Checking rand v0.9.5
+    Checking tungstenite v0.28.0
+    Checking num-iter v0.1.46
+    Checking num v0.4.3
+    Checking dioxus-devtools v0.7.10
+    Checking ahash v0.8.17
+    Checking fraction v0.17.1
+    Checking dioxus-document v0.7.10
+    Checking dioxus-router v0.7.10
+    Checking referencing v0.65.0
+    Checking dioxus v0.7.10
+    Checking jsonschema-value v0.65.0
+    Checking half v2.7.1
+    Checking jsonschema-graph v0.65.0
+    Checking simba v0.10.2
+    Checking num-bigint v0.5.1
+    Checking jsonschema v0.65.0
+    Checking naga v26.0.0
+    Checking nalgebra v0.35.0
+    Checking palette v0.7.7
+    Checking dioxus-sdk-time v0.7.0
+    Checking dioxus-field v0.9.0
+    Checking schemaform v0.9.0
+    Checking wgpu-types v26.0.0
+    Checking wgpu-hal v26.0.6
+    Checking dioform v0.10.0
+    Checking schemaform-dioxus v0.9.0
+    Checking dioxus-primitives v0.0.1 (https://github.com/DioxusLabs/components?rev=8db95e8d6e024f3181547100ba74724db0793780#8db95e8d)
+    Checking wgpu-core-deps-windows-linux-android v26.0.0
+    Checking wgpu-core v26.0.1
+    Checking bvh v0.13.0
+    Checking preview v0.1.0 (./out/m25-release/crates/preview)
+    Checking cad-kit v0.1.0 (./out/m25-release/crates/cad-kit)
+    Checking model v0.1.0 (./out/m25-release/crates/model)
+    Checking generators v0.1.0 (./out/m25-release/crates/generators)
+    Checking cad-runtime v0.1.0 (./out/m25-release/crates/cad-runtime)
+    Checking cad-cli v0.1.0 (./out/m25-release/crates/cad-cli)
+    Checking wgpu v26.0.1
+    Checking view-wgpu v0.1.0 (./out/m25-release/crates/view-wgpu)
+    Checking dioxus-daisyui-components v0.1.0 (https://github.com/sagikazarmark/dioxus-daisyui-components?rev=bc4656cef841c87b4483c05aa407de0e34aecf64#bc4656ce)
+    Checking dioxus-parameters v0.1.0 (./out/m25-release/crates/dioxus-parameters)
+    Finished `release` profile [optimized] target(s) in 30.40s
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+   Compiling cadrum v0.9.3
+   Compiling preview v0.1.0 (./out/m25-release/crates/preview)
+   Compiling parameters v0.1.0 (./out/m25-release/crates/parameters)
+   Compiling cad-kit v0.1.0 (./out/m25-release/crates/cad-kit)
+   Compiling model v0.1.0 (./out/m25-release/crates/model)
+   Compiling generators v0.1.0 (./out/m25-release/crates/generators)
+   Compiling cad-cli v0.1.0 (./out/m25-release/crates/cad-cli)
+    Finished `release` profile [optimized] target(s) in 14.30s
+CLI checks: ./out/m25-release/out/cli1-q6lysceu
+nuc-rackmount 2 STEP solids [482.6000002597181, 121.16478466030301, 44.500000259741434] mm
+enclosure 2 STEP solids [96.00000019999999, 64.00000019999999, 32.0000002] mm
+nuc-gauge 1 STEP solids [123.6000002, 117.00000019999999, 10.000000199999999] mm
+washer 1 STEP solids [12.0000002, 12.0000002, 2.0000001999999997] mm
+assembly 3 STEP solids [72.0000002, 30.0000002, 6.000000200000001] mm
+CLI checks passed: ./out/m25-release/out/cli1-q6lysceu
