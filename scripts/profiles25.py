@@ -14,6 +14,7 @@ def run(*cmd, **kwargs):
     return round(time.monotonic() - start, 2)
 
 
+strip = Path(__file__).with_name("strip25.mjs").resolve()
 root = Path(sys.argv[1]).resolve()
 os.chdir(root)
 dest = root / "out/profiles"
@@ -49,5 +50,23 @@ for name, level, lto in [("default", None, None), ("s-fat", "s", "fat"),
               exports:WebAssembly.Module.exports(m).map(x=>x.name).sort()}));
             """, folder / wasm]))
     assert row[name + "-oz"]["exports"] == row[name]["exports"]
+    run("node", strip, path.parent, dest / (name + "-strip"), "studio/studio",
+        env=dict(os.environ, MAKE_VARIANT="1"))
     print(name, row[name]["gzip9"], row[name + "-oz"]["gzip9"], flush=True)
     (dest / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+
+env = dict(os.environ, CARGO_TARGET_DIR=str(target), CARGO_PROFILE_RELEASE_OPT_LEVEL="s",
+           CARGO_PROFILE_RELEASE_LTO="fat")
+run("cargo", "--config", "profile.release.package.preview.opt-level=3",
+    "--config", "profile.release.package.bvh.opt-level=3",
+    "--config", "profile.release.package.glam.opt-level=3",
+    "build", "--release", "--locked", "--target", "wasm32-unknown-unknown",
+    "-p", "studio", "--bin", "studio", env=env)
+for variant, flags in [("hybrid", ["--remove-name-section"]), ("hybrid-named", [])]:
+    path = dest / variant / "studio"
+    path.mkdir(parents=True, exist_ok=True)
+    for file in ("index.html", "app.css", "engine-worker.js"):
+        shutil.copy(Path("dist/studio") / file, path)
+    run("wasm-bindgen", "--target", "web", *flags, "--out-dir", path,
+        target / "wasm32-unknown-unknown/release/studio.wasm")
+run("node", strip, dest / "hybrid-named", dest / "hybrid", "studio/studio")

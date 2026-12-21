@@ -4,8 +4,15 @@ wasm=${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/release
 build_app() {
   # Scope size optimization to these two application builds. Leave lab,
   # worker SDK (including its legacy EH sysroot) and native CLI independent.
+  # Speed matters for packet decode and building the picking index.
+  set --
+  if [ "$build" = studio ]; then
+    set -- --config profile.release.package.preview.opt-level=3 \
+      --config profile.release.package.bvh.opt-level=3 \
+      --config profile.release.package.glam.opt-level=3
+  fi
   CARGO_PROFILE_RELEASE_OPT_LEVEL=s CARGO_PROFILE_RELEASE_LTO=fat \
-    cargo build --locked --release --target wasm32-unknown-unknown -p "$pkg" --bin "$build"
+    cargo "$@" build --locked --release --target wasm32-unknown-unknown -p "$pkg" --bin "$build"
   mkdir -p "$dir"
   set -- --remove-name-section
   if [ "${WASM_NAMES:-0}" = 1 ]; then set --; fi
