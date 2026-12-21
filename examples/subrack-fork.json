@@ -1,0 +1,295 @@
+{
+  "format_version": 1,
+  "model": "assembly",
+  "model_version": 2,
+  "parameters": {
+    "definitions": [
+      {
+        "id": "front-rail",
+        "component": {
+          "format_version": 1,
+          "model": "subrack-part",
+          "model_version": 1,
+          "parameters": {
+            "kind": "Rail",
+            "bore": 36
+          }
+        },
+        "reference": false
+      },
+      {
+        "id": "bearing",
+        "component": {
+          "format_version": 1,
+          "model": "subrack-part",
+          "model_version": 1,
+          "parameters": {
+            "kind": "Bearing",
+            "frame": "Reinforced3U"
+          }
+        },
+        "reference": true
+      },
+      {
+        "id": "upper-band",
+        "component": {
+          "format_version": 1,
+          "model": "subrack-part",
+          "model_version": 1,
+          "parameters": {
+            "kind": "Upper",
+            "frame": "Reinforced3U"
+          }
+        },
+        "reference": true
+      },
+      {
+        "id": "guide",
+        "component": {
+          "format_version": 1,
+          "model": "subrack-part",
+          "model_version": 1,
+          "parameters": {
+            "kind": "Guide",
+            "nut": 59,
+            "bore": 36
+          }
+        },
+        "reference": false
+      },
+      {
+        "id": "deck-25mm",
+        "component": {
+          "format_version": 1,
+          "model": "subrack-part",
+          "model_version": 1,
+          "parameters": {
+            "kind": "Deck",
+            "slots": 5,
+            "channel": 28,
+            "bore": 36
+          }
+        },
+        "reference": false
+      },
+      {
+        "id": "envelope-20mm",
+        "component": {
+          "format_version": 1,
+          "model": "subrack-part",
+          "model_version": 1,
+          "parameters": {
+            "kind": "Device",
+            "width": 20
+          }
+        },
+        "reference": true
+      },
+      {
+        "id": "deck-30mm",
+        "component": {
+          "format_version": 1,
+          "model": "subrack-part",
+          "model_version": 1,
+          "parameters": {
+            "kind": "Deck",
+            "slots": 6,
+            "channel": 28,
+            "bore": 36
+          }
+        },
+        "reference": false
+      },
+      {
+        "id": "envelope-26mm",
+        "component": {
+          "format_version": 1,
+          "model": "subrack-part",
+          "model_version": 1,
+          "parameters": {
+            "kind": "Device",
+            "width": 26
+          }
+        },
+        "reference": true
+      }
+    ],
+    "instances": [
+      {
+        "id": "rail",
+        "definition": "front-rail",
+        "name": "420 mm front rail",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "id": "bearing",
+        "definition": "bearing",
+        "name": "Bearing study",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "attachment": {
+          "parent": "rail",
+          "parent_anchor": "datum",
+          "child_anchor": "datum"
+        }
+      },
+      {
+        "id": "upper",
+        "definition": "upper-band",
+        "name": "Upper envelope",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "attachment": {
+          "parent": "rail",
+          "parent_anchor": "datum",
+          "child_anchor": "datum"
+        }
+      },
+      {
+        "id": "a-guide",
+        "definition": "guide",
+        "name": "A · guide",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "attachment": {
+          "parent": "rail",
+          "parent_anchor": "first_guide",
+          "child_anchor": "datum"
+        }
+      },
+      {
+        "id": "a-deck",
+        "definition": "deck-25mm",
+        "name": "A · carrier",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "attachment": {
+          "parent": "a-guide",
+          "parent_anchor": "key",
+          "child_anchor": "datum"
+        }
+      },
+      {
+        "id": "a-device",
+        "definition": "envelope-20mm",
+        "name": "A · device reference",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "attachment": {
+          "parent": "a-deck",
+          "parent_anchor": "payload",
+          "child_anchor": "datum"
+        }
+      },
+      {
+        "id": "b-guide",
+        "definition": "guide",
+        "name": "B · guide",
+        "translation": [
+          25.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "attachment": {
+          "parent": "rail",
+          "parent_anchor": "first_guide",
+          "child_anchor": "datum"
+        }
+      },
+      {
+        "id": "b-deck",
+        "definition": "deck-30mm",
+        "name": "B · carrier",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "attachment": {
+          "parent": "b-guide",
+          "parent_anchor": "key",
+          "child_anchor": "datum"
+        }
+      },
+      {
+        "id": "b-device",
+        "definition": "envelope-26mm",
+        "name": "B · device reference",
+        "translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "attachment": {
+          "parent": "b-deck",
+          "parent_anchor": "payload",
+          "child_anchor": "datum"
+        }
+      }
+    ]
+  }
+}

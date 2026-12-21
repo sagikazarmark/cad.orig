@@ -51,9 +51,9 @@ impl Default for Document {
     }
 }
 
-type Anchors = Vec<(String, Rigid)>;
+pub(crate) type Anchors = Vec<(String, Rigid)>;
 
-trait Anchored: Registered {
+pub(crate) trait Anchored: Registered {
     fn anchors(&self) -> Anchors;
 }
 
@@ -100,6 +100,12 @@ pub fn components() -> Vec<Spec> {
 }
 
 fn lookup(design: &Design) -> Option<&'static Component> {
+    // Product-specific shapes can be placed and attached in a fork, but
+    // aren't standalone primitives in the generic Add menu.
+    static SUBRACK: LazyLock<Component> = LazyLock::new(component::<crate::subrack::Shape>);
+    if design.model == crate::subrack::Shape::ID {
+        return Some(&SUBRACK);
+    }
     static STEP: LazyLock<Component> = LazyLock::new(component::<reference::Reference>);
     if design.model == reference::Reference::ID {
         return Some(&STEP);
@@ -187,6 +193,18 @@ impl v2::Document {
         let mut asset_bytes = 0;
         for (i, def) in self.definitions.iter().enumerate() {
             let path = format!("/definitions/{i}");
+            if def.component.model == crate::subrack::Shape::ID
+                && !def.reference
+                && let Ok(shape) =
+                    parameters::decode::<crate::subrack::Shape>(&def.component.parameters)
+                && shape.reference()
+            {
+                issues.push(Diagnostic::error(
+                    &format!("{path}/reference"),
+                    "assembly.reference",
+                    "Study envelopes must remain reference only.",
+                ));
+            }
             if def.component.model == reference::Reference::ID {
                 if !def.reference {
                     issues.push(Diagnostic::error(

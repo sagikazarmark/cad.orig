@@ -4,6 +4,7 @@ pub mod assembly;
 mod enclosure;
 mod gauge;
 mod rack;
+pub mod subrack;
 mod washer;
 
 struct Entry {
@@ -38,6 +39,7 @@ fn entries() -> Vec<Entry> {
         entry::<enclosure::Enclosure>(),
         entry::<gauge::Gauge>(),
         entry::<washer::Washer>(),
+        entry::<subrack::Subrack>(),
         entry::<assembly::v2::Document>(),
     ]
 }
@@ -87,14 +89,23 @@ pub fn generate_cached(
     cache: &mut cad_kit::BuildCache,
 ) -> Result<cad_kit::Job, Vec<Diagnostic>> {
     let mut job = (lookup(design)?.generate)(design, revision, quality, &now, cache)?;
-    if design.model == "assembly" {
+    let fork;
+    let assembly = if design.model == "modular-subrack" {
+        let layout = subrack::materialize(design)?;
+        job.manifest["subrack"] = serde_json::json!(layout.report);
+        fork = Design::new(&layout.document);
+        &fork
+    } else {
+        design
+    };
+    if assembly.model == "assembly" {
         for (index, item) in job.manifest["instances"]
             .as_array_mut()
             .unwrap()
             .iter_mut()
             .enumerate()
         {
-            let source = &design.parameters["instances"][index];
+            let source = &assembly.parameters["instances"][index];
             item["id"] = source["id"].clone();
             item["name"] = source["name"].clone();
         }

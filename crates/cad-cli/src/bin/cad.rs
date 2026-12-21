@@ -65,6 +65,8 @@ enum Command {
     },
     /// Measure the solids in a STEP file.
     Inspect { path: PathBuf },
+    /// Print an independent editable v2 assembly from a modular subrack.
+    Materialize { file: PathBuf },
     /// Check all placed pairs, including references, for contact or overlap.
     Interference { file: PathBuf },
 }
@@ -205,6 +207,10 @@ fn run(cli: Cli) -> Checked<()> {
             } else {
                 println!("Wrote {}", out.display());
             }
+        }
+        Command::Materialize { file } => {
+            let layout = generators::subrack::materialize(&load(&file)?)?;
+            println!("{:#}", json!(Design::new(&layout.document)));
         }
         Command::Inspect { path } => {
             let info = fs::File::open(&path)
