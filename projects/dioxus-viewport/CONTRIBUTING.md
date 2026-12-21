@@ -1,12 +1,20 @@
 # Contributing
 
-Start with `rustup show` in the workspace and install just 1.59.0.
+With Nix and [devenv](https://devenv.sh/), run `devenv shell -- just check`
+from this directory. The shell reads `rust-toolchain.toml` and uses its
+own `devenv.yaml` and `devenv.lock`. `just browser` installs the locked
+npm test dependencies. Linux uses the packaged Chromium by default.
+On other platforms set `CHROME` to an installed Chromium executable.
+Wrangler is available for the demo; entering the shell never deploys it.
+
+For manual setup, start with `rustup show` in the workspace and install
+just 1.59.0, Node 24 with npm, Python 3.11+ and Binaryen 133.
 `just setup-ci` installs the pinned Rust CLIs, browser harness and Playwright
 Chromium on Ubuntu. Locally you can instead install each CLI with
 `cargo install --locked <name> --version <version>` (see the justfile)
-and export `CHROME` pointing to Chromium. The tested host also has
-Binaryen 133. Use a disposable browser profile for the software renderer.
-Check both lockfiles into source control. Include target, versions,
+and export `CHROME` pointing to Chromium. Use a disposable browser profile
+for the software renderer. Commit both Cargo locks, `package-lock.json`
+and `devenv.lock` when updating dependencies. Include target, versions,
 backend, smallest shareable input, expected and actual output in bug reports.
 
 - `just check` runs `fmt`, `clippy`, `test`, `doc`, `build`, `build-wasm`,
@@ -14,6 +22,7 @@ backend, smallest shareable input, expected and actual output in bug reports.
   `package`. Each runs separately too. Start with a clean checkout for
   Cargo packaging. Cargo stages workspace dependencies together.
 - `just test-platform` additionally requires a Vulkan loader and adapter.
+  The Linux shell provides the loader; install a driver on the host.
   `cargo run --locked --release -p viewport-core --example picking` writes
   indexed vs exhaustive ray results as CSV.
 - Production builds use `dx bundle` in `demo/`. No external model, font,

@@ -98,9 +98,10 @@ by the component.
 
 ## Development
 
-Use Rust 1.100.1 with rustfmt, Clippy and `wasm32-unknown-unknown`, just
-1.59.0, Node 24 with npm, Python 3.11+, dx 0.7.10, wasm-bindgen-cli 0.2.130
-and Chromium. See [Contributing](CONTRIBUTING.md) for setup and commands.
+From the workspace root, run `devenv shell` to load the
+[pinned development environment](devenv.nix). On Linux it includes
+Chromium for browser checks. See [Contributing](CONTRIBUTING.md) for
+other platforms and manual setup.
 
 ```sh
 just --list

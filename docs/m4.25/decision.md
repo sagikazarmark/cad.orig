@@ -45,8 +45,8 @@ the disposable builds. No application edits or data conversions to undo.
 
 The candidate uses provisional `dioxus-viewport`, `viewport-core` and
 `viewport-wgpu` names. The three original directories, parent Cargo
-files and historical reports are unchanged. The nested project contains
-52 tracked files, including its own workflows and the unpublished demo.
+files and historical reports are unchanged. The nested project includes
+its own development shell, workflows and unpublished demo.
 Copy that directory alone if a later handoff is authorized. The parent
 reports, experiment scripts and disposable applications stay here.
 No new upstream defect was independently confirmed. The three existing
