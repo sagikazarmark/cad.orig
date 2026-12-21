@@ -2,7 +2,13 @@
 set -eu
 case "${1:-}" in
     smoke) ;;
-    full) : "${M45_DIST:?Use the matching frozen Studio and worker at 3d24059}" ;;
+    full) : "${M45_DIST:?Use the matching frozen Studio and worker at 3d24059}"
+        test -s "$M45_DIST/studio/studio_bg.wasm"
+        test -s "$M45_DIST/cad/cad_worker_bg.wasm"
+        if cmp -s "$M45_DIST/studio/studio_bg.wasm" "${DIST:-dist}/studio/studio_bg.wasm"; then
+            echo "Baseline and candidate Studio are identical" >&2
+            exit 2
+        fi ;;
     *) exit 2 ;;
 esac
 mkdir -p out

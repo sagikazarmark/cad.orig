@@ -67,6 +67,7 @@ async function start(route='?debug',base=false,restart=true){
   });
   await p.goto(server.root+'/studio/'+route);
   await p.locator('#projects').waitFor();
+  if(mode==='rollback')assert.equal(await p.locator('#create').count(),base?0:1);
 }
 async function accept(action,op,warm=false){
   const [prev,uploads]=await p.evaluate(()=>[probe.engine().revision,probe.frames()[0].total.geometry.uploads]);

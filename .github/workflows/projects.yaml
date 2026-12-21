@@ -6,9 +6,11 @@ on:
       - Cargo.*
       - rust-toolchain.toml
       - scripts/*45.*
+      - scripts/*5.*
       - scripts/verified.sh
       - scripts/occt.*
       - docs/m4.5/evidence/**
+      - docs/m5/evidence/**
       - examples/**
       - justfile
       - .github/workflows/projects.yaml
@@ -27,3 +29,4 @@ jobs:
       - run: just project-native
       - run: just project-lint
       - run: just project-summary
+      - run: just m5-native m5-examples m5-summary
