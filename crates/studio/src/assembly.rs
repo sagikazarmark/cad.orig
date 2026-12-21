@@ -137,6 +137,7 @@ impl Session {
 
 #[derive(Copy, Clone, PartialEq)]
 pub struct Editor {
+    pub library: crate::projects::Library,
     pub design: Signal<Design>,
     pub session: Signal<Session>,
     pub hidden: Signal<Vec<String>>,
@@ -238,6 +239,10 @@ impl Editor {
     }
 
     fn show(mut self, design: Design, committed: bool) {
+        if let Err(e) = self.library.accept(&design) {
+            self.message.set(e);
+            return;
+        }
         self.submitted.set(None);
         self.measurement.set(Measurement::default());
         self.import_id += 1;
@@ -406,6 +411,13 @@ impl Editor {
             }
         }
         let next = Design::new(&doc);
+        if self.library.active()
+            && serde_json::to_vec_pretty(&next).unwrap().len() > generators::project::DESIGN_BYTES
+        {
+            self.message
+                .set("Edit exceeds standalone import limit".into());
+            return;
+        }
         if let Some(error) = generators::validate(&next).into_iter().find(|d| !d.warning) {
             self.message
                 .set(format!("{}: {}", error.path, error.message));
@@ -525,6 +537,7 @@ pub fn Inspector(mut editor: Editor) -> Element {
                             let input=event.data().as_web_event().target().unwrap().unchecked_into::<web_sys::HtmlInputElement>();
                             let Some(file)=input.files().and_then(|list|list.get(0)) else{return};
                             input.set_value("");
+                            if editor.library.local()&&!crate::projects::consent(){return;}
                             editor.import_id+=1;
                             let id=(editor.import_id)();
                             spawn(async move {

@@ -1,0 +1,650 @@
+//! One mounted editor, one in-memory project. Only a completed transaction
+//! advances `head`. Changes during a write require a second transaction.
+use crate::assembly::Editor;
+use dioxus::{dioxus_core::spawn_forever, prelude::*, web::WebEventExt};
+use generators::project::{self, Kind, Project};
+use parameters::Design;
+use wasm_bindgen::prelude::*;
+use wasm_bindgen_futures::JsFuture;
+
+#[wasm_bindgen(module = "/src/store.js")]
+extern "C" {
+    fn storage(op: &str, id: &str, head: &JsValue, body: &str, name: &str) -> js_sys::Promise;
+    fn delay(ms: u32) -> js_sys::Promise;
+    fn protect(on: bool);
+    fn newId() -> String;
+    fn focusProjects();
+    fn projectRoute();
+    fn downloadProject(body: &str);
+}
+
+fn confirm(text: &str) -> bool {
+    web_sys::window()
+        .unwrap()
+        .confirm_with_message(text)
+        .unwrap_or(false)
+}
+fn prompt(text: &str, default: &str) -> Option<String> {
+    web_sys::window()
+        .unwrap()
+        .prompt_with_message_and_default(text, default)
+        .ok()
+        .flatten()
+}
+pub fn consent() -> bool {
+    confirm(
+        "Save locally in this profile and origin? This retains private names, embedded STEP files and original headers, including trash and one previous save. Browser data can be cleared. Download a separate private backup.",
+    )
+}
+fn reason(error: JsValue) -> String {
+    error
+        .as_string()
+        .unwrap_or_else(|| "Storage unavailable".into())
+}
+
+#[derive(Default)]
+pub struct State {
+    project: Option<Project>,
+    local: bool,
+    head: Option<JsValue>,
+    serial: u64,
+    dirty: bool,
+    writing: bool,
+    deleting: bool,
+    error: Option<String>,
+    notice: String,
+    names: Vec<(String, String)>,
+    list_epoch: u64,
+    read_epoch: u64,
+    open: bool,
+    comparison: Vec<String>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub struct Library(pub Signal<State>);
+
+impl Library {
+    pub fn active(self) -> bool {
+        self.0.peek().project.is_some()
+    }
+    pub fn local(self) -> bool {
+        self.0.peek().local
+    }
+    pub fn deleting(self) -> bool {
+        self.0.read().deleting
+    }
+    pub fn accept(mut self, next: &Design) -> Result<(), String> {
+        let changed = self
+            .0
+            .peek()
+            .project
+            .as_ref()
+            .is_some_and(|p| p.current().design != *next);
+        if changed {
+            self.0
+                .write()
+                .project
+                .as_mut()
+                .unwrap()
+                .commit(next.clone())?;
+            self.changed(false);
+        }
+        Ok(())
+    }
+    fn changed(mut self, now: bool) {
+        let seq = {
+            let mut s = self.0.write();
+            s.comparison.clear();
+            s.notice.clear();
+            s.serial += 1;
+            s.read_epoch += 1;
+            s.dirty = true;
+            if !s.local || s.error.is_some() {
+                return;
+            }
+            s.serial
+        };
+        if now {
+            self.save();
+        } else {
+            spawn_forever(async move {
+                let _ = JsFuture::from(delay(180)).await;
+                if self.0.peek().serial == seq {
+                    self.save();
+                }
+            });
+        }
+    }
+    pub fn save(mut self) {
+        let (serial, id, request) = {
+            let mut s = self.0.write();
+            if !s.local || !s.dirty || s.writing || s.deleting {
+                return;
+            }
+            s.writing = true;
+            s.error = None;
+            let p = s.project.as_ref().unwrap();
+            let body = serde_json::to_string(p).unwrap();
+            (
+                s.serial,
+                p.id.clone(),
+                storage(
+                    "save",
+                    &p.id,
+                    s.head.as_ref().unwrap_or(&JsValue::NULL),
+                    &body,
+                    &p.name,
+                ),
+            )
+        };
+        spawn_forever(async move {
+            let result = JsFuture::from(request).await;
+            let mut s = self.0.write();
+            if s.project.as_ref().is_none_or(|p| p.id != id) {
+                return;
+            }
+            s.writing = false;
+            match result {
+                Ok(token) => {
+                    s.head = Some(token);
+                    s.dirty = s.serial != serial;
+                    let again = s.dirty;
+                    let name = s.project.as_ref().unwrap().name.clone();
+                    s.names.retain(|(key, _)| key != &id);
+                    s.names.push((id, name));
+                    s.list_epoch += 1;
+                    drop(s);
+                    if again {
+                        self.save();
+                    }
+                }
+                Err(e) => s.error = Some(reason(e)),
+            }
+        });
+    }
+    pub fn backup(self) {
+        self.save();
+        if let Some(p) = &self.0.peek().project {
+            downloadProject(&serde_json::to_string(p).unwrap());
+        }
+    }
+    fn status(self, draft: bool) -> String {
+        let s = self.0.read();
+        let text = if let Some(error) = &s.error {
+            format!("{error} · unsaved")
+        } else if s.deleting {
+            "Removing local data".into()
+        } else if !s.local {
+            "Session only".into()
+        } else if s.writing {
+            "Saving…".into()
+        } else if s.dirty {
+            "Unsaved".into()
+        } else {
+            "Saved locally".into()
+        };
+        if draft {
+            format!("Invalid or unfinished draft · {text}")
+        } else {
+            text
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub struct Desk {
+    pub editor: Editor,
+    pub hidden: Signal<Vec<String>>,
+    pub revision_key: Signal<usize>,
+    pub original: Signal<Option<Design>>,
+}
+
+impl Desk {
+    fn library(self) -> Library {
+        self.editor.library
+    }
+    fn notice(self, text: impl Into<String>) {
+        let mut state = self.library().0;
+        let mut s = state.write();
+        s.notice = text.into();
+        s.open = true;
+    }
+    fn draft(self) -> bool {
+        self.editor.pending()
+            || self.editor.trial.peek().is_some()
+            || generators::validate(&self.editor.design.peek())
+                .iter()
+                .any(|d| !d.warning)
+    }
+    fn can_leave(self) -> bool {
+        let state = self.library().0;
+        let s = state.peek();
+        if s.writing || s.deleting {
+            return false;
+        }
+        if self.draft()
+            && !confirm("Discard the unfinished draft? Only committed values are retained.")
+        {
+            return false;
+        }
+        !s.dirty
+            || confirm(
+                "Discard unsaved project changes? Cancel to download a private rescue copy first.",
+            )
+    }
+    fn display(mut self) {
+        let design = self
+            .library()
+            .0
+            .peek()
+            .project
+            .as_ref()
+            .unwrap()
+            .current()
+            .design
+            .clone();
+        self.editor.import_id += 1;
+        self.revision_key += 1;
+        self.editor.reset();
+        self.hidden.set(vec![]);
+        self.original.set(None);
+        self.editor.whole.set(false);
+        self.editor.exploded.set(false);
+        self.editor.message.set(String::new());
+        self.editor.target.set(Some(String::new()));
+        // Even equal inputs in different documents get distinct worker tickets.
+        self.editor.engine.commit(design.clone());
+        self.editor.design.set(design);
+    }
+    fn install(self, p: Project, local: bool, head: Option<JsValue>) {
+        let mut state = self.library().0;
+        let new = head.is_none();
+        {
+            let mut s = state.write();
+            s.read_epoch += 1;
+            s.serial += 1;
+            s.project = Some(p);
+            s.head = head;
+            s.local = local;
+            s.dirty = new;
+            s.error = None;
+            s.comparison.clear();
+            s.notice.clear();
+        }
+        self.display();
+        if local {
+            projectRoute();
+            if new {
+                self.library().save();
+            }
+        }
+    }
+    fn create(self, local: bool) {
+        if !self.can_leave() || self.draft() {
+            return;
+        }
+        let Some(name) = prompt("Project name", "New project") else {
+            return;
+        };
+        let Some(title) = prompt("First document", "Nominal") else {
+            return;
+        };
+        if local && !consent() {
+            return;
+        }
+        match Project::new(newId(), &name, newId(), &title, (self.editor.design)()) {
+            Ok(p) => self.install(p, local, None),
+            Err(e) => self.notice(e),
+        }
+    }
+    fn copy(self, local: bool) {
+        if self.draft() || self.library().0.peek().writing || (local && !consent()) {
+            return;
+        }
+        let Some(mut p) = self.library().0.peek().project.clone() else {
+            return;
+        };
+        p.id = newId();
+        self.install(p, local, None);
+    }
+    fn ticket(mut self) -> (u64, u64) {
+        self.editor.import_id += 1;
+        let mut state = self.library().0;
+        state.write().read_epoch += 1;
+        let epoch = state.peek().read_epoch;
+        (epoch, *self.editor.import_id.peek())
+    }
+    fn current(self, (epoch, id): (u64, u64)) -> bool {
+        let state = self.library().0;
+        let s = state.peek();
+        s.read_epoch == epoch && *self.editor.import_id.peek() == id && !s.deleting && !s.writing
+    }
+    pub fn list(self, startup: bool) {
+        let mut state = self.library().0;
+        state.write().list_epoch += 1;
+        let list = state.peek().list_epoch;
+        let ticket = (state.peek().read_epoch, *self.editor.import_id.peek());
+        spawn_forever(async move {
+            let response = JsFuture::from(storage("list", "", &JsValue::NULL, "", "")).await;
+            if list != state.peek().list_epoch {
+                return;
+            }
+            let parsed = response.ok().and_then(|v| {
+                serde_json::from_str::<(String, Vec<(String, String)>)>(&v.as_string()?).ok()
+            });
+            let Some((last, names)) = parsed else {
+                state.write().notice =
+                    "Storage unavailable · use session only and download a backup".into();
+                return;
+            };
+            state.write().names = names;
+            if startup
+                && !last.is_empty()
+                && self.current(ticket)
+                && !self.library().active()
+                && !self.draft()
+            {
+                self.load(last, false, true);
+            }
+        });
+    }
+    fn load(self, id: String, previous: bool, startup: bool) {
+        if !startup && !self.can_leave() {
+            return;
+        }
+        if previous
+            && !confirm(
+                "Open the previous saved project as a separate session copy? The saved project stays unchanged.",
+            )
+        {
+            return;
+        }
+        let ticket = self.ticket();
+        spawn_forever(async move {
+            let result = JsFuture::from(storage(
+                if previous { "previous" } else { "load" },
+                &id,
+                &JsValue::NULL,
+                "",
+                "",
+            ))
+            .await;
+            if !self.current(ticket) {
+                return;
+            }
+            let read = |row: JsValue| {
+                let body = js_sys::Array::from(&row)
+                    .get(0)
+                    .as_string()
+                    .ok_or("Malformed record")?;
+                let p = Project::parse(body.as_bytes())?;
+                if p.id != id {
+                    return Err("Wrong local identity".into());
+                }
+                Ok((p, row))
+            };
+            match result.map_err(reason).and_then(read) {
+                Ok((mut p, head)) => {
+                    if previous {
+                        p.id = newId();
+                        self.install(p, false, None);
+                        self.notice("Recovery · separate session copy. Download or save as copy.");
+                    } else {
+                        self.install(p, true, Some(head));
+                        if !startup {
+                            self.library().changed(true);
+                        }
+                    }
+                }
+                Err(e) => self.notice(format!("{e}. Try Previous save or import a backup.")),
+            }
+        });
+    }
+    fn import(self, file: web_sys::File, local: bool) {
+        if !self.can_leave() {
+            return;
+        }
+        if file.size() > project::PROJECT_BYTES as f64 {
+            self.notice("Project exceeds 9 MiB");
+            return;
+        }
+        let ticket = self.ticket();
+        spawn_forever(async move {
+            let result = JsFuture::from(file.array_buffer()).await;
+            if !self.current(ticket) {
+                return;
+            }
+            match result
+                .map_err(reason)
+                .and_then(|v| Project::parse(&js_sys::Uint8Array::new(&v).to_vec()))
+            {
+                Ok(mut p) => {
+                    if local && !consent() {
+                        return;
+                    }
+                    p.id = newId();
+                    self.install(p, local, None);
+                }
+                Err(e) => self.notice(e),
+            }
+        });
+    }
+    fn delete(self) {
+        let mut state = self.library().0;
+        if !self.can_leave()
+            || !confirm(
+                "Permanently remove this local project, trash and previous save? The current project stays in this tab only.",
+            )
+        {
+            return;
+        }
+        let ticket = self.ticket();
+        let request = {
+            let mut s = state.write();
+            if s.dirty || s.head.is_none() {
+                return;
+            }
+            s.deleting = true;
+            storage(
+                "delete",
+                &s.project.as_ref().unwrap().id,
+                s.head.as_ref().unwrap(),
+                "",
+                "",
+            )
+        };
+        spawn_forever(async move {
+            let result = JsFuture::from(request).await;
+            state.write().deleting = false;
+            if !self.current(ticket) {
+                return;
+            }
+            match result {
+                Ok(_) => {
+                    let mut s = state.write();
+                    s.project.as_mut().unwrap().id = newId();
+                    s.head = None;
+                    s.local = false;
+                    s.dirty = true;
+                    drop(s);
+                    self.notice("Local project and previous save removed. Session only.");
+                    self.list(false);
+                }
+                Err(e) => self.notice(reason(e)),
+            }
+        });
+    }
+    fn edit(self, op: impl FnOnce(&mut Project) -> Result<(), String>) {
+        if self.draft() {
+            self.notice("Apply or cancel the unfinished draft before changing documents.");
+            return;
+        }
+        let mut state = self.library().0;
+        let mut s = state.write();
+        if s.deleting {
+            return;
+        }
+        let Some(p) = s.project.as_mut() else { return };
+        let old = p.active.clone();
+        if let Err(e) = op(p) {
+            s.notice = e;
+            s.open = true;
+            return;
+        }
+        let switched = old != p.active;
+        drop(s);
+        if switched {
+            self.display();
+        }
+        self.library().changed(true);
+    }
+    pub fn add(self, d: Design) {
+        self.edit(|p| p.add(newId(), "New document", d));
+    }
+    pub fn fork(self) {
+        self.edit(|p| p.derive(newId(), "Editable assembly", Kind::Fork));
+    }
+}
+
+#[component]
+pub fn Switcher(desk: Desk, valid: bool) -> Element {
+    let library = desk.library();
+    let mut state = library.0;
+    let s = state.read();
+    let status = library.status(!valid);
+    let warn = s.dirty || s.writing || !valid;
+    use_effect(use_reactive!(|warn| protect(warn)));
+    let waiting = s.writing || s.deleting;
+    let current = s
+        .project
+        .as_ref()
+        .map(|p| format!("{} · {}", p.name, p.current().name));
+    rsx! {
+        div {class:"min-w-0 text-xs",
+            button{id:"projects",class:"btn btn-sm max-w-full",aria_expanded:"{s.open}",aria_controls:"library",
+                onclick:move |_|{
+                    let open=!state.peek().open;
+                    state.write().open=open;
+                    if open{desk.list(false);}
+                },
+                "Projects"
+                if let Some(title)=current {span {class:"max-w-40 truncate","{title}"}}
+            }
+            if s.project.is_some()||s.open||!s.notice.is_empty(){
+                div{id:"save-status",role:"status",class:"pt-1 wrap-anywhere","{status}"}
+            }
+            if s.open {
+                div{id:"library",role:"region",aria_label:"Projects",class:"fixed top-16 left-2 z-50 grid max-h-[78dvh] w-[min(26rem,94vw)] gap-3 overflow-auto rounded-box border border-base-300 bg-base-100 p-4 shadow-xl wrap-anywhere",
+                    div{class:"flex items-center justify-between",
+                        strong{class:"text-base","Projects"}
+                        button{class:"btn btn-sm",id:"close-projects",onclick:move |_|{state.write().open=false;focusProjects();},"Close"}
+                    }
+                    p{"Local to this browser profile and origin. Can be cleared. Keep private backups: names, trash and original STEP headers included. Switching resets undo and selection."}
+                    if !s.notice.is_empty(){p{role:"status",class:"font-bold","{s.notice}"}}
+                    div{class:"flex flex-wrap gap-1",
+                        for (local,title,import) in [(true,"New local project","Import project"),(false,"New session","Open in session")]{
+                            button{class:"btn btn-sm",disabled:waiting||!valid,onclick:move |_|desk.create(local),"{title}"}
+                            label{class:"file btn btn-sm relative overflow-hidden focus-within:outline-2","{import}"
+                                input{r#type:"file",accept:".json",aria_label:"{import}",disabled:waiting,
+                                    class:"absolute inset-0 w-full opacity-0",onchange:move |event:FormEvent|{
+                                        let input=event.data().as_web_event().target().unwrap().unchecked_into::<web_sys::HtmlInputElement>();
+                                        if let Some(f)=input.files().and_then(|a|a.get(0)){input.set_value("");desk.import(f,local);}
+                                    }}
+                            }
+                        }
+                    }
+                    if let Some(p)=&s.project {
+                        div{class:"grid gap-1 border-t border-base-300 pt-2",
+                            strong{"{p.name} · {status}"}
+                            div{class:"flex flex-wrap gap-1",
+                                if s.local {
+                                    button{id:"save-now",class:"btn btn-sm",onclick:move |_|library.save(),"Save now"}
+                                    {let id=p.id.clone();rsx!{button{class:"btn btn-sm",disabled:waiting,onclick:move |_|desk.load(id.clone(),false,false),"Reload saved"}}}
+                                }
+                                button{class:"btn btn-sm",disabled:waiting,onclick:move |_|desk.copy(true),"Save as copy"}
+                                if s.local {
+                                    button{class:"btn btn-sm",disabled:waiting,onclick:move |_|desk.copy(false),"Continue in session"}
+                                }
+                                button{class:"btn btn-sm btn-primary",id:"backup",onclick:move |_|library.backup(),"Download private backup"}
+                                button{class:"btn btn-sm",onclick:move |_|desk.edit(|p|{
+                                    if let Some(n)=prompt("Rename project",&p.name){p.name=project::label(&n)?;}Ok(())
+                                }),"Rename project"}
+                            }
+                            for d in &p.documents {
+                                {
+                                    let id=d.id.clone();
+                                    let compare=id.clone();
+                                    let active=id==p.active;
+                                    let end=&id[id.len()-6..];
+                                    rsx!{
+                                        div{key:"{id}",class:"flex items-center gap-1",
+                                            if d.trashed{
+                                                button{class:"btn btn-sm",onclick:move |_|desk.edit(|p|p.trash(&id,false)),"Restore {d.name} · {end}"}
+                                            }else{
+                                                button{class:"btn btn-sm min-w-0 flex-1 h-auto justify-start py-2 whitespace-normal",class:if active{"btn-primary"},
+                                                    "data-document":"{d.id}",aria_pressed:"{active}",onclick:move |_|if !active{desk.edit(|p|p.activate(&id))},
+                                                    "{d.name} · {end} · r{d.revision}"
+                                                }
+                                                if !active&&d.design.model==p.current().design.model{
+                                                    button{class:"btn btn-sm","data-compare":"{d.id}",onclick:move |_|{
+                                                        let mut s=state.write();
+                                                        let Some(p)=s.project.as_ref() else{return};
+                                                        if let Some(other)=p.live(&compare){
+                                                            let mut lines=project::compare(&other.design,&p.current().design).unwrap_or_else(|e|vec![e]);
+                                                            lines.insert(0,format!("{} → {} · {} parameter differences. Geometry unchecked.",other.name,p.current().name,lines.len()));
+                                                            s.comparison=lines;
+                                                        }
+                                                    },"Compare"}
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if let Some(o)=&p.current().origin{
+                                p{"Historical {o.kind:?} · source r{o.revision} at creation. Independent."
+                                    if let Some(src)=p.live(&o.source){
+                                        {let id=src.id.clone();rsx!{button{class:"btn btn-sm",id:"open-source",onclick:move |_|desk.edit(|p|p.activate(&id)),"Open current source · {src.name}"}}}
+                                    }else{" Source unavailable."}
+                                }
+                            }
+                            if !s.comparison.is_empty(){
+                                div{id:"comparison",class:"rounded-box bg-base-200 p-2",for line in &s.comparison {p{"{line}"}}}
+                            }
+                            div{class:"flex flex-wrap gap-1",
+                                button{class:"btn btn-sm",onclick:move |_|desk.edit(|p|{
+                                    if let Some(n)=prompt("Rename document",&p.current().name){p.rename(&n)?;}Ok(())
+                                }),"Rename document"}
+                                button{class:"btn btn-sm",onclick:move |_|desk.edit(|p|{
+                                    if let Some(n)=prompt("Variant name","Variant"){p.derive(newId(),&n,Kind::Variant)?;}Ok(())
+                                }),"Duplicate document"}
+                                button{class:"btn btn-sm",onclick:move |_|desk.edit(|p|{p.first();Ok(())}),"Move first"}
+                                if p.current().design.model=="modular-subrack"{
+                                    button{class:"btn btn-sm",onclick:move |_|desk.fork(),"Fork assembly"}
+                                }
+                                button{class:"btn btn-sm",onclick:move |_|if confirm("Move active document to recoverable trash?"){
+                                    desk.edit(|p|p.trash(&p.active.clone(),true))
+                                },"Trash document"}
+                            }
+                            p{"Open JSON or choose a generator to add another document."}
+                        }
+                    }
+                    if !s.names.is_empty(){strong{"On this device"}}
+                    for (id,name) in &s.names{
+                        {
+                            let key=id.clone();let prev=id.clone();
+                            let suffix=id.chars().rev().take(6).collect::<Vec<_>>().into_iter().rev().collect::<String>();
+                            rsx!{div{key:"{id}",class:"flex flex-wrap gap-1",
+                                button{class:"btn btn-sm max-w-full truncate",disabled:waiting,onclick:move |_|desk.load(key.clone(),false,false),"Open {name} · {suffix}"}
+                                button{class:"btn btn-sm",disabled:waiting,onclick:move |_|desk.load(prev.clone(),true,false),"Previous save"}
+                            }}
+                        }
+                    }
+                    if s.local{
+                        button{class:"btn btn-sm btn-outline",disabled:waiting||s.dirty,onclick:move |_|desk.delete(),"Remove local project and recovery"}
+                    }
+                }
+            }
+        }
+    }
+}

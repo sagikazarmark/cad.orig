@@ -2,6 +2,7 @@ mod assembly;
 mod files;
 #[cfg(feature = "profile-memory")]
 mod memory;
+mod projects;
 mod views;
 
 use cad_runtime::{FailureKind, use_cad_engine};
@@ -70,7 +71,9 @@ fn app() -> Element {
     let mut revision_key = use_signal(|| 0usize);
     let mut submitted = use_signal(|| None);
     let mut original = use_signal(|| None::<Design>);
+    let library = projects::Library(use_signal(projects::State::default));
     let editor = assembly::Editor {
+        library,
         design,
         session: use_signal(assembly::Session::default),
         hidden: use_signal(Vec::new),
@@ -85,6 +88,13 @@ fn app() -> Element {
         measurement: use_signal(assembly::Measurement::default),
         exploded,
     };
+    let desk = projects::Desk {
+        editor,
+        hidden,
+        revision_key,
+        original,
+    };
+    use_hook(move || desk.list(!query().has("model")));
     let mut edit = move |next: Design, committed: bool| {
         import_id += 1;
         message.set(String::new());
@@ -99,6 +109,10 @@ fn app() -> Element {
         hidden.set(vec![]);
         target.set(Some(String::new()));
         let valid = !generators::validate(&next).iter().any(|d| !d.warning);
+        if valid && let Err(e) = library.accept(&next) {
+            message.set(e);
+            return;
+        }
         if valid && committed {
             engine.commit(next.clone());
         } else {
@@ -191,9 +205,15 @@ fn app() -> Element {
         .collect::<Vec<_>>();
     rsx! {
         main {
+            inert:library.deleting().then_some(""),
             class: "studio bg-base-100 text-base-content text-sm",
             "data-theme": theme, "data-engine": info,
             onkeydown:move |event| {
+                if !event.is_composing() && event.modifiers().intersects(Modifiers::CONTROL|Modifiers::META)
+                    && event.key()==Key::Character("s".into()) && library.active(){
+                    event.prevent_default();
+                    if library.local(){library.save();}else{library.backup();}
+                }
                 if event.key()==Key::Escape && !event.is_composing() {editor.cancel(); editor.cancel_rack();}
             },
             header {
@@ -212,11 +232,13 @@ fn app() -> Element {
                     options: models, value: model_value, binding:model_binding,
                     on_change: move |next: Option<String>| {
                         if let Some(s) = catalog.iter().find(|s| Some(s.id) == next.as_deref()) {
+                            if library.active(){desk.add(s.defaults.clone());return;}
                             editor.reset();
                             edit(s.defaults.clone(), true);
                         }
                     },
                 }
+                projects::Switcher{desk,valid}
                 div { class: "actions ml-auto flex w-full items-center gap-2 md:w-auto",
                     Label {
                         html_for: "import", appearance: LabelAppearance::None,
@@ -240,6 +262,11 @@ fn app() -> Element {
                                     let result = files::load(file).await;
                                     if import_id() != id { return; }
                                     match result {
+                                        Ok(d) if library.active() => {
+                                            if !library.local() || !d.parameters["definitions"].as_array().is_some_and(|defs|defs.iter().any(|f|f["component"]["model"]=="step-reference")) || projects::consent(){
+                                                desk.add(d);
+                                            }
+                                        }
                                         Ok(d) => { editor.reset(); revision_key += 1; edit(d, true); }
                                         Err(m) => message.set(m),
                                     }
@@ -251,6 +278,7 @@ fn app() -> Element {
                         id: "save", size: ButtonSize::Sm, disabled: !valid,
                         aria_describedby: embedded.then_some("source-save"),
                         onclick: move |_| {
+                            library.save();
                             if files::save(&design()).is_err() {
                                 message.set("Could not save this configuration".into());
                             }
@@ -301,6 +329,7 @@ fn app() -> Element {
                     assembly::Inspector { editor }
                 } else if rack {
                     assembly::Configurator {editor, ready, onfork:move |fork:Design|{
+                        if library.active(){desk.fork();return;}
                         original.set(Some(design()));
                         editor.reset();
                         edit(fork,true);
