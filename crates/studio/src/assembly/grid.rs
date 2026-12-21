@@ -55,7 +55,7 @@ impl Editor {
             p.y = y;
         });
     }
-    fn add_bin(mut self, bin: Bin) {
+    fn add_bin(mut self, bin: Bin, turns: u8) {
         let mut l = self.grid();
         let id = loop {
             let mut s = self.session.write();
@@ -70,7 +70,7 @@ impl Editor {
             bin,
             x: 0,
             y: 0,
-            turns: 0,
+            turns,
         });
         for y in 0..l.plate.depth {
             for x in 0..l.plate.width {
@@ -127,7 +127,8 @@ pub fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>) -> El
     let l = editor.grid();
     let state = editor.session.read();
     let mut shared = use_signal(|| false);
-    let mut dragging = use_signal(|| false);
+    // Keep the grabbed cell under the pointer for multi-cell bins.
+    let mut grab = use_signal(|| None::<(i32, i32)>);
     let mut cell = use_signal(|| None::<(i32, i32)>);
     let undo = state.undo.len();
     let redo = state.redo.len();
@@ -184,11 +185,11 @@ pub fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>) -> El
             strong{"{w} × {h} · {filled}/{count} occupied · {size} mm"}
             p{"Origin (0,0) lower left · +Y up. Drag or use arrows; R turns about the bin centre then snaps its lower-left corner back to the cell."}
             div{class:"grid gap-1",style:"grid-template-columns: repeat({w},minmax(0,1fr))",
-                onmouseleave:move |_|{cell.set(None);if dragging(){editor.cancel_layout();}},
+                onmouseleave:move |_|{cell.set(None);if grab().is_some(){editor.cancel_layout();}},
                 onkeydown:move |e|{
                     if e.is_composing(){return;}
                     cell.set(None);
-                    if e.key()==Key::Escape{dragging.set(false);editor.message.set(String::new());return;}
+                    if e.key()==Key::Escape{grab.set(None);editor.message.set(String::new());return;}
                     let (dx,dy)=match e.key(){
                         Key::ArrowUp=>(0,1),Key::ArrowDown=>(0,-1),Key::ArrowLeft=>(-1,0),Key::ArrowRight=>(1,0),
                         Key::Character(k) if k.eq_ignore_ascii_case("r")=>(0,0),_=>return
@@ -210,10 +211,14 @@ pub fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>) -> El
                                 onfocus:move |_|cell.set(Some((x,y))),
                                 onblur:move |_|cell.set(None),
                                 onclick:move |_|{cell.set(None);if let Some(i)=owner{choose(i);}else{editor.go(x,y,false);}},
-                                ondragstart:move |_|if let Some(i)=owner{choose(i);dragging.set(true);},
-                                ondragover:move |e|if dragging(){e.prevent_default();editor.go(x,y,true);},
-                                ondrop:move |e|if dragging(){e.prevent_default();dragging.set(false);editor.go(x,y,false);},
-                                ondragend:move |_|{dragging.set(false);cell.set(None);editor.cancel_layout();},
+                                ondragstart:move |_|if let Some(i)=owner{
+                                    choose(i);
+                                    let p=&editor.grid().bins[i];
+                                    grab.set(Some((x-p.x,y-p.y)));
+                                },
+                                ondragover:move |e|if let Some((dx,dy))=grab(){e.prevent_default();editor.go(x-dx,y-dy,true);},
+                                ondrop:move |e|if let Some((dx,dy))=grab(){e.prevent_default();grab.set(None);editor.go(x-dx,y-dy,false);},
+                                ondragend:move |_|{grab.set(None);cell.set(None);editor.cancel_layout();},
                                 "{name}" span{class:"text-[10px] font-normal","{x},{y}"}
                             }
                         }
@@ -242,7 +247,7 @@ pub fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>) -> El
                             -1=>b.height-=1,1=>b.height+=1,-2=>b.columns-=1,_=>b.columns+=1,
                         }),"{label}"}
                     }
-                    button{class:"btn btn-sm",onclick:move |_|{let l=editor.grid();if let Some(i)=editor.selected_bin(&l){editor.add_bin(l.bins[i].bin.clone());}},"Duplicate"}
+                    button{class:"btn btn-sm",onclick:move |_|{let l=editor.grid();if let Some(i)=editor.selected_bin(&l){editor.add_bin(l.bins[i].bin.clone(),l.bins[i].turns);}},"Duplicate"}
                     button{class:"btn btn-sm",onclick:move |_|{
                         let mut l=editor.grid();if let Some(i)=editor.selected_bin(&l){l.bins.remove(i);editor.grid_change(l,false);}
                     },"Remove"}
@@ -250,7 +255,7 @@ pub fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>) -> El
             }
             div{class:"flex flex-wrap gap-1",
                 for (width,depth) in [(1,1),(2,1),(1,2)]{
-                    button{class:"btn btn-sm",onclick:move |_|editor.add_bin(Bin{width,depth,..Bin::default()}),"Add {width}×{depth}"}
+                    button{class:"btn btn-sm",onclick:move |_|editor.add_bin(Bin{width,depth,..Bin::default()},0),"Add {width}×{depth}"}
                 }
                 for (label,n) in [("Plate −",-1),("Plate +",1)]{
                     button{class:"btn btn-sm",onclick:move |_|{let mut l=editor.grid();l.plate.width=l.plate.width.saturating_add_signed(n);editor.grid_change(l,false);},"{label}"}
@@ -261,7 +266,7 @@ pub fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>) -> El
             }
             for (name,d) in editor.library.snapshots(&[Bin::ID,Baseplate::ID]){
                 button{class:"btn btn-sm h-auto py-1",onclick:move |_|{
-                    if d.model==Bin::ID{editor.add_bin(decode(&d.parameters).unwrap());}
+                    if d.model==Bin::ID{editor.add_bin(decode(&d.parameters).unwrap(),0);}
                     else{let mut l=editor.grid();l.plate=decode::<Baseplate>(&d.parameters).unwrap();editor.grid_change(l,false);}
                 },"Copy {name} · {d.model} snapshot"}
             }

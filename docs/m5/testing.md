@@ -69,7 +69,8 @@ normal CLI afterward. Always give its container a separate worker target.
   single-recipe change. `native5.py`: discovery, extraction, materialization,
   counts, STEP, interference, invalid placement and penetration controls.
 * `grid5.mjs tour`: Create all three designs, local project, hover and
-  focus, invalid keyboard moves, remove, drag, undo twice, shared and
+  focus, invalid keyboard moves, remove, drag by the second cell, undo
+  twice, keyboard rotation, duplication of a turned double, shared and
   single edits, variant, comparison, restart, fork, separate documents,
   copies of saved bins and plates, inactive synthetic STEP, narrow dark
   mode and downloads. Hold a real height preview through Undo and release

@@ -100,8 +100,9 @@ async function create(){
   await saved();await ready();await close();
 }
 async function backup(){
-  await open();await download('backup','backup.json');
-  return read(`${root}/backup.json`);
+  const file=mode==='soak'?'soak-backup.json':'backup.json';
+  await open();await download('backup',file);
+  return read(`${root}/${file}`);
 }
 async function tour(){
   await start('?model=washer&debug');await ready();
@@ -131,6 +132,27 @@ async function tour(){
   assert.equal((await engine()).manifest.configuration.parameters.bins.at(-1).x,0);
   await accept('undo',()=>click('Undo'),true);
   await accept('restore',()=>click('Undo'));
+  assert.deepEqual((await engine()).manifest.configuration,initial.configuration);
+  // Grab the eastern cell of a, move it right one space, undo the
+  // entire gesture and the preceding removal independently.
+  await p.click('#cell-2-0');
+  await accept('remove tall',()=>click('Remove'),true);
+  await accept('offset drag',()=>p.dragAndDrop('#cell-1-0','#cell-2-0'),true);
+  assert.equal((await engine()).manifest.configuration.parameters.bins[0].x,1);
+  await accept('undo offset',()=>click('Undo'),true);
+  assert.equal((await engine()).manifest.configuration.parameters.bins[0].x,0);
+  await accept('restore tall',()=>click('Undo'),true);
+  for(const x of [0,1]){
+    await p.click(`#cell-${x}-1`);
+    await accept('free cell',()=>click('Remove'),true);
+  }
+  await p.click('#cell-0-0');
+  await accept('turn double',()=>p.keyboard.press('r'),true);
+  await accept('copy turned',()=>click('Duplicate'),true);
+  const turned=(await engine()).manifest.configuration.parameters.bins;
+  assert.deepEqual(turned.map(b=>[b.x,b.y,b.turns]),[[0,0,1],[2,0,0],[1,0,1]]);
+  assert.notEqual(turned[0].id,turned[2].id);
+  for(let i=0;i<4;i++)await accept('undo copy sequence',()=>click('Undo'),true);
   assert.deepEqual((await engine()).manifest.configuration,initial.configuration);
   await p.click('#cell-0-1');
   await p.check('#grid-editor input[type=checkbox]');

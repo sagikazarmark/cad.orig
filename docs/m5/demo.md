@@ -26,9 +26,11 @@ fit experiment. Keep projects, loose files, exports and backups local.
    leave the model unchanged. Remove c. Drag d left into the hole or select
    it and click the empty cell. Tab and Enter operate cell buttons. Arrows
    move the selected bin and R turns it in 90° steps while a cell has focus.
+   Drag a long bin by either end: the grabbed cell stays under the pointer.
    The separate arrow and Rotate buttons work without a keyboard. Undo once
    to put d back and again to restore c. To see the long bin turn, remove
-   c, select a and rotate. Undo both actions before continuing.
+   c, select a and rotate. Duplicate keeps the same orientation when there
+   is room for a copy. Undo both actions before continuing.
 3. **Vary.** Projects → Duplicate document → Tall. Select c and press
    Height +. Only c should read 4 U. Compare with Original from Projects.
    Undo the change, enable **Edit all identical bins**, and press Column +
