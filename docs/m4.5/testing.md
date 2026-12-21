@@ -67,7 +67,10 @@ native and offline recipes. No remote run is implied.
   storage faults are injected in the automation page. The driver also
   accepts a multi-solid STEP as editor input, checks modeling failure,
   reloads the committed input with downloads still gated, then opens the
-  previous state. IME coverage is a composing Escape event.
+  previous state. IME coverage is a composing Escape event. The washer
+  verifies Ctrl+S followed by a rejected Schemaform value. The attached
+  plate uses the M3 projected handle path to distinguish a held preview
+  from the one accepted move at release.
 * [Geometry reader](../../scripts/verify45.py) uses the M4 analytical
   sections, OCP world poses/volumes, lib3mf build items, STL triangles,
   GLB normals and exclusion checks on the two worker bundles and two

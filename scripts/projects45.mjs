@@ -1,7 +1,7 @@
 // Trusted synthetic fixtures. Only aggregate observations go into the evidence tree.
 import {chromium} from 'playwright';
 import {args,serve,diagnostics} from './browser05.mjs';
-import {observe} from './gestures3.mjs';
+import {observe,hit,pathFor} from './gestures3.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -397,6 +397,33 @@ async function failures(){
   assert.equal(valid.documents[0].design.parameters.bore,5.8);
   await p.reload();await saved();await ready();
   assert.equal(await p.inputValue('input[name="/bore"]'),'5.8');
+  await launch('motion','?model=assembly&debug');
+  await ready();
+  await p.setInputFiles('#import','examples/attached.json');
+  await p.waitForFunction(()=>probe.engine().manifest.configuration.parameters.instances[1].attachment);
+  await create();
+  const project=(await backup('motion-start')).id;
+  await close();await p.click('#handles');await p.click('#snap');
+  await p.locator('#snap[aria-pressed=true]').waitFor();
+  const before=await record(project);
+  const frame=await p.evaluate(async()=>{
+    await probe.settle();probe.traffic.length=0;return probe.frames()[0];
+  });
+  const box=await p.evaluate(hit,'tx');
+  await p.mouse.move(box.x,box.y);await p.mouse.down();
+  for(const [x,y] of pathFor(box,frame.bounds,{},0,false,false,10,20))await p.mouse.move(x,y);
+  await p.evaluate(()=>probe.settle());
+  assert(await p.isDisabled('#export'));
+  assert.deepEqual(await p.evaluate(()=>probe.traffic),[]);
+  assert.deepEqual(await record(project),before);
+  await p.mouse.up();await saved();await ready();
+  const moved=await record(project);
+  assert.equal(moved.revision,before.revision+1);
+  assert.equal(JSON.parse(moved.body).documents[0].design.parameters.instances[0].translation[0],10);
+  const counters=await p.evaluate(()=>[probe.traffic.length,probe.engine().manifest.cache.solid_builds,
+    probe.frames()[0].total.geometry.uploads]);
+  assert.deepEqual(counters,[1,0,frame.total.geometry.uploads]);
+  console.log('Schemaform draft isolation and 20 held pointer moves, one accepted release passed');
   console.log('Late work, IME, conflict, damaged records, rollback, quota and session rescue passed');
 }
 
