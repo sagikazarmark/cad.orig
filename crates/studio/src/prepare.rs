@@ -1,0 +1,534 @@
+use crate::assembly::Editor;
+use cad_runtime::ExportFormat;
+use dioxus::{prelude::*, web::WebEventExt};
+use dioxus_viewport::{Geometry, Projection, Viewport};
+use generators::prepare::{Plan, Profile, Stock, mm, ticks};
+use std::rc::Rc;
+
+struct Drag {
+    pointer: i32,
+    start: [i32; 2],
+    xy: [i64; 2],
+    scale: [f64; 2],
+    before: Plan,
+}
+struct Session {
+    stock: Stock,
+    document: String,
+    revision: u32,
+    plan: Plan,
+    saved: Plan,
+    undo: Vec<Plan>,
+    redo: Vec<Plan>,
+    plate: u32,
+    index: usize,
+    drag: Option<Drag>,
+    notice: String,
+    fields: u32,
+    draft: bool,
+}
+impl Session {
+    fn new(stock: Stock, editor: Editor) -> Self {
+        let (document, revision, existing) = editor.library.manufacturing();
+        let plan = existing.unwrap_or_else(|| Plan::seed(&stock, document.clone(), revision));
+        Self {
+            stock,
+            document,
+            revision,
+            saved: plan.clone(),
+            plate: plan.plates[0],
+            plan,
+            undo: vec![],
+            redo: vec![],
+            index: 0,
+            drag: None,
+            notice: String::new(),
+            fields: 0,
+            draft: false,
+        }
+    }
+    fn current(&self) -> bool {
+        self.plan
+            .matches(&self.stock, &self.document, self.revision)
+    }
+    fn refresh(&mut self) {
+        if !self.plan.plates.contains(&self.plate) {
+            self.plate = self.plan.plates[0]
+        }
+        self.index = self.index.min(self.plan.copies.len() - 1);
+        self.notice.clear();
+        self.fields += 1;
+        self.draft = false;
+    }
+    fn record(&mut self, old: Plan) {
+        if old != self.plan {
+            if self.undo.len() == 64 {
+                self.undo.remove(0);
+            }
+            self.undo.push(old);
+            self.redo.clear();
+        }
+        self.refresh()
+    }
+    fn edit(&mut self, f: impl FnOnce(&mut Self) -> Result<(), String>) {
+        if self.drag.is_some() {
+            return;
+        }
+        let before = self.plan.clone();
+        if let Err(e) = f(self).and_then(|_| self.plan.check()) {
+            self.plan = before;
+            self.notice = e;
+        } else {
+            self.record(before)
+        }
+    }
+    fn history(&mut self, redo: bool) {
+        self.cancel();
+        let next = if redo {
+            self.redo.pop()
+        } else {
+            self.undo.pop()
+        };
+        if let Some(p) = next {
+            let old = std::mem::replace(&mut self.plan, p);
+            if redo {
+                self.undo.push(old)
+            } else {
+                self.redo.push(old)
+            }
+            self.refresh()
+        }
+    }
+    fn cancel(&mut self) {
+        if let Some(d) = self.drag.take() {
+            self.plan = d.before
+        }
+        self.refresh()
+    }
+    fn select(&mut self, i: usize) {
+        self.index = i;
+        if let Some(p) = self.plan.copies[i].plate {
+            self.plate = p
+        }
+        self.refresh()
+    }
+    fn turn(&mut self) {
+        self.edit(|s| {
+            let c = &mut s.plan.copies[s.index];
+            if c.locked || !c.included {
+                return Err("Unlock and include this copy first".into());
+            }
+            c.turn = (c.turn + 1) % 4;
+            if c.allowed & (1 << c.turn) == 0 {
+                return Err("Enable quarter turns first".into());
+            }
+            Ok(())
+        })
+    }
+    fn begin(&mut self, i: usize, e: PointerEvent) {
+        if self.drag.is_some() || self.draft {
+            return;
+        }
+        self.select(i);
+        let c = &self.plan.copies[i];
+        let ev = e.data().as_web_event();
+        if ev.button() != 0 || c.locked {
+            return;
+        }
+        let doc = web_sys::window().unwrap().document().unwrap();
+        let bed = doc.get_element_by_id("bed").unwrap();
+        let rect = bed.get_bounding_client_rect();
+        if bed.set_pointer_capture(ev.pointer_id()).is_err() {
+            return;
+        }
+        let [w, h, _] = self.plan.profile.bed;
+        self.drag = Some(Drag {
+            pointer: ev.pointer_id(),
+            start: [ev.client_x(), ev.client_y()],
+            xy: c.xy,
+            scale: [w as f64 / rect.width(), h as f64 / rect.height()],
+            before: self.plan.clone(),
+        });
+    }
+    fn motion(&mut self, e: PointerEvent, release: bool) {
+        let ev = e.data().as_web_event();
+        let Some(d) = self.drag.as_ref().filter(|d| d.pointer == ev.pointer_id()) else {
+            return;
+        };
+        let delta = [ev.client_x() - d.start[0], d.start[1] - ev.client_y()];
+        self.plan.copies[self.index].xy = std::array::from_fn(|j| {
+            (d.xy[j] + (delta[j] as f64 * d.scale[j]).round() as i64).clamp(-2_000_000, 2_000_000)
+        });
+        if release {
+            let old = self.drag.take().unwrap().before;
+            self.record(old)
+        }
+    }
+    fn save(&mut self, editor: Editor, local: bool) {
+        if self.draft || self.drag.is_some() || !self.current() {
+            return;
+        }
+        match editor
+            .library
+            .store_plan((editor.design)(), self.plan.clone(), local)
+        {
+            Ok(()) => {
+                self.saved = self.plan.clone();
+                self.notice = "Plan committed to project".into()
+            }
+            Err(e) => self.notice = e,
+        }
+    }
+    fn geometry(&self, editor: Editor) -> Option<Geometry> {
+        let base = editor.engine.preview()?;
+        let mut bodies = vec![];
+        for (i, c) in self
+            .plan
+            .copies
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.plate == Some(self.plate))
+        {
+            let part = self.stock.part(c)?;
+            let mut b = base.bodies().get(part.instance)?.clone();
+            let m = part.matrix(c).map(|v| v as f32);
+            b.rotation = std::array::from_fn(|j| m[3 * j..3 * j + 3].try_into().unwrap());
+            b.translation = m[9..].try_into().unwrap();
+            b.instance = preview::InstanceId(c.id);
+            if self.index == i {
+                b.color = [0.06, 0.72, 0.65]
+            }
+            bodies.push(b)
+        }
+        if bodies.is_empty() {
+            return None;
+        }
+        preview::Scene::new(bodies).ok().map(Geometry::from)
+    }
+}
+
+fn position([x, y, w, h]: [i64; 4], bed: [i64; 3]) -> String {
+    let a = 100. / bed[0] as f64;
+    let b = 100. / bed[1] as f64;
+    format!(
+        "left:{}%;bottom:{}%;width:{}%;height:{}%",
+        x as f64 * a,
+        y as f64 * b,
+        w as f64 * a,
+        h as f64 * b
+    )
+}
+
+#[component]
+pub(super) fn Workspace(data: Rc<str>, editor: Editor, mut preparing: Signal<bool>) -> Element {
+    let mut state = use_signal(|| {
+        Session::new(
+            serde_json::from_str(&data).expect("matched worker stock"),
+            editor,
+        )
+    });
+    let mut perspective = use_signal(|| false);
+    let s = state.read();
+    let p = &s.plan;
+    let profile = &p.profile;
+    let bed = profile.bed;
+    let [width, depth, height] = bed.map(mm);
+    let [uw, uh] = [profile.usable()[2], profile.usable()[3]].map(mm);
+    let i = s.index;
+    let c = &p.copies[i];
+    let plate = s.plate;
+    let missing = p
+        .copies
+        .iter()
+        .filter(|c| c.included && c.plate.is_none())
+        .count();
+    let qty = p.copies.iter().filter(|c| c.included).count();
+    let placed = p.copies.iter().filter(|c| c.plate == Some(plate)).count();
+    let current = s.current();
+    let errors = p.errors(&s.stock, None);
+    let partial = placed != qty;
+    let free = editor.engine.can_export();
+    let busy = s.drag.is_some() || s.draft || !free;
+    let disabled = busy || !current;
+    let dirty = *p != s.saved || s.draft;
+    let status = if editor.library.active() {
+        editor.library.status(false)
+    } else {
+        "Standalone · unsaved".into()
+    };
+    let locked = c.locked || !c.included;
+    let back = move |_| {
+        if dirty
+            && !web_sys::window()
+                .unwrap()
+                .confirm_with_message("Discard unsaved plan changes?")
+                .unwrap_or(false)
+        {
+            return;
+        }
+        preparing.set(false)
+    };
+    let export = move |only: Option<u32>| {
+        let s = state.peek();
+        if !s.current() || s.draft || s.drag.is_some() || !s.plan.errors(&s.stock, only).is_empty()
+        {
+            return;
+        }
+        let ext = if only.is_some() {
+            ExportFormat::Plate
+        } else {
+            ExportFormat::Plates
+        };
+        editor
+            .engine
+            .export(ext, Some(serde_json::to_string(&(&s.plan, only)).unwrap()));
+    };
+    rsx! {
+        section {id:"workspace", aria_label:"Prepare", tabindex:"-1",
+            onmounted:move |e|async move{let _=e.set_focus(true).await;},
+            onkeydown:move |e|{
+                if e.is_composing(){return}
+                if e.key()==Key::Escape{e.prevent_default();state.write().cancel();return}
+                if !free{return}
+                if e.modifiers().intersects(Modifiers::CONTROL|Modifiers::META){
+                    match e.key().to_string().to_lowercase().as_str(){
+                        "s"=>{e.prevent_default();state.write().save(editor,true)}
+                        "z"=>{e.prevent_default();state.write().history(e.modifiers().contains(Modifiers::SHIFT))}
+                        _=>()
+                    }
+                }
+            },
+            div {class:"flex flex-wrap items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3",
+                button{class:"btn btn-ghost",disabled:!free,onclick:back,"← Design"}
+                h1{class:"mr-3 text-xl font-bold","Prepare"}
+                button{id:"arrange",class:"btn btn-primary",disabled,onclick:move |_|state.write().edit(|s|s.plan.arrange(&s.stock,None)),"Arrange all"}
+                button{class:"btn",disabled,onclick:move |_|state.write().edit(|s|s.plan.arrange(&s.stock,Some(plate))),"Arrange current"}
+                button{id:"plan-undo",class:"btn",disabled:busy||s.undo.is_empty(),onclick:move |_|state.write().history(false),"Undo"}
+                button{class:"btn",disabled:busy||s.redo.is_empty(),onclick:move |_|state.write().history(true),"Redo"}
+                button{class:"btn",disabled:!free,onclick:move |_|state.write().cancel(),"Cancel draft"}
+                span {class:"ml-auto text-xs",role:"status","{status}" if dirty{" · Plan edited"}}
+                button{id:"save-plan",class:"btn btn-primary",disabled,onclick:move |_|state.write().save(editor,true),"Save plan"}
+                if !editor.library.active(){
+                    button{class:"btn",disabled,onclick:move |_|state.write().save(editor,false),"Keep in session"}
+                }else{
+                    button{class:"btn",disabled:dirty||busy,onclick:move |_|editor.library.backup(),"Private backup"}
+                }
+            }
+            if !current{
+                div{class:"alert alert-warning m-4",
+                    "Source changed. Review before export. Keep exact matches; discard superseded copies and add new recipes unplaced."
+                    button{class:"btn",disabled:busy,onclick:move |_|state.write().edit(|s|s.plan.reconcile(&s.stock,s.revision)),"Review and reconcile"}
+                }
+            }
+            div{class:"prep-grid",
+                div{class:"space-y-3 rounded-box bg-base-100 p-4",
+                    h2{class:"font-bold","Printer · mm"}
+                    select{class:"select w-full",aria_label:"Printer",disabled:busy,value:"{profile.name}",
+                        onchange:move |e|state.write().edit(|s|{
+                            s.plan.profile=match e.value().as_str(){
+                                "Generic"=>Profile::rectangular("Generic",[220000,220000,250000]),
+                                "Custom"=>Profile{name:"Custom".into(),..s.plan.profile.clone()},
+                                _=>Profile::default()
+                            };Ok(())
+                        }),
+                        for name in ["Bambu Lab A1","Generic","Custom"]{option{value:name,selected:profile.name==name,"{name}"}}
+                    }
+                    p{class:"text-xs","{width} × {depth} × {height} · usable {uw} × {uh}"}
+                    div{class:"grid grid-cols-2 gap-2",
+                        for (j,title) in ["Width","Depth","Height","Edge","Gap"].into_iter().enumerate(){
+                            if j>=3||profile.name=="Custom"{
+                                Field{key:"bed-{s.fields}-{j}",state,j,title,value:[width,depth,height,mm(profile.edge),mm(profile.gap)][j]}
+                            }
+                        }
+                    }
+                    if profile.name=="Custom"{
+                        details{
+                            summary{class:"cursor-pointer","Printable area & exclusions"}
+                            div{class:"grid grid-cols-2 gap-2",
+                                for (j,title) in ["Min X","Min Y","Span X","Span Y"].into_iter().enumerate(){
+                                    Field{key:"bounds-{s.fields}-{j}",state,j:7+j,title,value:mm(profile.printable[j])}
+                                }
+                            }
+                            for (k,r) in profile.keepouts.iter().enumerate(){
+                                div{class:"grid grid-cols-2 gap-2",
+                                    for (j,title) in ["X","Y","Width","Depth"].into_iter().enumerate(){
+                                        Field{key:"ko-{s.fields}-{k}-{j}",state,j:11+k*4+j,title,value:mm(r[j])}
+                                    }
+                                    button{class:"btn btn-sm",disabled:busy,onclick:move |_|state.write().edit(|s|{s.plan.profile.keepouts.remove(k);Ok(())}),"Delete"}
+                                }
+                            }
+                            button{class:"btn btn-sm mt-2",disabled:busy,onclick:move |_|state.write().edit(|s|{
+                                s.plan.profile.keepouts.push([0,0,10000.min(bed[0]),10000.min(bed[1])]);Ok(())
+                            }),"Add exclusion"}
+                        }
+                    }
+                    h2{class:"border-t border-base-300 pt-3 font-bold","Copies · {qty} included / {p.copies.len()}"}
+                    div{class:"space-y-1",
+                        for (k,item) in p.copies.iter().enumerate(){
+                            button{key:"list-{item.id}",class:"prep-row",aria_pressed:"{i==k}",disabled:busy,
+                                onclick:move |_|state.write().select(k),
+                                span{"#{item.id} · {item.definition} / {item.occurrence}"}
+                                if item.locked{" ⚿"}
+                                span{class:"ml-auto text-xs",if let Some(id)=item.plate{"P{id}"}else if item.included{"Unplaced"}else{"Excluded"}}
+                            }
+                        }
+                    }
+                    h3{class:"font-semibold","Unplaced · {missing}"}
+                    for item in p.copies.iter().filter(|c|c.included&&c.plate.is_none()){
+                        if let Some(part)=s.stock.part(item){
+                            p{class:"text-xs","#{item.id} · " {part.reason(item,profile)}}
+                        }
+                    }
+                }
+                div{class:"min-w-0",
+                    div{class:"mb-3 flex flex-wrap items-center gap-1",
+                        for &id in &p.plates{
+                            button{class:"btn btn-sm",aria_pressed:"{id==plate}",disabled:busy,onclick:move |_|state.write().plate=id,
+                                "Plate {id} · " {p.copies.iter().filter(|c|c.plate==Some(id)).count().to_string()}}
+                        }
+                        button{class:"btn btn-sm",disabled,onclick:move |_|state.write().edit(|s|{s.plate=s.plan.add_plate()?;Ok(())}),"+ Plate"}
+                        button{class:"btn btn-sm",disabled:disabled||placed!=0||p.plates.len()==1,onclick:move |_|state.write().edit(|s|{
+                            s.plan.plates.retain(|&id|id!=plate);Ok(())
+                        }),"Remove empty"}
+                        button{class:"btn btn-sm ml-auto",disabled:busy,onclick:move |_|perspective.toggle(),if perspective(){"Bed view"}else{"Perspective"}}
+                    }
+                    if perspective(){
+                        div{class:"relative h-[60dvh] rounded-box bg-base-100",
+                            if let Some(geometry)=s.geometry(editor){
+                                Viewport{mesh:geometry,projection:Projection::Perspective,show_edges:true,whole_part:true,
+                                    onselect:move |h:Option<preview::Hit>|{
+                                        if let Some(h)=h{
+                                            let mut s=state.write();
+                                            if let Some(i)=s.plan.copies.iter().position(|c|c.id==h.instance.0){s.select(i)}
+                                        }
+                                    }}
+                            }
+                        }
+                    }else{
+                        div{id:"bed",class:"prep-bed",style:"aspect-ratio:{width}/{depth};width:min(100%,{width/depth*61.}dvh)",
+                            onpointermove:move |e|{if state.peek().drag.is_some(){state.write().motion(e,false)}},
+                            onpointerup:move |e|state.write().motion(e,true),
+                            onpointercancel:move |_|state.write().cancel(),
+                            onlostpointercapture:move |_|{if state.peek().drag.is_some(){state.write().cancel()}},
+                            div{class:"absolute border border-slate-400",style:position(profile.printable,bed)}
+                            div{class:"prep-usable",style:position(profile.usable(),bed)}
+                            for &rect in &profile.keepouts{div{class:"prep-exclusion",style:position(rect,bed)}}
+                            for (k,item) in p.copies.iter().enumerate().filter(|(_,c)|c.plate==Some(plate)){
+                                if let Some(part)=s.stock.part(item){
+                                    {let [a,b]=part.extent(item.turn);
+                                    rsx!{button{key:"bed-{item.id}",id:"copy-{item.id}",class:"prep-copy",aria_pressed:"{k==i}",
+                                        aria_label:"Copy {item.id} {item.definition}",disabled,
+                                        style:position([item.xy[0],item.xy[1],a,b],bed),
+                                        onpointerdown:move |e|state.write().begin(k,e),
+                                        onclick:move |_|state.write().select(k),
+                                        onkeydown:move |e|{
+                                            if locked||i!=k{return}
+                                            let delta=match e.key(){Key::ArrowUp=>[0,1000],Key::ArrowDown=>[0,-1000],Key::ArrowLeft=>[-1000,0],Key::ArrowRight=>[1000,0],
+                                                Key::Character(v) if v=="r"=>{state.write().turn();return},_=>return};
+                                            e.prevent_default();state.write().edit(|s|{let c=&mut s.plan.copies[k];c.xy[0]+=delta[0];c.xy[1]+=delta[1];Ok(())})
+                                        },
+                                        strong{"#{item.id} " {["↑","←","↓","→"][item.turn as usize]}}
+                                        span{"{item.definition}"}
+                                    }}}
+                                }
+                            }
+                        }
+                        div{class:"mt-2 text-center text-xs","(0,0) front left · X → {width} · Y ↑ {depth} mm · dashed usable area"}
+                        p{class:"mt-2 text-center text-xs","Drag or use arrows for 1 mm · R turns · Esc cancels"}
+                    }
+                    div{role:"status",class:"mt-3 rounded-box bg-base-100 p-3",
+                        if !s.notice.is_empty(){p{class:"font-semibold","{s.notice}"}}
+                        if s.draft{"Finish or cancel the numeric draft."}
+                        if errors.is_empty()&&current&&!s.draft{p{class:"font-semibold text-success","Valid · {placed} on this plate"}}
+                        for error in &errors{p{class:"text-error","{error}"}}
+                    }
+                }
+                div{class:"space-y-3 rounded-box bg-base-100 p-4",
+                    h2{class:"font-bold","Copy #{c.id} · {c.definition}"}
+                    if let Some(part)=s.stock.part(c){
+                        {let [a,b]=part.extent(c.turn).map(mm);
+                        rsx!{p{"{a} × {b} × " {mm(part.size[2]).to_string()} " mm · {u16::from(c.turn)*90}°"}}}
+                    }
+                    p{class:"text-xs","Lower-left position · mm"}
+                    div{class:"grid grid-cols-2 gap-2",
+                        for (j,title) in ["X","Y"].into_iter().enumerate(){
+                            Field{key:"xy-{s.fields}-{j}",state,j:5+j,title,value:mm(c.xy[j]),disabled:locked||!current}
+                        }
+                    }
+                    div{class:"flex flex-wrap gap-2",
+                        button{id:"rotate-copy",class:"btn btn-sm",disabled:disabled||locked,onclick:move |_|state.write().turn(),"Rotate 90°"}
+                        button{class:"btn btn-sm",disabled:disabled||locked,onclick:move |_|state.write().edit(|s|{
+                            let c=&mut s.plan.copies[i];c.turn=0;c.allowed=15;Ok(())
+                        }),"Reset pose"}
+                        button{class:"btn btn-sm",disabled:disabled||!c.included,onclick:move |_|state.write().edit(|s|{
+                            s.plan.copies[i].locked= !s.plan.copies[i].locked;Ok(())
+                        }),if c.locked{"Unlock"}else{"Lock"}}
+                        button{class:"btn btn-sm",disabled:disabled||locked,onclick:move |_|state.write().edit(|s|{
+                            let c=&mut s.plan.copies[i];c.allowed=if c.allowed==15{1<<c.turn}else{15};Ok(())
+                        }),if c.allowed==15{"Fix angle"}else{"Allow turns"}}
+                    }
+                    select{class:"select w-full",aria_label:"Move to plate",disabled:disabled||locked,
+                        onchange:move |e|state.write().edit(|s|{
+                            let target=e.value().parse::<u32>().ok();s.plan.copies[i].plate=target;
+                            if let Some(p)=target{s.plate=p}Ok(())
+                        }),
+                        option{value:"",selected:c.plate.is_none(),"Unplaced"}
+                        for &id in &p.plates{option{value:"{id}",selected:c.plate==Some(id),"Plate {id}"}}
+                    }
+                    div{class:"flex flex-wrap gap-2",
+                        button{class:"btn btn-sm",disabled:disabled||s.stock.coupon,onclick:move |_|state.write().edit(|s|{
+                            s.plan.duplicate(i)?;s.index=s.plan.copies.len()-1;Ok(())
+                        }),"Duplicate"}
+                        button{class:"btn btn-sm",disabled:disabled||c.locked||s.stock.coupon,onclick:move |_|state.write().edit(|s|{
+                            if s.plan.copies[i].extra{s.plan.copies.remove(i);}
+                            else{let c=&mut s.plan.copies[i];c.included= !c.included;c.plate=None;}Ok(())
+                        }),if c.included{"Remove"}else{"Include"}}
+                    }
+                    div{class:"grid gap-2 border-t border-base-300 pt-4",
+                        button{class:"btn",disabled,onclick:move |_|state.write().notice="Rechecked production bounds".into(),"Validate"}
+                        button{id:"export-plate",class:"btn btn-primary",disabled:disabled||!p.errors(&s.stock,Some(plate)).is_empty(),
+                            onclick:move |_|export(Some(plate)),if partial{"Partial · "} "Plate {plate} · 3MF"}
+                        button{id:"export-plates",class:"btn",disabled:disabled||!errors.is_empty(),onclick:move |_|export(None),"All plates · ZIP"}
+                        if !free{p{"{editor.engine.status()}"}}
+                        p{class:"text-xs","Conservative rectangles only. Check slicer placement, brims, purge and tool clearance. No sequential-print guarantee."}
+                        p{class:"text-xs","Private prototype · review geometry rights before sharing. Save plan upgrades the project to v2."}
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn Field(
+    mut state: Signal<Session>,
+    j: usize,
+    title: &'static str,
+    value: f64,
+    #[props(default)] disabled: bool,
+) -> Element {
+    let mut text = use_signal(|| value.to_string());
+    rsx! {
+        label{class:"text-xs", "{title}"
+            input{class:"input input-sm w-full",r#type:"number",step:"0.001",disabled,value:"{text}",
+                oninput:move |e|{text.set(e.value());state.write().draft=true},
+                onchange:move |e|state.write().edit(|s|{
+                    let v=e.value().parse::<f64>().map_err(|_|"Enter millimetres")?;
+                    let p=&mut s.plan.profile;
+                    if matches!(j,5|6){
+                        if !v.is_finite()||v.abs()>2000.{return Err("Invalid coordinate".into())}
+                        s.plan.copies[s.index].xy[j-5]=(v*1000.).round() as i64;
+                    }else{
+                        let d=ticks(v,matches!(j,3|4|7|8)||j>=11&&(j-11)%4>=2).ok_or("Expected 0–2000 mm")?;
+                        match j{
+                            0..=2=>{p.bed[j]=d;p.printable=[0,0,p.bed[0],p.bed[1]]}
+                            3=>p.edge=d,4=>p.gap=d,7..=10=>p.printable[j-7]=d,
+                            _=>p.keepouts[(j-11)/4][(j-11)%4]=d,
+                        }
+                    }
+                    Ok(())
+                })
+            }
+        }
+    }
+}

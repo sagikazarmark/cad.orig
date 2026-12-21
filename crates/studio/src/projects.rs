@@ -171,6 +171,54 @@ pub struct State {
 pub struct Library(pub Signal<State>);
 
 impl Library {
+    pub fn manufacturing(self) -> (String, u32, Option<generators::prepare::Plan>) {
+        if let Some(p) = &self.0.peek().project {
+            let d = p.current();
+            return (d.id.clone(), d.revision, d.plan.clone());
+        }
+        (new_id(), 1, None)
+    }
+    pub fn store_plan(
+        mut self,
+        design: Design,
+        plan: generators::prepare::Plan,
+        local: bool,
+    ) -> Result<(), String> {
+        let fresh = !self.active();
+        if fresh && local && !consent() {
+            return Err("Save cancelled".into());
+        }
+        {
+            let mut s = self.0.write();
+            if s.deleting {
+                return Err("Project is being removed".into());
+            }
+            if let Some(p) = s.project.as_mut() {
+                if p.current().design != design {
+                    return Err("Design changed".into());
+                }
+                p.save_plan(plan)?;
+            } else {
+                let mut p = Project::new(
+                    new_id(),
+                    "Manufacturing",
+                    plan.document.clone(),
+                    "Design",
+                    design,
+                )?;
+                p.save_plan(plan)?;
+                s.project = Some(p);
+                s.local = local;
+                s.head = None;
+                s.error = None;
+                if local {
+                    let _ = project_route();
+                }
+            }
+        }
+        self.changed(true);
+        Ok(())
+    }
     pub fn snapshots(self, models: &[&str]) -> Vec<(String, Design)> {
         let state = self.0.read();
         state
@@ -289,7 +337,7 @@ impl Library {
                 .alert_with_message("Backup download failed.");
         }
     }
-    fn status(self, draft: bool) -> String {
+    pub fn status(self, draft: bool) -> String {
         let s = self.0.read();
         let text = if let Some(error) = &s.error {
             format!("{error} · unsaved")

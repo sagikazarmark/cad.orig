@@ -2,6 +2,7 @@ mod assembly;
 mod files;
 #[cfg(feature = "profile-memory")]
 mod memory;
+mod prepare;
 mod projects;
 mod views;
 
@@ -41,6 +42,7 @@ fn query() -> web_sys::UrlSearchParams {
 }
 
 fn app() -> Element {
+    let mut preparing = use_signal(|| false);
     let mut creating = use_signal(|| false);
     let catalog = use_hook(generators::catalog);
     let debug = use_hook(|| query().has("debug"));
@@ -233,7 +235,7 @@ fn app() -> Element {
         .collect::<Vec<_>>();
     rsx! {
         main {
-            inert:removing().then_some(""),
+            inert:(removing()||preparing()).then_some(""),
             class: "studio bg-base-100 text-base-content text-sm",
             "data-theme": theme, "data-engine": info,
             onkeydown:move |event| {
@@ -263,6 +265,10 @@ fn app() -> Element {
                 }
                 projects::Switcher{desk,valid}
                 div { class: "actions ml-auto flex w-full items-center gap-2 md:w-auto",
+                    button{id:"prepare",class:"btn btn-sm",disabled:!ready||busy,onclick:move |_|{
+                        if engine.stock().is_none(){engine.export(cad_runtime::ExportFormat::Stock,None);}
+                        preparing.set(true);
+                    },"Prepare"}
                     button{id:"create",class:"btn btn-sm btn-primary",aria_expanded:"{creating}",onclick:move |_|creating.toggle(),"Create"}
                     Label {
                         html_for: "import", appearance: LabelAppearance::None,
@@ -487,6 +493,18 @@ fn app() -> Element {
                         pre { class: "fixed right-2 bottom-12 z-10 max-h-[60dvh] max-w-[90vw] overflow-auto rounded-box border border-base-300 bg-base-100 p-3 shadow-lg",
                             {serde_json::to_string_pretty(&serde_json::from_str::<Value>(info).unwrap()).unwrap()}
                         }
+                    }
+                }
+            }
+        }
+        if preparing(){
+            div {class:"prepare fixed inset-0 z-50 overflow-auto bg-base-200 text-sm text-base-content","data-theme":theme,
+                if let Some(data)=engine.stock(){
+                    prepare::Workspace{data,editor,preparing}
+                }else{
+                    div {class:"p-8",
+                        button{class:"btn",onclick:move |_|preparing.set(false),"Back to Design"}
+                        p {"Measuring manufacturing geometry · {status}"}
                     }
                 }
             }
