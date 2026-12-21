@@ -12,7 +12,7 @@ try {
           if (!data.meta) return;
           const meta = JSON.parse(data.meta);
           if (meta.kind === 'preview' && ++previews === 2) {
-            data.meta = JSON.stringify({kind:'modeling',capacity:meta.capacity,diagnostics:[
+            data.meta = JSON.stringify({kind:'modeling',protocol:meta.protocol,capacity:meta.capacity,diagnostics:[
               {code:'test.bore',path:'/bore',warning:false,message:'Injected bore failure'}
             ]});
           }

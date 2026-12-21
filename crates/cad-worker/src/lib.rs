@@ -1,4 +1,13 @@
 use wasm_bindgen::prelude::*;
+
+// Keep in sync with cad-runtime/web.rs and engine-worker.js.
+const PROTOCOL: u32 = 1;
+
+#[wasm_bindgen]
+pub fn protocol() -> u32 {
+    PROTOCOL
+}
+
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_namespace=performance)]
@@ -73,7 +82,15 @@ impl Job {
             .map(Job)
             .map_err(|errors| serde_json::json!(errors).to_string().into())
     }
-    pub fn scene(&self) -> Vec<u8> {
+    pub fn scene(&self, protocol: u32) -> Vec<u8> {
+        // An old UI and old worker JS could both skip negotiation. Even old
+        // bindgen glue passes zero for a missing WASM integer argument. Throw
+        // through its existing Vec ABI so the worker sends a readable error.
+        if protocol != PROTOCOL {
+            wasm_bindgen::throw_str(
+                "CAD protocol mismatch. Reload the page or update the UI and CAD worker together.",
+            );
+        }
         self.0.scene.encode()
     }
     /// Legacy single-mesh measurement pages only.

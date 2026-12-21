@@ -164,7 +164,7 @@ async function sample(name,round) {
         if (kind!=='ready' || !coupon) reject(Error(data.meta));
         resolve({readyMs});
       };
-      w.postMessage({kind:'start',epoch:1,revision:1,request:1});
+      w.postMessage({kind:'start',protocol:1,epoch:1,revision:1,request:1});
     }));
     check='OCCT coupon returned';
   } else {

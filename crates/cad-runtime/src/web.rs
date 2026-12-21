@@ -7,6 +7,10 @@ use web_sys::{
     Blob, ErrorEvent, HtmlAnchorElement, MessageEvent, Url, Worker, WorkerOptions, WorkerType,
 };
 
+// Bump with engine-worker.js and cad-worker when the wire or scene contract changes.
+const PROTOCOL: u32 = 1;
+const RELOAD: &str = "Reload the page or update the UI and CAD worker together.";
+
 /// Scope-owned, reactive handle. Copies refer to the same worker and scheduler.
 #[derive(Clone, Copy, PartialEq)]
 pub struct CadEngine {
@@ -159,6 +163,7 @@ impl Driver {
             self.metrics.start = Some(clock().now());
             // Keep design numbers (including large integers) out of JS Number.
             let mut fields = json!(command);
+            fields["protocol"] = json!(PROTOCOL);
             if let Some(design) = fields.get_mut("design") {
                 *design = Value::String(design.to_string());
             }
@@ -214,6 +219,15 @@ impl Driver {
                 .as_string()
                 .ok_or("Missing reply metadata")?;
             let response: Response = serde_json::from_str(&meta).map_err(|e| e.to_string())?;
+            if response.protocol != PROTOCOL {
+                let worker = response
+                    .protocol
+                    .as_u64()
+                    .map_or_else(|| "unversioned".into(), |v| v.to_string());
+                return Err(format!(
+                    "CAD protocol mismatch (UI {PROTOCOL}, worker {worker}). {RELOAD}"
+                ));
+            }
             let sent = get(&data, "sent")
                 .as_f64()
                 .ok_or("Missing worker timestamp")?;
@@ -270,6 +284,9 @@ impl Driver {
 
 #[derive(Deserialize)]
 struct Response {
+    // Let legacy ready replies reach the explicit recovery diagnostic.
+    #[serde(default)]
+    protocol: Value,
     capacity: u64,
     #[serde(flatten)]
     body: Body,
@@ -351,7 +368,7 @@ impl Session {
                 d.scheduler.fault(
                     epoch,
                     FailureKind::Worker,
-                    format!("Worker failed: {description}"),
+                    format!("Worker failed: {description}. {RELOAD}"),
                 )
             });
         });

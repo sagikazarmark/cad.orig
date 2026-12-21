@@ -4,11 +4,31 @@ const server=await serve();
 const {page:p,browser,errors}=await session({noGpu:true});
 try {
   await p.addInitScript(()=>{
-    // Restrict fault injection to the test page's outbound worker messages.
+    // Restrict fault injection to this test page.
     window.workerCount=0;
     window.Worker=class extends Worker {
-      constructor(...args){super(...args);window.lastWorker=this;window.workerCount++}
+      constructor(...args){
+        super(...args);
+        window.lastWorker=this;
+        window.workerCount++;
+        this.builds=0;
+        this.startFault=window.startFault;
+        window.startFault=null;
+        // Register before the Rust onmessage callback sees the ready reply.
+        this.addEventListener('message',({data})=>{
+          const meta=JSON.parse(data.meta);
+          this.startReply=meta.kind;
+          if(this.startFault==='legacy worker') delete meta.protocol;
+          if(this.startFault==='wrong worker') meta.protocol++;
+          data.meta=JSON.stringify(meta);
+        },{once:true});
+      }
       postMessage(d,...args) {
+        if(d.kind==='start'){
+          if(this.startFault==='legacy UI') delete d.protocol;
+          if(this.startFault==='wrong UI') d.protocol++;
+        }
+        if(d.kind==='build') this.builds++;
         if(d.kind==='build'&&window.fault){
           const fault=window.fault; window.fault=null;
           if(fault==='delay-invalid'){
@@ -56,6 +76,43 @@ try {
   await p.waitForTimeout(800);
   await settled('123.60');
   console.log('PASS restart with pending request');
+  const engine=async()=>JSON.parse(await p.locator('[data-engine]').getAttribute('data-engine'));
+  const previous=await p.innerText('.dimensions');
+  for(const [fault,reply,binding] of [
+    ['legacy UI','error'],['wrong UI','error'],['legacy worker','ready'],['wrong worker','ready'],
+    ['legacy WASM','error','export default async function init(){return {}}'],
+    ['wrong WASM','error','export default async function init(){return {}} export function protocol(){return 0}'],
+    // Old JS can skip negotiation entirely. Exercise the real WASM scene guard.
+    ['unversioned scene','ready',`
+      import {Job as CurrentJob} from './cad_worker.js?current';
+      export {default, protocol, smoke} from './cad_worker.js?current';
+      export class Job extends CurrentJob { scene(){return super.scene()} }`],
+  ]){
+    if(binding) await p.context().route('**/cad/cad_worker.js',
+      route=>route.fulfill({contentType:'text/javascript',body:binding}),{times:1});
+    const before=await engine();
+    await p.evaluate(f=>window.startFault=f,fault);
+    await restart.click();
+    await p.waitForFunction(epoch=>{
+      const e=JSON.parse(document.querySelector('[data-engine]').dataset.engine);
+      return e.epoch>epoch && e.failure;
+    },before.epoch);
+    const failed=await engine();
+    assert.equal(failed.failure,'Serialization',fault);
+    assert.match(failed.status,/protocol mismatch.*reload.*update/i,fault);
+    assert.equal(failed.accepted,before.accepted);
+    assert.equal(await p.innerText('.dimensions'),previous);
+    assert(await step.isDisabled());
+    assert.deepEqual(await p.evaluate(()=>[lastWorker.startReply,lastWorker.builds]),
+      [reply,fault==='unversioned scene'?1:0],fault);
+    console.log('PASS',fault,failed.status);
+  }
+  const failed=await engine();
+  await restart.click();await settled('123.60');
+  const recovered=await engine();
+  assert.equal(recovered.epoch,failed.epoch+1);
+  assert(recovered.accepted>failed.revision && recovered.can_export);
+  console.log('PASS matching worker after protocol mismatch; fresh revision and exports restored');
   for(const [fault,gap,width,kind] of [['worker','0.65','124.30','Worker'],['malformed','0.55','124.10','Serialization'],['trap','0.40','123.80','Trap'],['timeout','0.35','123.70','Timeout']]){
     const previous=await p.innerText('.dimensions');
     const count=await p.evaluate(()=>window.workerCount);
