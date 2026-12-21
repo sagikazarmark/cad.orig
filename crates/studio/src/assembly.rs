@@ -612,7 +612,7 @@ pub fn Inspector(mut editor: Editor) -> Element {
                 if count>1 {
                     Button {size:ButtonSize::Sm, onclick:move |_|editor.change(Change::Independent),"Make independent"}
                 }
-                Button {size:ButtonSize::Sm,disabled:imported || matches!(def.component.parameters["kind"].as_str(),Some("Device"|"Bearing"|"Upper")) && def.component.model=="subrack-part", aria_pressed:"{def.reference}",onclick:move |_|editor.change(Change::Reference),"Reference only"}
+                Button {size:ButtonSize::Sm,disabled:generators::assembly::reference_only(&def.component), aria_pressed:"{def.reference}",onclick:move |_|editor.change(Change::Reference),"Reference only"}
             }
             if referenced {p {class:"text-xs", "Detach children before removing this parent."}}
             if let Some(spec)=spec {fieldset {class:"grid min-w-0 gap-2 border-t border-base-300 pt-3",disabled:state.placing || state.action!=Action::Idle,

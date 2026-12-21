@@ -106,6 +106,12 @@ pub fn components() -> Vec<Spec> {
     COMPONENTS.iter().map(|c| c.spec.clone()).collect()
 }
 
+/// Whether a validated component may never be included in manufacture.
+pub fn reference_only(design: &Design) -> bool {
+    design.model == reference::Reference::ID
+        || lookup(design).is_some_and(|c| (c.reference_only)(design))
+}
+
 fn lookup(design: &Design) -> Option<&'static Component> {
     // Product-specific shapes can be placed and attached in a fork, but
     // aren't standalone primitives in the generic Add menu.
@@ -203,23 +209,18 @@ impl v2::Document {
         let mut asset_bytes = 0;
         for (i, def) in self.definitions.iter().enumerate() {
             let path = format!("/definitions/{i}");
-            if !def.reference
-                && lookup(&def.component).is_some_and(|c| (c.reference_only)(&def.component))
-            {
+            if !def.reference && reference_only(&def.component) {
                 issues.push(Diagnostic::error(
                     &format!("{path}/reference"),
                     "assembly.reference",
-                    "Study envelopes must remain reference only.",
+                    if def.component.model == reference::Reference::ID {
+                        "An imported STEP component must be reference only."
+                    } else {
+                        "Study envelopes must remain reference only."
+                    },
                 ));
             }
             if def.component.model == reference::Reference::ID {
-                if !def.reference {
-                    issues.push(Diagnostic::error(
-                        &format!("{path}/reference"),
-                        "assembly.reference",
-                        "An imported STEP component must be reference only.",
-                    ));
-                }
                 asset_bytes += def.component.parameters["step"]
                     .as_str()
                     .map_or(0, str::len);
