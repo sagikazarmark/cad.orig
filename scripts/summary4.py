@@ -56,10 +56,11 @@ bench=read("bench")
 assert bench["finished"]
 print(bench["browser"],bench["display"]["backend"])
 print("n · total, dispatch, worker, solid, mesh (median/p95 ms) · builds, hits, misses, uploads")
-for action in ["load","move","swap","fit","frame","return","fork","STEP"]:
+for action in ["load","draft","move","swap","fit","frame","return","fork","STEP",
+               "fork move","recover","add","width","device","remove","coupon","coupon ZIP","field"]:
     rows=[r for r in bench["samples"] if r["action"]==action]
     assert len(rows)==20
-    if action in ("move","swap","fork"):
+    if action in ("move","swap","fork","fork move","recover"):
         assert all(r["builds"]+r["misses"]+r["uploads"]==0 and r["hits"]==8 for r in rows)
     print(action,len(rows),*(quantiles(rows,k) for k in ("ms","dispatch","worker","solid","mesh") if k in rows[0]),
           *(sorted(set(r[k] for r in rows)) for k in ("builds","hits","misses","uploads") if k in rows[0]))

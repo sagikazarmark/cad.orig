@@ -68,7 +68,7 @@ async function download(id,file){
   if(mode==='bench'){
     const t=await p.evaluate(()=>probe.anchor-probe.input);
     assert(t>0);
-    log.samples.push({action:'STEP',ms:t});
+    log.samples.push({action:id==='prototype'?'coupon ZIP':'STEP',ms:t});
   }
   await p.waitForFunction(()=>probe.engine().can_export);
 }
@@ -187,6 +187,16 @@ async function bench(){
   for(let i=0;i<20;i++){
     await start();
     await p.click('[data-bay=b]');
+    await p.evaluate(()=>probe.settle());
+    await p.fill('#bay-slot','6');
+    await p.waitForFunction(()=>!probe.engine().can_export && probe.frames()[0].submitted>=probe.input);
+    const draft=await p.evaluate(()=>({frame:probe.frames()[0],input:probe.input,builds:probe.traffic.length}));
+    assert.equal(draft.frame.revision,revision);
+    assert.equal(draft.builds,0);
+    assert.equal(draft.frame.total.geometry.uploads,geometry);
+    log.samples.push({action:'draft',ms:draft.frame.submitted-draft.input});
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(()=>probe.engine().can_export);
     await accept('move',()=>click('+5 mm'),true);
     await accept('swap',()=>click('Swap with next + repack'),true);
     await fit();
@@ -195,6 +205,19 @@ async function bench(){
     await accept('return',()=>click('Undo'));
     await accept('fork',()=>click('Open as editable assembly'),true);
     await download('export');
+    await p.click('[data-instance="a-guide"]');
+    await p.fill('input[name=x]','35');
+    await accept('fork move',()=>click('Apply'),true);
+    await accept('recover',()=>click('Return to subrack'),true);
+    await accept('add',()=>click('Add bay'));
+    await p.fill('#bay-slots','7');
+    await accept('width',()=>click('Apply'));
+    await select('device','Slim12');
+    await accept('device',()=>click('Apply'));
+    await accept('remove',()=>click('Remove'));
+    await accept('coupon',()=>click('Fit coupon'));
+    await download('prototype');
+    await accept('field',()=>click('Field study'));
     save();
   }
 }
