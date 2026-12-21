@@ -429,7 +429,9 @@ impl Layout {
             .map(|(f, size)| {
                 let quantity = instances.iter().filter(|o| o.definition == f.id).count();
                 let fits = size.iter().all(|v| *v <= 256.);
-                writeln!(text, "{quantity} × {} · {size:?} mm · A1: {fits}", f.id).unwrap();
+                let [x, y, z] = size;
+                let fit = if fits { "fits A1" } else { "exceeds A1" };
+                writeln!(text, "{quantity} × {} · {x} × {y} × {z} mm · {fit}", f.id).unwrap();
                 json!({"part":f.id,"quantity":quantity,"dimensions_mm":size,"fits_a1":fits})
             })
             .collect();

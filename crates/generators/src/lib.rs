@@ -13,6 +13,7 @@ struct Entry {
     spec: Spec,
     family: &'static str,
     expand: Option<Expand>,
+    ordered: Option<(&'static str, &'static str)>,
     #[cfg(feature = "kernel")]
     generate: Generate,
 }
@@ -34,6 +35,10 @@ impl Entry {
         self.expand = Some(expand);
         self
     }
+    fn ordered(mut self, field: &'static str, order: &'static str) -> Self {
+        self.ordered = Some((field, order));
+        self
+    }
 }
 #[cfg(feature = "kernel")]
 type Generate = fn(
@@ -48,6 +53,7 @@ fn entry<T: Registered>() -> Entry {
     Entry {
         spec: Spec::of::<T>(),
         family: "Parts",
+        ordered: None,
         expand: None,
         #[cfg(feature = "kernel")]
         generate: |d, r, q, t, cache| cad_kit::Job::generate_cached::<T>(d, r, q, t, cache),
@@ -66,12 +72,14 @@ fn entries() -> Vec<Entry> {
         entry::<washer::Washer>(),
         entry::<subrack::Subrack>()
             .family("Rack")
+            .ordered("bays", "bay_order")
             .layout(subrack::expand),
         entry::<assembly::v2::Document>().family("Assembly"),
         entry::<gridfinity::Bin>().family("Gridfinity"),
         entry::<gridfinity::Baseplate>().family("Gridfinity"),
         entry::<gridfinity::Layout>()
             .family("Gridfinity")
+            .ordered("bins", "bin_order")
             .layout(gridfinity::expand),
     ]
 }

@@ -2,6 +2,20 @@ use super::*;
 use crate::project::{Kind, Project};
 
 #[test]
+fn comparison_keeps_identity_after_removal() {
+    let mut l = Layout::default();
+    let before = Design::new(&l);
+    l.bins.remove(2);
+    l.bins[2].bin.height = 5;
+    let lines = crate::project::compare(&before, &Design::new(&l)).unwrap();
+    assert!(
+        lines.iter().any(|s| s == "/bins/d/bin/height: 3 → 5 U"),
+        "{lines:?}"
+    );
+    assert!(!lines.iter().any(|s| s.starts_with("/bins/2/")));
+}
+
+#[test]
 fn nested_inputs_are_strict() {
     let original = Design::new(&Layout::default());
     for (field, bad) in [

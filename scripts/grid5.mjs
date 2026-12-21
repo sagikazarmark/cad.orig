@@ -131,7 +131,7 @@ async function tour(){
   await p.click('#cell-0-1');await accept('height',()=>click('Height +'));await saved();
   assert.deepEqual((await engine()).manifest.configuration.parameters.bins.map(b=>b.bin.height),[3,3,4,3]);
   await open();await p.locator('[data-compare]').first().click();
-  assert.match(await p.innerText('#comparison'),/height/);
+  assert.match(await p.innerText('#comparison'),/\/bins\/c\/bin\/height:/);
   const before=await backup();
   await start();await saved();await ready();
   assert.deepEqual(await backup(),before);await close();

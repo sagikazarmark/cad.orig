@@ -160,7 +160,13 @@ pub fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>) -> El
         .flat_map(|y| (0..i32::from(w)).map(move |x| (x, y)));
     let expansion = l.expand().unwrap();
     let qty = expansion.text;
-    let size = expansion.report["dimensions_mm"].to_string();
+    let size = expansion.report["dimensions_mm"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(Value::to_string)
+        .collect::<Vec<_>>()
+        .join(" × ");
     let filled: u16 = l
         .bins
         .iter()
@@ -220,7 +226,7 @@ pub fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>) -> El
                 else{"Choose a bin, then an empty cell."}
             }
             if let Some(p)=chosen {
-                strong{"Selected {p.id} · {p.bin.width} × {p.bin.depth} · {p.bin.height} U · {p.bin.columns} columns"}
+                strong{"Selected {p.id} · {p.bin.width} × {p.bin.depth} · {p.bin.height} U · {p.bin.columns} × {p.bin.rows} pockets"}
                 div{class:"flex flex-wrap gap-1",
                     for (label,dx,dy) in [("←",-1,0),("→",1,0),("↑",0,1),("↓",0,-1),("Rotate",0,0)]{
                         button{class:"btn btn-sm",aria_label:"Move {label}",onclick:move |_|editor.motion(false,|p|{

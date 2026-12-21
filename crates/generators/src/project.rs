@@ -276,15 +276,19 @@ impl Project {
     }
 }
 
-fn normalized(mut v: Value) -> Value {
-    if let Some(bays) = v["bays"].as_array() {
-        let order: Vec<_> = bays.iter().map(|b| b["id"].clone()).collect();
-        let by_id: serde_json::Map<_, _> = bays
+fn normalized(mut v: Value, ordered: Option<(&str, &str)>) -> Value {
+    if let Some((field, key)) = ordered
+        && let Some(items) = v[field].as_array()
+    {
+        let order: Vec<_> = items.iter().map(|b| b["id"].clone()).collect();
+        let by_id: serde_json::Map<_, _> = items
             .iter()
-            .map(|b| (b["id"].as_str().unwrap().into(), b.clone()))
+            .filter_map(|b| Some((b["id"].as_str()?.into(), b.clone())))
             .collect();
-        v["bay_order"] = order.into();
-        v["bays"] = by_id.into();
+        if by_id.len() == items.len() {
+            v[key] = order.into();
+            v[field] = by_id.into();
+        }
     }
     if let Some(defs) = v.get_mut("definitions").and_then(Value::as_array_mut) {
         for d in defs {
@@ -311,17 +315,13 @@ pub fn compare(old: &Design, new: &Design) -> Result<Vec<String>> {
     if old.model != new.model || old.model_version != new.model_version {
         return Err("Choose the same model and version".into());
     }
-    let schema = crate::catalog()
-        .into_iter()
-        .find(|s| s.id == old.model)
-        .ok_or("Unknown model")?
-        .schema;
+    let entry = crate::registered(&old.model).ok_or("Unknown model")?;
     let mut lines = vec![];
     diff(
         "",
-        Some(&normalized(old.parameters.clone())),
-        Some(&normalized(new.parameters.clone())),
-        &schema,
+        Some(&normalized(old.parameters.clone(), entry.ordered)),
+        Some(&normalized(new.parameters.clone(), entry.ordered)),
+        &entry.spec.schema,
         &mut lines,
     );
     Ok(lines)
@@ -333,7 +333,7 @@ fn diff(path: &str, a: Option<&Value>, b: Option<&Value>, schema: &Value, out: &
     match (a, b) {
         (Some(Value::Object(x)), Some(Value::Object(y))) => {
             for k in x.keys().chain(y.keys()).collect::<BTreeSet<_>>() {
-                let sub = if path == "/bays" {
+                let sub = if schema["type"] == "array" {
                     &schema["items"]
                 } else {
                     &schema["properties"][k]
