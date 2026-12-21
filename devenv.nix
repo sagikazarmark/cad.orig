@@ -10,6 +10,7 @@ in
     cmake
     curl
     coreutils
+    just
     gnutar
     xz
     python313

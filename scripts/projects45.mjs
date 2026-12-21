@@ -295,15 +295,20 @@ async function failures(){
   await p.evaluate(()=>window.fault=null);
   await click('Reload saved');await saved();
   assert.equal((await backup()).documents[1].name,'Other');
-  // Crash the renderer after a confirmed write and a deliberately aborted edit.
+  // Terminate only our disposable browser after an acknowledged save and an
+  // aborted edit. Verify ownership against its unique user-data directory.
   await p.evaluate(()=>window.fault='abort');
   answers.push('Interrupted');await click('Rename document');await status('Storage unavailable');
-  const client=await context.newCDPSession(p);
-  const crashed=p.waitForEvent('crash');
-  void client.send('Page.crash').catch(()=>{});
-  await crashed;
-  await p.close();
-  await page();await saved();await open();
+  const client=await context.browser().newBrowserCDPSession();
+  const {processInfo}=await client.send('SystemInfo.getProcessInfo');
+  const {id:pid}=processInfo.find(row=>row.type==='browser');
+  assert(fs.readFileSync(`/proc/${pid}/cmdline`,'utf8').replaceAll('\0',' ')
+    .includes(` --user-data-dir=${root}/races `));
+  const closed=context.waitForEvent('close');
+  process.kill(pid,'SIGKILL');
+  await closed;
+  context=null;
+  await launch('races');await saved();await open();
   assert.equal((await backup()).documents[1].name,'Other');
   const good=await record(start.id);
   for(const [input,msg] of [[file('future',{...start,project_version:6}),'/project_version'],
@@ -456,11 +461,34 @@ async function soak(){
 async function benchmark(baseline){
   const result={cpu:os.cpus()[0].model,platform:os.platform(),args};
   for(const size of ['small','heavy']){
-    await launch(`timing-${size}`,'?model=modular-subrack&debug');
+    await launch(`${mode}-${size}`,'?model=modular-subrack&debug');
     await ready();
     result.browser=context.browser()?.version()||await p.evaluate(()=>navigator.userAgent);
     result.display=await diagnostics(p);
     const samples=result[size]=[];
+    // Same rack Apply to matching frame on both distributions. No persistence
+    // in the baseline. Candidate samples below include a local project.
+    const apply=async i=>p.evaluate(async i=>{
+      const el=s=>document.querySelector(s);
+      const wait=f=>new Promise((resolve,reject)=>{
+        const done=()=>{if(f()){observer.disconnect();clearTimeout(timer);resolve(performance.now());}};
+        const timer=setTimeout(()=>{observer.disconnect();reject(Error('timed out'));},10000);
+        const observer=new MutationObserver(done);
+        observer.observe(document.querySelector('main'),{subtree:true,attributes:true,childList:true,characterData:true});
+        done();
+      });
+      const before=probe.engine().revision;
+      const input=el('#bay-label');
+      input.value=`Bay ${i}`;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      await wait(()=>!el('#rack-apply').disabled);
+      const start=performance.now();
+      el('#rack-apply').click();
+      const painted=wait(()=>probe.engine().can_export && probe.frames()[0].revision===before+1);
+      if(!el('#save-status'))return {apply_ms:(await painted)-start};
+      const [built,ack]=await Promise.all([painted,wait(()=>el('#save-status').textContent==='Saved locally'&&probe.engine().revision>before)]);
+      return {apply_ms:built-start,ack_ms:ack-start};
+    },i);
     if(baseline){
       // Standalone Save JSON ends at download dispatch.
       if(size==='heavy'){
@@ -477,10 +505,11 @@ async function benchmark(baseline){
         };
       });
       for(let i=0;i<20;i++){
+        const build=size==='small'?await apply(i):{};
         await p.click('#save');
         const row=await p.evaluate(()=>{const r=window.sample;window.sample=null;return r;});
         assert(row.bytes>0);
-        samples.push(row);
+        samples.push({...row,...build});
       }
       continue;
     }
@@ -492,6 +521,7 @@ async function benchmark(baseline){
     const initial=await backup('timing');
     const cdp=await context.newCDPSession(p);
     for(let i=0;i<20;i++){
+      const build=await apply(i);
       const sample=await p.evaluate(async ({i,a,b})=>{
         const el=s=>document.querySelector(s);
         const wait=f=>new Promise((resolve,reject)=>{
@@ -502,24 +532,16 @@ async function benchmark(baseline){
           done();
         });
         const before=probe.engine().revision;
-        const input=el('#bay-label');
-        input.value=`Bay ${i}`;
-        input.dispatchEvent(new Event('input',{bubbles:true}));
-        await wait(()=>!el('#rack-apply').disabled);
-        const start=performance.now();
-        el('#rack-apply').click();
         const saved=()=>el('#save-status').textContent==='Saved locally';
-        const ack=await wait(()=>saved()&&probe.engine().revision>before);
-        await wait(()=>probe.engine().can_export && probe.frames()[0].revision===before+1);
         const next=i%2?a:b;
         const mark=performance.now();
         el(`[data-document="${next}"]`).click();
         const changed=await wait(()=>el(`[data-document="${next}"]`).ariaPressed==='true');
-        const built=await wait(()=>probe.engine().can_export&&probe.frames()[0].revision===before+2);
+        const built=await wait(()=>probe.engine().can_export&&probe.frames()[0].revision===before+1);
         await wait(saved);
-        if(probe.traffic.splice(0).filter(t=>t.kind==='build'&&t.revision>before).length!==2
+        if(probe.traffic.splice(0).filter(t=>t.kind==='build'&&t.revision>=before).length!==2
           ||probe.engine().manifest.cache.solid_builds)throw Error('unexpected builds');
-        return {ack_ms:ack-start,switch_ms:changed-mark,rebuild_ms:built-changed};
+        return {switch_ms:changed-mark,rebuild_ms:built-changed};
       },{i,a,b});
       const current=await backup('timing');
       const raw=await record(initial.id);
@@ -541,7 +563,7 @@ async function benchmark(baseline){
       same(await backup('timing'),JSON.parse(raw.previous));
       await p.getByRole('button',{name:/^Open Project ·/}).click();
       await saved();await ready();
-      samples.push(sample);
+      samples.push({...build,...sample});
       write('timings',result);
     }
   }
