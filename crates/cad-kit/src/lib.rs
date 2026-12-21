@@ -204,6 +204,7 @@ pub struct Job {
     pub design: Design,
     pub assembly: Assembly,
     pub manifest: Value,
+    pub report_key: Option<&'static str>,
     pub scene: Scene,
 }
 impl Job {
@@ -294,6 +295,7 @@ impl Job {
                 design: design.clone(),
                 assembly,
                 manifest,
+                report_key: None,
                 scene,
             })
         };

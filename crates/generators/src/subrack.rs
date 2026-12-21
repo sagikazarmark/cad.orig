@@ -154,6 +154,22 @@ impl Parameters for Subrack {
     }
 }
 
+pub(super) fn expand(design: &Design) -> Result<crate::Expansion, Vec<Diagnostic>> {
+    let layout = parameters::decode::<Subrack>(&design.parameters)
+        .map_err(|d| vec![d])?
+        .layout()?;
+    Ok(crate::Expansion {
+        key: "subrack",
+        text: layout.report.text(),
+        prototype: layout
+            .report
+            .coupon
+            .then_some(&["key", "slide", "rail-gauge", "head"]),
+        report: serde_json::json!(layout.report),
+        document: layout.document,
+    })
+}
+
 /// Reuse exactly the same materialization path for Studio and native exports.
 pub fn materialize(design: &Design) -> Result<Layout, Vec<Diagnostic>> {
     let issues = Spec::of::<Subrack>().validate(design);

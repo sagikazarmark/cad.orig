@@ -143,7 +143,7 @@ impl Project {
                             || match o.kind {
                                 Kind::Variant => d.design.model != s.design.model,
                                 Kind::Fork => {
-                                    s.design.model != "modular-subrack"
+                                    !crate::supports_materialize(&s.design.model)
                                         || d.design.model != "assembly"
                                 }
                             }
@@ -212,7 +212,7 @@ impl Project {
         let design = match kind {
             Kind::Variant => src.design.clone(),
             Kind::Fork => Design::new(
-                &crate::subrack::materialize(&src.design)
+                &crate::materialize(&src.design)
                     .map_err(diagnostic)?
                     .document,
             ),

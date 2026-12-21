@@ -70,8 +70,10 @@ enum Command {
     },
     /// Measure the solids in a STEP file.
     Inspect { path: PathBuf },
-    /// Print an independent editable v2 assembly from a modular subrack.
+    /// Print an independent editable v2 assembly from a layout.
     Materialize { file: PathBuf },
+    /// Report quantities without building solids.
+    Quantities { file: PathBuf },
     /// Check all placed pairs, including references, for contact or overlap.
     Interference { file: PathBuf },
 }
@@ -133,7 +135,9 @@ fn run(cli: Cli) -> Checked<()> {
             let catalog = generators::catalog();
             if cli.json {
                 let models: Vec<_> = catalog.iter().map(|s| json!({
-                    "id":s.id, "version":s.version, "name":s.name, "description":s.description
+                    "id":s.id, "version":s.version, "name":s.name, "description":s.description,
+                    "family":generators::family(s.id),"materialize":generators::supports_materialize(s.id),
+                    "quantities":generators::supports_materialize(s.id)
                 })).collect();
                 println!("{}", json!(models));
             } else {
@@ -215,8 +219,16 @@ fn run(cli: Cli) -> Checked<()> {
             }
         }
         Command::Materialize { file } => {
-            let layout = generators::subrack::materialize(&load(&file)?)?;
+            let layout = generators::materialize(&load(&file)?)?;
             println!("{:#}", json!(Design::new(&layout.document)));
+        }
+        Command::Quantities { file } => {
+            let layout = generators::materialize(&load(&file)?)?;
+            if cli.json {
+                println!("{}", layout.report)
+            } else {
+                println!("{}", layout.text)
+            }
         }
         Command::Inspect { path } => {
             let info = fs::File::open(&path)
@@ -331,10 +343,13 @@ fn export(job: &Job, out: &Path, formats: &[String]) -> Result<String> {
         }
         if ext == "zip" {
             save(out.join("bundle.zip"), ext, None)?;
-            if let Some(text) = job.manifest["bom_text"].as_str() {
+            if let Some(key) = job.report_key {
+                let text = job.manifest["bom_text"]
+                    .as_str()
+                    .context("missing quantities")?;
                 fs::File::create_new(out.join("bom.txt"))?.write_all(text.as_bytes())?;
                 fs::File::create_new(out.join("bom.json"))?
-                    .write_all(&serde_json::to_vec_pretty(&job.manifest["subrack"])?)?;
+                    .write_all(&serde_json::to_vec_pretty(&job.manifest[key])?)?;
             }
             if job.manifest["prototype_parts"].is_array() {
                 save(out.join("prototype.zip"), "prototype", None)?;

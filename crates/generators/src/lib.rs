@@ -10,8 +10,29 @@ mod washer;
 
 struct Entry {
     spec: Spec,
+    family: &'static str,
+    expand: Option<Expand>,
     #[cfg(feature = "kernel")]
     generate: Generate,
+}
+type Expand = fn(&Design) -> Result<Expansion, Vec<Diagnostic>>;
+pub struct Expansion {
+    pub document: assembly::v2::Document,
+    pub report: serde_json::Value,
+    pub text: String,
+    key: &'static str,
+    prototype: Option<&'static [&'static str]>,
+}
+
+impl Entry {
+    fn family(mut self, name: &'static str) -> Self {
+        self.family = name;
+        self
+    }
+    fn layout(mut self, expand: Expand) -> Self {
+        self.expand = Some(expand);
+        self
+    }
 }
 #[cfg(feature = "kernel")]
 type Generate = fn(
@@ -25,6 +46,8 @@ type Generate = fn(
 fn entry<T: Registered>() -> Entry {
     Entry {
         spec: Spec::of::<T>(),
+        family: "Parts",
+        expand: None,
         #[cfg(feature = "kernel")]
         generate: |d, r, q, t, cache| cad_kit::Job::generate_cached::<T>(d, r, q, t, cache),
     }
@@ -40,29 +63,58 @@ fn entries() -> Vec<Entry> {
         entry::<enclosure::Enclosure>(),
         entry::<gauge::Gauge>(),
         entry::<washer::Washer>(),
-        entry::<subrack::Subrack>(),
-        entry::<assembly::v2::Document>(),
+        entry::<subrack::Subrack>()
+            .family("Rack")
+            .layout(subrack::expand),
+        entry::<assembly::v2::Document>().family("Assembly"),
     ]
 }
-pub fn catalog() -> Vec<Spec> {
-    entries().into_iter().map(|e| e.spec).collect()
+static REGISTRY: std::sync::LazyLock<Vec<Entry>> = std::sync::LazyLock::new(entries);
+
+fn registered(id: &str) -> Option<&'static Entry> {
+    REGISTRY.iter().find(|e| e.spec.id == id)
 }
-fn lookup(design: &Design) -> Result<Entry, Vec<Diagnostic>> {
+pub fn family(id: &str) -> Option<&'static str> {
+    registered(id).map(|e| e.family)
+}
+pub fn supports_materialize(id: &str) -> bool {
+    registered(id).is_some_and(|e| e.expand.is_some())
+}
+pub fn materialize(design: &Design) -> Result<Expansion, Vec<Diagnostic>> {
+    let e = lookup(design)?;
+    let expand = e.expand.ok_or_else(|| {
+        vec![Diagnostic::error(
+            "/model",
+            "model.layout",
+            "Choose a layout generator.",
+        )]
+    })?;
+    let issues = e.spec.validate(design);
+    if issues.iter().any(|d| !d.warning) {
+        return Err(issues);
+    }
+    let output = expand(design)?;
+    output.document.resolve()?;
+    Ok(output)
+}
+pub fn catalog() -> Vec<Spec> {
+    REGISTRY.iter().map(|e| e.spec.clone()).collect()
+}
+fn lookup(design: &Design) -> Result<&'static Entry, Vec<Diagnostic>> {
     // Keep v1's schema, validator and original configuration on CLI export.
     // Only the latest version appears in the catalog.
     if design.model == "assembly" && design.model_version == 1 {
-        return Ok(entry::<assembly::Document>());
+        static V1: std::sync::LazyLock<Entry> =
+            std::sync::LazyLock::new(entry::<assembly::Document>);
+        return Ok(&V1);
     }
-    entries()
-        .into_iter()
-        .find(|e| e.spec.id == design.model)
-        .ok_or_else(|| {
-            vec![Diagnostic::error(
-                "/model",
-                "model.unknown",
-                format!("Unknown model: {}", design.model),
-            )]
-        })
+    registered(&design.model).ok_or_else(|| {
+        vec![Diagnostic::error(
+            "/model",
+            "model.unknown",
+            format!("Unknown model: {}", design.model),
+        )]
+    })
 }
 pub fn validate(design: &Design) -> Vec<Diagnostic> {
     match lookup(design) {
@@ -91,14 +143,14 @@ pub fn generate_cached(
 ) -> Result<cad_kit::Job, Vec<Diagnostic>> {
     let mut job = (lookup(design)?.generate)(design, revision, quality, &now, cache)?;
     let fork;
-    let assembly = if design.model == "modular-subrack" {
-        let layout = subrack::materialize(design)?;
-        job.manifest["subrack"] = serde_json::json!(layout.report);
-        job.manifest["bom_text"] = layout.report.text().into();
-        if layout.report.coupon {
+    let assembly = if supports_materialize(&design.model) {
+        let layout = materialize(design)?;
+        job.report_key = Some(layout.key);
+        job.manifest[layout.key] = layout.report;
+        job.manifest["bom_text"] = layout.text.into();
+        if let Some(ids) = layout.prototype {
             // Only compiled, constant names may enter the geometry-only export.
-            job.manifest["prototype_parts"] =
-                serde_json::json!(["key", "slide", "rail-gauge", "head"]);
+            job.manifest["prototype_parts"] = serde_json::json!(ids);
             job.manifest["formats"]
                 .as_array_mut()
                 .unwrap()
@@ -130,4 +182,20 @@ pub fn generate_cached(
         job.manifest["dimensions"] = serde_json::json!((hi - lo).to_array());
     }
     Ok(job)
+}
+
+#[test]
+fn registry_contract() {
+    let mut ids = std::collections::BTreeSet::new();
+    for spec in catalog() {
+        assert!(ids.insert(spec.id) && !family(spec.id).unwrap().is_empty());
+        for d in std::iter::once(&spec.defaults).chain(spec.presets.iter().map(|p| &p.1)) {
+            assert_eq!(spec.id, d.model);
+            assert!(validate(d).iter().all(|i| i.warning), "{d:?}");
+            assert_eq!(materialize(d).is_ok(), supports_materialize(spec.id));
+            let mut future = d.clone();
+            future.model_version += 1;
+            assert!(materialize(&future).is_err());
+        }
+    }
 }

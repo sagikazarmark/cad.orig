@@ -223,12 +223,15 @@ impl<'a> Selection<'a> {
             &serde_json::to_vec_pretty(&job.design)?,
         )?;
         entry(&mut zip, "manifest.json", &self.manifest(job, meshes)?)?;
-        if let Some(text) = job.manifest["bom_text"].as_str() {
+        if let Some(key) = job.report_key {
+            let text = job.manifest["bom_text"]
+                .as_str()
+                .context("missing quantities")?;
             entry(&mut zip, "bom.txt", text.as_bytes())?;
             entry(
                 &mut zip,
                 "bom.json",
-                &serde_json::to_vec_pretty(&job.manifest["subrack"])?,
+                &serde_json::to_vec_pretty(&job.manifest[key])?,
             )?;
         }
         for ext in ["step", "glb", "3mf"] {
@@ -409,6 +412,7 @@ mod tests {
             },
             scene: preview::Scene::single(crate::packet(&coarse, 1)?),
             manifest: json!({"revision":1}),
+            report_key: None,
         })
     }
 

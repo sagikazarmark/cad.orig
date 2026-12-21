@@ -634,7 +634,7 @@ pub fn Switcher(desk: Desk, valid: bool) -> Element {
                                     if let Some(n)=prompt("Variant name","Variant"){p.derive(newId(),&n,Kind::Variant)?;}Ok(())
                                 }),"Duplicate document"}
                                 button{class:"btn btn-sm",onclick:move |_|desk.edit(|p|{p.first();Ok(())}),"Move first"}
-                                if p.current().design.model=="modular-subrack"{
+                                if generators::supports_materialize(&p.current().design.model){
                                     button{class:"btn btn-sm",onclick:move |_|desk.fork(),"Fork assembly"}
                                 }
                                 button{class:"btn btn-sm",onclick:move |_|if confirm("Move active document to recoverable trash?"){
