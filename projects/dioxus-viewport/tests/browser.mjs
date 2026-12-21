@@ -157,6 +157,10 @@ try {
       assert.equal(await pivot.innerText(),valid);
     }
     await button('Sample').click();
+    // A real loss on a live surface must reach the shared host. Remount all
+    // views and verify that the two remaining live contexts are freed too.
+    await canvas.first().evaluate(c=>c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+    await page.getByRole('alert').filter({hasText:/context lost/i}).waitFor();
     for (let n=0;n<6;n++) {
       const old = await canvas.elementHandles();
       await button('Remount').click();
@@ -169,7 +173,7 @@ try {
     }
   }
   assert.deepEqual(errors,[]);
-  console.log(browser.version(), triangle?'triangle':'demo', backend, 'rendered via WebGL2; reload and local-only checks passed');
+  console.log(browser.version(), triangle?'triangle':`demo ${backend}`, 'rendered via WebGL2; reload and local-only checks passed');
 } finally {
   await browser?.close();
   server.close();

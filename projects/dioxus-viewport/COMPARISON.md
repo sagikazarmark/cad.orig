@@ -41,8 +41,9 @@ timing on physical devices.
 - Orbit: 90 pointer moves scheduled once per animation frame produced
   44 intervals between main-view draw callbacks in each run. Both paths
   made zero additional vertex/index buffer uploads during selection and orbit.
-- Cleanup: the browser tour remounts all three views six times, checking
-  that each old WebGL context is lost and each replacement renders.
+- Cleanup: the browser tour forces context loss on a live canvas, verifies
+  the error, then remounts all three views six times. It checks that each
+  old WebGL context is lost and each replacement renders.
   This checks context lifetime, not long-term memory growth.
 
 ## Reproduce
