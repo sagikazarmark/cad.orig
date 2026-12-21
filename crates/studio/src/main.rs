@@ -26,7 +26,10 @@ fn main() {
     std::panic::set_hook(Box::new(|p| {
         web_sys::console::error_1(&p.to_string().into())
     }));
-    dioxus::launch(app);
+    // The automatic web logger records a pair of persistent User Timing
+    // entries per signal span. Launch the same renderer without installing
+    // that subscriber. Keep panic reporting and Studio diagnostics above it.
+    dioxus::web::launch::launch_cfg(app, Default::default());
 }
 
 fn query() -> web_sys::UrlSearchParams {

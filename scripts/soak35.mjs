@@ -67,10 +67,12 @@ async function run(name) {
       const history=document.querySelector('[data-undo]').dataset;
       const source=e.manifest.configuration.parameters.definitions.reduce((n,d)=>n+(d.component.parameters.step?.length||0),0);
       return {live:a.live_bytes(),count:a.live_count(),ui:testMemory.buffer.byteLength,worker:e.capacity,
+        marks:performance.getEntriesByType('mark').length,measures:performance.getEntriesByType('measure').length,
         undo:+history.undo,redo:+history.redo,historyBytes:+history.source,currentSource:source,
         bodies:e.manifest.instances.length,cache:e.manifest.cache,entries:f.entries,resident:f.residentBytes,total:f.total};
     });
     assert(mem.undo+mem.redo<=64);
+    if(!process.env.BASELINE) assert.equal(mem.marks+mem.measures,0,'unexpected persistent User Timing entries');
     if(phase==='fresh') assert.equal(mem.undo+mem.redo+mem.historyBytes,0);
     const sample={phase,commits:count,...mem,heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,
       dom:await cdp.send('Memory.getDOMCounters')};
