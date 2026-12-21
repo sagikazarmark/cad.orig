@@ -8,6 +8,7 @@ review [design attribution and redistribution blockers](docs/m1/distribution.md)
 before sharing. These are unqualified mechanical designs. Check the fit tray,
 clearance coupon and fasteners before committing to a full print.
 
+[Dioxus Viewport · M4.25 staging decision](docs/m4.25/decision.md) ·
 [Modular subrack · private M4 study](docs/m4/demo.md) · [M4 decision](docs/m4/decision.md) ·
 [M4 replay](docs/m4/testing.md) · [Fit test card](docs/m4/test-card.md) ·
 [M3.5 decision](docs/m3.5/decision.md) · [Replay](docs/m3.5/testing.md) ·

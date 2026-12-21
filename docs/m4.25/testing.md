@@ -148,3 +148,15 @@ default. The historical `check35.sh release` assumes the old package
 names in check25 and dependency audits. It was not the candidate gate.
 No new Firefox, WPE, Safari, physical-display, Desktop or Dioxus Native
 run. Software WebGPU success is functional evidence only.
+
+## Reading the result
+
+`just summary` exits unsuccessfully on failed data checks, such as a
+missing release sample, changed geometry during a warm move, nonzero
+inverse-cycle drift or a retention limit violation. It prints each
+33 ms verdict and marks timing increases over 10% for investigation.
+A successful exit validates the archived report, including its recorded
+misses. It does not grant performance approval. The parent CI runs that
+offline report, actionlint, the clean standalone check and the independent
+consumer. The SDK and GPU measurements reported here were local runs,
+outside hosted CI.

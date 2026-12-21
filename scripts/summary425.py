@@ -124,6 +124,8 @@ if root.resolve() == Path("docs/m4.25/evidence").resolve():
     assert read("probe")["browser"] == devices[0][1]
     for build in ("base", "candidate"):
         assert read(build+"-soak") == read("reverse/"+build+"-soak")
+        for prefix in ("", "reverse/"):
+            assert read(prefix+build+"-virtual")["summary"]["browser"] == devices[0][1]
     assert sizes == read("reverse/sizes")
 
 if (root/"probe.json").exists():
