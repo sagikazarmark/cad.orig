@@ -1,0 +1,208 @@
+{
+  "project_version": 2,
+  "id": "0000000000000000000000000000003a",
+  "name": "A1 after edits",
+  "active": "0000000000000000000000000000009e",
+  "documents": [
+    {
+      "id": "0000000000000000000000000000009e",
+      "name": "Design",
+      "revision": 1,
+      "design": {
+        "format_version": 1,
+        "model": "gridfinity-layout",
+        "model_version": 1,
+        "parameters": {
+          "plate": {
+            "profile": "PS1",
+            "width": 3,
+            "depth": 2
+          },
+          "bins": [
+            {
+              "id": "a",
+              "x": 0,
+              "y": 0,
+              "turns": 0,
+              "bin": {
+                "profile": "PS1",
+                "width": 2,
+                "depth": 1,
+                "height": 3,
+                "wall": 1.2,
+                "floor": 2.25,
+                "lip": true,
+                "columns": 1,
+                "rows": 1
+              }
+            },
+            {
+              "id": "b",
+              "x": 2,
+              "y": 0,
+              "turns": 0,
+              "bin": {
+                "profile": "PS1",
+                "width": 1,
+                "depth": 2,
+                "height": 3,
+                "wall": 1.2,
+                "floor": 2.25,
+                "lip": true,
+                "columns": 1,
+                "rows": 1
+              }
+            },
+            {
+              "id": "c",
+              "x": 0,
+              "y": 1,
+              "turns": 0,
+              "bin": {
+                "profile": "PS1",
+                "width": 1,
+                "depth": 1,
+                "height": 3,
+                "wall": 1.2,
+                "floor": 2.25,
+                "lip": true,
+                "columns": 1,
+                "rows": 1
+              }
+            },
+            {
+              "id": "d",
+              "x": 1,
+              "y": 1,
+              "turns": 0,
+              "bin": {
+                "profile": "PS1",
+                "width": 1,
+                "depth": 1,
+                "height": 3,
+                "wall": 1.2,
+                "floor": 2.25,
+                "lip": true,
+                "columns": 1,
+                "rows": 1
+              }
+            }
+          ]
+        }
+      },
+      "trashed": false,
+      "origin": null,
+      "plan": {
+        "version": 1,
+        "document": "0000000000000000000000000000009e",
+        "revision": 1,
+        "source": "7ec79d52673343de497c1efcff93f5a8cd0cc3d9f87728f570693b1f0e50ef85",
+        "profile": {
+          "version": 1,
+          "name": "Bambu Lab A1",
+          "bed": [
+            256000,
+            256000,
+            256000
+          ],
+          "printable": [
+            0,
+            0,
+            256000,
+            256000
+          ],
+          "edge": 5000,
+          "gap": 5000,
+          "keepouts": []
+        },
+        "plates": [
+          1
+        ],
+        "copies": [
+          {
+            "id": 1,
+            "occurrence": "plate",
+            "definition": "plate",
+            "geometry": "62c5d7339b4dab60df4828f8f7a6f4eee49b6bc9796c82dd58e5320853d41497",
+            "extra": false,
+            "included": true,
+            "allowed": 15,
+            "locked": false,
+            "plate": 1,
+            "turn": 0,
+            "xy": [
+              18500,
+              63000
+            ]
+          },
+          {
+            "id": 2,
+            "occurrence": "a",
+            "definition": "bin-1",
+            "geometry": "40a308722062fab0c5fc3cb00eee21eb8fe619ac43b6fbca527d56ef7f606dcd",
+            "extra": false,
+            "included": true,
+            "allowed": 15,
+            "locked": false,
+            "plate": 1,
+            "turn": 2,
+            "xy": [
+              25000,
+              155000
+            ]
+          },
+          {
+            "id": 3,
+            "occurrence": "b",
+            "definition": "bin-2",
+            "geometry": "d3ec132f4ab4d60a44bc1f75e4e634140b3751ac6b62004573e70e5cb40ae316",
+            "extra": false,
+            "included": true,
+            "allowed": 15,
+            "locked": false,
+            "plate": 1,
+            "turn": 0,
+            "xy": [
+              196000,
+              63000
+            ]
+          },
+          {
+            "id": 4,
+            "occurrence": "c",
+            "definition": "bin-3",
+            "geometry": "c84a2a77a26f6b1a36fd7507e232e7a5ad23da57f3856120dda5272e2a5f44b2",
+            "extra": false,
+            "included": true,
+            "allowed": 15,
+            "locked": false,
+            "plate": 1,
+            "turn": 0,
+            "xy": [
+              149500,
+              161992
+            ]
+          },
+          {
+            "id": 5,
+            "occurrence": "d",
+            "definition": "bin-3",
+            "geometry": "c84a2a77a26f6b1a36fd7507e232e7a5ad23da57f3856120dda5272e2a5f44b2",
+            "extra": false,
+            "included": true,
+            "allowed": 15,
+            "locked": false,
+            "plate": 1,
+            "turn": 0,
+            "xy": [
+              196000,
+              159369
+            ]
+          }
+        ],
+        "next_copy": 6,
+        "next_plate": 2
+      }
+    }
+  ]
+}

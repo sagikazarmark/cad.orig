@@ -1,0 +1,108 @@
+"""Private CLI controls. No geometry readers or optional browser dependencies."""
+import json
+from hashlib import sha256
+import os
+from pathlib import Path
+import subprocess
+import sys
+from zipfile import ZipFile
+from io import BytesIO
+
+cad = Path(os.environ.get("CARGO_TARGET_DIR","target"))/"release/cad"
+root = Path(sys.argv[1])
+root.mkdir(exist_ok=True,parents=True)
+
+
+def run(*args, fail=False):
+    p = subprocess.run([cad,"prepare",*args,"--json"],capture_output=True,check=False)
+    assert p.returncode == int(fail), (args,p.stderr[:500])
+    return json.loads(p.stderr if fail else p.stdout)
+
+
+def save(name, value):
+    path = root/name
+    path.write_text(json.dumps(value))
+    return path
+
+
+def arrange(name,source,*args):
+    report = run("arrange",source,*args,"--out",root/name)
+    path = root/name/"project.cadproject.json"
+    assert run("inspect",path) == report
+    return path,report
+
+
+grid,report = arrange("grid","examples/gridfinity-layout.json","--printer","a1")
+assert report["plates"] == [{"plate":1,"quantity":5}] and report["valid"]
+assert [c["size_mm"][:2] for c in report["copies"]] == [[126,84],[83.5,41.5],[41.5,83.5],[41.5,41.5],[41.5,41.5]]
+assert run("validate",grid)==report
+assert run("export",grid,"--plate","1","--out",root/"default")==report
+save("default-report.json",report)
+small,multi = arrange("small","examples/gridfinity-layout.json","--bed","150","150","256")
+assert sum(a*b for a,b,*_ in [c["size_mm"] for c in multi["copies"]])>140**2
+assert [p["quantity"] for p in multi["plates"]]==[3,2]
+run("export",small,"--all","--out",root/"multi")
+assert run("export",small,"--plate","2","--out",root/"single")["partial"]
+save("multi-report.json",multi)
+for name in ("subrack","subrack-fork","subrack-coupon","mount"):
+    path,r=arrange(name,"examples/"+name+".json")
+    if name in ("mount","subrack-coupon"):
+        assert r["valid"] and r["requested"]==(3 if name=="mount" else 4)
+        run("export",path,"--plate","1","--out",root/(name+"-file"))
+    else:
+        assert r["copies"][0]["size_mm"][0]==420 and r["unplaced"]==r["requested"]
+        run("export",path,"--all","--out",root/"rejected",fail=True)
+short,r=arrange("short","examples/gridfinity-layout.json","--bed","256","256","10")
+assert r["unplaced"]==4
+run("export",short,"--all","--out",root/"rejected",fail=True)
+assert run("export",short,"--plate","1","--out",root/"partial")["partial"]
+assert not (root/"rejected").exists()
+for i,mutation in enumerate(("revision","duplicate","deleted","tamper","overlap","stale","future","wrong_doc","overflow")):
+    project=json.loads(grid.read_text())
+    d=project["documents"][0]
+    plan=d["plan"]
+    copies=plan["copies"]
+    if mutation=="revision": d["revision"]+=2
+    if mutation=="duplicate": copies.append(copies[-1])
+    if mutation=="deleted": copies.pop()
+    if mutation=="tamper": copies[0]["geometry"]="a"*64
+    if mutation=="overlap": copies[-1]["xy"]=copies[-2]["xy"]
+    if mutation=="stale": d["design"]["parameters"]["bins"].reverse()
+    if mutation=="future": plan["version"]=2
+    if mutation=="wrong_doc": plan["document"]="f"*32
+    if mutation=="overflow": plan["profile"]["gap"]=2**63-1
+    bad=save(f"invalid{i}.json",project)
+    run("export",bad,"--plate","1","--out",root/"rejected",fail=True)
+    if mutation=="stale":
+        fixed,_=arrange("fixed",bad,"--review")
+        after=json.loads(fixed.read_text())["documents"][0]["plan"]["copies"]
+        assert [(c["id"],c["occurrence"],c["geometry"]) for c in after]==[(c["id"],c["occurrence"],c["geometry"]) for c in copies]
+assert not (root/"rejected").exists()
+marker="private55"
+project=json.loads((root/"mount/project.cadproject.json").read_text())
+source=project["documents"][0]
+design=source["design"]
+design["parameters"]["instances"][0]["name"]=marker
+project["name"]=source["name"]=marker
+design["parameters"]["definitions"][0]["id"]=marker
+fixture=json.loads(Path("examples/reference.json").read_text())["parameters"]["definitions"][0]["component"]
+ref=fixture["parameters"]
+ref["step"]=ref["step"].replace("asymmetric.step","private55.step")
+ref["sha256"]=sha256(ref["step"].encode()).hexdigest()
+design["parameters"]["definitions"][-1]["component"]=fixture
+for c in design["parameters"]["instances"]:
+    if c["definition"]=="plate": c["definition"]=marker
+inactive=json.loads(grid.read_text())["documents"][0]
+inactive["name"]=marker
+project["documents"].append(inactive)
+project["id"]="cafe"*8
+rebound,_=arrange("private",save("private.json",project),"--review")
+public=run("export",rebound,"--all","--out",root/"public")
+with ZipFile(root/"public/plates.zip") as z:
+    assert z.namelist()==["plate-001.3mf"] and not z.comment
+    with ZipFile(BytesIO(z.read(z.namelist()[0]))) as inner:
+        assert not inner.comment
+        data=json.dumps(public).encode()+b"".join(x.filename.encode()+x.comment+inner.read(x) for x in inner.infolist())
+        for token in [marker,project["id"],source["id"],inactive["id"],"clearance","spacer","/home/"]:
+            assert token.encode() not in data
+print("Plan controls passed: PS1, spill, partial, quantity, rack, stale source, privacy")

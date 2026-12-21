@@ -1,0 +1,225 @@
+// Isolated loopback only. No slicer or network integration.
+import {chromium} from 'playwright';
+import {serve,args} from './browser05.mjs';
+import {observe} from './gestures3.mjs';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {resolve} from 'node:path';
+import {execFileSync} from 'node:child_process';
+
+const root=resolve(process.env.RESULTS||fs.mkdtempSync('out/prepare55-'));
+fs.mkdirSync(root,{recursive:true});
+console.log(root);
+const profile=fs.mkdtempSync(root+'/profile-');
+const mode=process.argv[2]||'tour', dist=resolve(process.env.DIST||'dist');
+const server=await serve(dist,{'Cache-Control':'no-store'});
+let context,p;
+const errors=[];
+const button=name=>p.locator('#workspace').getByRole('button',{name,exact:true});
+const click=name=>button(name).click();
+const wait=()=>p.waitForFunction(()=>probe.engine()?.can_export && probe.frames()[0]?.revision===probe.engine().accepted);
+const saved=()=>p.waitForFunction(()=>document.querySelector('#save-status')?.textContent==='Saved locally');
+async function start(route='',old=false){
+  await context?.close();
+  context=await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROME,args,
+    viewport:{width:1440,height:960}});
+  await context.addInitScript(observe);
+  await context.addInitScript(()=>{
+    Object.defineProperty(navigator,'gpu',{value:undefined});
+    const orig=HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click=function(){probe.anchor=performance.now();return orig.call(this)};
+    for (const name of ['click','pointermove','pointerup']) document.addEventListener(name,()=>probe[name]=performance.now(),true);
+  });
+  p=await context.newPage();
+  p.setDefaultTimeout(15000);
+  p.on('dialog',d=>d.accept());
+  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message.slice(0,200))});
+  p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,320))});
+  const folder=old?resolve(process.env.M5_DIST):dist;
+  await p.route('**/*',async r=>{
+    const url=new URL(r.request().url());
+    if(url.origin!==server.root)return r.abort();
+    const file=resolve(folder,'.'+url.pathname+(url.pathname.endsWith('/')?'index.html':''));
+    if(!file.startsWith(folder+'/')||!fs.existsSync(file))return r.fulfill({status:404});
+    return r.fulfill({path:file,headers:{'Cache-Control':'no-store'}});
+  });
+  await p.goto(server.root+'/studio/?debug'+route);
+  await p.locator('#projects').waitFor();
+}
+async function enter(){
+  await wait();await p.click('#prepare');await p.locator('#bed').waitFor();
+}
+async function download(loc,name){
+  const [file]=await Promise.all([p.waitForEvent('download'),loc.click()]);
+  await file.saveAs(root+'/'+name);
+  return file.suggestedFilename();
+}
+const shot=name=>p.screenshot({path:`${root}/${name}.png`});
+async function move(id,dx,dy,esc=false){
+  const b=await p.locator('#copy-'+id).boundingBox();
+  const x=b.x+b.width/2,y=b.y+b.height/2;
+  await p.mouse.move(x,y);await p.mouse.down();
+  await p.mouse.move(x+dx,y+dy,{steps:5});
+  if(esc)await p.keyboard.press('Escape');
+  await p.mouse.up();await p.evaluate(()=>probe.settle());
+}
+const poses=()=>p.locator('.prep-copy').evaluateAll(ns=>ns.map(n=>n.getAttribute('style')));
+const gpu=()=>p.evaluate(()=>[probe.traffic.length,probe.frames()[0].total.geometry.uploads,probe.engine().capacity]);
+async function record(){
+  return p.evaluate(async()=>{
+    const read=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+    const db=await read(indexedDB.open('part-studio'));
+    const rows=await read(db.transaction('projects').objectStore('projects').getAll());
+    db.close();return rows;
+  });
+}
+async function tour(){
+  await start('&model=washer');await wait();
+  await p.locator('#import').setInputFiles('examples/gridfinity-layout.json');
+  await p.waitForFunction(()=>probe.engine()?.manifest?.configuration?.model==='gridfinity-layout');
+  await enter();await p.selectOption('select[aria-label=Printer]','Bambu Lab A1');
+  await p.click('#arrange');await p.locator('#copy-5').waitFor();
+  const initial=await poses();assert.equal(initial.length,5);
+  await p.locator('#export-plate').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+  await shot('arranged');
+  await download(p.locator('#export-plate'),'default.3mf');
+  const before=await gpu();
+  await move(4,-35,-35,true);assert.deepEqual(await poses(),initial);
+  await move(4,38,0);
+  assert.ok(await p.locator('#export-plate').isDisabled());
+  assert.match(await p.locator('#workspace').innerText(),/collision/);
+  await shot('collision');await p.click('#plan-undo');assert.deepEqual(await poses(),initial);
+  await move(4,0,-24);await move(5,0,-18);
+  const changed=await poses();assert.deepEqual(changed.slice(0,3),initial.slice(0,3));
+  assert.notEqual(changed[3],initial[3]);assert.notEqual(changed[4],initial[4]);
+  await click('Duplicate');await p.getByText('Unplaced · 1',{exact:true}).waitFor();
+  assert.ok(await p.locator('#export-plates').isDisabled());
+  await p.click('#plan-undo');assert.equal((await poses()).length,5);
+  await p.locator('.prep-row').nth(1).click();
+  await click('Rotate 90°');
+  for(const [name,value] of [['X','25'],['Y','155']]){
+    const input=p.locator('#workspace').getByLabel(name,{exact:true});
+    await input.fill(value);await input.press('Tab');
+  }
+  await click('Validate');
+  assert.ok(await p.locator('#export-plate').isEnabled());
+  assert.deepEqual(await gpu(),before);
+  await click('Perspective');await p.locator('#workspace canvas').waitFor();
+  await p.evaluate(()=>probe.settle());await shot('perspective');
+  await click('Bed view');await click('Save plan');await saved();
+  await download(button('Private backup'),'backup.json');
+  const backup=JSON.parse(fs.readFileSync(root+'/backup.json'));
+  const doc=backup.documents[0];assert.equal(doc.revision,1);
+  assert.deepEqual(doc.design,JSON.parse(fs.readFileSync('examples/gridfinity-layout.json')));
+  assert.equal(doc.plan.copies[1].turn,2);
+  const final=await poses();const rows=await record();
+  if(process.env.M5_DIST){
+    await start('',true);
+    await p.getByText(/Invalid project JSON/).first().waitFor();
+    assert.deepEqual(await record(),rows);
+  }
+  await start();await saved();await enter();
+  assert.deepEqual(await poses(),final);
+  assert.equal(await download(p.locator('#export-plate'),'edited.3mf'),'plate.3mf');
+  await download(p.locator('#export-plates'),'edited.zip');
+  await p.setViewportSize({width:390,height:844});await shot('narrow');
+  assert.ok(await p.locator('.prepare').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  const cad=process.env.CAD||'target/release/cad';
+  const report=execFileSync(cad,['prepare','export',root+'/backup.json','--plate','1','--out',root+'/replay','--json']);
+  fs.writeFileSync(root+'/edited-report.json',report);
+  await p.setViewportSize({width:1440,height:960});
+  await click('← Design');
+  await p.click('#projects');
+  const multi=process.env.MULTI||'examples/prepare-small.cadproject.json';
+  await p.getByLabel('Import project',{exact:true}).setInputFiles(multi);
+  await p.waitForFunction(()=>document.querySelector('#save-status')?.textContent==='Saved locally' &&
+    document.querySelector('#projects').textContent.includes('Two plates'));
+  if(await p.locator('#library').count())await p.click('#close-projects');
+  await enter();await click('Plate 2 · 2');
+  assert.equal((await poses()).length,2);
+  await shot('multi');await download(p.locator('#export-plates'),'multi.zip');
+  await start('&model=modular-subrack');await enter();await p.click('#arrange');
+  await p.getByText(/Oversize restricted/).first().waitFor();
+  assert.ok(await p.locator('#export-plates').isDisabled());await shot('oversize');
+  assert.deepEqual(errors,[]);
+  console.log('Passed: five copies, collision, undo, local moves, rotation, persistence, CLI replay');
+}
+async function setup(){
+  await start('&model=gridfinity-layout');await enter();await p.click('#arrange');
+  await click('+ Plate');await click('Plate 1 · 5');
+  await p.locator('.prep-row').nth(3).click();
+  await click('Save plan');await saved();
+}
+async function bench(){
+  await setup();
+  const samples=[];
+  await p.evaluate(()=>{
+    // End local intervals at the first DOM update in the workspace.
+    new MutationObserver(()=>{probe.dom=performance.now()}).observe(document.querySelector('#workspace'),
+      {subtree:true,attributes:true,childList:true,characterData:true});
+  });
+  for(let n=0;n<20;n++){
+    const row={};
+    async function time(key,action,type='click'){
+      await action();
+      await p.evaluate(()=>probe.settle());
+      row[key]=await p.evaluate(k=>probe.dom-probe[k],type);assert.ok(row[key]>=0,key);
+    }
+    await time('plan',()=>p.click('#arrange'));
+    await time('validate',()=>click('Validate'));
+    await time('switch',()=>click('Plate 2 · 0'));
+    await click('Plate 1 · 5');
+    await time('turn',()=>click('Rotate 90°'));
+    const b=await p.locator('#copy-4').boundingBox();
+    const x=b.x+b.width/2,y=b.y+b.height/2;
+    await p.mouse.move(x,y);await p.mouse.down();await p.evaluate(()=>probe.settle());
+    await time('drag',()=>p.mouse.move(x,y-12),'pointermove');
+    await time('drop',()=>p.mouse.up(),'pointerup');
+    await download(p.locator('#export-plate'),'last.3mf');
+    Object.assign(row,await p.evaluate(()=>({export:probe.anchor-probe.click,worker:probe.engine().artifact.ms})));
+    samples.push(row);
+  }
+  fs.writeFileSync(root+'/bench.json',JSON.stringify(samples,null,1)+'\n');
+}
+async function soak(){
+  await setup();
+  const cdp=await context.newCDPSession(p);
+  const initial=await poses(), first=await gpu(), rows=await record(), samples=[];
+  for(let i=100;i<=1000;i+=100){
+    await p.evaluate(async()=>{
+      const buttons=()=>[...document.querySelectorAll('#workspace button')];
+      for(let j=0;j<10;j++){
+        for(const label of ['Rotate 90°','Undo','Duplicate','Undo','Lock','Undo','Plate 2 · 0','Plate 1 · 5','Remove','Undo']){
+          const el=buttons().find(el=>el.textContent===label);
+          if(!el||el.disabled)throw Error(label);
+          el.click();await new Promise(requestAnimationFrame);
+        }
+      }
+      await probe.settle();
+    });
+    await click('Save plan');await saved();await p.evaluate(()=>probe.settle());
+    assert.deepEqual(await poses(),initial);assert.deepEqual(await gpu(),first);
+    const records=await record();assert.deepEqual(records,rows);
+    await cdp.send('HeapProfiler.collectGarbage');
+    const counters=await p.evaluate(async()=>{
+      const m=await import('/studio/studio.js'),f=probe.frames()[0];
+      return {live:m.live_bytes(),blocks:m.live_count(),frames:probe.frames().length,
+        uploads:f.total.geometry.uploads,worker:probe.engine().capacity,entries:f.entries,resident:f.residentBytes};
+    });
+    const usage=await cdp.send('Storage.getUsageAndQuota',{origin:server.root});
+    samples.push({i,...counters,records:records.length,stored:records[0].body.length,
+      db:usage.usageBreakdown.find(v=>v.storageType==='indexeddb')?.usage,
+      heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,dom:await cdp.send('Memory.getDOMCounters')});
+    fs.writeFileSync(root+'/soak.json',JSON.stringify(samples,null,1)+'\n');
+  }
+}
+try{
+  await ({tour,bench,soak})[mode]();
+  assert.deepEqual(errors,[]);
+}catch(e){
+  if(p&&!p.isClosed()){
+    console.error((await p.locator('body').innerText()).slice(-920));
+    await shot('failure');
+  }
+  throw e;
+}finally{await context?.close();server.close()}
