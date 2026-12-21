@@ -45,7 +45,14 @@ impl Build for Collar {
 }
 
 fn generate(cache: &mut BuildCache, design: &Design, revision: u32, quality: Quality) -> Job {
-    Job::generate_cached::<Collar>(design, revision, quality, || 0., cache).unwrap()
+    let job = Job::generate_cached::<Collar>(design, revision, quality, || 0., cache).unwrap();
+    for (index, part) in job.assembly.parts.iter().enumerate() {
+        assert_eq!(
+            job.manifest["parts"][index]["volume_mm3"],
+            part.solid.volume()
+        );
+    }
+    job
 }
 
 fn probe(solid: &Solid, height: f64, pose: Pose) {

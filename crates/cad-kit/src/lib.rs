@@ -138,8 +138,11 @@ impl Assembly {
         a.place(index, Pose::default());
         a
     }
-    fn validate(&self) -> Result<()> {
+    // Keep exact volumes for this job only. Meshing changes triangulation,
+    // but leaves the analytic solids used for validation and export intact.
+    fn validate(&self) -> Result<Vec<f64>> {
         let mut ids = HashSet::new();
+        let mut volumes = Vec::with_capacity(self.parts.len());
         ensure!(self.parts.iter().any(|p| !p.reference), "No printable part");
         for (index, p) in self.parts.iter().enumerate() {
             ensure!(
@@ -151,13 +154,13 @@ impl Assembly {
                 "Unsafe or duplicate part ID: {}",
                 p.id
             );
+            let volume = p.solid.volume();
             ensure!(
-                p.print.valid()
-                    && p.solid.volume() > 0.
-                    && self.instances.iter().any(|i| i.part == index),
+                p.print.valid() && volume > 0. && self.instances.iter().any(|i| i.part == index),
                 "Invalid or unplaced part {}",
                 p.id
             );
+            volumes.push(volume);
         }
         ensure!(
             self.instances
@@ -165,7 +168,7 @@ impl Assembly {
                 .all(|i| i.part < self.parts.len() && i.pose.valid()),
             "Invalid placement"
         );
-        Ok(())
+        Ok(volumes)
     }
 }
 
@@ -234,7 +237,7 @@ impl Job {
         let mut run = || -> Result<Self> {
             let mut pending = cache.begin_job();
             let assembly = params.build_cached(&mut pending)?;
-            assembly.validate()?;
+            let volumes = assembly.validate()?;
             let built = now();
             let meshes = assembly
                 .parts
@@ -268,10 +271,10 @@ impl Job {
                 });
             }
             let scene = Scene::new(bodies).map_err(anyhow::Error::msg)?;
-            let parts=assembly.parts.iter().zip(&meshes).map(|(p,m)|{
+            let parts=assembly.parts.iter().zip(&meshes).zip(volumes).map(|((p,m),volume)|{
                 let [lo,hi]=p.solid.bounding_box();
                 json!({"id":p.id,"name":p.name,"reference":p.reference,"print":p.print,"color":p.color,
-                    "bounds":[lo.to_array(),hi.to_array()],"volume_mm3":p.solid.volume(),"triangles":m.indices.len()/3})
+                    "bounds":[lo.to_array(),hi.to_array()],"volume_mm3":volume,"triangles":m.indices.len()/3})
             }).collect::<Vec<_>>();
             let mut manifest = json!({
                 "configuration":design,"diagnostics":issues,"parts":parts,"instances":assembly.instances,
