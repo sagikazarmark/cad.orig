@@ -3,6 +3,7 @@ use parameters::{Design, Diagnostic, Spec};
 pub mod assembly;
 mod enclosure;
 mod gauge;
+pub mod project;
 mod rack;
 pub mod subrack;
 mod washer;
