@@ -34,7 +34,7 @@ pub(super) enum Action {
     },
 }
 
-fn bytes(path: &Path, max: usize) -> Result<Vec<u8>, String> {
+pub(super) fn bytes(path: &Path, max: usize) -> Result<Vec<u8>, String> {
     let mut buf = Vec::new();
     File::open(path)
         .and_then(|f| f.take(max as u64 + 1).read_to_end(&mut buf))
@@ -44,13 +44,13 @@ fn bytes(path: &Path, max: usize) -> Result<Vec<u8>, String> {
     }
     Ok(buf)
 }
-fn save(out: &Path, name: &str, bytes: &[u8]) -> Result<(), String> {
+pub(super) fn save(out: &Path, name: &str, bytes: &[u8]) -> Result<(), String> {
     let dir = output_dir(out).map_err(|_| "Use a fresh safe output directory")?;
     File::create_new(dir.join(name))
         .and_then(|mut f| f.write_all(bytes))
         .map_err(|e| format!("Cannot write private output: {e}"))
 }
-fn id() -> Result<String, String> {
+pub(super) fn id() -> Result<String, String> {
     let mut buf = [0; 16];
     getrandom::fill(&mut buf).map_err(|_| "Cannot allocate identity")?;
     Ok(format!("{:032x}", u128::from_le_bytes(buf)))

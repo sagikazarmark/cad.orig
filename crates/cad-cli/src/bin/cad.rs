@@ -4,6 +4,8 @@ use cadrum::Solid;
 use clap::{Args, Parser, Subcommand};
 use parameters::{Design, Diagnostic, Spec};
 use serde_json::{Value, json};
+#[path = "cad/prepare.rs"]
+mod prepare;
 #[path = "cad/project.rs"]
 mod project;
 use std::{
@@ -26,6 +28,9 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Arrange, inspect, validate and export the active document's manufacturing plan.
+    #[command(subcommand)]
+    Prepare(prepare::Action),
     /// Manage private .cadproject.json backups; outputs may include original STEP headers.
     #[command(subcommand)]
     Project(project::Action),
@@ -130,6 +135,7 @@ fn print_diagnostics(diagnostics: &[Diagnostic]) {
 
 fn run(cli: Cli) -> Checked<()> {
     match cli.command {
+        Command::Prepare(action) => prepare::run(action, cli.json)?,
         Command::Project(action) => project::run(action, cli.json)?,
         Command::List => {
             let catalog = generators::catalog();
