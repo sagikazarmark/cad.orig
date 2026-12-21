@@ -86,6 +86,7 @@ def memory(files):
             *(b[k] for k in ("live","ui","worker","heap","historyBytes")),cancel["live"]-b["live"],fresh["live"])
         if path.stem.startswith("after-") and b["commits"]>=200:
             for s in d["samples"]:
+                assert s["marks"]==s["measures"]==0
                 if s["commits"]<200 or s["phase"]=="fresh":
                     continue
                 assert abs(s["live"]-a["live"])<=65536 and abs(s["count"]-a["count"])<=256

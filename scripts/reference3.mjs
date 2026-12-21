@@ -134,8 +134,27 @@ try {
     await p.setInputFiles('#import',{name:'changed.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(invalid))});
     await p.waitForFunction(()=>document.querySelector('.inputs [role=alert]')?.innerText.includes('sha256'));
     assert.deepEqual((await ready()).configuration,attached.configuration);
-    await change('replace',()=>p.setInputFiles('#import','examples/attached.json'),false);
+    const clean=await change('replace',()=>p.setInputFiles('#import','examples/attached.json'),false);
     assert.equal(await p.locator('#source-save,#source-export').count(),0);
+    // The exported three-solid STEP passes preflight but must fail in OCCT.
+    await p.setInputFiles('#reference',`${out}/assembly.step`);
+    await p.waitForFunction(()=>JSON.parse(document.querySelector('main').dataset.engine).failure==='Modeling');
+    const failed=await p.evaluate(()=>JSON.parse(document.querySelector('main').dataset.engine));
+    assert.equal(failed.accepted,clean.revision);
+    assert(await p.isDisabled('#export') && await p.isDisabled('#bundle'));
+    assert(await p.isVisible('#source-save'));
+    log.multiSolid={status:failed.status,accepted:failed.accepted};
+    assert.deepEqual((await change('undo multi-solid',()=>button('Undo').click())).configuration,clean.configuration);
+    const original=await readFile(source,'ascii');
+    const n=original.match(/#\d+\s*=/g).length;
+    const padded=total=>original.replace('DATA;', 'DATA;\n'+Array.from({length:total-n},
+        (_,i)=>`#${10000+i}=CARTESIAN_POINT('',(0.,0.,0.));\n`).join('')).padEnd(262144);
+    const importText=text=>p.setInputFiles('#reference',{name:'boundary.step',mimeType:'model/step',buffer:Buffer.from(text)});
+    await importText(padded(4097));
+    await p.waitForFunction(()=>document.querySelector('.inputs [role=alert]')?.innerText.includes('4096'));
+    const edge=await change('at both inclusive limits',()=>importText(padded(4096)),false);
+    assert.equal(edge.configuration.parameters.definitions.at(-1).component.parameters.step,padded(4096));
+    assert.deepEqual((await change('undo at limits',()=>button('Undo').click())).configuration,clean.configuration);
   }
   assert(log.requests.every(([method,url])=>method==='GET' && url.startsWith(server.root+'/')));
   assert.deepEqual(errors,[]);

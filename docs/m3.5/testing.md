@@ -48,8 +48,10 @@ npm ci
 
 The measured baseline used the already built tree after
 `sha256sum -c docs/m3/evidence/tests/assets.sha256` and a whole-tree
-copy. The final clean archive used separate target and dist directories
-and a copy of the SDK `target/worker` cache. The gate runs, in order:
+copy. The final clean archive used a fresh `dist`, a copy of the SDK
+`target/worker` cache and the absolute checkout target with refreshed
+source timestamps. The example uses a separate target for isolation.
+The gate runs, in order:
 
 ```sh
 SOFTWARE=1 sh scripts/check3.sh

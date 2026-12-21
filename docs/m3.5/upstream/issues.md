@@ -30,6 +30,18 @@ URL, author, title and state. No dependency changes.
 
 ## Prior art and controls
 
+* [Dioxus PR 5921](https://github.com/DioxusLabs/dioxus/pull/5921)
+  explicitly addresses unbounded User Timing entries by clearing marks
+  and measures after recording them. Merged as `b2c3ea6` on 2026-10-15;
+  verified `clear_marks` and `clear_measures` in main. Latest GitHub
+  release `v0.7.12` diverges from that merge and still uses `tracing-wasm`.
+  The locked 0.7.10 logger uses `tracing-wasm` 0.2.1; the latter's manifest
+  repository `storyai/tracing-wasm` returned 404. Searched all-state issues
+  and PRs (`tracing-wasm`, `performance.mark`, `clearMarks`, `tracing-wasm
+  memory`). No duplicate filing. [Evidence](../memory.md) includes
+  V8 node totals and timing entry counts. Reconsider `launch_cfg` when a
+  compatible release carries the cleanup, no timing entries accumulate and
+  Studio diagnostics, panic reporting and soak still work.
 * [Dioxus #5671](https://github.com/DioxusLabs/dioxus/issues/5671)
   covers mapped stores; [PR 5711](https://github.com/DioxusLabs/dioxus/pull/5711)
   merged. [Open PR 5716](https://github.com/DioxusLabs/dioxus/pull/5716)

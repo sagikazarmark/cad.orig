@@ -67,7 +67,11 @@ warnings. CLI file formats and compatibility are unchanged.
   generate through each inclusive limit; reject above it. Corrupted
   digest and malformed text must fail before recovery. The browser
   separately checks oversized, malformed and changed-digest inputs,
-  history, replacement and reopening. The [kernel test](../../crates/generators/src/assembly/reference.rs)
+  history, replacement and reopening. It also reimports the three-solid
+  manufacturing STEP, checks the worker failure, last accepted revision
+  and disabled geometry downloads, undoes the failed import, rejects a
+  4,097-record file and loads one at **both** inclusive limits.
+  The [kernel test](../../crates/generators/src/assembly/reference.rs)
   exercises inches and a two-solid input that passes envelope validation
   and fails generation. See [all limits](../m3/references.md#limits-and-recovery)
   including 384 KiB per assembly, 256 faces and trusted-input restrictions.
