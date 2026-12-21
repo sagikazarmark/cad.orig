@@ -20,4 +20,4 @@ serde_json.workspace=true
 wasm-bindgen.workspace=true
 wasm-bindgen-futures="0.4"
 js-sys="0.3"
-web-sys={version="0.3",features=["Location","UrlSearchParams","FileList","File","HtmlInputElement","HtmlAnchorElement","Url","Blob","console"]}
+web-sys={version="0.3",features=["Location","UrlSearchParams","FileList","File","HtmlInputElement","HtmlAnchorElement","Url","Blob","console","Crypto","History","KeyboardEvent","BeforeUnloadEvent","BlobPropertyBag"]}

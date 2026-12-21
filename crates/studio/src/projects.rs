@@ -10,14 +10,121 @@ use wasm_bindgen_futures::JsFuture;
 #[wasm_bindgen(module = "/src/store.js")]
 extern "C" {
     fn storage(op: &str, id: &str, head: &JsValue, body: &str, name: &str) -> js_sys::Promise;
-    fn delay(ms: u32) -> js_sys::Promise;
-    fn protect(on: bool);
-    fn newId() -> String;
-    fn focusProjects();
-    fn projectRoute();
-    fn downloadProject(body: &str);
 }
 
+fn delay(ms: i32) -> js_sys::Promise {
+    js_sys::Promise::new(&mut |resolve, reject| {
+        if let Err(e) = web_sys::window()
+            .unwrap()
+            .set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms)
+        {
+            let _ = reject.call1(&JsValue::NULL, &e);
+        }
+    })
+}
+fn new_id() -> String {
+    let mut bytes = [0; 16];
+    web_sys::window()
+        .unwrap()
+        .crypto()
+        .unwrap()
+        .get_random_values_with_u8_array(&mut bytes)
+        .unwrap();
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+fn project_route() -> Result<(), JsValue> {
+    let w = web_sys::window().unwrap();
+    let url = web_sys::Url::new(&w.location().href()?)?;
+    url.search_params().delete("model");
+    w.history()?
+        .replace_state_with_url(&JsValue::NULL, "", Some(&url.href()))
+}
+fn element(id: &str) -> Option<web_sys::HtmlElement> {
+    web_sys::window()?
+        .document()?
+        .get_element_by_id(id)?
+        .dyn_into()
+        .ok()
+}
+fn focus_projects() {
+    let cb = Closure::once_into_js(|| {
+        if let Some(button) = element("projects") {
+            let _ = button.focus();
+        }
+    });
+    let _ = web_sys::window()
+        .unwrap()
+        .request_animation_frame(cb.unchecked_ref());
+}
+fn download_project(body: &str) -> Result<(), JsValue> {
+    let a: web_sys::HtmlAnchorElement = web_sys::window()
+        .unwrap()
+        .document()
+        .unwrap()
+        .create_element("a")?
+        .dyn_into()?;
+    let options = web_sys::BlobPropertyBag::new();
+    options.set_type("application/json");
+    let blob = web_sys::Blob::new_with_str_sequence_and_options(
+        &js_sys::Array::of1(&body.into()),
+        &options,
+    )?;
+    let url = web_sys::Url::create_object_url_with_blob(&blob)?;
+    a.set_href(&url);
+    a.set_download("private.cadproject.json");
+    a.click();
+    spawn_forever(async move {
+        let _ = JsFuture::from(delay(10_000)).await;
+        let _ = web_sys::Url::revoke_object_url(&url);
+    });
+    Ok(())
+}
+
+fn use_project_keys(warn: bool) {
+    let keys = use_hook(|| {
+        let doc = web_sys::window().unwrap().document().unwrap();
+        let save = Closure::<dyn Fn(web_sys::KeyboardEvent)>::new(|e: web_sys::KeyboardEvent| {
+            if !e.is_composing()
+                && !e.default_prevented()
+                && (e.ctrl_key() || e.meta_key())
+                && e.key().eq_ignore_ascii_case("s")
+                && let Some(b) = element("project-shortcut")
+            {
+                e.prevent_default();
+                b.click();
+            }
+        });
+        doc.add_event_listener_with_callback("keydown", save.as_ref().unchecked_ref())
+            .unwrap();
+        std::rc::Rc::new((doc, save))
+    });
+    use_drop(move || {
+        keys.0
+            .remove_event_listener_with_callback("keydown", keys.1.as_ref().unchecked_ref())
+            .unwrap()
+    });
+    let listener = use_hook(|| {
+        std::rc::Rc::new(Closure::<dyn Fn(web_sys::BeforeUnloadEvent)>::new(
+            |e: web_sys::BeforeUnloadEvent| {
+                e.prevent_default();
+                e.set_return_value("true");
+            },
+        ))
+    });
+    let set = move |on: bool| {
+        let w = web_sys::window().unwrap();
+        let cb = listener.as_ref().as_ref().unchecked_ref();
+        if on {
+            w.add_event_listener_with_callback("beforeunload", cb)
+        } else {
+            w.remove_event_listener_with_callback("beforeunload", cb)
+        }
+        .unwrap();
+    };
+    let remove = set.clone();
+    use_drop(move || remove(false));
+    use_effect(use_reactive!(|warn| set(warn)));
+}
 fn confirm(text: &str) -> bool {
     web_sys::window()
         .unwrap()
@@ -164,8 +271,12 @@ impl Library {
     }
     pub fn backup(self) {
         self.save();
-        if let Some(p) = &self.0.peek().project {
-            downloadProject(&serde_json::to_string(p).unwrap());
+        if let Some(p) = &self.0.peek().project
+            && download_project(&serde_json::to_string(p).unwrap()).is_err()
+        {
+            let _ = web_sys::window()
+                .unwrap()
+                .alert_with_message("Backup download failed.");
         }
     }
     fn status(self, draft: bool) -> String {
@@ -275,7 +386,7 @@ impl Desk {
         }
         self.display();
         if local {
-            projectRoute();
+            let _ = project_route();
             if new {
                 self.library().save();
             }
@@ -294,7 +405,7 @@ impl Desk {
         if local && !consent() {
             return;
         }
-        match Project::new(newId(), &name, newId(), &title, (self.editor.design)()) {
+        match Project::new(new_id(), &name, new_id(), &title, (self.editor.design)()) {
             Ok(p) => self.install(p, local, None),
             Err(e) => self.notice(e),
         }
@@ -306,7 +417,7 @@ impl Desk {
         let Some(mut p) = self.library().0.peek().project.clone() else {
             return;
         };
-        p.id = newId();
+        p.id = new_id();
         self.install(p, local, None);
     }
     fn ticket(mut self) -> (u64, u64) {
@@ -396,7 +507,7 @@ impl Desk {
             match result.map_err(reason).and_then(read) {
                 Ok((mut p, head)) => {
                     if previous {
-                        p.id = newId();
+                        p.id = new_id();
                         self.install(p, false, None);
                         self.notice("Recovery · separate session copy. Download or save as copy.");
                     } else {
@@ -432,7 +543,7 @@ impl Desk {
                     if local && !consent() {
                         return;
                     }
-                    p.id = newId();
+                    p.id = new_id();
                     self.install(p, local, None);
                 }
                 Err(e) => self.notice(e),
@@ -472,7 +583,7 @@ impl Desk {
             match result {
                 Ok(_) => {
                     let mut s = state.write();
-                    s.project.as_mut().unwrap().id = newId();
+                    s.project.as_mut().unwrap().id = new_id();
                     s.head = None;
                     s.local = false;
                     s.dirty = true;
@@ -509,10 +620,10 @@ impl Desk {
         self.library().changed(true);
     }
     pub fn add(self, d: Design) {
-        self.edit(|p| p.add(newId(), "New document", d));
+        self.edit(|p| p.add(new_id(), "New document", d));
     }
     pub fn fork(self) {
-        self.edit(|p| p.derive(newId(), "Editable assembly", Kind::Fork));
+        self.edit(|p| p.derive(new_id(), "Editable assembly", Kind::Fork));
     }
 }
 
@@ -523,7 +634,7 @@ pub fn Switcher(desk: Desk, valid: bool) -> Element {
     let s = state.read();
     let status = library.status(!valid);
     let warn = s.dirty || s.writing || !valid;
-    use_effect(use_reactive!(|warn| protect(warn)));
+    use_project_keys(warn);
     let waiting = s.writing || s.deleting;
     let current = s
         .project
@@ -552,7 +663,7 @@ pub fn Switcher(desk: Desk, valid: bool) -> Element {
                 div{id:"library",role:"region",aria_label:"Projects",class:"fixed top-16 left-2 z-50 grid max-h-[78dvh] w-[min(26rem,94vw)] gap-3 overflow-auto rounded-box border border-base-300 bg-base-100 p-4 shadow-xl wrap-anywhere",
                     div{class:"flex items-center justify-between",
                         strong{class:"text-base","Projects"}
-                        button{class:"btn btn-sm",id:"close-projects",onclick:move |_|{state.write().open=false;focusProjects();},"Close"}
+                        button{class:"btn btn-sm",id:"close-projects",onclick:move |_|{state.write().open=false;focus_projects();},"Close"}
                     }
                     p{"Local to this browser profile and origin. Can be cleared. Keep private backups: names, trash and original STEP headers included. Switching resets undo and selection."}
                     if !s.notice.is_empty(){p{role:"status",class:"font-bold","{s.notice}"}}
@@ -631,7 +742,7 @@ pub fn Switcher(desk: Desk, valid: bool) -> Element {
                                     if let Some(n)=prompt("Rename document",&p.current().name){p.rename(&n)?;}Ok(())
                                 }),"Rename document"}
                                 button{class:"btn btn-sm",onclick:move |_|desk.edit(|p|{
-                                    if let Some(n)=prompt("Variant name","Variant"){p.derive(newId(),&n,Kind::Variant)?;}Ok(())
+                                    if let Some(n)=prompt("Variant name","Variant"){p.derive(new_id(),&n,Kind::Variant)?;}Ok(())
                                 }),"Duplicate document"}
                                 button{class:"btn btn-sm",onclick:move |_|desk.edit(|p|{p.first();Ok(())}),"Move first"}
                                 if generators::supports_materialize(&p.current().design.model){

@@ -20,8 +20,8 @@ pub struct Expansion {
     pub document: assembly::v2::Document,
     pub report: serde_json::Value,
     pub text: String,
-    key: &'static str,
-    prototype: Option<&'static [&'static str]>,
+    pub key: &'static str,
+    pub prototype: Option<&'static [&'static str]>,
 }
 
 impl Entry {

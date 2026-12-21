@@ -99,37 +99,3 @@ export async function storage(op, id, expected, body, name) {
     }
 }
 
-export function newId() {
-    return Array.from(crypto.getRandomValues(new Uint8Array(16)),
-        n => n.toString(16).padStart(2, '0')).join('');
-}
-export function projectRoute() {
-    const url = new URL(location.href);
-    url.searchParams.delete('model');
-    history.replaceState(null, '', url);
-}
-export const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-function warn(e) { e.preventDefault(); e.returnValue = true; }
-export function protect(on) {
-    if (on) window.addEventListener('beforeunload', warn);
-    else window.removeEventListener('beforeunload', warn);
-}
-export function focusProjects() {
-    requestAnimationFrame(() => document.getElementById('projects')?.focus());
-}
-document.addEventListener('keydown', event => {
-    if (event.isComposing || event.defaultPrevented || !(event.ctrlKey || event.metaKey)
-        || event.key.toLowerCase() !== 's') return;
-    const save = document.getElementById('project-shortcut');
-    if (save) {
-        event.preventDefault();
-        save.click();
-    }
-});
-export function downloadProject(text) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], {type:'application/json'}));
-    a.download = 'private.cadproject.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-}
