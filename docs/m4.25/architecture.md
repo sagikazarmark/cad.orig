@@ -16,8 +16,10 @@ resolves independently.
 `Mesh` is a prelude alias for Packet, so ordinary clients can supply indexed
 triangles without serialization or tessellation concepts. Body::new leaves
 optional tessellation unset. The low-level field and type still exist:
-cache equality includes effective tessellation and part IDs on separately
-decoded but otherwise equal meshes. Dropping those fields would require
+cache equality checks effective tessellation and, for separately decoded
+meshes, all streams including legacy `Packet::parts`. The current body
+part, instance ID and revision live in instance data and can change on
+a geometry cache hit. Dropping tessellation identity would require
 either coordinated features across all consumers or a second cache key.
 `Pose`, `Hit`, `Geometry`, `Scene` and `Body` retain their names.
 `Scene::single` retains the validated-input precondition; use `try_single`
@@ -36,6 +38,22 @@ to reuse resident buffers. Do not promise constant-time arbitrary rotations.
 Use absolute poses from Begin; lock all linked frames; see the inherited
 [host contract](../m3/viewport.md). The demo re-orthogonalizes rotations
 and shares the two occurrences' centred mesh and all views' selection.
+
+`Scene::pick` uses normalized top-left canvas coordinates and compares
+visible hits in world distance, then body and original triangle order.
+The Web adapter clears stale selection by visibility, instance, part,
+revision and triangle-to-face mapping. It cannot detect a caller reusing
+all those IDs for unrelated geometry. It coalesces pending render inputs
+onto one scheduled animation frame per canvas and locks camera framing
+while the host previews a transform.
+
+The renderer keeps all active groups and at most 16 inactive entries
+within a combined 16 MiB packet and GPU payload budget per pipeline.
+It checks final stream sizes before writing a batch. Counters separate
+immutable geometry, instances and view uniforms; they exclude driver
+overhead, surface images and depth targets. Three views can triple device
+resources even with a shared CPU scene. A single device or tiled surface
+would require new isolation, input routing and loss tests.
 
 The native host passes wgpu 26.0.1 Device, Queue, TextureView, format,
 camera and pixel dimensions. It owns presentation. The Web adapter reports
