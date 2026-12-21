@@ -33,9 +33,12 @@ for path in ("native.json","browser/bench.json"):
         print(f"{key:18s} {statistics.median(values):.5f} / {values[math.ceil(.95*len(values))-1]:.5f}")
 soak=read("browser/soak.json")
 assert [x["i"] for x in soak]==list(range(100,1001,100))
-for key in ("frames","uploads","worker","entries","resident","records","stored"):
+for key in ("frames","uploads","worker","entries","resident","records","stored","previous"):
     assert len({x[key] for x in soak})==1,key
-assert len({x["dom"]["jsEventListeners"] for x in soak})==1
+assert all(x["revision"]==1+2*x["i"]//100 and x["records"]==1 for x in soak)
+for x in soak[1:]:
+    assert abs(x["live"]-soak[1]["live"])<=65536 and abs(x["blocks"]-soak[1]["blocks"])<=256
+    assert x["dom"]==soak[1]["dom"]
 print("200 → 1,000 actions")
 for key in ("live","blocks","heap","db","dom"):
     print(key,soak[1][key],soak[-1][key])

@@ -176,6 +176,8 @@ async function tour(){
   if(await p.locator('#library').count())await p.click('#close-projects');
   await enter();await click('Plate 2 · 2');
   assert.equal((await poses()).length,2);
+  assert.match(await p.locator('#export-plate').innerText(),/Partial.*Plate 2/);
+  await download(p.locator('#export-plate'),'second.3mf');
   await shot('multi');await download(p.locator('#export-plates'),'multi.zip');
   await p.locator('.prep-row').last().click();
   await field('Move to plate').selectOption('1');

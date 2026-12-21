@@ -92,6 +92,10 @@ separate storage and heap snapshots would distinguish compaction from
 retention. The soak covers bed edits; perspective remounts and repeated
 large exports need separate stress tests.
 
+The offline checker uses the M4 limits of 64 KiB and 256 live allocations
+from sample 200 onward. It also checks the settled DOM counts, geometry
+and worker counters, body lengths and two new storage revisions per cycle.
+
 ## Independent repeat of the workflow
 
 The full checker repeated [native phases](evidence/repeat/native.json),

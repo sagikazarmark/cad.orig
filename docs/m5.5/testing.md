@@ -128,7 +128,9 @@ report failures to test recovery.
   transformed bounds and matrix within 1e-6, proper quarter turns,
   Z seating, 5 mm margin/gaps and centered A1 group. Compare volumes
   against solid controls within 0.2%, native/browser within 0.001 mm³.
-  Verify both ZIP members individually, edited save versus CLI replay,
-  additional independent copies, mount and coupon. Check manifold and
+  Verify both ZIP members individually, compare native and browser
+  selected plate 2 with the second ZIP member, and check the one-object
+  partial export on a 10 mm high bed. Check the edited save versus CLI
+  replay, additional independent copies, mount and coupon. Check manifold and
   facet count with PrusaSlicer `--info`. Use [original keyed controls](../../scripts/fixtures55.py)
   for shared, distinct and baked encodings and [manual GUI checks](3mf-compatibility.md).

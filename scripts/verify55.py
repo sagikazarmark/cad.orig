@@ -81,6 +81,10 @@ result={"lib3mf":wrapper.GetLibraryVersion(),"a1":check((root/"default/plate-001
         "prusa_info":subprocess.check_output(["prusa-slicer","--help"],text=True).splitlines()[0]}
 for i in [0,1]:
     assert abs(min(r["lo"][i] for r in result["a1"])+max(r["hi"][i] for r in result["a1"])-256)<.001
+compare(result["small"][1],check((root/"single/plate-002.3mf").read_bytes(),multi,2))
+short=dict(default,bed_mm=[256,256,10],copies=[dict(default["copies"][0],
+           xy_mm=[65,86],matrix=[1,0,0,0,1,0,0,0,1,65,86,0])])
+check((root/"partial/plate-001.3mf").read_bytes(),short,1)
 for f,count in (("subrack-coupon",4),("mount",3)):
     models,items,_=package((root/(f+"-file")/"plate-001.3mf").read_bytes(),wrapper)
     assert len(models)==len(items)==count
@@ -105,5 +109,6 @@ if browser:
         assert z.namelist()==["plate-001.3mf"]
         compare(result["edited"],check(z.read(z.namelist()[0]),edited,1))
     for a,b in zip(result["small"],plates(browser/"multi.zip"),strict=True): compare(a,b)
+    compare(result["small"][1],check((browser/"second.3mf").read_bytes(),multi,2))
     result["browser_parity"]=True
 print(json.dumps(result,indent=1))
