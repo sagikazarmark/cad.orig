@@ -26,6 +26,9 @@ for part, (x,y,z,X,Y,Z) in geometry["coupon"]["bed"]:
     assert x>=prev+5 and y>=0 and z==0 and max(X,Y,Z)<=256
     prev=X
 print("Geometry: six pairs; coupon bounds",geometry["coupon"]["bed"])
+worker=read("worker")
+assert worker["same"] and worker["warm"]["solid_builds"]==0 and worker["warm"]["mesh_hits"]==8
+assert worker["oversize"]=="error" and len(worker["invalid"])==5 and worker["reference"]=="assembly.reference"
 pairs=read("interference")["pairs"]
 assert len(pairs)==36 and not any(p["status"]=="overlap" for p in pairs)
 print("Default contacts",sum(p["status"]=="contact" for p in pairs),

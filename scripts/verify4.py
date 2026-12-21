@@ -4,6 +4,7 @@ from io import BytesIO
 import json
 import math
 import os
+import xml.etree.ElementTree as ET
 from pathlib import Path
 import subprocess
 import sys
@@ -176,18 +177,65 @@ def audit(path, private):
         assert z.namelist()==expected
         unpack(z)
         for name in expected[1:]:
-            assert z.read(name)==source.read("parts/"+name)
+            stl_data=z.read(name)
+            assert stl_data==source.read("parts/"+name)
+            assert stl_data[:80]==bytes(80) and not any(stl_data[132::50]) and not any(stl_data[133::50])
         data=z.read("plate.3mf")
         assert data==source.read("assembly.3mf")
         with ZipFile(BytesIO(data)) as plate_zip:
             unpack(plate_zip)
-            assert b"metadata" not in plate_zip.read("3D/3dmodel.model").lower()
-        package(data,wrapper)
+            fields = {
+                "model":{"unit","{http://www.w3.org/XML/1998/namespace}lang"},
+                "object":{"id","name","type"}, "item":{"objectid","transform"},
+                "vertex":{"x","y","z"}, "triangle":{"v1","v2","v3"},
+                "Default":{"Extension","ContentType"}, "Relationship":{"Target","Id","Type"},
+                **{tag:set() for tag in ("Types","Relationships","resources","build","mesh","vertices","triangles")}
+            }
+            for entry in plate_zip.namelist():
+                raw=plate_zip.read(entry)
+                assert b"<!" not in raw and raw.count(b"<?")==1
+                for el in ET.fromstring(raw).iter():
+                    assert not (el.text or "").strip() and not (el.tail or "").strip()
+                    assert set(el.attrib)==fields[el.tag.split("}")[-1]]
+        meshes,_,_=package(data,wrapper)
+        assert set(meshes)=={name[:-4] for name in expected[1:]}
+
+
+def limits(tmp):
+    """Challenge the shortest guided bay at both boundaries, and a seam crossing."""
+    doc=json.loads(Path("examples/subrack.json").read_text())
+    p=doc["parameters"]
+    p["bays"]=[dict(p["bays"][0],id=str(x),slot=x,slots=3,device="Slim12") for x in (0,41,81)]
+    p["fit"].update(channel_dmm=27,nut_dmm=57,bore_dmm=32)
+    test=Path(tmp)/"limit.json"
+    test.write_text(json.dumps(doc))
+    out=Path(tmp)/"limit"
+    subprocess.run([cad,"generate",test,"--out",out,"--format","zip"],check=True)
+    with ZipFile(out/"bundle.zip") as z:
+        rail,=step(z,"parts/front-rail.step",1)
+        section("front-rail",rail,2.7,5.7,3.2)
+        deck,=step(z,"parts/deck-15mm.step",1)
+        section("deck-15mm",deck,2.7,5.7,3.2)
+        assembly=step(z,"assembly.step",7)
+        decks=sorted(box(s) for s in assembly if box(s)[1]==-2)
+        assert [(d[0],d[3]) for d in decks]==[(.5,14.5),(205.5,219.5),(405.5,419.5)]
+    # Check every P1 bore value including D34 through real solids.
+    p["coupon"]=True
+    p["fit"]["bore_dmm"]=34
+    test.write_text(json.dumps(doc))
+    out=Path(tmp)/"gauge"
+    subprocess.run([cad,"generate",test,"--out",out,"--format","zip"],check=True)
+    with ZipFile(out/"bundle.zip") as z:
+        for name in ["rail-gauge","head","slide","key"]:
+            solid,=step(z,f"parts/{name}.step",1)
+            section(name,solid,2.7,5.7,3.4)
+    return decks
 
 
 def main():
     results={}
     with TemporaryDirectory(dir=root) as tmp:
+        results["boundary_decks_mm"]=limits(tmp)
         for case in ["default","swapped","fit","coupon","fork","scale"]:
             native=Path(tmp)/case
             path=Path(tmp)/"source.json"
