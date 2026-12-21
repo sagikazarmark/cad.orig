@@ -1,0 +1,29 @@
+name: Verify isolated viewport
+on:
+  pull_request:
+    paths: &paths
+      - projects/dioxus-viewport/**
+      - scripts/check425.sh
+      - justfile
+      - .github/workflows/viewport.yaml
+  push:
+    paths: *paths
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: just@1.59.0
+      - run: just setup-ci
+        working-directory: projects/dioxus-viewport
+      - run: just standalone
+      - run: just external-consumer

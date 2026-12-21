@@ -6,6 +6,14 @@ default:
 
 check: fmt clippy test doc build build-wasm test-features independence browser package
 
+[group("ci")]
+setup-ci:
+    rustup show active-toolchain
+    cargo install --locked wasm-bindgen-cli --version 0.2.130
+    cargo install --locked dioxus-cli --version 0.7.10
+    npm ci --ignore-scripts --no-audit --no-fund
+    npx --no-install playwright install --with-deps chromium
+
 fmt:
     cargo fmt --all --check
     cargo fmt --manifest-path demo/Cargo.toml --check
