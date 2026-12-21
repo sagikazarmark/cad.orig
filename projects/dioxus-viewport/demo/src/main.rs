@@ -1,0 +1,177 @@
+use dioxus::{html::FileData, prelude::*};
+use dioxus_viewport::prelude::*;
+use glam::{Mat3, Vec3};
+use std::sync::Arc;
+
+const LIMIT: u64 = 4 * 1024 * 1024;
+const PRESETS: [Orientation; 3] = [Orientation::Isometric, Orientation::Top, Orientation::Front];
+
+fn main() {
+    dioxus::web::launch::launch_cfg(app, Default::default());
+}
+
+fn copies(mesh: Mesh) -> Result<Geometry, String> {
+    // Centre the local pivot once, so rotations leave the instance centre fixed.
+    let [lo, hi] = mesh.bounds.map(Vec3::from);
+    let centre = (lo + hi) / 2.;
+    let mut mesh = Mesh::new(
+        mesh.revision,
+        mesh.positions
+            .into_iter()
+            .map(|p| (Vec3::from(p) - centre).into())
+            .collect(),
+        mesh.normals,
+        mesh.triangles,
+        mesh.faces,
+    )?;
+    mesh.edges = mesh.feature_edges();
+    let shared = Arc::new(mesh);
+    let mut left = Body::new(shared.clone(), InstanceId(0), PartId(0));
+    let mut right = Body::new(shared, InstanceId(1), PartId(0));
+    let gap = (hi.x - lo.x) * 0.5 + hi.distance(lo) * 0.09;
+    left.translation[0] = -gap;
+    right.translation[0] = gap;
+    right.color = [0.61, 0.57, 0.98];
+    Scene::new(vec![left, right]).map(Geometry::from)
+}
+
+fn moved(
+    start: &Scene,
+    index: usize,
+    axis: usize,
+    rotation: bool,
+    delta: f64,
+) -> Result<Geometry, String> {
+    let mut poses: Vec<_> = start
+        .bodies()
+        .iter()
+        .map(|b| (b.rotation, b.translation))
+        .collect();
+    let (basis, offset) = &mut poses[index];
+    if rotation {
+        let turn = Mat3::from_axis_angle(Vec3::AXES[axis], (delta as f32).to_radians());
+        let matrix = turn * Mat3::from_cols_array_2d(basis);
+        *basis = Mat3::from_quat(glam::Quat::from_mat3(&matrix).normalize()).to_cols_array_2d();
+    } else {
+        offset[axis] += delta as f32;
+    }
+    start.reposition(&poses).map(Geometry::from)
+}
+
+async fn load(file: FileData) -> Result<Geometry, String> {
+    if file.size() > LIMIT {
+        return Err("File exceeds 4 MiB".into());
+    }
+    let bytes = file
+        .read_bytes()
+        .await
+        .map_err(|_| "Could not read local file")?;
+    copies(Mesh::binary_stl(&bytes)?)
+}
+
+fn app() -> Element {
+    let sample = use_hook(|| copies(Mesh::fixed()).unwrap());
+    let mut mesh = use_signal(|| sample.clone());
+    let mut selection = use_signal(|| None::<Hit>);
+    let mut start = use_signal(|| None::<Geometry>);
+    let mut edges = use_signal(|| true);
+    let mut snap = use_signal(|| false);
+    let mut whole = use_signal(|| false);
+    let mut loading = use_signal(|| false);
+    let mut error = use_signal(String::new);
+    let mut epoch = use_signal(|| 0u32);
+    let mut views = PRESETS.map(|orientation| use_signal(|| Pose::oriented(orientation)));
+    let locked = start.read().is_some();
+    let busy = locked || loading();
+    let index = selection().map_or(0, |h| h.instance.0 as usize);
+    let origin = mesh.read().0.bodies()[index].translation.map(f64::from);
+    let handle = Gizmo {
+        axes: Body::IDENTITY.map(|a| a.map(f64::from)),
+        origin,
+        snap: snap(),
+    };
+    let pick = selection().map_or_else(
+        || "Select a face".to_string(),
+        |h| format!("Copy {} · Face {}", h.instance.0 + 1, h.face.0),
+    );
+    let mut update = move |result: Result<Geometry, String>| match result {
+        Ok(next) => {
+            selection.set(None);
+            mesh.set(next);
+            error.set(String::new());
+            for (mut camera, orientation) in views.into_iter().zip(PRESETS) {
+                camera.set(Pose::oriented(orientation));
+            }
+        }
+        Err(message) => error.set(message),
+    };
+    let manipulate = move |event| match event {
+        Manipulation::Begin => start.set(Some(mesh())),
+        Manipulation::Move {
+            axis,
+            rotation,
+            delta,
+        } => {
+            if let Some(base) = start.peek().as_ref() {
+                match moved(&base.0, index, axis, rotation, delta) {
+                    Ok(next) => mesh.set(next),
+                    Err(message) => error.set(message),
+                }
+            }
+        }
+        Manipulation::End => start.set(None),
+        Manipulation::Cancel => {
+            if let Some(old) = start.write().take() {
+                mesh.set(old);
+            }
+        }
+    };
+    rsx! {
+        style { {include_str!("style.css")} }
+        main {
+            header {
+                h1 { "Dioxus " span { "Viewport" } }
+                label { class: "open", "Open binary STL"
+                    input { r#type: "file", accept: ".stl", disabled: busy,
+                        onchange: move |event| async move {
+                            let Some(file) = event.files().into_iter().next() else { return };
+                            loading.set(true);
+                            update(load(file).await);
+                            loading.set(false);
+                        }
+                    }
+                }
+                button { disabled: busy, onclick: move |_| update(Ok(sample.clone())), "Sample" }
+            }
+            nav {
+                for preset in [Orientation::Isometric, Orientation::Top, Orientation::Front, Orientation::Side] {
+                    button { disabled: busy, onclick: move |_| views[0].set(Pose::oriented(preset)), "{preset:?}" }
+                }
+                button { disabled: busy, onclick: move |_| for mut view in views { view.write().fit() }, "Fit" }
+                button { aria_pressed: edges(), onclick: move |_| edges.toggle(), "Edges" }
+                button { aria_pressed: whole(), onclick: move |_| whole.toggle(), "Whole copy" }
+                button { aria_pressed: snap(), disabled: busy, onclick: move |_| snap.toggle(), "Snap" }
+                button { disabled: busy, onclick: move |_| epoch += 1, "Remount" }
+            }
+            if !error().is_empty() { p { role: "alert", "{error}" } }
+            div { class: "views",
+                for (i, label) in ["Orbit", "Top", "Front"].into_iter().enumerate() {
+                    section { key: "{epoch}-{i}",
+                        Viewport {
+                            mesh: mesh(), camera: views[i], selection,
+                            show_edges: edges(), whole_part: whole(), locked: busy,
+                            gizmo: handle, onmanipulate: manipulate,
+                        }
+                        small { "{label}" }
+                    }
+                }
+            }
+            footer {
+                output { "{pick}" }
+                span { id: "position", "Pivot {origin:.1?} mm" }
+                span { "Drag to orbit · Shift to pan · Wheel to zoom" }
+            }
+            p { "Drag an arrow to move or a ring to rotate. Escape cancels. Files stay in this tab (4 MiB max)." }
+        }
+    }
+}
