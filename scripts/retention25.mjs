@@ -1,0 +1,182 @@
+// Matched multi-viewport edits; compare with the cold renderer on the same adapter.
+import {diagnostics,frames,serve,session} from './browser05.mjs';
+import {createHash} from 'node:crypto';
+import {PNG} from 'pngjs';
+import assert from 'node:assert/strict';
+
+const [before,after] = process.argv.slice(2);
+assert(before && after,'Usage: node scripts/retention25.mjs M2_DIST NEW_DIST');
+const hash = data => createHash('sha256').update(data).digest('hex');
+const report = {};
+const modes = ['m2','retained','uncached'];
+const count = process.env.SMOKE==='1' ? 2 : 20;
+
+async function* exercise(mode) {
+  const server = await serve(mode==='m2' ? before : after);
+  const {page:p,browser,errors} = await session({noGpu:process.env.NO_GPU==='1'});
+  const log = report[mode] = {browser:browser.version(),errors,placements:[]};
+  const field = name=>p.locator(`input[name="${name}"]`);
+  const row = id=>p.click(`[data-instance="${id}"]`);
+  const button = name=>p.getByRole('button',{name,exact:true}).click();
+  const state = ()=>p.evaluate(()=>JSON.parse(document.querySelector('main').dataset.engine));
+  const ready = async (after=0) => {
+    await p.waitForFunction(prev=>{
+      const e = JSON.parse(document.querySelector('main')?.dataset.engine || 'null');
+      const panels = [...document.querySelectorAll('section')];
+      return e?.can_export && e.accepted>prev && e.accepted===e.revision &&
+        panels.length===3 && panels.every(el=>JSON.parse(el.dataset.frame||'null')?.revision===e.accepted);
+    },after);
+    return state();
+  };
+  const capture = async () => {
+    const images = [];
+    for (let i=0;i<3;i++) {
+      const {data} = PNG.sync.read(await p.locator('canvas').nth(i).screenshot());
+      assert(new Set(data).size>10);
+      images.push(hash(data));
+    }
+    return images;
+  };
+  const edit = async action => {
+    const rev = (await state()).accepted;
+    await action();
+    const e = await ready(rev);
+    return {revision:e.accepted,cache:e.manifest.cache,frames:await frames(p)};
+  };
+  try {
+    await p.addInitScript(()=>{
+      document.addEventListener('click',ev=>{
+        if (ev.target.closest('button[type=submit]')) window.applied=performance.now();
+      },true);
+    });
+    await p.goto(server.root+'/studio/?model=assembly&multi&debug'+(mode==='uncached'?'&uncached':''));
+    const first = await ready();
+    log.device = await diagnostics(p);
+    log.initial = await frames(p);
+    log.startBytes = first.bytes;
+    assert.equal(first.manifest.cache.solid_builds,3);
+    yield;
+    for (let i=1;i<=count;i++) {
+      // Unlike the historical fixed +17° series, change both every time.
+      const angle = 17*i/count, x = 2*i/count;
+      await field('x').fill(String(x));
+      await field('rotation').fill(String(angle));
+      const prev = await frames(p);
+      const sample = await edit(()=>button('Apply'));
+      const start = await p.evaluate(()=>window.applied);
+      const e = await state();
+      const {pose} = e.manifest.instances[0];
+      assert.deepEqual(pose.translation,[x,0,0]);
+      assert.deepEqual(pose.rotation,[0,0,angle]);
+      assert.equal(sample.cache.solid_builds,0);
+      assert.equal(sample.cache.mesh_hits,3);
+      const ms = Math.max(...sample.frames.map(f=>f.submitted-start));
+      assert(ms>=0);
+      const delta = sample.frames.map((f,j)=>f.totalBytes-prev[j].totalBytes);
+      assert(delta.every(b=>b>0));
+      for (const [j,f] of sample.frames.entries()) {
+        if (mode==='m2') {
+          assert.equal(delta[j],48816);
+          continue;
+        }
+        assert.equal(f.uncached,mode==='uncached');
+        const old = prev[j].total;
+        const cold = mode==='uncached';
+        assert.equal(f.total.hits-old.hits,cold?0:3);
+        assert.equal(f.total.misses-old.misses,cold?3:0);
+        assert.equal(f.total.geometry.bytes-old.geometry.bytes,cold?48672:0);
+        assert.equal(f.total.geometry.uploads-old.geometry.uploads,cold?15:0);
+        assert.equal(f.total.geometry.allocations-old.geometry.allocations,cold?15:0);
+        assert.equal(f.total.instances.bytes-old.instances.bytes,4*72);
+        assert.equal(f.total.instances.allocations-old.instances.allocations,0);
+        assert(f.total.uniforms.bytes>old.uniforms.bytes);
+      }
+      assert(sample.frames.every(f=>!f.hit && f.triangles===log.initial[0].triangles));
+      log.placements.push({...sample,ms,delta,x,angle,worker:e.timings,packetBytes:e.bytes,
+        decode:e.decode,transfer:e.transfer,encoding:e.encoding});
+      yield;
+    }
+    log.rotated = await capture();
+    const [download] = await Promise.all([p.waitForEvent('download'),p.click('#bundle')]);
+    assert.equal(await download.failure(),null);
+    // ZIP metadata and manifest counters vary. Hash the manufactured geometry.
+    const {execFileSync} = await import('node:child_process');
+    log.exports = JSON.parse(execFileSync('python3',['-c',`
+from hashlib import sha256
+from zipfile import ZipFile
+import json, sys
+with ZipFile(sys.argv[1]) as z:
+    print(json.dumps({k:sha256(z.read(k)).hexdigest() for k in z.namelist()
+                      if k.endswith(('.stl','.3mf','.glb'))}))
+`,await download.path()]));
+    assert(Object.keys(log.exports).length>3);
+    await download.delete();
+    const box = await p.locator('canvas').nth(1).boundingBox();
+    await p.mouse.click(box.x+box.width/2,box.y+box.height/2);
+    await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(el=>
+      JSON.parse(el.dataset.frame).hit?.instance===0));
+    log.picked = await frames(p);
+    assert(log.picked.every(f=>f.uploaded===0));
+    log.highlight = await capture();
+    assert.notDeepEqual(log.rotated,log.highlight);
+    await row('spacer-left');
+    log.changed = await edit(()=>field('/thickness').fill('3.15'));
+    assert.equal(log.changed.cache.solid_builds,1);
+    assert(log.changed.frames.every(f=>!f.hit));
+    log.changedPixels = await capture();
+    log.undo = await edit(()=>button('Undo'));
+    assert.deepEqual(await capture(),log.rotated);
+    log.redo = await edit(()=>button('Redo'));
+    assert.deepEqual(await capture(),log.changedPixels);
+    log.split = await edit(()=>button('Make independent'));
+    assert.equal(log.split.cache.solid_builds,0);
+    log.independent = await edit(()=>field('/thickness').fill('6'));
+    assert.equal(log.independent.cache.solid_builds,1);
+    log.splitPixels = await capture();
+    log.restart = await edit(()=>p.click('#restart'));
+    assert.deepEqual(await capture(),log.splitPixels);
+    if (mode==='retained') {
+      for (let j=0;j<3;j++) {
+        let last = log.picked[j].total;
+        for (const [name,misses] of Object.entries({changed:1,undo:0,redo:0,split:0,independent:1,restart:0})) {
+          const next = log[name].frames[j].total;
+          assert.equal(next.misses-last.misses,misses,`${name} view ${j}`);
+          assert.equal(next.geometry.uploads-last.geometry.uploads,5*misses);
+          last = next;
+        }
+      }
+    }
+    assert.deepEqual(errors,[]);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+const runs = modes.map(exercise);
+try {
+  for (let i=0;i<count+2;i++) {
+    const order = i%2 ? runs.toReversed() : runs;
+    for (const r of order) assert.equal((await r.next()).done,i===count+1);
+  }
+} finally {
+  await Promise.all(runs.map(r=>r.return()));
+}
+const {m2,retained,uncached} = report;
+for (const other of [m2,uncached]) {
+  assert.deepEqual(other.device,retained.device);
+  assert.deepEqual(other.exports,retained.exports);
+  assert.deepEqual(other.picked.map(f=>f.hit),retained.picked.map(f=>f.hit));
+}
+for (const key of ['rotated','highlight','changedPixels','splitPixels']) {
+  assert.deepEqual(retained[key],uncached[key],key);
+}
+for (const [i,row] of retained.placements.entries()) {
+  for (const [j,f] of row.frames.entries()) {
+    const cold = uncached.placements[i].frames[j];
+    assert.deepEqual(f.bounds,cold.bounds);
+    assert.equal(f.bounds.length,2);
+    assert(row.delta[j] < uncached.placements[i].delta[j]);
+  }
+}
+console.log(JSON.stringify(report));

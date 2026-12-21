@@ -1,0 +1,26 @@
+{
+  "studio/studio": {
+    "named": {
+      "bytes": 18627110,
+      "gzip9": 4480158,
+      "sha256": "f499b8c50bbe7e8ed77c951df1ea0b542302dbd80842798aad899747e6ea3e8a"
+    },
+    "stripped": {
+      "bytes": 13050189,
+      "gzip9": 3851360,
+      "sha256": "0e69eb62cc4e3cd66879c6825429d024b64f80e56f2bc1c15e2f01cd4fbd9645"
+    }
+  },
+  "cad/cad_worker": {
+    "named": {
+      "bytes": 25133542,
+      "gzip9": 7052067,
+      "sha256": "0ba401f6a98a4a9c828cc11c8b72385e377d25ef6c7531efed9155cd898e4f78"
+    },
+    "stripped": {
+      "bytes": 22087505,
+      "gzip9": 6395991,
+      "sha256": "95adc4e8d0a83090cde294dc67c1cca5a22391cf55c241d8e9728aae9dc2bed5"
+    }
+  }
+}

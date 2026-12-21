@@ -21,5 +21,8 @@ fi
     cargo "$1" --release --locked -p cad-worker --target wasm32-unknown-unknown
   ' sh "${ACTION:-build}"
 if [ "${ACTION:-build}" = build ]; then
-  wasm-bindgen --target web --out-dir dist/cad target/worker/target/wasm32-unknown-unknown/release/cad_worker.wasm
+  # Leave the SDK's legacy EH code intact. Omit only the optional name section.
+  set -- --remove-name-section
+  if [ "${WASM_NAMES:-0}" = 1 ]; then set --; fi
+  wasm-bindgen --target web "$@" --out-dir dist/cad target/worker/target/wasm32-unknown-unknown/release/cad_worker.wasm
 fi

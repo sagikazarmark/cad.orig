@@ -1,6 +1,16 @@
 #!/bin/sh
 set -eu
 wasm=${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/release
+build_app() {
+  # Scope size optimization to these two application builds. Leave lab,
+  # worker SDK (including its legacy EH sysroot) and native CLI independent.
+  CARGO_PROFILE_RELEASE_OPT_LEVEL=s CARGO_PROFILE_RELEASE_LTO=fat \
+    cargo build --locked --release --target wasm32-unknown-unknown -p "$pkg" --bin "$build"
+  mkdir -p "$dir"
+  set -- --remove-name-section
+  if [ "${WASM_NAMES:-0}" = 1 ]; then set --; fi
+  wasm-bindgen --target web "$@" --out-dir "$dir" "$wasm/$build.wasm"
+}
 for build in "$@"; do
   dir=dist/$build
   case $build in
@@ -8,9 +18,7 @@ for build in "$@"; do
       if [ -z "${css_built:-}" ]; then python3 scripts/css.py; css_built=1; fi
       pkg=$build
       if [ "$build" = forms ]; then pkg=dioxus-parameters; fi
-      cargo build --locked --release --target wasm32-unknown-unknown -p "$pkg" --bin "$build"
-      mkdir -p "$dir"
-      wasm-bindgen --target web --out-dir "$dir" "$wasm/$build.wasm"
+      build_app
       cp "web/$build.html" "$dir/index.html"
       cp target/app.css "$dir/"
       if [ "$build" = studio ]; then cp web/engine-worker.js "$dir/"; fi
