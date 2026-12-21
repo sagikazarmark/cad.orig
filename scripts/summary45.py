@@ -17,12 +17,20 @@ assert geometry["fork"]["solids"] == 5 and geometry["fork"]["fit"] == [2.9,6.1,3
 assert geometry["coupon"]["solids"] == 4 and geometry["coupon"]["fit"] == [2.8,5.9,3.6]
 assert len(geometry["coupon"]["bed"]) == 4
 print("Geometry: five loose-fit study solids, four nominal coupon bodies")
+for key in ["cpu","browser","platform","display"]:
+    assert read("baseline")[key]==read("timings")[key],key
 for group in ["baseline","timings"]:
     timing=read(group)
     print(group,timing["cpu"],timing["browser"],timing["display"]["adapter"])
     for case in ["small","heavy"]:
         rows=timing[case]
         assert len(rows)>=20
+        if group=="timings":
+            assert {"apply_ms","ack_ms","switch_ms","rebuild_ms","recovery_ms","backup","stored","db"} <= rows[0].keys()
+            assert all(r["ack_ms"]>=180 and r["stored"]>=r["backup"]>0 for r in rows)
+        else:
+            assert "download_ms" in rows[0]
+            assert case=="heavy" or "apply_ms" in rows[0]
         for key in rows[0]:
             nums=sorted(row[key] for row in rows)
             assert all(math.isfinite(n) and n>=0 for n in nums)
