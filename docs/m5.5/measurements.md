@@ -81,8 +81,8 @@ cycles and 20 distinct writes. Compare settled states, not peaks.
 |Projects / current and previous body lengths|1 / 2,435 each|1 / 2,435 each|
 |Storage revision / CDP IndexedDB usage, bytes|5 / 49,716|21 / 232,942|
 
-The 4-byte step at 900 actions coincides with a longer decimal field key;
-the allocation count stayed fixed. No further CAD requests or geometry
+Live bytes increased by four at 900 actions; the allocation count
+stayed fixed. No further CAD requests or geometry
 uploads during the bed edits. The JS heap grew 131,204 bytes between
 the two checkpoints. Browser-reported storage increased by about 22.9 kB
 per pair of writes while the two logical bodies stayed fixed. This run
@@ -91,6 +91,20 @@ usage or worker live allocations. A longer write/idle/restart run with
 separate storage and heap snapshots would distinguish compaction from
 retention. The soak covers bed edits; perspective remounts and repeated
 large exports need separate stress tests.
+
+## Independent repeat of the workflow
+
+The full checker repeated [native phases](evidence/repeat/native.json),
+[20 browser iterations](evidence/repeat/browser/bench.json) and
+[1,000 actions](evidence/repeat/browser/soak.json) on the same host.
+Native planning was 0.00811 / 0.01067 ms and validation 0.00169 /
+0.00198 ms. Browser Arrange was 0.85 / 1.30 ms; selected export
+291.85 / 399.50 ms and ZIP 308.05 / 364.80 ms. Keep both runs:
+the export tail was substantially longer on repeat. The second soak
+again added four live Rust bytes and zero allocations from 200 to
+1,000 actions. Final JS heap 4,186,776 bytes, IndexedDB usage 232,986
+bytes. Both artifact checksum sets, the parsed geometry report and
+payload hashes matched the first measurements.
 
 ## Files
 

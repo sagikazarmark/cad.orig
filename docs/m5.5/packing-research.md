@@ -52,8 +52,9 @@ pin/keepout use the same fixed rectangle (first/all plates respectively)
 and explicit Edge fallback on obstructed plates, not native library wins.
 No CAD time. Duplicate rejection precedes packing. Node 24 WASM replay
 passed 68 method/case pairs including reversed controls. Stripped harness
-raw / gzip(default): shelf + Edge 54,673 / 20,707 B; adding Max
-+22,986 / +7,411; crunch +13,607 / +4,499; both 90,396 / 32,917 total.
+raw / Node gzip(default) on `just m55-packing` replay: shelf + Edge
+54,673 / 20,709 B; adding Max +22,986 / +7,413; crunch +13,607 /
++4,498; both 90,396 / 32,920 total.
 
 **Choose internal Edge.** It matches both finalists on plate counts here,
 handles pins without a second solver and avoids atlas overflow and new

@@ -47,6 +47,9 @@ files (latest stable tags on review date):
   (256,256), (0,256). Model that nominal cube only. Five mm edge inset
   and five mm gap are study choices. Clips, purge, brims, start routines,
   changed profiles, tool motion and sequential clearance remain unknown.
+  See also [Bambu's volume notes](https://wiki.bambulab.com/en/knowledge-sharing/print-volume-limitations)
+  and [Orca's import and export guide](https://www.orcaslicer.com/wiki/general_settings/import_export).
+  Machine-specific exclusions from another product are not assumed here.
 
 **Writer decision:** distinct named resources and one transformed item
 per copy. Avoid dependency on implicit instance splitting, retain local
@@ -71,3 +74,23 @@ Repeat with the five-object A1 file and both singles, comparing world
 bounds in the evidence. Classify exact / same translation for all /
 relative change / linked edit separately. If poses differ try baked
 control, record differences; do not correct them to pass. Never slice.
+
+|Record separately for each file and route|Bambu Studio|OrcaSlicer|
+|---|---|---|
+|Release source inspected|v02.09.02.65|v2.5.4|
+|Observed OS, binary build, nozzle and plate|Unverified|Unverified|
+|Open / geometry import / project dialog and prompts|Unverified|Unverified|
+|Object tree, grouping, units, seating and repairs|Unverified|Unverified|
+|Bounds, common translation, relative vectors, angle|Unverified|Unverified|
+|Edit one of the identical bins; check the other|Unverified|Unverified|
+|Screenshots before/after, input SHA-256|Pending|Pending|
+
+Use the [local files and hashes](demo.md#local-files-and-cli). For the
+edited A1 test, the uncentered group is intentional. Measure each object's
+lower-left displacement from [the file](evidence/geometry.json) in mm;
+subtract the first displacement from the other four. Record the GUI's
+display precision. A common shift preserves relative placement but may
+invalidate a keepout. For the 150 mm example choose a matching empty
+custom bed if available, or record the different bed used. Test each
+plate separately. PrusaSlicer `--info` is an additional parser check;
+it prints object-local min/max and cannot verify GUI positioning.
