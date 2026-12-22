@@ -15,6 +15,8 @@ def load(path):return json.loads(path.read_text())
 def run(script,*args):
     return subprocess.check_output([sys.executable,'-B',root/'scripts'/script,*args],cwd=root)
 data=root/'evidence'
+run('summary61.py',data/'legacy')
+print('Legacy corpus and warm job receipts verified')
 for phase in ('before','m625','m63','m64'):
     path=data/phase/'adapter'
     log=load(path/'adapter.log.json')

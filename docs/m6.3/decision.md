@@ -32,3 +32,7 @@ run includes it. Run `just studio-snapshots DIR` with matched assets.
 Cache bypass and the incorrect coordinate were local. No new issue.
 Hold distribution. Preserve v2 snapshots and extracted part JSON; restore
 matching e401dfd assets in a fresh profile for earlier projects only.
+
+Subsequent independent checks on the same CLI and browser outputs
+confirmed rotated world STEP, signed rows, bed placement, true overlap
+and separation. See [final controls](../m6.4/decision.md).

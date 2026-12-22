@@ -48,3 +48,13 @@ attended testing, broad browser/device coverage and long-run interactive
 preview churn remain open. See [study](card.md) and [ledger](upstream/issues.md).
 Rollback: close disposable sessions and run matching 405ea98 assets in a
 fresh profile; keep private backups and never overwrite newer records.
+
+### Deferred measurements completed
+
+The separate instrumented build ran 1,000 full-history edits after
+warmup: 1,190,846 → 1,190,918 live Rust bytes, 20,170 allocations at
+both ends, two renderer entries. Another 1,000 failure/recovery, undo
+and document switch cycles: 1,145,200 → 1,145,227 bytes and 18,758
+allocations at both ends, one entry. Worker capacity ended at 8,716,288
+bytes in both. These exercise committed generation with preview off.
+OCP and lib3mf also checked the arranged browser and native plate.

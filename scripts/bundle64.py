@@ -18,6 +18,9 @@ def add(path,name):
     files[name]=data
 add(Path('docs/m6.4/schema.json'),'docs/m6.4/schema.json')
 add(Path('scripts/drafts64.mjs'),'scripts/drafts64.mjs')
+add(Path('scripts/summary61.py'),'scripts/summary61.py')
+for k in ('geometry','limits','replay','errors','diagnostics','placement','native','worker'):
+    add(src/'legacy'/(k+'.json'),'evidence/legacy/'+k+'.json')
 for phase in ('m6.25','m6.3','m6.4'):
     for p in (Path('docs')/phase).rglob('*.md'):
         if p.name!='archive.md':add(p,str(p))

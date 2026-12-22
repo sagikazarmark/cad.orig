@@ -1,5 +1,9 @@
 # Part Studio · Rust parametric CAD
 
+**M6.4 · private analytic tools** · [Walkthrough](docs/m6.4/guide.md)
+· [Gate](docs/m6.4/plan.md) · [Decision](docs/m6.4/decision.md)
+· [Local evidence ZIP](Part-Studio-M6.4.zip) · [Checks](docs/m6.4/archive.md)
+
 **M6.3 · private assembly snapshots** · [Walkthrough](docs/m6.3/guide.md)
 · [Gate](docs/m6.3/plan.md) · [Decision](docs/m6.3/decision.md)
 
