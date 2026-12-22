@@ -20,7 +20,9 @@ const press=id=>click(loc('#'+id));
 async function fill(id,x){
   const l=loc('#'+id);
   if(!keyboard)return l.fill(String(x));
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   await l.press('Control+a');await l.pressSequentially(String(x));
+  assert.equal(await l.inputValue(),String(x));
 }
 const engine=()=>p.evaluate(()=>JSON.parse(document.querySelector('main').dataset.engine));
 const ready=()=>p.waitForFunction(()=>JSON.parse(document.querySelector('main')?.dataset.engine||'{}').can_export);
@@ -113,8 +115,10 @@ async function choose(id,value){
   const l=loc('#'+id);
   const index=await l.evaluate((el,v)=>[...el.options].findIndex(o=>o.value===v),value);
   assert(index>=0);
-  await l.press('Home');
-  for(let i=0;i<index;i++)await l.press('ArrowDown');
+  await l.press('Space');
+  await p.keyboard.press('Home');
+  for(let i=0;i<index;i++)await p.keyboard.press('ArrowDown');
+  await p.keyboard.press('Enter');
   assert.equal(await l.inputValue(),value);
 }
 async function cut(type,fields,name,repeat=false){
@@ -255,7 +259,7 @@ async function handoff(){
   await p.waitForFunction(()=>document.activeElement.id==='row-tool');
   assert.equal(await loc('.part-row').first().getAttribute('id'),'row-tool');
   await capture('keyReorder');
-  await saveLocal();await press('prepare');await press('arrange');await press('save-plan');await saved();
+  await saveLocal();await capture('keySession');await press('prepare');await press('arrange');await press('save-plan');await saved();
   await click(button('← Design'));
   await formula('width','100mm','review');
   await action('Undo','keyUndo');
@@ -272,14 +276,113 @@ async function handoff(){
   await capture('failedOpen',true);
   await formula('shift','5mm','commonRepair');await shot('recovery');
   await press('restart');await ready();await saved();
-  assert.equal((await engine()).manifest.parts[0].volume_mm3,500);
+  assert(Math.abs((await engine()).manifest.parts[0].volume_mm3-500)<.001);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+}
+async function faults(){
+  await context.addInitScript(()=>{
+    // Interpose at browser boundaries only. Forward the real request and bytes.
+    const tx=IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction=function(...args){
+      const t=tx.apply(this,args);
+      if(window.abortNext&&args[1]==='readwrite'){
+        window.abortNext=false;
+        queueMicrotask(()=>t.abort());
+      }
+      return t;
+    };
+    window.Worker=class extends Worker{
+      constructor(...args){
+        super(...args);
+        this.addEventListener('message',e=>{
+          const d=e.data;
+          if(!d.meta)return;
+          const kind=JSON.parse(d.meta).kind;
+          if(window.trapNext&&kind==='preview'){
+            e.stopImmediatePropagation();window.trapNext=false;
+            this.dispatchEvent(new MessageEvent('message',{data:{...d,meta:null,trap:'synthetic trap'}}));
+          }else if(window.hold===kind){
+            e.stopImmediatePropagation();window.hold=null;
+            window.deliver=()=>{this.dispatchEvent(new MessageEvent('message',{data:d}));delete window.deliver;};
+          }
+        });
+      }
+    };
+  });
+  await open('&new');await click(button('Box'));
+  await fill('dim-height','5');await press('part-apply');
+  assert.equal((await engine()).revision,0);await press('part-cancel');
+  await make('Box',{width:'10mm',depth:'10mm',height:'10mm'});
+  await make('Translate',{x:'5mm'});
+  await click(button('Intersection'));await choose('port-1','f1');await apply();
+  assert(Math.abs((await engine()).manifest.parts[0].volume_mm3-500)<.001);
+  await press('row-f2');await click(button('Rewire and delete…'));
+  await choose('replacement','f1');await apply();
+  assert.equal((await engine()).manifest.configuration.parameters.history.length,2);
+  await press('part-undo');await ready();
+  assert.equal((await engine()).manifest.configuration.parameters.history.length,3);
+  await press('row-f3');await choose('port-0','f1');await apply();
+  await press('part-undo');await ready();
+  await press('row-f1');await click(button('Set output'));await ready();
+  await make('Rectangular pattern',{pitch_x:'30mm',pitch_y:'20mm'});
+  await press('row-f1');await click(button('Subtract'));await choose('cutter','Cylinder');
+  await loc('#repeat').check();await press('part-cancel');await ready();
+  assert.equal((await engine()).manifest.configuration.parameters.history.length,4);
+  await fixture('common');await saveLocal();
+  await press('row-a');await fill('dim-width','11mm');await press('part-apply');
+  await p.getByText(/uses shared/).waitFor();
+  await loc('#detach-width').check();await apply();
+  let doc=(await engine()).manifest.configuration.parameters;
+  assert.equal(doc.parameters.length,4);assert.equal(doc.history[0].op.box.depth,'side');
+  await fill('dim-width','12mm');await apply();
+  doc=(await engine()).manifest.configuration.parameters;assert.equal(doc.parameters.length,4);
+  await fill('dim-width','side');await apply();
+  assert.equal((await engine()).manifest.configuration.parameters.history[0].op.box.width,'side');
+  await press('row-shift');await fill('part-text','shift + 1mm');await press('part-apply');
+  await loc('text=/cycle/').first().waitFor();await press('part-cancel');
+  await fill('part-text','20');await press('part-apply');await loc('[role=alert]').first().waitFor();await press('part-cancel');
+  await saved();
+  await p.evaluate(()=>{window.abortNext=true;});
+  await formula('shift','6mm');
+  await p.waitForFunction(()=>document.querySelector('#save-status').textContent.includes('unsaved'));
+  await press('projects');await download('backup','rescue.cadproject.json');await saved();
+  const rescue=JSON.parse(fs.readFileSync(root+'/rescue.cadproject.json'));
+  assert.equal(rescue.documents[0].design.parameters.parameters[2].expr.literal.value,6);
+  await click(button('Duplicate document'));await saved();await press('close-projects');await ready();
+  assert.equal(await loc('.inputs').getAttribute('data-revision'),'0');
+  let downloads=0;
+  p.on('download',()=>downloads++);
+  await p.evaluate(()=>{window.hold='artifact';});
+  await press('export');await p.waitForFunction(()=>!!window.deliver);
+  await press('row-shift');await fill('part-text','width /');
+  assert(await loc('header').evaluate(el=>el.inert));
+  await p.evaluate(()=>window.deliver());await press('part-cancel');await ready();
+  assert.equal(downloads,0);
+  await p.evaluate(()=>{window.hold='preview';});
+  await press('projects');await loc('[data-document]').first().click();
+  await p.waitForFunction(()=>!!window.deliver);
+  assert.equal((await engine()).accepted,null);
+  await loc('[data-document]').last().click();await loc('[data-document]').first().click();
+  assert.equal((await engine()).accepted,null);
+  await p.evaluate(()=>window.deliver());await ready();await saved();await press('close-projects');
+  await p.evaluate(()=>{window.trapNext=true;});
+  await press('row-shift');await fill('part-text','5mm');await press('part-apply');
+  await p.waitForFunction(()=>JSON.parse(document.querySelector('main').dataset.engine).failure==='Trap');
+  await press('restart');await ready();await saved();
+  await p.evaluate(()=>{window.hold='preview';});
+  await press('row-shift');await fill('part-text','6mm');await press('part-apply');
+  await p.waitForFunction(()=>JSON.parse(document.querySelector('main').dataset.engine).failure==='Timeout',null,{timeout:22000});
+  await press('restart');await ready();
+  assert.equal(downloads,0);
+  write('faults.json',{abortedSave:'rescued and retried',draftDownloads:downloads,lateSwitch:'discarded',trap:'synthetic',timeout:'withheld preview, real watchdog',recovered:(await engine()).accepted,
+    controls:['invalid first','intersection','replace and delete','rewire','output','pattern','cancel cutter','shared definition','detach','rebind','cycle','unit']});
 }
 try{
   if(mode==='slice')await slice();
   else if(mode==='plate')await plate();
   else if(mode==='other')await other();
   else if(['wide','narrow'].includes(mode))await handoff();
+  else if(mode==='faults')await faults();
   else throw Error(mode);
   console.log(mode,browser.version(),'passed');
 }catch(e){

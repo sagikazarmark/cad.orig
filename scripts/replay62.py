@@ -31,6 +31,9 @@ def verify(folder):
                 info=run('solid','explain',source)
                 frames={k:v['origin_mm'] for k,v in info['frames'].items() if '.tool/' in k}
                 assert len(frames)==len(row['frames']),name
+                if len(frames)==4:
+                    x=42 if name in ('plate','fixture','review') else 52
+                    assert sorted(frames.values())==[[a,b,-1] for a in (-x,x) for b in (-22,22)]
                 generated=run('generate',source,'--out',work/'job','--format','step,stl,3mf',code=int(bool(failure)))
                 if failure:
                     assert generated['diagnostics'][0]['code']==failure

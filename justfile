@@ -269,3 +269,56 @@ solid-full dir:
     env -u RESULTS just project-browser m5-browser m5-storage m55-browser
     RESULTS="{{dir}}/risk" just follow-risk
     just project-summary m5-summary m55-summary follow-summary solid-summary
+
+editor-state:
+    cargo test --locked --release -p generators solid_part
+    cargo test --locked --release -p cad-runtime
+
+editor-ui dir:
+    node scripts/editor62.mjs "{{dir}}/plate" plate
+    node scripts/editor62.mjs "{{dir}}/other" other
+    node scripts/editor62.mjs "{{dir}}/wide" wide
+    node scripts/editor62.mjs "{{dir}}/narrow" narrow
+
+editor-faults dir:
+    node scripts/editor62.mjs "{{dir}}/faults" faults
+
+editor-firefox dir:
+    FIREFOX="${FIREFOX:-$(command -v firefox)}" node scripts/firefox62.mjs "{{dir}}/firefox.json"
+
+editor-readers dir:
+    python3 scripts/replay62.py "{{dir}}"
+    "${PYTHON:-python3}" scripts/read62.py "{{dir}}"
+
+editor-measure dir long:
+    node scripts/measure62.mjs "{{dir}}/bench.json" bench "{{long}}"
+    sh scripts/profile35.sh "{{dir}}/profile" "${DIST:-dist}"
+    DIST="{{dir}}/profile" node scripts/measure62.mjs "{{dir}}/soak.json" soak
+
+editor-full dir:
+    just editor-state
+    just solid-full "{{dir}}/contract"
+    just editor-ui "{{dir}}"
+    just editor-faults "{{dir}}"
+    just editor-readers "{{dir}}"
+    just editor-measure "{{dir}}" "{{dir}}/contract/designs/long.json"
+    just editor-summary "{{dir}}"
+
+editor-bundle dir archive:
+    python3 scripts/bundle62.py "{{dir}}" "{{archive}}"
+
+editor-artifact archive="Part-Studio-M6.2.zip":
+    #!/usr/bin/env bash
+    set -eu
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    python3 -m zipfile -e "{{archive}}" "$tmp"
+    cmp scripts/read62.py "$tmp/scripts/read62.py"
+    cmp scripts/verify1.py "$tmp/scripts/verify1.py"
+    cd "$tmp"
+    sha256sum --quiet -c SHA256SUMS
+    python3 scripts/summary62.py evidence
+    "${PYTHON:-python3}" scripts/read62.py evidence --compare
+
+editor-summary dir="docs/m6.2/evidence":
+    python3 scripts/summary62.py "{{dir}}"
