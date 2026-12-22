@@ -254,6 +254,12 @@ fn app() -> Element {
             class:if modeling{"modeling"},
             "data-theme": theme, "data-engine": info,
             onkeydown:move |event| {
+                if modeling && !pending && !event.is_composing() && event.modifiers().intersects(Modifiers::CONTROL|Modifiers::META)
+                    && event.key().to_string().eq_ignore_ascii_case("z")
+                    && web_sys::window().unwrap().document().unwrap().active_element().is_some_and(|e|!matches!(e.tag_name().as_str(),"INPUT"|"TEXTAREA")){
+                    event.prevent_default();
+                    part::click(if event.modifiers().contains(Modifiers::SHIFT){"part-redo"}else{"part-undo"});
+                }
                 if event.key()==Key::Escape && !event.is_composing() {
                     if modeling {part::click("part-cancel");} else {editor.cancel(); editor.cancel_layout();}
                     creating.set(false);

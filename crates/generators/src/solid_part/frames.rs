@@ -4,7 +4,7 @@ use parameters::Rigid;
 
 #[derive(Debug, Serialize)]
 pub struct Frame {
-    origin_mm: [f64; 3],
+    pub origin_mm: [f64; 3],
     x: [f64; 3],
     z: [f64; 3],
 }

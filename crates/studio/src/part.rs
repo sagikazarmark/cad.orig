@@ -1,8 +1,10 @@
 //! All editor-only state lives for one keyed mount. No history in the Design.
 use crate::projects::{self, Desk};
 use dioxus::prelude::*;
-use generators::solid_part::{Action,editing::*, *};
+use generators::solid_part::{Action, editing::*, *};
 use wasm_bindgen::{JsCast, closure::Closure};
+mod operations;
+use operations::*;
 
 fn element(id: &str) -> Option<web_sys::HtmlElement> {
     web_sys::window()?
@@ -36,6 +38,7 @@ struct Form {
     symbol: String,
     text: String,
     fields: Vec<(String, String)>,
+    options: Options,
 }
 
 impl Form {
@@ -49,11 +52,23 @@ impl Form {
                 ("radius", "2mm"),
             ],
             "Cylinder" => &[("diameter", "10mm"), ("height", "5mm")],
+            "Translate" => &[("x", "0mm"), ("y", "0mm"), ("z", "0mm")],
+            "Rotate" => &[("angle", "90deg")],
+            "Rectangular pattern" => &[
+                ("pitch_x", "20mm"),
+                ("pitch_y", "20mm"),
+                ("count_x", "2"),
+                ("count_y", "2"),
+            ],
             _ => &[],
         };
         Self {
             kind: kind.into(),
             label: kind.into(),
+            options: Options {
+                output: matches!(kind, "Union" | "Subtract" | "Intersection"),
+                ..Default::default()
+            },
             fields: fields
                 .iter()
                 .map(|(k, v)| (k.to_string(), v.to_string()))
@@ -73,10 +88,43 @@ impl Form {
             };
         }
         let f = doc.history.iter().find(|f| f.id == id).unwrap();
-        Self {
-            kind: "Feature".into(),
-            label: f.label.clone(),
-            ..Default::default()
+        let mut form = Self::new(kind(&f.op));
+        form.label = f.label.clone();
+        form.options.existing = true;
+        form.options.output = doc.root.id == id;
+        if let Operation::Rotate { axis, .. } = f.op {
+            form.options.axis = Some(axis);
+        }
+        form.options.ports = f.op.links().iter().map(|l| l.id.clone()).collect();
+        for ((_, text), (key, _)) in form.fields.iter_mut().zip(f.op.properties()) {
+            let p = doc.parameters.iter().find(|p| p.id == key).unwrap();
+            *text = doc.display_expression(&p.expr).unwrap();
+        }
+        form
+    }
+
+    fn start(kind: &str, doc: Option<&Document>, selected: &str) -> Self {
+        let mut form = Self::new(kind);
+        if let Some(doc) = doc {
+            let input = link(doc, selected)
+                .ok()
+                .filter(|l| l.role == Role::Solid || kind == "Rectangular pattern")
+                .unwrap_or_else(|| doc.root.clone());
+            form.options.ports = match kind {
+                "Union" | "Intersection" | "Subtract" => vec![input.id, String::new()],
+                "Translate" | "Rotate" | "Rectangular pattern" => vec![input.id],
+                _ => vec![],
+            };
+        }
+        form
+    }
+    fn cutter_fields(&mut self) {
+        self.fields = Self::new(&self.options.cutter).fields;
+        if !self.options.cutter.is_empty() {
+            self.fields.extend(Self::new("Translate").fields);
+            if self.options.pattern {
+                self.fields.extend(Self::new("Rectangular pattern").fields);
+            }
         }
     }
 }
@@ -139,10 +187,17 @@ impl State {
                         label: f.label.clone(),
                     });
                 }
-            } else if f.kind == "Feature" {
-                edits.push(Edit::Rename {
-                    id: next.clone(),
-                    label: f.label.clone(),
+            } else if f.kind == "Add parameter" {
+                let session = self.session.as_ref().unwrap();
+                let doc = session.document();
+                next = fresh(doc, Some(session), "p");
+                edits.push(Edit::Add {
+                    parameter: Parameter {
+                        id: next.clone(),
+                        symbol: f.symbol.clone(),
+                        label: f.label.clone(),
+                        expr: doc.parse_expression(&f.text).map_err(explain)?,
+                    },
                 });
             } else {
                 let mut doc = if blank {
@@ -158,9 +213,49 @@ impl State {
                     self.session.as_ref().unwrap().document().clone()
                 };
                 let mut ids = vec![];
-                for (key, value) in &f.fields {
+                let session = if blank { None } else { self.session.as_ref() };
+                let opts = &f.options;
+                let old = doc
+                    .history
+                    .iter()
+                    .find(|item| opts.existing && item.id == self.selected)
+                    .cloned();
+                let bindings = old
+                    .as_ref()
+                    .map(|item| item.op.properties())
+                    .unwrap_or_default();
+                for (i, (key, value)) in f.fields.iter().enumerate() {
+                    if let Some(&(id, _)) = bindings.get(i)
+                        && !opts.detached.contains(&i)
+                    {
+                        let p = doc.parameters.iter().find(|p| p.id == id).unwrap();
+                        if value == &doc.display_expression(&p.expr).unwrap() {
+                            ids.push(id.to_owned());
+                            continue;
+                        }
+                        if let Expr::Ref { id } = doc.parse_expression(value).map_err(explain)? {
+                            ids.push(id);
+                            continue;
+                        }
+                        if consumers(&doc, id).len() > 1
+                            || bindings.iter().filter(|b| b.0 == id).count() > 1
+                        {
+                            return Err(format!(
+                                "{key} uses shared {}. Select Local copy or edit the parameter in the list.",
+                                p.symbol
+                            ));
+                        }
+                        edits.push(Edit::Formula {
+                            id: id.into(),
+                            text: value.clone(),
+                        });
+                        ids.push(id.to_owned());
+                        continue;
+                    }
                     let expr = doc.parse_expression(value).map_err(explain)?;
-                    if let Expr::Ref { id } = expr {
+                    if let Expr::Ref { id } = expr.clone()
+                        && !opts.detached.contains(&i)
+                    {
                         ids.push(id);
                         continue;
                     }
@@ -174,7 +269,7 @@ impl State {
                         })
                         .find(|name| !doc.parameters.iter().any(|p| p.symbol == *name))
                         .unwrap();
-                    let id = fresh(&doc, if blank { None } else { self.session.as_ref() }, "p");
+                    let id = fresh(&doc, session, "p");
                     ids.push(id.clone());
                     let parameter = Parameter {
                         id,
@@ -185,37 +280,54 @@ impl State {
                     doc.parameters.push(parameter.clone());
                     edits.push(Edit::Add { parameter });
                 }
-                let op = match f.kind.as_str() {
-                    "Box" => Operation::Box {
-                        width: ids[0].clone(),
-                        depth: ids[1].clone(),
-                        height: ids[2].clone(),
-                    },
-                    "Rounded box" => Operation::RoundedBox {
-                        width: ids[0].clone(),
-                        depth: ids[1].clone(),
-                        height: ids[2].clone(),
-                        radius: ids[3].clone(),
-                    },
-                    "Cylinder" => Operation::Cylinder {
-                        diameter: ids[0].clone(),
-                        height: ids[1].clone(),
-                    },
-                    _ => return Err("Choose a primitive".into()),
-                };
-                next = fresh(&doc, if blank { None } else { self.session.as_ref() }, "f");
-                let feature = Feature {
-                    id: next.clone(),
-                    label: f.label.clone(),
-                    op,
-                    suppressed: false,
-                };
-                if blank {
-                    doc.root.id = next.clone();
-                    doc.history.push(feature);
-                    first = Some(doc);
+                let mut links = opts
+                    .ports
+                    .iter()
+                    .map(|id| link(&doc, id))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let axis = opts.axis.unwrap_or(Axis::Z);
+                if !opts.cutter.is_empty() {
+                    let n = Form::new(&opts.cutter).fields.len();
+                    let primitive = operation(&opts.cutter, &ids, &[], axis)?;
+                    let tool = insert(&mut doc, session, &mut edits, &opts.cutter, primitive);
+                    let placed = operation("Translate", &ids[n..], &[tool], axis)?;
+                    let mut cutter = insert(&mut doc, session, &mut edits, "Placement", placed);
+                    if opts.pattern {
+                        let op = operation("Rectangular pattern", &ids[n + 3..], &[cutter], axis)?;
+                        cutter = insert(&mut doc, session, &mut edits, "Pattern", op);
+                    }
+                    links.push(cutter);
+                }
+                let op = operation(&f.kind, &ids, &links, axis)?;
+                if let Some(old) = old {
+                    let id = old.id;
+                    for (i, (before, after)) in old.op.links().iter().zip(&links).enumerate() {
+                        if *before != after {
+                            edits.push(Edit::Rewire {
+                                id: id.clone(),
+                                port: port(&f.kind, i).0,
+                                source: after.clone(),
+                            });
+                        }
+                    }
+                    if old.op != op {
+                        edits.push(Edit::Properties { id: id.clone(), op });
+                    }
+                    if old.label != f.label {
+                        edits.push(Edit::Rename {
+                            id,
+                            label: f.label.clone(),
+                        });
+                    }
                 } else {
-                    edits.push(Edit::Insert { feature });
+                    let source = insert(&mut doc, session, &mut edits, &f.label, op);
+                    next = source.id.clone();
+                    if blank {
+                        doc.root = source;
+                        first = Some(doc);
+                    } else if opts.output {
+                        edits.push(Edit::Root { source });
+                    }
                 }
             }
         }
@@ -269,6 +381,24 @@ struct Ui {
 }
 
 impl Ui {
+    fn edit(self, edit: Edit) {
+        self.submit(Some(Action::Batch { edits: vec![edit] }));
+    }
+    fn start(self, kind: &str) {
+        let form = {
+            let s = self.state.peek();
+            Form::start(
+                kind,
+                s.session
+                    .as_ref()
+                    .filter(|_| !*self.blank.peek())
+                    .map(Session::document),
+                &s.selected,
+            )
+        };
+        self.change(|f| *f = form);
+        focus("part-label".into());
+    }
     fn change(mut self, edit: impl FnOnce(&mut Form)) {
         if !*self.draft.peek() {
             self.state.write().expected = self.desk.authority();
@@ -285,7 +415,7 @@ impl Ui {
         if !*self.draft.peek() {
             s.expected = self.desk.authority();
         }
-        let blank=*self.blank.peek();
+        let blank = *self.blank.peek();
         match s.apply(self.desk, blank, action) {
             Ok(()) => {
                 self.draft.set(false);
@@ -355,28 +485,41 @@ pub fn Workspace(
         .map(Session::history_lengths)
         .unwrap_or_default();
     let f = &s.form;
+    let plan = doc.map(|d| d.compile().unwrap());
+    let selected = doc.and_then(|d| d.history.iter().find(|f| f.id == s.selected));
+    let bindings = selected
+        .filter(|_| f.options.existing)
+        .map(|feature| feature.op.properties())
+        .unwrap_or_default();
+    let diagnostics = desk.editor.engine.failure() == Some(cad_runtime::FailureKind::Modeling);
+    let id = s.selected.clone();
+    let bound = f.options.existing || f.kind == "Parameter";
+    let mut collapsed = use_signal(|| false);
     rsx! {
         aside{class:"inputs border-r border-base-300 p-4",aria_label:"History and parameters",
             "data-command":if debug{s.receipt.as_str()}else{""},"data-revision":"{s.revision}","data-undo":"{undo}","data-redo":"{redo}",
             h2{class:"font-semibold text-lg",if blank(){"First solid"}else{"Part history"}}
-            fieldset{class:"flex flex-wrap gap-1 my-3",disabled:draft(),
-                for kind in PRIMITIVES{
-                    button{class:"btn btn-sm",onclick:move |_|{
-                        ui.change(|f|*f=Form::new(kind));
-                        focus("part-label".into());
-                    },"{kind}"}
+            fieldset{class:"flex flex-wrap gap-1 my-3",disabled:draft(),aria_label:"Add operation",
+                for kind in PRIMITIVES.into_iter().chain(OPERATIONS.into_iter().filter(|_|!blank())){
+                    button{class:"btn btn-sm",onclick:move |_|ui.start(kind),"{kind}"}
                 }
             }
             if let Some(doc)=doc{
                 div{class:"flex gap-2 my-2",
                     button{id:"part-undo",class:"btn btn-sm",disabled:draft()||undo==0,onclick:move |_|ui.submit(Some(Action::Undo)),"Undo"}
                     button{id:"part-redo",class:"btn btn-sm",disabled:draft()||redo==0,onclick:move |_|ui.submit(Some(Action::Redo)),"Redo"}
+                    button{class:"btn btn-sm",aria_expanded:"{!collapsed()}",onclick:move |_|collapsed.toggle(),if collapsed(){"Show tree"}else{"Hide tree"}}
                 }
-                fieldset{disabled:draft(),
+                fieldset{disabled:draft(),hidden:collapsed(),
                     for feature in &doc.history{
                         {let id=feature.id.clone();rsx!{
                             button{key:"{id}",id:"row-{id}",class:"part-row",aria_pressed:"{s.selected==id}",onclick:move |_|state.write().select(id.clone()),
                                 "{feature.label}" if doc.root.id==feature.id{" · Output"}
+                                if feature.suppressed{" · Suppressed"}
+                                if !plan.as_ref().unwrap().active.contains(&feature.id){" · Inactive"}
+                                small{class:"block",{kind(&feature.op)}
+                                    if !feature.op.links().is_empty(){" ← "{names(doc,feature.op.links().iter().map(|l|l.id.clone()))}}
+                                }
                             }
                         }}
                     }
@@ -389,6 +532,12 @@ pub fn Workspace(
                         }}
                     }
                 }
+                details{class:"my-3 text-xs",
+                    summary{class:"cursor-pointer","Tool frames · inspection only"}
+                    for (key,frame) in doc.frames().unwrap().into_iter().filter(|(k,_)|k.contains(".tool/")){
+                        p{class:"wrap-anywhere","data-frame":"{key}","{key} · {frame.origin_mm:?} mm"}
+                    }
+                }
             }
         }
         aside{class:"output border-l border-base-300 p-4",aria_label:"Inspector and export",
@@ -398,11 +547,23 @@ pub fn Workspace(
                 }
             },
                 h2{class:"font-semibold text-lg","Inspector"}
+                if diagnostics && !blank(){
+                    div{role:"alert",class:"rounded-box bg-error text-error-content p-2",
+                        for error in serde_json::from_str::<serde_json::Value>(&desk.editor.engine.diagnostics()).unwrap()["diagnostics"].as_array().cloned().unwrap_or_default(){
+                            p{"{error[\"code\"]} · {error[\"message\"]}"}
+                        }
+                        p{"Change the dimensions or operands, or use Undo. Export blocked."}
+                    }
+                }
                 if !blank()||draft(){
                     div{key:"{s.reset}",class:"grid gap-2 min-w-0",
                         strong{"{f.kind}"}
                         label{"Name" input{id:"part-label",class:"input input-sm w-full",value:"{f.label}",oninput:move |e|ui.change(|f|f.label=e.value())}}
-                        if f.kind=="Parameter"{
+                        if let Some(d)=doc && bound{
+                            small{"Used by: "{names(d,consumers(d,&id))} if d.root.id==id{" · Printable output"}}
+                            small{"Inputs: "{names(d,plan.as_ref().unwrap().dependencies[&id].iter().cloned())}}
+                        }
+                        if f.kind=="Parameter"||f.kind=="Add parameter"{
                             label{"Symbol" input{id:"part-symbol",class:"input input-sm w-full",value:"{f.symbol}",oninput:move |e|ui.change(|f|f.symbol=e.value())}}
                             label{"Expression" input{id:"part-text",class:"input input-sm w-full",value:"{f.text}",oninput:move |e|ui.change(|f|f.text=e.value())}}
                             if let Some(d)=doc{
@@ -412,9 +573,101 @@ pub fn Workspace(
                                 }}
                             }
                         }
-                        for (i,(key,text)) in f.fields.iter().enumerate(){
-                            label{"{key}" input{id:"dim-{key}",class:"input input-sm w-full",value:"{text}",oninput:move |e|ui.change(|f|f.fields[i].1=e.value())}}
+                        if f.kind=="Rotate"{
+                            label{"Axis" select{id:"axis",class:"select select-sm w-full",onchange:move |e|ui.change(|f|f.options.axis=Some(match e.value().as_str(){"X"=>Axis::X,"Y"=>Axis::Y,_=>Axis::Z})),
+                                for axis in [Axis::X,Axis::Y,Axis::Z]{option{selected:f.options.axis.unwrap_or(Axis::Z)==axis,"{axis:?}"}}
+                            }}
                         }
+                        if let Some(d)=doc{
+                            for (i,key) in f.options.ports.iter().enumerate(){
+                                {let (_,title,collection)=port(&f.kind,i);rsx!{
+                                    label{"{title}"
+                                        select{id:"port-{i}",class:"select select-sm w-full",onchange:move |e|ui.change(|f|f.options.ports[i]=e.value()),
+                                            option{value:"",selected:key.is_empty(),"Choose…"}
+                                            for (j,feature) in d.history.iter().enumerate(){
+                                                {let pattern=feature.op.role()==Role::Pattern&&!collection;let same=f.options.existing&&feature.id==id;rsx!{
+                                                    option{value:"{feature.id}",selected:*key==feature.id,disabled:pattern||same,
+                                                        "{j+1}. {feature.label}" if pattern{" · requires one solid"} if same{" · self reference"}
+                                                    }
+                                                }}
+                                            }
+                                        }
+                                    }
+                                }}
+                            }
+                            if f.kind=="Subtract"&&!f.options.existing{
+                                label{"Cutter source"
+                                    select{id:"cutter",class:"select select-sm w-full",onchange:move |e|ui.change(|f|{
+                                        f.options.cutter=e.value();
+                                        f.options.ports.truncate(1);
+                                        if f.options.cutter.is_empty(){f.options.ports.push(String::new());}
+                                        f.cutter_fields();
+                                    }),
+                                        option{value:"","Existing tools"}
+                                        for kind in PRIMITIVES{option{value:"{kind}","New {kind} + placement"}}
+                                    }
+                                }
+                                if f.options.cutter.is_empty(){
+                                    button{class:"btn btn-sm",disabled:f.options.ports.len()>=33,onclick:move |_|ui.change(|f|f.options.ports.push(String::new())),"Add cutter"}
+                                    if f.options.ports.len()>2{button{class:"btn btn-sm",onclick:move |_|ui.change(|f|{f.options.ports.pop();}),"Remove last cutter"}}
+                                }else{
+                                    label{input{id:"repeat",r#type:"checkbox",class:"checkbox checkbox-sm",checked:f.options.pattern,onchange:move |e|ui.change(|f|{
+                                        f.options.pattern=e.checked();
+                                        if f.options.pattern{f.fields.extend(Form::new("Rectangular pattern").fields);}else{f.fields.truncate(f.fields.len()-4);}
+                                    })}" Pattern this tool"}
+                                }
+                            }
+                            if !bound && !matches!(f.kind.as_str(),"Rectangular pattern"|"Add parameter"){
+                                label{input{id:"publish",r#type:"checkbox",class:"checkbox checkbox-sm",checked:f.options.output,onchange:move |e|ui.change(|f|f.options.output=e.checked())}" Make printable output"}
+                            }
+                        }
+                        for (i,(key,text)) in f.fields.iter().enumerate(){
+                            {let unit=match key.as_str(){"count_x"|"count_y"=>Unit::Scalar,"angle"=>Unit::Deg,_=>Unit::Mm};rsx!{
+                                div{class:"grid min-w-0 gap-1",
+                                    label{"{key}" input{id:"dim-{key}",class:"input input-sm w-full",list:"choices-{unit:?}",value:"{text}",oninput:move |e|ui.change(|f|f.fields[i].1=e.value())}}
+                                    if let Some(d)=doc{
+                                        {match d.parse_expression(text).and_then(|e|d.evaluate_expression(&e)){
+                                            Ok((u,value)) if unit==u=>rsx!{small{"= {value} {u:?}"}},
+                                            Ok((u,_))=>rsx!{small{role:"alert","Expected {unit:?}, got {u:?}"}},
+                                            Err(e)=>rsx!{small{role:"alert",{explain(e)}}}
+                                        }}
+                                        if let Some(&(pid,_))=bindings.get(i){
+                                            small{"Uses "{d.parameters.iter().find(|p|p.id==pid).unwrap().symbol.clone()}" → "{names(d,consumers(d,pid))}}
+                                            label{class:"text-xs",input{r#type:"checkbox",id:"detach-{key}",class:"checkbox checkbox-xs",checked:f.options.detached.contains(&i),onchange:move |e|ui.change(|f|{
+                                                if e.checked(){f.options.detached.insert(i);}else{f.options.detached.remove(&i);}
+                                            })}" Local copy"}
+                                        }
+                                    }
+                                }
+                            }}
+                        }
+                        if let Some(d)=doc{
+                            for unit in [Unit::Mm,Unit::Deg,Unit::Scalar]{
+                                datalist{id:"choices-{unit:?}",
+                                    for p in d.parameters.iter().filter(|p|plan.as_ref().unwrap().values[&p.id].0==unit){option{value:"{p.symbol}","{p.label}"}}
+                                }
+                            }
+                        }
+                    }
+                }
+                if !draft() && !blank(){
+                    div{class:"flex flex-wrap gap-2",
+                        if let Some(feature)=selected{
+                            {let index=doc.unwrap().history.iter().position(|f|f.id==id).unwrap();rsx!{
+                                for (label,to) in [("Move up",index.saturating_sub(1)),("Move down",index+1)]{
+                                    {let id=feature.id.clone();rsx!{
+                                        button{class:"btn btn-sm",disabled:index==to||to>=doc.unwrap().history.len(),onclick:move |_|ui.edit(Edit::Reorder{id:id.clone(),index:to}),"{label}"}
+                                    }}
+                                }
+                            }}
+                            if feature.op.role()==Role::Solid&&feature.id!=doc.unwrap().root.id{
+                                {let source=link(doc.unwrap(),&id).unwrap();rsx!{button{class:"btn btn-sm",onclick:move |_|ui.edit(Edit::Root{source:source.clone()}),"Set output"}}}
+                            }
+                            if matches!(feature.op,Operation::Difference{..}){
+                                {let id=id.clone();let suppressed=!feature.suppressed;rsx!{button{class:"btn btn-sm",onclick:move |_|ui.edit(Edit::Suppress{id:id.clone(),suppressed}),if suppressed{"Suppress"}else{"Restore"}}}}
+                            }
+                        }
+                        button{class:"btn btn-sm btn-outline",onclick:move |_|ui.edit(Edit::Delete{id:id.clone()}),"Delete"}
                     }
                 }
                 if !s.error.is_empty(){p{role:"alert",class:"text-error","{s.error}"}}

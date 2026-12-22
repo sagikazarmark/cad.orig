@@ -16,7 +16,7 @@ pub struct Explanation {
 }
 
 impl Operation {
-    pub(super) fn links(&self) -> Vec<&Link> {
+    pub fn links(&self) -> Vec<&Link> {
         use Operation::*;
         match self {
             Translate { input, .. } | Rotate { input, .. } | RectangularPattern { input, .. } => {
@@ -27,7 +27,7 @@ impl Operation {
             _ => vec![],
         }
     }
-    fn properties(&self) -> Vec<(&str, Unit)> {
+    pub fn properties(&self) -> Vec<(&str, Unit)> {
         use Operation::*;
         use Unit::*;
         let mm: Vec<&String> = match self {
@@ -63,7 +63,7 @@ impl Operation {
         };
         mm.into_iter().map(|s| (s.as_str(), Mm)).collect()
     }
-    fn role(&self) -> Role {
+    pub fn role(&self) -> Role {
         if matches!(self, Self::RectangularPattern { .. }) {
             Role::Pattern
         } else {
