@@ -114,6 +114,38 @@ record!(Plan {
     plates:Vec<u32>, copies:Vec<Copy>, next_copy:u32, next_plate:u32
 });
 
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum ImportStatus {
+    InvalidSource,
+    ImportRisk,
+    NoRiskDetected,
+}
+#[derive(Debug, Serialize)]
+pub struct ImportCheck {
+    pub status: ImportStatus,
+    pub source_errors: Vec<String>,
+    pub plates: Vec<Prediction>,
+}
+#[derive(Debug, Serialize)]
+pub struct Prediction {
+    pub plate: u32,
+    pub shift_mm: [f64; 2],
+    pub violations: Vec<Violation>,
+}
+#[derive(Debug, Serialize)]
+pub struct Violation {
+    pub copies: Vec<u32>,
+    pub reason: String,
+}
+impl ImportCheck {
+    pub fn hazardous(&self, only: Option<u32>) -> bool {
+        self.plates
+            .iter()
+            .any(|r| only.is_none_or(|id| id == r.plate) && !r.violations.is_empty())
+    }
+}
+
 fn rotate([x, y, z]: [f64; 3], turn: u8) -> [f64; 3] {
     match turn % 4 {
         0 => [x, y, z],
@@ -424,8 +456,7 @@ impl Plan {
         {
             errors.push("Keep exactly the four approved specimens together".into())
         }
-        let [left, bottom, w, h] = self.profile.usable();
-        let mut seen = Vec::new();
+        let mut any = false;
         for c in self
             .copies
             .iter()
@@ -433,34 +464,130 @@ impl Plan {
         {
             let p = s.part(c).unwrap();
             let id = c.id;
-            let Some(plate) = c.plate else {
+            if c.plate.is_none() {
                 errors.push(format!("#{id} unplaced: {}", p.reason(c, &self.profile)));
-                continue;
-            };
-            let [x, y] = c.xy;
-            let [a, b] = p.extent(c.turn);
-            if p.restricted || p.size[2] > self.profile.bed[2] {
-                errors.push(format!("#{id}: {}", p.reason(c, &self.profile)))
+            } else {
+                any = true;
             }
-            if x < left || y < bottom || x + a > left + w || y + b > bottom + h {
-                errors.push(format!("#{id} outside usable bed"))
-            }
-            let hits = |[u, v, i, j]: [i64; 4], d: i64| {
-                x + a + d > u && u + i + d > x && y + b + d > v && v + j + d > y
-            };
-            if self.profile.keepouts.iter().any(|&r| hits(r, 0)) {
-                errors.push(format!("#{id} intersects exclusion"))
-            }
-            for &(other, q, r) in &seen {
-                if plate == q && hits(r, self.profile.gap) {
-                    errors.push(format!("#{other} and #{id}: collision or insufficient gap"))
-                }
-            }
-            seen.push((id, plate, [x, y, a, b]));
         }
-        if seen.is_empty() {
+        if !any {
             errors.push("No placed copies".into())
         }
+        for &plate in &self.plates {
+            if only.is_none_or(|id| id == plate) {
+                for v in self.violations(s, plate, [0.; 2]) {
+                    let ids = v
+                        .copies
+                        .iter()
+                        .map(|id| format!("#{id}"))
+                        .collect::<Vec<_>>()
+                        .join(" and ");
+                    errors.push(format!("Plate {plate} · {ids}: {}", v.reason))
+                }
+            }
+        }
         errors
+    }
+
+    // Keep pairwise differences exact: a common translation cancels out.
+    fn violations(&self, s: &Stock, plate: u32, shift_mm: [f64; 2]) -> Vec<Violation> {
+        let mut errors = vec![];
+        let [left, bottom, w, h] = self.profile.usable();
+        let [dx, dy] = shift_mm.map(|v| v * 1000.);
+        const EPS: f64 = 1e-5; // µm, same 1e-8 mm numerical budget as export
+        let mut seen: Vec<(u32, [i64; 4])> = Vec::new();
+        for c in self.copies.iter().filter(|c| c.plate == Some(plate)) {
+            let p = s.part(c).unwrap();
+            let id = c.id;
+            let [x, y] = c.xy;
+            let [a, b] = p.extent(c.turn);
+            let (l, r, d, t) = (
+                x as f64 + dx,
+                (x + a) as f64 + dx,
+                y as f64 + dy,
+                (y + b) as f64 + dy,
+            );
+            let issue = |reason: &str| Violation {
+                copies: vec![id],
+                reason: reason.into(),
+            };
+            if p.restricted || p.size[2] > self.profile.bed[2] {
+                errors.push(issue(p.reason(c, &self.profile)))
+            }
+            if l + EPS < left as f64
+                || d + EPS < bottom as f64
+                || r > (left + w) as f64 + EPS
+                || t > (bottom + h) as f64 + EPS
+            {
+                errors.push(issue("outside usable bed"))
+            }
+            for (n, &[u, v, i, j]) in self.profile.keepouts.iter().enumerate() {
+                if r > u as f64 + EPS
+                    && (u + i) as f64 > l + EPS
+                    && t > v as f64 + EPS
+                    && (v + j) as f64 > d + EPS
+                {
+                    errors.push(issue(&format!("intersects exclusion {}", n + 1)))
+                }
+            }
+            let g = self.profile.gap;
+            for &(other, [u, v, i, j]) in &seen {
+                if x + a + g > u && u + i + g > x && y + b + g > v && v + j + g > y {
+                    errors.push(Violation {
+                        copies: vec![other, id],
+                        reason: "collision or insufficient gap".into(),
+                    })
+                }
+            }
+            seen.push((id, [x, y, a, b]));
+        }
+        errors
+    }
+
+    /// Assume one geometry-only import per nonempty plate onto the same physical
+    /// bed. Only the objects move; all profile constraints stay fixed.
+    pub fn import_check(&self, s: &Stock, only: Option<u32>) -> ImportCheck {
+        let mut check = ImportCheck {
+            status: ImportStatus::InvalidSource,
+            source_errors: self.errors(s, only),
+            plates: vec![],
+        };
+        if self.check().is_err() || !self.matches(s, &self.document, self.revision) {
+            return check;
+        }
+        for &plate in &self.plates {
+            if only.is_some_and(|id| id != plate) {
+                continue;
+            }
+            let mut lo = [f64::INFINITY; 2];
+            let mut hi = [f64::NEG_INFINITY; 2];
+            for c in self.copies.iter().filter(|c| c.plate == Some(plate)) {
+                let part = s.part(c).unwrap();
+                let a = rotate(part.low, c.turn);
+                let b = rotate(part.high, c.turn);
+                // matrix() seats rotated minima at xy, even for off-origin solids.
+                for j in 0..2 {
+                    lo[j] = lo[j].min(mm(c.xy[j]));
+                    hi[j] = hi[j].max(mm(c.xy[j]) + (a[j] - b[j]).abs());
+                }
+            }
+            if !lo[0].is_finite() {
+                continue;
+            }
+            let shift_mm = std::array::from_fn(|j| (mm(self.profile.bed[j]) - lo[j] - hi[j]) / 2.);
+            check.plates.push(Prediction {
+                plate,
+                shift_mm,
+                violations: self.violations(s, plate, shift_mm),
+            });
+        }
+        if check.source_errors.is_empty() {
+            check.status = if check.hazardous(only) {
+                ImportStatus::ImportRisk
+            } else {
+                ImportStatus::NoRiskDetected
+            };
+        }
+        check
     }
 }

@@ -1,4 +1,58 @@
 use super::*;
+#[test]
+fn import_is_per_file_and_never_repairs_the_source() {
+    let s = stock(&[[18000, 12000, 5000]; 3]);
+    let mut p = Plan::seed(&s, "source".into(), 1);
+    p.add_plate().unwrap();
+    p.copies[0].plate = Some(1);
+    p.copies[0].turn = 1;
+    p.copies[0].xy = [10000, 5000];
+    p.copies[0].locked = true;
+    p.copies[1].plate = Some(2);
+    p.copies[1].xy = [119000, 122000];
+    p.copies[2].included = false;
+    p.copies[2].xy = [2000000; 2];
+    p.profile.keepouts.push([122000, 119000, 1000, 1000]);
+    let before = p.clone();
+    let r = p.import_check(&s, None);
+    assert_eq!(p, before);
+    assert_eq!(r.status, ImportStatus::ImportRisk);
+    assert_eq!(r.plates[0].shift_mm, [112., 114.]);
+    assert_eq!(r.plates[0].violations[0].copies, [1]);
+    assert_eq!(r.plates[1].shift_mm, [0., 0.]);
+    assert!(!r.hazardous(Some(2)));
+    p.profile.keepouts[0][0] = 121000;
+    assert_eq!(
+        p.import_check(&s, None).status,
+        ImportStatus::NoRiskDetected
+    );
+    p.profile.keepouts[0] = [10000, 5000, 1000, 1000];
+    let r = p.import_check(&s, Some(1));
+    assert_eq!(r.status, ImportStatus::InvalidSource);
+    assert!(r.plates[0].violations.is_empty());
+    p.profile.keepouts.clear();
+    p.profile.printable[2] = 138999;
+    let r = p.import_check(&s, Some(1));
+    assert_eq!(r.status, ImportStatus::ImportRisk);
+    assert_eq!(r.plates[0].shift_mm, [112., 114.]);
+    p.profile.printable[2] += 1;
+    assert_eq!(
+        p.import_check(&s, Some(1)).status,
+        ImportStatus::NoRiskDetected
+    );
+}
+
+#[test]
+fn center_uses_measured_extrema_before_outward_rounding() {
+    let mut s = stock(&[[18000, 12000, 5000]]);
+    s.parts[0].high[0] -= 0.0008;
+    let mut p = Plan::seed(&s, "source".into(), 1);
+    p.arrange(&s, None).unwrap();
+    let r = p.import_check(&s, None);
+    assert!((r.plates[0].shift_mm[0] - 0.0004).abs() < 1e-10);
+    p.profile.keepouts.push([137000, 122000, 1, 1]);
+    assert_eq!(p.import_check(&s, None).status, ImportStatus::ImportRisk);
+}
 fn stock(dims: &[[i64; 3]]) -> Stock {
     Stock {
         source: "a".repeat(64),

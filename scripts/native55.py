@@ -53,6 +53,25 @@ save("multi-report.json",multi)
 for suffix,baseline in (("a1",report),("small",multi)):
     assert run("validate",f"examples/prepare-{suffix}.cadproject.json")==baseline
 assert run("validate","examples/prepare-edited.cadproject.json")["valid"]
+for case,dy in (("a1",0),("edited",-5.246)):
+    file=f"examples/prepare-{case}.cadproject.json"
+    check=run("predict",file)["prediction"]
+    assert check["status"]=="no_risk_detected"
+    x,y=check["plates"][0]["shift_mm"]
+    assert abs(x)<1e-6 and abs(y-dy)<1e-6
+risk=json.loads(Path(file).read_text())
+profile=risk["documents"][0]["plan"]["profile"]
+profile["keepouts"]=[[20000,58000,500,500]]
+hazard=save("hazard.json",risk)
+prediction=run("predict",hazard)["prediction"]
+assert prediction["status"]=="import_risk" and prediction["plates"][0]["violations"][0]["copies"]==[1]
+for scope in (["--all"],["--plate","1"]):
+    run("export",hazard,*scope,"--out",root/"rejected",fail=True)
+    assert run("export",hazard,*scope,"--accept-recentering","--out",root/scope[0])["valid"]
+profile["keepouts"][0][1]=64000
+invalid=save("invalid-risk.json",risk)
+assert run("predict",invalid)["prediction"]["status"]=="invalid_source"
+run("export",invalid,"--all","--accept-recentering","--out",root/"rejected",fail=True)
 for name in ("subrack","subrack-fork","subrack-coupon","mount"):
     path,r=arrange(name,"examples/"+name+".json")
     if name in ("mount","subrack-coupon"):

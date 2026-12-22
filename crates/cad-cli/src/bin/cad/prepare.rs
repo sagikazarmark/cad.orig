@@ -34,6 +34,12 @@ pub(super) enum Action {
     Inspect {
         file: PathBuf,
     },
+    /// Model a centered geometry import onto the same physical bed (all plates by default).
+    Predict {
+        file: PathBuf,
+        #[arg(long)]
+        plate: Option<u32>,
+    },
     Validate {
         file: PathBuf,
     },
@@ -46,12 +52,16 @@ pub(super) enum Action {
         /// All nonempty plates in a geometry-only ZIP.
         #[arg(long)]
         all: bool,
+        /// Accept predicted import violations only. Exports the original positions.
+        #[arg(long)]
+        accept_recentering: bool,
     },
 }
 fn execute(action: Action) -> Result<Value, String> {
     let path = match &action {
         Action::Arrange { file, .. }
         | Action::Inspect { file }
+        | Action::Predict { file, .. }
         | Action::Validate { file }
         | Action::Export { file, .. } => file,
     };
@@ -126,10 +136,24 @@ fn execute(action: Action) -> Result<Value, String> {
                 &serde_json::to_vec(&project).unwrap(),
             )?;
         }
-        Action::Export { plate, out, .. } => {
-            let errors = plan.errors(stock, plate);
-            if !errors.is_empty() {
-                return Err(errors.join("; "));
+        Action::Predict { plate, .. } => {
+            return Ok(json!({
+                "assumption":"Same physical bed, centered group per file; external placement may differ",
+                "bed_mm":plan.profile.bed.map(mm),"prediction":plan.import_check(stock,plate)
+            }));
+        }
+        Action::Export {
+            plate,
+            out,
+            accept_recentering,
+            ..
+        } => {
+            let check = plan.import_check(stock, plate);
+            if !check.source_errors.is_empty() {
+                return Err(check.source_errors.join("; "));
+            }
+            if check.hazardous(plate) && !accept_recentering {
+                return Err("Predicted recentering violation. Inspect with prepare predict; use --accept-recentering to export original positions.".into());
             }
             let data = material
                 .export(&job, &plan, plate)
@@ -155,6 +179,7 @@ fn execute(action: Action) -> Result<Value, String> {
     let plates=plan.plates.iter().map(|p|json!({"plate":p,"quantity":plan.copies.iter().filter(|c|c.plate==Some(*p)).count()})).collect::<Vec<_>>();
     Ok(
         json!({"valid":errors.is_empty(),"partial":partial,"diagnostics":errors,"bed_mm":plan.profile.bed.map(mm),
+        "prediction":plan.import_check(stock,None),
         "requested":copies.len(),"excluded":plan.copies.iter().filter(|c|!c.included).count(),
         "unplaced":plan.copies.iter().filter(|c|c.included&&c.plate.is_none()).count(),"plates":plates,"copies":copies}),
     )
