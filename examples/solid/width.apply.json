@@ -1,0 +1,15 @@
+{
+  "expected_revision": 0,
+  "action": {
+    "batch": {
+      "edits": [
+        {
+          "formula": {
+            "id": "width",
+            "text": "120mm"
+          }
+        }
+      ]
+    }
+  }
+}

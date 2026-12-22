@@ -1,0 +1,363 @@
+{
+  "format_version": 1,
+  "model": "solid-part",
+  "model_version": 1,
+  "parameters": {
+    "parameters": [
+      {
+        "id": "width",
+        "symbol": "width",
+        "label": "Width",
+        "expr": {
+          "literal": {
+            "value": 60.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "depth",
+        "symbol": "depth",
+        "label": "Depth",
+        "expr": {
+          "literal": {
+            "value": 40.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "height",
+        "symbol": "height",
+        "label": "Height",
+        "expr": {
+          "literal": {
+            "value": 40.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "thickness",
+        "symbol": "thickness",
+        "label": "Thickness",
+        "expr": {
+          "literal": {
+            "value": 5.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "diameter",
+        "symbol": "diameter",
+        "label": "Diameter",
+        "expr": {
+          "literal": {
+            "value": 5.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "x",
+        "symbol": "x",
+        "label": "X",
+        "expr": {
+          "literal": {
+            "value": 45.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "z",
+        "symbol": "z",
+        "label": "Z",
+        "expr": {
+          "literal": {
+            "value": 28.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "angle",
+        "symbol": "angle",
+        "label": "Angle",
+        "expr": {
+          "literal": {
+            "value": 90.0,
+            "unit": "deg"
+          }
+        }
+      },
+      {
+        "id": "zero",
+        "symbol": "zero",
+        "label": "Zero",
+        "expr": {
+          "literal": {
+            "value": 0.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "extra",
+        "symbol": "extra",
+        "label": "Extra",
+        "expr": {
+          "literal": {
+            "value": -1.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "half",
+        "symbol": "half",
+        "label": "Half",
+        "expr": {
+          "binary": {
+            "operator": "div",
+            "left": {
+              "ref": {
+                "id": "width"
+              }
+            },
+            "right": {
+              "literal": {
+                "value": 2.0,
+                "unit": "scalar"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "y",
+        "symbol": "y",
+        "label": "Y",
+        "expr": {
+          "binary": {
+            "operator": "div",
+            "left": {
+              "ref": {
+                "id": "depth"
+              }
+            },
+            "right": {
+              "literal": {
+                "value": 2.0,
+                "unit": "scalar"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "web_x",
+        "symbol": "web_x",
+        "label": "Web_x",
+        "expr": {
+          "binary": {
+            "operator": "div",
+            "left": {
+              "ref": {
+                "id": "thickness"
+              }
+            },
+            "right": {
+              "literal": {
+                "value": 2.0,
+                "unit": "scalar"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "length",
+        "symbol": "length",
+        "label": "Length",
+        "expr": {
+          "binary": {
+            "operator": "add",
+            "left": {
+              "ref": {
+                "id": "thickness"
+              }
+            },
+            "right": {
+              "literal": {
+                "value": 2.0,
+                "unit": "mm"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "history": [
+      {
+        "id": "base",
+        "label": "Base",
+        "suppressed": false,
+        "op": {
+          "box": {
+            "width": "width",
+            "depth": "depth",
+            "height": "thickness"
+          }
+        }
+      },
+      {
+        "id": "foot",
+        "label": "Foot",
+        "suppressed": false,
+        "op": {
+          "translate": {
+            "input": {
+              "id": "base",
+              "role": "solid"
+            },
+            "x": "half",
+            "y": "y",
+            "z": "zero"
+          }
+        }
+      },
+      {
+        "id": "upright",
+        "label": "Upright",
+        "suppressed": false,
+        "op": {
+          "box": {
+            "width": "thickness",
+            "depth": "depth",
+            "height": "height"
+          }
+        }
+      },
+      {
+        "id": "web",
+        "label": "Web",
+        "suppressed": false,
+        "op": {
+          "translate": {
+            "input": {
+              "id": "upright",
+              "role": "solid"
+            },
+            "x": "web_x",
+            "y": "y",
+            "z": "zero"
+          }
+        }
+      },
+      {
+        "id": "joined",
+        "label": "Joined",
+        "suppressed": false,
+        "op": {
+          "union": {
+            "left": {
+              "id": "foot",
+              "role": "solid"
+            },
+            "right": {
+              "id": "web",
+              "role": "solid"
+            }
+          }
+        }
+      },
+      {
+        "id": "drill",
+        "label": "Drill",
+        "suppressed": false,
+        "op": {
+          "cylinder": {
+            "diameter": "diameter",
+            "height": "length"
+          }
+        }
+      },
+      {
+        "id": "vertical",
+        "label": "Vertical",
+        "suppressed": false,
+        "op": {
+          "translate": {
+            "input": {
+              "id": "drill",
+              "role": "solid"
+            },
+            "x": "x",
+            "y": "y",
+            "z": "extra"
+          }
+        }
+      },
+      {
+        "id": "turned",
+        "label": "Turned",
+        "suppressed": false,
+        "op": {
+          "rotate": {
+            "input": {
+              "id": "drill",
+              "role": "solid"
+            },
+            "axis": "y",
+            "angle": "angle"
+          }
+        }
+      },
+      {
+        "id": "horizontal",
+        "label": "Horizontal",
+        "suppressed": false,
+        "op": {
+          "translate": {
+            "input": {
+              "id": "turned",
+              "role": "solid"
+            },
+            "x": "extra",
+            "y": "y",
+            "z": "z"
+          }
+        }
+      },
+      {
+        "id": "mount",
+        "label": "Mount",
+        "suppressed": false,
+        "op": {
+          "difference": {
+            "target": {
+              "id": "joined",
+              "role": "solid"
+            },
+            "cutters": [
+              {
+                "id": "vertical",
+                "role": "solid"
+              },
+              {
+                "id": "horizontal",
+                "role": "solid"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "root": {
+      "id": "mount",
+      "role": "solid"
+    }
+  }
+}

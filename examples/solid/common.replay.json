@@ -1,0 +1,131 @@
+[
+  {
+    "expected_revision": 0,
+    "action": {
+      "batch": {
+        "edits": [
+          {
+            "delete": {
+              "id": "block"
+            }
+          },
+          {
+            "delete": {
+              "id": "size"
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "side",
+                "label": "Side",
+                "symbol": "side",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 10
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "zero",
+                "label": "Zero",
+                "symbol": "zero",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "shift",
+                "label": "Shift",
+                "symbol": "shift",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 5
+                  }
+                }
+              }
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "a",
+                "label": "A",
+                "suppressed": false,
+                "op": {
+                  "box": {
+                    "width": "side",
+                    "depth": "side",
+                    "height": "side"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "b",
+                "label": "B",
+                "suppressed": false,
+                "op": {
+                  "translate": {
+                    "input": {
+                      "id": "a",
+                      "role": "solid"
+                    },
+                    "x": "shift",
+                    "y": "zero",
+                    "z": "zero"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "overlap",
+                "label": "Overlap",
+                "suppressed": false,
+                "op": {
+                  "intersection": {
+                    "left": {
+                      "id": "a",
+                      "role": "solid"
+                    },
+                    "right": {
+                      "id": "b",
+                      "role": "solid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "root": {
+              "source": {
+                "id": "overlap",
+                "role": "solid"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+]

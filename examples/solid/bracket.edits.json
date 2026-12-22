@@ -1,0 +1,32 @@
+[
+  {
+    "expected_revision": 0,
+    "action": {
+      "batch": {
+        "edits": [
+          {
+            "formula": {
+              "id": "diameter",
+              "text": "6mm"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "expected_revision": 1,
+    "action": {
+      "batch": {
+        "edits": [
+          {
+            "formula": {
+              "id": "x",
+              "text": "42mm"
+            }
+          }
+        ]
+      }
+    }
+  }
+]

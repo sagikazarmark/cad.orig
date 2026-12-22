@@ -1,0 +1,100 @@
+[
+  {
+    "expected_revision": 0,
+    "action": {
+      "batch": {
+        "edits": [
+          {
+            "formula": {
+              "id": "width",
+              "text": "120mm"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "expected_revision": 1,
+    "action": {
+      "batch": {
+        "edits": [
+          {
+            "formula": {
+              "id": "diameter",
+              "text": "6mm"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "expected_revision": 2,
+    "action": {
+      "batch": {
+        "edits": [
+          {
+            "suppress": {
+              "id": "holes",
+              "suppressed": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "expected_revision": 3,
+    "action": {
+      "batch": {
+        "edits": [
+          {
+            "suppress": {
+              "id": "holes",
+              "suppressed": false
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "expected_revision": 4,
+    "action": {
+      "batch": {
+        "edits": [
+          {
+            "reorder": {
+              "id": "tool",
+              "index": 0
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "expected_revision": 5,
+    "action": {
+      "batch": {
+        "edits": [
+          {
+            "rename": {
+              "id": "width",
+              "label": "Overall width"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "expected_revision": 6,
+    "action": "undo"
+  },
+  {
+    "expected_revision": 7,
+    "action": "redo"
+  }
+]

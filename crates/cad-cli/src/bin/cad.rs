@@ -8,6 +8,8 @@ use serde_json::{Value, json};
 mod prepare;
 #[path = "cad/project.rs"]
 mod project;
+#[path = "cad/solid.rs"]
+mod solid;
 use std::{
     fs,
     io::Write,
@@ -28,6 +30,9 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Edit or explain a solid-part Design.
+    #[command(subcommand)]
+    Solid(solid::Action),
     /// Arrange, inspect, validate and export the active document's manufacturing plan.
     #[command(subcommand)]
     Prepare(prepare::Action),
@@ -111,8 +116,9 @@ fn find(id: &str) -> Checked<Spec> {
 }
 
 fn load(path: &Path) -> Checked<Design> {
-    let bytes =
-        fs::read(path).map_err(|e| error("read_config", format!("{}: {e}", path.display())))?;
+    let bytes = project::bytes(path, generators::project::DESIGN_BYTES)
+        .map_err(|e| error("read_config", e))?;
+    generators::preflight(&bytes, generators::project::DESIGN_BYTES).map_err(|d| vec![d])?;
     serde_json::from_slice::<Design>(&bytes)
         .map_err(|e| error("invalid_json", format!("{}: {e}", path.display())))
 }
@@ -135,6 +141,7 @@ fn print_diagnostics(diagnostics: &[Diagnostic]) {
 
 fn run(cli: Cli) -> Checked<()> {
     match cli.command {
+        Command::Solid(action)=>solid::run(action)?,
         Command::Prepare(action) => prepare::run(action, cli.json)?,
         Command::Project(action) => project::run(action, cli.json)?,
         Command::List => {

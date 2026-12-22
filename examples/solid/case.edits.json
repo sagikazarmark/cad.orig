@@ -1,0 +1,32 @@
+[
+  {
+    "expected_revision": 0,
+    "action": {
+      "batch": {
+        "edits": [
+          {
+            "formula": {
+              "id": "width",
+              "text": "90mm"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "expected_revision": 1,
+    "action": {
+      "batch": {
+        "edits": [
+          {
+            "formula": {
+              "id": "wall",
+              "text": "3mm"
+            }
+          }
+        ]
+      }
+    }
+  }
+]

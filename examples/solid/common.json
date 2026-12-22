@@ -1,0 +1,93 @@
+{
+  "format_version": 1,
+  "model": "solid-part",
+  "model_version": 1,
+  "parameters": {
+    "parameters": [
+      {
+        "id": "side",
+        "symbol": "side",
+        "label": "Side",
+        "expr": {
+          "literal": {
+            "value": 10.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "zero",
+        "symbol": "zero",
+        "label": "Zero",
+        "expr": {
+          "literal": {
+            "value": 0.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "shift",
+        "symbol": "shift",
+        "label": "Shift",
+        "expr": {
+          "literal": {
+            "value": 5.0,
+            "unit": "mm"
+          }
+        }
+      }
+    ],
+    "history": [
+      {
+        "id": "a",
+        "label": "A",
+        "suppressed": false,
+        "op": {
+          "box": {
+            "width": "side",
+            "depth": "side",
+            "height": "side"
+          }
+        }
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "suppressed": false,
+        "op": {
+          "translate": {
+            "input": {
+              "id": "a",
+              "role": "solid"
+            },
+            "x": "shift",
+            "y": "zero",
+            "z": "zero"
+          }
+        }
+      },
+      {
+        "id": "overlap",
+        "label": "Overlap",
+        "suppressed": false,
+        "op": {
+          "intersection": {
+            "left": {
+              "id": "a",
+              "role": "solid"
+            },
+            "right": {
+              "id": "b",
+              "role": "solid"
+            }
+          }
+        }
+      }
+    ],
+    "root": {
+      "id": "overlap",
+      "role": "solid"
+    }
+  }
+}

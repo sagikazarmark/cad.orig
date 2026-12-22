@@ -1,0 +1,204 @@
+[
+  {
+    "expected_revision": 0,
+    "action": {
+      "batch": {
+        "edits": [
+          {
+            "delete": {
+              "id": "block"
+            }
+          },
+          {
+            "delete": {
+              "id": "size"
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "outer",
+                "label": "Outer",
+                "symbol": "outer",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 20
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "inner",
+                "label": "Inner",
+                "symbol": "inner",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "height",
+                "label": "Height",
+                "symbol": "height",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 6
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "length",
+                "label": "Length",
+                "symbol": "length",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "zero",
+                "label": "Zero",
+                "symbol": "zero",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "extra",
+                "label": "Extra",
+                "symbol": "extra",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": -1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "formula": {
+              "id": "inner",
+              "text": "outer/2"
+            }
+          },
+          {
+            "formula": {
+              "id": "length",
+              "text": "height+2mm"
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "disc",
+                "label": "Disc",
+                "suppressed": false,
+                "op": {
+                  "cylinder": {
+                    "diameter": "outer",
+                    "height": "height"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "tool",
+                "label": "Tool",
+                "suppressed": false,
+                "op": {
+                  "cylinder": {
+                    "diameter": "inner",
+                    "height": "length"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "bore",
+                "label": "Bore",
+                "suppressed": false,
+                "op": {
+                  "translate": {
+                    "input": {
+                      "id": "tool",
+                      "role": "solid"
+                    },
+                    "x": "zero",
+                    "y": "zero",
+                    "z": "extra"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "ring",
+                "label": "Ring",
+                "suppressed": false,
+                "op": {
+                  "difference": {
+                    "target": {
+                      "id": "disc",
+                      "role": "solid"
+                    },
+                    "cutters": [
+                      {
+                        "id": "bore",
+                        "role": "solid"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "root": {
+              "source": {
+                "id": "ring",
+                "role": "solid"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+]

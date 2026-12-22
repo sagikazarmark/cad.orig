@@ -1,0 +1,356 @@
+[
+  {
+    "expected_revision": 0,
+    "action": {
+      "batch": {
+        "edits": [
+          {
+            "delete": {
+              "id": "block"
+            }
+          },
+          {
+            "delete": {
+              "id": "size"
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "width",
+                "label": "Width",
+                "symbol": "width",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 100
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "depth",
+                "label": "Depth",
+                "symbol": "depth",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 60
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "thickness",
+                "label": "Thickness",
+                "symbol": "thickness",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 5
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "radius",
+                "label": "Radius",
+                "symbol": "radius",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 4
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "inset",
+                "label": "Inset",
+                "symbol": "inset",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 8
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "diameter",
+                "label": "Diameter",
+                "symbol": "diameter",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 4.5
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "extra",
+                "label": "Extra",
+                "symbol": "extra",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": -1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "drill_h",
+                "label": "Drill_h",
+                "symbol": "drill_h",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "x",
+                "label": "X",
+                "symbol": "x",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "y",
+                "label": "Y",
+                "symbol": "y",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "px",
+                "label": "Px",
+                "symbol": "px",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "py",
+                "label": "Py",
+                "symbol": "py",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "two",
+                "label": "Two",
+                "symbol": "two",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "formula": {
+              "id": "drill_h",
+              "text": "thickness + 2mm"
+            }
+          },
+          {
+            "formula": {
+              "id": "x",
+              "text": "inset - width/2"
+            }
+          },
+          {
+            "formula": {
+              "id": "y",
+              "text": "inset - depth/2"
+            }
+          },
+          {
+            "formula": {
+              "id": "px",
+              "text": "-2*x"
+            }
+          },
+          {
+            "formula": {
+              "id": "py",
+              "text": "-2*y"
+            }
+          },
+          {
+            "formula": {
+              "id": "two",
+              "text": "2"
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "blank",
+                "label": "Blank",
+                "suppressed": false,
+                "op": {
+                  "rounded_box": {
+                    "width": "width",
+                    "depth": "depth",
+                    "height": "thickness",
+                    "radius": "radius"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "tool",
+                "label": "Tool",
+                "suppressed": false,
+                "op": {
+                  "cylinder": {
+                    "diameter": "diameter",
+                    "height": "drill_h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "first",
+                "label": "First",
+                "suppressed": false,
+                "op": {
+                  "translate": {
+                    "input": {
+                      "id": "tool",
+                      "role": "solid"
+                    },
+                    "x": "x",
+                    "y": "y",
+                    "z": "extra"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "array",
+                "label": "Array",
+                "suppressed": false,
+                "op": {
+                  "rectangular_pattern": {
+                    "input": {
+                      "id": "first",
+                      "role": "solid"
+                    },
+                    "pitch_x": "px",
+                    "pitch_y": "py",
+                    "count_x": "two",
+                    "count_y": "two"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "holes",
+                "label": "Holes",
+                "suppressed": false,
+                "op": {
+                  "difference": {
+                    "target": {
+                      "id": "blank",
+                      "role": "solid"
+                    },
+                    "cutters": [
+                      {
+                        "id": "array",
+                        "role": "pattern"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "root": {
+              "source": {
+                "id": "holes",
+                "role": "solid"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+]

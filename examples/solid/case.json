@@ -1,0 +1,233 @@
+{
+  "format_version": 1,
+  "model": "solid-part",
+  "model_version": 1,
+  "parameters": {
+    "parameters": [
+      {
+        "id": "width",
+        "symbol": "width",
+        "label": "Width",
+        "expr": {
+          "literal": {
+            "value": 80.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "depth",
+        "symbol": "depth",
+        "label": "Depth",
+        "expr": {
+          "literal": {
+            "value": 50.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "height",
+        "symbol": "height",
+        "label": "Height",
+        "expr": {
+          "literal": {
+            "value": 30.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "wall",
+        "symbol": "wall",
+        "label": "Wall",
+        "expr": {
+          "literal": {
+            "value": 2.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "floor",
+        "symbol": "floor",
+        "label": "Floor",
+        "expr": {
+          "literal": {
+            "value": 3.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "zero",
+        "symbol": "zero",
+        "label": "Zero",
+        "expr": {
+          "literal": {
+            "value": 0.0,
+            "unit": "mm"
+          }
+        }
+      },
+      {
+        "id": "inner_w",
+        "symbol": "inner_w",
+        "label": "Inner_w",
+        "expr": {
+          "binary": {
+            "operator": "sub",
+            "left": {
+              "ref": {
+                "id": "width"
+              }
+            },
+            "right": {
+              "binary": {
+                "operator": "mul",
+                "left": {
+                  "literal": {
+                    "value": 2.0,
+                    "unit": "scalar"
+                  }
+                },
+                "right": {
+                  "ref": {
+                    "id": "wall"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "inner_d",
+        "symbol": "inner_d",
+        "label": "Inner_d",
+        "expr": {
+          "binary": {
+            "operator": "sub",
+            "left": {
+              "ref": {
+                "id": "depth"
+              }
+            },
+            "right": {
+              "binary": {
+                "operator": "mul",
+                "left": {
+                  "literal": {
+                    "value": 2.0,
+                    "unit": "scalar"
+                  }
+                },
+                "right": {
+                  "ref": {
+                    "id": "wall"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "inner_h",
+        "symbol": "inner_h",
+        "label": "Inner_h",
+        "expr": {
+          "binary": {
+            "operator": "add",
+            "left": {
+              "binary": {
+                "operator": "sub",
+                "left": {
+                  "ref": {
+                    "id": "height"
+                  }
+                },
+                "right": {
+                  "ref": {
+                    "id": "floor"
+                  }
+                }
+              }
+            },
+            "right": {
+              "literal": {
+                "value": 1.0,
+                "unit": "mm"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "history": [
+      {
+        "id": "outer",
+        "label": "Outer",
+        "suppressed": false,
+        "op": {
+          "box": {
+            "width": "width",
+            "depth": "depth",
+            "height": "height"
+          }
+        }
+      },
+      {
+        "id": "inner",
+        "label": "Inner",
+        "suppressed": false,
+        "op": {
+          "box": {
+            "width": "inner_w",
+            "depth": "inner_d",
+            "height": "inner_h"
+          }
+        }
+      },
+      {
+        "id": "pocket",
+        "label": "Pocket",
+        "suppressed": false,
+        "op": {
+          "translate": {
+            "input": {
+              "id": "inner",
+              "role": "solid"
+            },
+            "x": "zero",
+            "y": "zero",
+            "z": "floor"
+          }
+        }
+      },
+      {
+        "id": "open",
+        "label": "Open",
+        "suppressed": false,
+        "op": {
+          "difference": {
+            "target": {
+              "id": "outer",
+              "role": "solid"
+            },
+            "cutters": [
+              {
+                "id": "pocket",
+                "role": "solid"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "root": {
+      "id": "open",
+      "role": "solid"
+    }
+  }
+}

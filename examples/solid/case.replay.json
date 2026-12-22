@@ -1,0 +1,257 @@
+[
+  {
+    "expected_revision": 0,
+    "action": {
+      "batch": {
+        "edits": [
+          {
+            "delete": {
+              "id": "block"
+            }
+          },
+          {
+            "delete": {
+              "id": "size"
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "width",
+                "label": "Width",
+                "symbol": "width",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 80
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "depth",
+                "label": "Depth",
+                "symbol": "depth",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 50
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "height",
+                "label": "Height",
+                "symbol": "height",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 30
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "wall",
+                "label": "Wall",
+                "symbol": "wall",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 2
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "floor",
+                "label": "Floor",
+                "symbol": "floor",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 3
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "zero",
+                "label": "Zero",
+                "symbol": "zero",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "inner_w",
+                "label": "Inner_w",
+                "symbol": "inner_w",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "inner_d",
+                "label": "Inner_d",
+                "symbol": "inner_d",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "add": {
+              "parameter": {
+                "id": "inner_h",
+                "label": "Inner_h",
+                "symbol": "inner_h",
+                "expr": {
+                  "literal": {
+                    "unit": "mm",
+                    "value": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "formula": {
+              "id": "inner_w",
+              "text": "width-2*wall"
+            }
+          },
+          {
+            "formula": {
+              "id": "inner_d",
+              "text": "depth-2*wall"
+            }
+          },
+          {
+            "formula": {
+              "id": "inner_h",
+              "text": "height-floor+1mm"
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "outer",
+                "label": "Outer",
+                "suppressed": false,
+                "op": {
+                  "box": {
+                    "width": "width",
+                    "depth": "depth",
+                    "height": "height"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "inner",
+                "label": "Inner",
+                "suppressed": false,
+                "op": {
+                  "box": {
+                    "width": "inner_w",
+                    "depth": "inner_d",
+                    "height": "inner_h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "pocket",
+                "label": "Pocket",
+                "suppressed": false,
+                "op": {
+                  "translate": {
+                    "input": {
+                      "id": "inner",
+                      "role": "solid"
+                    },
+                    "x": "zero",
+                    "y": "zero",
+                    "z": "floor"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "insert": {
+              "feature": {
+                "id": "open",
+                "label": "Open",
+                "suppressed": false,
+                "op": {
+                  "difference": {
+                    "target": {
+                      "id": "outer",
+                      "role": "solid"
+                    },
+                    "cutters": [
+                      {
+                        "id": "pocket",
+                        "role": "solid"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "root": {
+              "source": {
+                "id": "open",
+                "role": "solid"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+]
