@@ -1,0 +1,142 @@
+[
+  {
+    "kernel_preview": 570.8789800000001,
+    "measure": 194.598876,
+    "plan": 0.044613999999999994,
+    "validate": 0.002424,
+    "check_and_write": 40.383848
+  },
+  {
+    "kernel_preview": 559.689683,
+    "measure": 192.66823599999998,
+    "plan": 0.037651000000000004,
+    "validate": 0.001793,
+    "check_and_write": 39.676949
+  },
+  {
+    "kernel_preview": 567.881115,
+    "measure": 190.351149,
+    "plan": 0.03698,
+    "validate": 0.0016330000000000001,
+    "check_and_write": 39.963978
+  },
+  {
+    "kernel_preview": 565.716895,
+    "measure": 193.004288,
+    "plan": 0.043421999999999995,
+    "validate": 0.0016929999999999998,
+    "check_and_write": 39.649026
+  },
+  {
+    "kernel_preview": 557.452598,
+    "measure": 195.012774,
+    "plan": 0.035667000000000004,
+    "validate": 0.001753,
+    "check_and_write": 39.901652000000006
+  },
+  {
+    "kernel_preview": 553.420697,
+    "measure": 188.85587900000002,
+    "plan": 0.028693,
+    "validate": 0.0017239999999999998,
+    "check_and_write": 39.198679
+  },
+  {
+    "kernel_preview": 547.491098,
+    "measure": 194.693354,
+    "plan": 0.034996,
+    "validate": 0.0019939999999999997,
+    "check_and_write": 39.863038
+  },
+  {
+    "kernel_preview": 565.226353,
+    "measure": 193.749589,
+    "plan": 0.029997,
+    "validate": 0.0017430000000000002,
+    "check_and_write": 40.562444000000006
+  },
+  {
+    "kernel_preview": 545.35361,
+    "measure": 184.538982,
+    "plan": 0.03757,
+    "validate": 0.0018139999999999999,
+    "check_and_write": 38.568433999999996
+  },
+  {
+    "kernel_preview": 529.3676029999999,
+    "measure": 181.067976,
+    "plan": 0.031469,
+    "validate": 0.044153000000000005,
+    "check_and_write": 38.377937
+  },
+  {
+    "kernel_preview": 525.9063560000001,
+    "measure": 183.92335500000002,
+    "plan": 0.046177,
+    "validate": 0.003637,
+    "check_and_write": 40.060219000000004
+  },
+  {
+    "kernel_preview": 563.826331,
+    "measure": 190.738579,
+    "plan": 0.028824,
+    "validate": 0.001823,
+    "check_and_write": 39.225840999999996
+  },
+  {
+    "kernel_preview": 509.91049200000003,
+    "measure": 170.709099,
+    "plan": 0.028554000000000003,
+    "validate": 0.001763,
+    "check_and_write": 36.996479
+  },
+  {
+    "kernel_preview": 502.695266,
+    "measure": 170.49104,
+    "plan": 0.027792,
+    "validate": 0.001793,
+    "check_and_write": 36.86385
+  },
+  {
+    "kernel_preview": 507.19575699999996,
+    "measure": 177.811924,
+    "plan": 0.038643000000000004,
+    "validate": 0.002254,
+    "check_and_write": 37.149938
+  },
+  {
+    "kernel_preview": 511.22025400000007,
+    "measure": 177.851008,
+    "plan": 0.029134,
+    "validate": 0.001694,
+    "check_and_write": 37.658243
+  },
+  {
+    "kernel_preview": 584.3014479999999,
+    "measure": 173.999596,
+    "plan": 0.029356,
+    "validate": 0.001773,
+    "check_and_write": 37.016397
+  },
+  {
+    "kernel_preview": 502.822655,
+    "measure": 181.94249000000002,
+    "plan": 0.034275,
+    "validate": 0.0016229999999999999,
+    "check_and_write": 39.594624
+  },
+  {
+    "kernel_preview": 503.12841,
+    "measure": 182.78855099999998,
+    "plan": 0.030117,
+    "validate": 0.001813,
+    "check_and_write": 39.008753
+  },
+  {
+    "kernel_preview": 565.297388,
+    "measure": 184.482866,
+    "plan": 0.037261,
+    "validate": 0.001843,
+    "check_and_write": 38.090787
+  }
+]

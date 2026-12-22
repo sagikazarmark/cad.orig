@@ -81,10 +81,19 @@ try{
     try{
       if(process.env.PREPARE55){
         const {prepare}=await import('./cross55.mjs');
-        await prepare(run,route=>request('/url',{url:server.root+'/studio/'+route}),
-          ()=>request('/window/rect',{width:390,height:844}));
-        console.log('Firefox',session.capabilities.browserVersion);
-        break;
+        first=await prepare(run,route=>request('/url',{url:server.root+'/studio/'+route}),
+          ()=>request('/window/rect',{width:390,height:844}),async name=>{
+            await run(()=>document.querySelector('#copy-4').focus());
+            const value={ArrowUp:'\uE013',ArrowRight:'\uE014'}[name];
+            await request('/actions',{actions:[{type:'key',id:'keys',actions:[{type:'keyDown',value},{type:'keyUp',value}]}]});
+          },async()=>{
+            const file=profile+'/plate.3mf';
+            await run(()=>document.querySelector('#export-plate').click());
+            await until('plate',()=>fs.existsSync(file)&&fs.statSync(file).size&&!fs.readdirSync(profile).some(f=>f.endsWith('.part')));
+            return file;
+          },first);
+        if(i)console.log('Firefox',session.capabilities.browserVersion);
+        continue;
       }
       await open(i?'':process.env.GRID5?'?model=gridfinity-layout':'?model=modular-subrack');
       if(!i){

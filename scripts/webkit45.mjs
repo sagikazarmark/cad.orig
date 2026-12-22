@@ -47,8 +47,17 @@ try{
   start.on('dialog',dialog=>dialog.accept(dialog.defaultValue()));
   if(process.env.PREPARE55){
     const {prepare}=await import('./cross55.mjs');
-    await prepare((fn,arg)=>start.evaluate(fn,arg),route=>start.goto(server.root+'/studio/'+route),
-      ()=>start.setViewportSize({width:390,height:844}));
+    let first;
+    for(const page of [start,null]){
+      const current=page||await restart();
+      first=await prepare((fn,arg)=>current.evaluate(fn,arg),route=>current.goto(server.root+'/studio/'+route),
+        ()=>current.setViewportSize({width:390,height:844}),key=>current.press('#copy-4',key),
+        async()=>{
+          const [dl]=await Promise.all([current.waitForEvent('download'),current.click('#export-plate')]);
+          assert.equal(dl.suggestedFilename(),'plate.3mf');
+          return dl.path();
+        },first);
+    }
     console.log('WebKit',version);
   }else{
   await open(start,process.env.GRID5?'?model=gridfinity-layout':'?model=modular-subrack');

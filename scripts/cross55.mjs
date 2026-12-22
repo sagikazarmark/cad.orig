@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
+import {execFileSync} from 'node:child_process';
 
-export async function prepare(run,navigate,narrow){
+export async function prepare(run,navigate,narrow,key,download,expected){
   async function until(label,fn,...args){
     for(let i=0;i<240;i++){
       if(await run(fn,...args))return;
@@ -19,8 +20,23 @@ export async function prepare(run,navigate,narrow){
   const button=text=>run(s=>[...document.querySelectorAll('button')].find(el=>el.textContent.trim()===s).click(),text);
   const saved=()=>until('commit',()=>document.querySelector('#save-status')?.textContent==='Saved locally');
   const poses=()=>run(()=>[...document.querySelectorAll('.prep-copy')].map(n=>n.getAttribute('style')));
-  const key=name=>run(key=>document.querySelector('#copy-4').dispatchEvent(
-    new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true})),name);
+  if(expected){
+    await navigate('');
+    await saved();await click('#prepare');await ready('#copy-4');
+    assert.deepEqual(await poses(),expected);
+    await ready('#export-plate');
+    const file=await download();
+    execFileSync(process.env.PYTHON||'python3',['scripts/cross55.py',file],{stdio:'inherit'});
+    await narrow();
+    await until('narrow',()=>innerWidth<520 && document.querySelector('.prepare').scrollWidth<=document.querySelector('.prepare').clientWidth);
+    const width=await run(()=>innerWidth);
+    await button('← Design');await click('#cell-0-1');await button('Height +');
+    await saved();await click('#prepare');
+    await until('stale refusal',()=>document.querySelector('#workspace')?.innerText.includes('Source changed'));
+    assert.ok(await run(()=>document.querySelector('#export-plate').disabled && document.querySelector('#export-plates').disabled));
+    console.log('Prepare import, keyboard, collision, undo, save, restart, 3MF, stale refusal passed at width',width);
+    return;
+  }
   await navigate('?model=washer');
   await ready('#prepare');
   await run(text=>{
@@ -43,15 +59,5 @@ export async function prepare(run,navigate,narrow){
   const changed=await poses();
   assert.notDeepEqual(first,changed);
   await click('#save-plan');await saved();
-  await navigate('');
-  await saved();await click('#prepare');await ready('#copy-4');
-  assert.deepEqual(await poses(),changed);
-  await narrow();
-  await until('narrow',()=>innerWidth<520 && document.querySelector('.prepare').scrollWidth<=document.querySelector('.prepare').clientWidth);
-  const width=await run(()=>innerWidth);
-  await button('← Design');await click('#cell-0-1');await button('Height +');
-  await saved();await click('#prepare');
-  await until('stale refusal',()=>document.querySelector('#workspace')?.innerText.includes('Source changed'));
-  assert.ok(await run(()=>document.querySelector('#export-plate').disabled && document.querySelector('#export-plates').disabled));
-  console.log('Prepare import, keyboard, collision, undo, save, reopen, stale refusal passed at width',width);
+  return changed;
 }

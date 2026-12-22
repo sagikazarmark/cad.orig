@@ -1,0 +1,212 @@
+[
+ {
+  "i": 100,
+  "live": 1720068,
+  "blocks": 16996,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 35782656,
+  "entries": 4,
+  "resident": 416704,
+  "records": 1,
+  "stored": 2435,
+  "previous": 2435,
+  "revision": 3,
+  "db": 26787,
+  "heap": 3999060,
+  "dom": {
+   "documents": 3,
+   "nodes": 1284,
+   "jsEventListeners": 82
+  }
+ },
+ {
+  "i": 200,
+  "live": 1720068,
+  "blocks": 16996,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 35782656,
+  "entries": 4,
+  "resident": 416704,
+  "records": 1,
+  "stored": 2435,
+  "previous": 2435,
+  "revision": 5,
+  "db": 49692,
+  "heap": 4059656,
+  "dom": {
+   "documents": 3,
+   "nodes": 1284,
+   "jsEventListeners": 82
+  }
+ },
+ {
+  "i": 300,
+  "live": 1720068,
+  "blocks": 16996,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 35782656,
+  "entries": 4,
+  "resident": 416704,
+  "records": 1,
+  "stored": 2435,
+  "previous": 2435,
+  "revision": 7,
+  "db": 72597,
+  "heap": 4079996,
+  "dom": {
+   "documents": 3,
+   "nodes": 1284,
+   "jsEventListeners": 82
+  }
+ },
+ {
+  "i": 400,
+  "live": 1720068,
+  "blocks": 16996,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 35782656,
+  "entries": 4,
+  "resident": 416704,
+  "records": 1,
+  "stored": 2435,
+  "previous": 2435,
+  "revision": 9,
+  "db": 95495,
+  "heap": 4159656,
+  "dom": {
+   "documents": 3,
+   "nodes": 1284,
+   "jsEventListeners": 82
+  }
+ },
+ {
+  "i": 500,
+  "live": 1720068,
+  "blocks": 16996,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 35782656,
+  "entries": 4,
+  "resident": 416704,
+  "records": 1,
+  "stored": 2435,
+  "previous": 2435,
+  "revision": 11,
+  "db": 118400,
+  "heap": 4178476,
+  "dom": {
+   "documents": 3,
+   "nodes": 1284,
+   "jsEventListeners": 82
+  }
+ },
+ {
+  "i": 600,
+  "live": 1720068,
+  "blocks": 16996,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 35782656,
+  "entries": 4,
+  "resident": 416704,
+  "records": 1,
+  "stored": 2435,
+  "previous": 2435,
+  "revision": 13,
+  "db": 141305,
+  "heap": 4178956,
+  "dom": {
+   "documents": 3,
+   "nodes": 1284,
+   "jsEventListeners": 82
+  }
+ },
+ {
+  "i": 700,
+  "live": 1720072,
+  "blocks": 16996,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 35782656,
+  "entries": 4,
+  "resident": 416704,
+  "records": 1,
+  "stored": 2435,
+  "previous": 2435,
+  "revision": 15,
+  "db": 164203,
+  "heap": 4179576,
+  "dom": {
+   "documents": 3,
+   "nodes": 1284,
+   "jsEventListeners": 82
+  }
+ },
+ {
+  "i": 800,
+  "live": 1720072,
+  "blocks": 16996,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 35782656,
+  "entries": 4,
+  "resident": 416704,
+  "records": 1,
+  "stored": 2435,
+  "previous": 2435,
+  "revision": 17,
+  "db": 187108,
+  "heap": 4183988,
+  "dom": {
+   "documents": 3,
+   "nodes": 1284,
+   "jsEventListeners": 82
+  }
+ },
+ {
+  "i": 900,
+  "live": 1720072,
+  "blocks": 16996,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 35782656,
+  "entries": 4,
+  "resident": 416704,
+  "records": 1,
+  "stored": 2435,
+  "previous": 2435,
+  "revision": 19,
+  "db": 210013,
+  "heap": 4184992,
+  "dom": {
+   "documents": 3,
+   "nodes": 1284,
+   "jsEventListeners": 82
+  }
+ },
+ {
+  "i": 1000,
+  "live": 1720072,
+  "blocks": 16996,
+  "frames": 1,
+  "uploads": 20,
+  "worker": 35782656,
+  "entries": 4,
+  "resident": 416704,
+  "records": 1,
+  "stored": 2435,
+  "previous": 2435,
+  "revision": 21,
+  "db": 232918,
+  "heap": 4191944,
+  "dom": {
+   "documents": 3,
+   "nodes": 1284,
+   "jsEventListeners": 82
+  }
+ }
+]

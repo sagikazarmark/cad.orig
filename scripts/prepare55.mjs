@@ -355,7 +355,7 @@ async function soak(){
   }
 }
 async function endurance(){
-  const control=mode==='control', periodic=mode==='periodic';
+  const extended=mode==='compaction',control=mode==='control'||extended, periodic=mode==='periodic';
   const samples=[];
   let baseline, initial, writes=0, generation=0, cdp;
   const saveLog=()=>fs.writeFileSync(`${root}/${mode}.json`,JSON.stringify(samples)+'\n');
@@ -410,6 +410,10 @@ async function endurance(){
     assert.ok(used);
     const lengths=JSON.parse(fs.readFileSync(process.env.LENGTHS));
     assert.equal(lengths.length,241);
+    if(extended){
+      const repeat=lengths.slice(1);
+      for(let i=1;i<12;i++)lengths.push(...repeat);
+    }
     await p.evaluate(async({lengths,used,template})=>{
       const {Library}=await import('/studio/snippets/'+used);
       const db=new Library(indexedDB);
@@ -431,7 +435,8 @@ async function endurance(){
     sizes.push(next.body.length);
     return next;
   }
-  for(let i=500;i<=10000;i+=500){
+  const end=extended?120000:10000;
+  for(let i=500;i<=end;i+=500){
     if(control){
       await p.evaluate(w=>writeRows(w+1,w+12),writes);
       writes+=12;
@@ -459,8 +464,8 @@ async function endurance(){
       await click('← Design');await enter();await p.evaluate(()=>probe.settle());
       fs.writeFileSync(root+'/lengths.json',JSON.stringify(sizes));
     }
-    await capture(i,'settled');
-    if((periodic && i%2500===0)||i===10000){
+    if(!extended || i%2500===0)await capture(i,'settled');
+    if((periodic && i%2500===0)||i===end){
       await p.waitForTimeout(5000);
       await capture(i,'idle');
       await launch();
@@ -469,7 +474,7 @@ async function endurance(){
   }
 }
 try{
-  await ({tour,risk,bench,soak,sequential:endurance,periodic:endurance,control:endurance})[mode]();
+  await ({tour,risk,bench,soak,sequential:endurance,periodic:endurance,control:endurance,compaction:endurance})[mode]();
   assert.deepEqual(errors,[]);
 }catch(e){
   if(p&&!p.isClosed()){
