@@ -1,6 +1,7 @@
 //! Private Studio contract. Only source and commands cross the editing boundary.
 mod commands;
 mod compile;
+pub mod editing;
 mod expression;
 mod frames;
 pub use frames::Frame;

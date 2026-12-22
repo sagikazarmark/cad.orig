@@ -121,6 +121,7 @@ pub struct Change {
     pub plan: Explanation,
 }
 
+#[derive(Clone)]
 pub struct Session {
     source: Document,
     revision: u64,
@@ -257,6 +258,13 @@ impl Document {
 }
 
 impl Session {
+    pub fn history_lengths(&self) -> (usize, usize) {
+        (self.undo.len(), self.redo.len())
+    }
+
+    pub fn reserved(&self, id: &str) -> bool {
+        self.used.contains(id)
+    }
     pub fn new(source: Document) -> Check<Self> {
         source.compile()?;
         let used = source

@@ -32,6 +32,23 @@ fn ready() -> (Scheduler, Mock) {
 }
 
 #[test]
+fn identical_reopen_drops_fallback_and_late_success_after_rejection() {
+    let (mut s, mut mock) = ready();
+    let same = design("box", 0.3).unwrap();
+    s.open(same.clone(), 1);
+    let old = s.poll(1).unwrap();
+    s.open(same.clone(), 2);
+    s.open(same, 3);
+    assert!(s.preview().is_none() && s.manifest().is_null());
+    s.receive::<()>(old.ticket, || panic!("obsolete"));
+    let current = s.poll(4).unwrap();
+    s.receive::<()>(current.ticket, || Ok(Output::ModelingError(vec![])));
+    s.receive(current.ticket, || mock.execute(current));
+    assert!(!s.can_export() && s.preview().is_none());
+    assert_eq!(s.failure(), Some(FailureKind::Modeling));
+}
+
+#[test]
 fn committed_choice_skips_typing_delay_but_cannot_overtake_a_flight() {
     let (mut scheduler, mut backend) = ready();
     scheduler.generate(design("box", 1.), 10);

@@ -40,6 +40,13 @@ impl CadEngine {
         self.update(|d| d.scheduler.commit(design, now()));
     }
 
+    pub fn open(&self, design: Design) {
+        self.update(|d| {
+            d.stock = None;
+            d.scheduler.open(design, now());
+        });
+    }
+
     pub fn restart(&self) {
         self.update(|d| {
             d.worker = None;

@@ -267,6 +267,14 @@ impl Scheduler {
         self.schedule(Some(design), now, 0);
     }
 
+    /// A preview is a fallback only within the same open document.
+    pub fn open(&mut self, design: Design, now: u64) {
+        self.preview = None;
+        self.manifest = Value::Null;
+        self.set_draft(false);
+        self.commit(design, now);
+    }
+
     fn schedule(&mut self, design: Option<Design>, now: u64, delay: u64) {
         self.revision += 1;
         self.export = None;
