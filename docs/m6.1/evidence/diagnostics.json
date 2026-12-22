@@ -1,0 +1,158 @@
+{
+  "flat": {
+    "path": "/history/0",
+    "code": "shape.span",
+    "message": "a: got side=0; set dimensions to 0.1\u20131000 mm",
+    "warning": false
+  },
+  "radius": {
+    "path": "/history/0",
+    "code": "shape.radius",
+    "message": "blank: got radius=30 for 100\u00d760; use R\u22650.05 mm with straight runs >0.01 mm",
+    "warning": false
+  },
+  "small-radius": {
+    "path": "/history/0",
+    "code": "shape.radius",
+    "message": "blank: got radius=0.0499999 for 100\u00d760; use R\u22650.05 mm with straight runs >0.01 mm",
+    "warning": false
+  },
+  "huge": {
+    "path": "/parameters/12/expr",
+    "code": "param.range",
+    "message": "two: got 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; keep each finite intermediate within \u00b110000",
+    "warning": false
+  },
+  "diam": {
+    "path": "/history/0",
+    "code": "shape.span",
+    "message": "disc: got outer=0.09; set dimensions to 0.1\u20131000 mm",
+    "warning": false
+  },
+  "collapsed": {
+    "path": "/history/1",
+    "code": "shape.span",
+    "message": "inner: got inner_d=0; set dimensions to 0.1\u20131000 mm",
+    "warning": false
+  },
+  "far": {
+    "path": "/history/2",
+    "code": "budget.work",
+    "message": "offset: got placements 0, transforms 1, Booleans 0, reach 2015, leaves 1; reduce to 64 placements, 96 transforms, 32 Booleans, 2000 mm reach and 128 expanded primitive operands",
+    "warning": false
+  },
+  "angle": {
+    "path": "/history/4",
+    "code": "shape.angle",
+    "message": "key: got angle=3601; use \u00b13600 degrees or less",
+    "warning": false
+  },
+  "count": {
+    "path": "/history/3",
+    "code": "pattern.range",
+    "message": "array: got two=9999, px=84; use counts 1\u201316 and pitch magnitude \u22650.1 mm on repeated axes",
+    "warning": false
+  },
+  "fraction": {
+    "path": "/history/3",
+    "code": "pattern.range",
+    "message": "array: got two=1.5, px=84; use counts 1\u201316 and pitch magnitude \u22650.1 mm on repeated axes",
+    "warning": false
+  },
+  "disjoint": {
+    "path": "/history/2/op",
+    "code": "build.empty",
+    "message": "overlap: got Expected exactly one resulting Solid, got 0, inputs [Link { id: \"a\", role: Solid }, Link { id: \"b\", role: Solid }]; adjust dimensions or placements for one nonempty solid with effective overlap, or undo",
+    "warning": false
+  },
+  "tangent": {
+    "path": "/history/2/op",
+    "code": "build.empty",
+    "message": "overlap: got Expected exactly one resulting Solid, got 0, inputs [Link { id: \"a\", role: Solid }, Link { id: \"b\", role: Solid }]; adjust dimensions or placements for one nonempty solid with effective overlap, or undo",
+    "warning": false
+  },
+  "union-disjoint": {
+    "path": "/history/2/op",
+    "code": "build.multiple",
+    "message": "overlap: got Expected exactly one resulting Solid, got 2, inputs [Link { id: \"a\", role: Solid }, Link { id: \"b\", role: Solid }]; adjust dimensions or placements for one nonempty solid with effective overlap, or undo",
+    "warning": false
+  },
+  "union-tangent": {
+    "path": "/history/2/op",
+    "code": "build.overlap",
+    "message": "overlap: got overlap 0.00000000000022737367544323206 mm\u00b3, inputs [Link { id: \"a\", role: Solid }, Link { id: \"b\", role: Solid }]; adjust dimensions or placements for one nonempty solid with effective overlap, or undo",
+    "warning": false
+  },
+  "ineffective": {
+    "path": "/history/3/op",
+    "code": "build.cut",
+    "message": "bore: got offset[0] removed 0 mm\u00b3, inputs [Link { id: \"body\", role: Solid }, Link { id: \"offset\", role: Solid }]; adjust dimensions or placements for one nonempty solid with effective overlap, or undo",
+    "warning": false
+  },
+  "gone": {
+    "path": "/history/3/op",
+    "code": "build.empty",
+    "message": "ring: got Expected exactly one resulting Solid, got 0, inputs [Link { id: \"disc\", role: Solid }, Link { id: \"bore\", role: Solid }]; adjust dimensions or placements for one nonempty solid with effective overlap, or undo",
+    "warning": false
+  },
+  "split": {
+    "path": "/history/3/op",
+    "code": "build.multiple",
+    "message": "open: got Expected exactly one resulting Solid, got 2, inputs [Link { id: \"outer\", role: Solid }, Link { id: \"pocket\", role: Solid }]; adjust dimensions or placements for one nonempty solid with effective overlap, or undo",
+    "warning": false
+  },
+  "positional-design": {
+    "path": "",
+    "code": "doc.object",
+    "message": "Expected a JSON object with named fields, received an array.",
+    "warning": false
+  },
+  "positional-port": {
+    "path": "/history/4/op/difference/target",
+    "code": "doc.encoding",
+    "message": "input: got alternate JSON representation; use named objects and string enum values",
+    "warning": false
+  },
+  "tagged-unit": {
+    "path": "/parameters/0/expr/literal/unit",
+    "code": "doc.encoding",
+    "message": "input: got alternate JSON representation; use named objects and string enum values",
+    "warning": false
+  },
+  "tagged-role": {
+    "path": "/root/role",
+    "code": "doc.encoding",
+    "message": "input: got alternate JSON representation; use named objects and string enum values",
+    "warning": false
+  },
+  "wrong-role": {
+    "path": "/history/4/op",
+    "code": "port.type",
+    "message": "holes: got array.Solid from Pattern; match the producer; patterns feed only cutters or patterns",
+    "warning": false
+  },
+  "wrong-units": {
+    "path": "/history/0",
+    "code": "param.units",
+    "message": "blank: got width=Deg; supply Mm",
+    "warning": false
+  },
+  "unsupported-bypass": {
+    "path": "/history/0/op",
+    "code": "feature.suppressed",
+    "message": "blank: got no typed bypass; restore this feature; only Difference can bypass to target",
+    "warning": false
+  },
+  "missing-root": {
+    "path": "/root",
+    "code": "root.invalid",
+    "message": "missing: got Solid; select an existing solid output",
+    "warning": false
+  },
+  "inactive-cycle": {
+    "path": "/history/4",
+    "code": "graph.cycle",
+    "message": "holes: got holes \u2192 holes; break the cycle by changing a reference",
+    "warning": false
+  }
+}

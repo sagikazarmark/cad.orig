@@ -1,0 +1,61 @@
+[strict]
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+Replayed 23 states; 26 negative controls
+test solid_part::tests::symbols_units_and_depth ... ok
+test solid_part::tests::analytic_frames_vanish_on_bypass ... ok
+test solid_part::tests::graph_checks_every_definition ... ok
+test solid_part::tests::strict_source_and_raw_members ... ok
+test solid_part::tests::positional_objects_and_tagged_nulls_are_not_source ... ok
+test solid_part::tests::atomic_history_and_shared_input ... ok
+test solid_part::tests::project_snapshot_is_independent ... ok
+test solid_part::tests::caps_are_inclusive_and_expansion_is_transitive ... ok
+test solid_part::tests::edit_and_undo_require_review ... ok
+test solid_part::tests::live_replay_matches_fresh_and_blocks_empty_results ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.25s
+Native builds, controls, v1/v2, extraction and stale plan rejection passed
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 63 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.72s
+
+[strict-worker]
+Verified occt-8_0_2_rev0-wasm32_unknown_unknown.tar.xz SHA-256 a706e9dafc33ed12ad981bb41ec907f2432b6e5b656cd8bd4fb32bf812ae58d5
+    Finished `release` profile [optimized] target(s) in 13.26s
+    Finished `release` profile [optimized] target(s) in 9.61s
+
+[strict-ui]
+    Finished `release` profile [optimized] target(s) in 7.79s
+    Finished `release` profile [optimized] target(s) in 2m 32s
+
+[final-storage]
+Old reader refusal: IndexedDB record including recovery unchanged
+Studio discovery, failed-intent backup, close/reopen, trap, restart and v2 plan passed
+
+[strict-project]
+Restart, independent variants, reimport and downloads passed
+Multiple forks, trash, undo, mixed models and native round trip passed
+Schemaform draft isolation and 20 held pointer moves, one accepted release passed
+Late work, IME, conflict, damaged records, rollback, quota and session rescue passed
+Matched reimported fork and nominal coupon: OCP, lib3mf, STL, GLB and privacy
+
+[strict-grid]
+CLI: discovery, layout, quantities, fork, contact, penetration, rejection, project passed
+IDB atomicity and durability passed: { strict: 15, complete: 6, abort: 9, conflict: 7 }
+
+[final-prepare]
+Plan controls passed: PS1, spill, partial, quantity, rack, stale source, privacy
+Passed: five copies, collision, undo, local moves, rotation, persistence, CLI replay
+
+[strict-parents]
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+Project CLI exchange, redaction, limits, migration and fresh destinations passed
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 63 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.28s
+Plan controls passed: PS1, spill, partial, quantity, rack, stale source, privacy

@@ -486,5 +486,32 @@
         "Ok": 18717.256661176914
       }
     }
+  ],
+  "ring.edits": [
+    {
+      "revision": 1,
+      "affected": [
+        "bore",
+        "disc",
+        "inner",
+        "outer",
+        "ring",
+        "tool"
+      ],
+      "signature": "d34b1b1ff8afba55c6a5bbf2bd01ef4cd3b3f38fac1aafcc1122715c9c51a2d6",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "disc",
+          "tool",
+          "bore",
+          "ring"
+        ],
+        "kernel_calls": 4
+      },
+      "build": {
+        "Ok": 2035.752039526186
+      }
+    }
   ]
 }
