@@ -4,6 +4,8 @@ mod compile;
 mod expression;
 #[cfg(feature = "kernel")]
 mod kernel;
+#[cfg(test)]
+mod tests;
 pub use commands::*;
 pub use compile::Explanation;
 pub use expression::*;
