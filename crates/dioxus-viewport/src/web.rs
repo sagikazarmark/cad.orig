@@ -32,6 +32,7 @@ pub struct Frame {
     pub css: [f64; 2],
     pub pixels: [u32; 2],
     pub samples: u32,
+    pub targets: view_wgpu::Targets,
     pub gesture: bool,
     pub submitted: f64,
     pub submit_ms: f64,
@@ -74,15 +75,11 @@ impl Surface {
         let dpr = web_sys::window().unwrap().device_pixel_ratio();
         let rect = c.get_bounding_client_rect();
         let css = [rect.width(), rect.height()];
-        let scale = (dpr * appearance.scale.clamp(0.5, 1.5))
-            .min(4096. / css[0].max(css[1]))
-            .min((4_000_000. / (css[0] * css[1])).sqrt());
-        let [mut w, h] = css.map(|n| (n * scale).round() as u32);
+        let targets = self.gpu.appearance(appearance, css, dpr);
+        let [w, h] = targets.pixels;
         if w == 0 || h == 0 {
             return Ok(None);
         }
-        w = w.min(4_000_000 / h);
-        let samples = self.gpu.appearance(appearance, u64::from(w) * u64::from(h));
         if c.width() != w || c.height() != h {
             c.set_width(w);
             c.set_height(h);
@@ -103,7 +100,8 @@ impl Surface {
             Frame {
                 css,
                 pixels: [w, h],
-                samples,
+                samples: targets.samples,
+                targets,
                 gesture: false,
                 submitted,
                 submit_ms: submitted - start,

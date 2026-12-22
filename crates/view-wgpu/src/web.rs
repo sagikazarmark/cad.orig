@@ -287,12 +287,19 @@ impl Web {
         self.diagnostics.clone()
     }
 
-    pub fn appearance(&mut self, settings: super::Appearance, pixels: u64) -> u32 {
-        let samples = if settings.msaa && self.supports_msaa && pixels <= 2_000_000 {
-            4
-        } else {
-            1
-        };
+    pub fn appearance(
+        &mut self,
+        settings: super::Appearance,
+        css: [f64; 2],
+        dpr: f64,
+    ) -> super::Targets {
+        let targets = settings.targets(
+            css,
+            dpr,
+            self.device.limits().max_texture_dimension_2d,
+            self.supports_msaa,
+        );
+        let samples = targets.samples;
         if samples != self.pipe.samples {
             let mut next = Pipeline::with_samples(&self.device, self.config.format, samples);
             next.batches = std::mem::take(&mut self.pipe.batches);
@@ -303,7 +310,7 @@ impl Web {
             self.pipe = next;
         }
         self.pipe.appearance = settings;
-        samples
+        targets
     }
 
     pub fn set_uncached(&mut self, uncached: bool) {

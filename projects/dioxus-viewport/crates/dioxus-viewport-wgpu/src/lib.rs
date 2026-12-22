@@ -18,7 +18,7 @@ use dioxus_viewport_core::{Camera, Scene};
 use geometry::{Batches, InstanceData};
 use wgpu::*;
 
-pub use dioxus_viewport_core::render::Appearance;
+pub use dioxus_viewport_core::render::{Appearance, Targets};
 
 #[derive(Clone, Copy, Pod, Zeroable)]
 #[repr(C)]
@@ -29,6 +29,9 @@ struct View {
     lights: [f32; 4],
     eye: [f32; 4],
     plane: [f32; 4],
+    key: [f32; 4],
+    fill: [f32; 4],
+    toward_eye: [f32; 4],
 }
 
 impl View {
@@ -38,6 +41,9 @@ impl View {
             lights: [0.; 4],
             eye: [camera.eye[0], camera.eye[1], camera.eye[2], 0.],
             plane: [0.; 4],
+            key: [-0.4, -0.5, 0.8, 0.],
+            fill: [0.9, 0.4, 0.3, 0.],
+            toward_eye: camera.light_vector([0., 0., 1.]),
             selection: style
                 .selected
                 .map_or([0; 4], |h| [h.revision, h.part.0, h.instance.0, h.face.0]),
@@ -287,6 +293,11 @@ impl Pipeline {
         if let Some(weights) = self.appearance.lights {
             view.flags[2] = 1;
             view.lights = weights.map(|v| v.clamp(0., 1.));
+            if self.appearance.camera_light {
+                view.key = camera.light_vector([-0.5, 0.7, 0.6]);
+                view.fill = camera.light_vector([0.85, -0.25, 0.35]);
+            }
+            view.key[3] = self.appearance.specular.clamp(0., 1.);
         }
         view.plane[0] = self.floor;
         if let Some(z) = self.appearance.clip_z {

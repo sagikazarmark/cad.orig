@@ -19,6 +19,46 @@ pub struct Settings {
     pub marker: Signal<Option<Marker>>,
 }
 
+const PREF: &str = "studio.display.1";
+fn storage() -> Option<web_sys::Storage> {
+    web_sys::window()?.local_storage().ok()?
+}
+pub fn preferences() -> Option<Appearance> {
+    let text = storage()?.get_item(PREF).ok()??;
+    if text.len() > 512 {
+        return None;
+    }
+    let (scale, msaa, budget_mib, lights, camera_light, specular, shadow): (
+        f64,
+        bool,
+        u32,
+        Option<[f32; 4]>,
+        bool,
+        f32,
+        bool,
+    ) = serde_json::from_str(&text).ok()?;
+    if !(0.5..=1.5).contains(&scale)
+        || !(128..=512).contains(&budget_mib)
+        || !lights
+            .into_iter()
+            .flatten()
+            .chain([specular])
+            .all(|x| (0.0..=1.).contains(&x))
+    {
+        return None;
+    }
+    Some(Appearance {
+        scale,
+        msaa,
+        budget_mib,
+        lights,
+        camera_light,
+        specular,
+        shadow,
+        ..Default::default()
+    })
+}
+
 #[component]
 fn Quality() -> Element {
     let Settings {
@@ -27,6 +67,7 @@ fn Quality() -> Element {
         ..
     } = use_context();
     let a = appearance();
+    let mut message = use_signal(String::new);
     let studio = [0.35, 0.55, 0.22, 0.19];
     rsx! {
         details{class:"relative",
@@ -35,20 +76,32 @@ fn Quality() -> Element {
                 label{input{id:"meter",r#type:"checkbox",checked:meter(),onchange:move |e|meter.set(e.checked())}" FPS · CPU submissions"}
                 div{class:"flex flex-wrap gap-1",
                     for (preset,scale,msaa,lights) in [("Fast",0.65,false,None),("Balanced",1.,false,Some(studio)),("High",1.25,true,Some(studio)),("Legacy reset",1.,false,None)]{
-                        button{class:"btn btn-xs",onclick:move |_|appearance.set(Appearance{scale,msaa,lights,..Default::default()}),"{preset}"}
+                        button{class:"btn btn-xs",onclick:move |_|{
+                            if preset=="Legacy reset" {
+                                appearance.set(Appearance::default());
+                                message.set(if storage().is_some_and(|s|s.remove_item(PREF).is_ok()){"Preferences cleared"}else{"Session reset · storage unavailable"}.to_owned());
+                            } else {
+                                appearance.set(Appearance{scale,msaa,lights,budget_mib:a.budget_mib,..Default::default()});
+                            }
+                        },"{preset}"}
                     }
                 }
                 label{"Resolution ×{a.scale} DPR"
                     input{id:"resolution",r#type:"range",min:"0.5",max:"1.5",step:"0.05",value:"{a.scale}",oninput:move |e|if let Ok(v)=e.value().parse(){appearance.write().scale=v}}
                 }
                 label{input{id:"msaa",r#type:"checkbox",checked:a.msaa,onchange:move |e|appearance.write().msaa=e.checked()}" 4× MSAA"}
-                small{"Up to 4 MP per view. AA falls back to 1× beyond 2 MP or without resolve support."}
-                div{class:"flex gap-1",
-                    for (name,lights) in [("Classic",None),("Studio",Some(studio)),("Matte",Some([0.48,0.4,0.22,0.]))]{
-                        button{class:"btn btn-xs",aria_pressed:"{lights==a.lights}",onclick:move |_|appearance.write().lights=lights,"{name}"}
+                small{"Fast 65% · Balanced native · High 125% with AA priority. Check FPS for effective targets."}
+                label{"All views · {a.budget_mib} MiB including resize"
+                    input{id:"target-budget",class:"w-full",r#type:"range",min:"128",max:"512",step:"32",value:"{a.budget_mib}",oninput:move |e|if let Ok(v)=e.value().parse(){appearance.write().budget_mib=v}}
+                }
+                div{class:"flex flex-wrap gap-1",
+                    for (name,lights,spec) in [("Classic",None,0.),("Studio",Some(studio),0.09),("Matte",Some([0.48,0.4,0.22,0.]),0.),("Technical",Some([0.44,0.48,0.17,0.04]),0.04),("Satin metal",Some([0.23,0.58,0.21,0.26]),0.64)]{
+                        button{class:"btn btn-xs",aria_pressed:"{lights==a.lights}",onclick:move |_|appearance.set(Appearance{lights,specular:spec,..a}),"{name}"}
                     }
                 }
                 if let Some(weights)=a.lights {
+                    label{input{r#type:"checkbox",checked:a.camera_light,onchange:move |e|appearance.write().camera_light=e.checked()}" Camera-relative lights (off: world)"}
+                    label{"Specular {a.specular}" input{class:"w-full",r#type:"range",min:"0",max:"1",step:"0.01",value:"{a.specular}",oninput:move |e|if let Ok(v)=e.value().parse(){appearance.write().specular=v}}}
                     for (i,key) in ["Ambient","Key","Fill","Rim"].into_iter().enumerate(){
                         label{"{key} {weights[i]}" input{class:"w-full",r#type:"range",min:"0",max:"1",step:"0.01",value:"{weights[i]}",
                             oninput:move |e|if let Ok(v)=e.value().parse() && let Some(l)=appearance.write().lights.as_mut(){l[i]=v}
@@ -56,6 +109,11 @@ fn Quality() -> Element {
                     }
                 }
                 label{input{id:"shadow",r#type:"checkbox",checked:a.shadow,onchange:move |e|appearance.write().shadow=e.checked()}" Simulated ground shadow"}
+                button{class:"btn btn-xs",onclick:move |_|{
+                    let text=json!([a.scale,a.msaa,a.budget_mib,a.lights,a.camera_light,a.specular,a.shadow]).to_string();
+                    message.set(if storage().is_some_and(|s|s.set_item(PREF,&text).is_ok()){"Display saved on this device"}else{"Storage unavailable · session only"}.into());
+                },"Remember display on device"}
+                small{role:"status","{message}"}
                 label{"Clip above world Z (mm)" input{class:"input input-sm w-full",r#type:"number",placeholder:"Off",value:a.clip_z.map(|z|z.to_string()).unwrap_or_default(),
                     oninput:move |e|appearance.write().clip_z=e.value().parse::<f32>().ok().filter(|z|z.is_finite())
                 }}
@@ -158,6 +216,7 @@ pub fn Controls(
 
 #[component]
 pub fn Panel(
+    views: u32,
     mesh: Geometry,
     editor: crate::assembly::Editor,
     overlay: crate::assembly::Overlay,
@@ -257,14 +316,14 @@ pub fn Panel(
                     p{"Per view · CPU submission, excludes GPU completion and display."}
                     button{class:"btn btn-xs",onclick:move |_|{
                         if let Some(f)=latest.peek().as_ref(){
-                            let text=json!({"submitted_ms":f.submitted,"submit_ms":f.submit_ms,"upload_ms":f.upload_ms,"triangles":triangles,"instances":instances,"pixels":f.pixels,"samples":f.samples,"total":counters(f.gpu.total),"reading":badge()}).to_string();
+                            let text=json!({"submitted_ms":f.submitted,"submit_ms":f.submit_ms,"upload_ms":f.upload_ms,"triangles":triangles,"instances":instances,"pixels":f.pixels,"samples":f.samples,"total":counters(f.gpu.total),"reading":badge(),"requested":f.targets.requested,"targetBytes":f.targets.bytes,"limit":f.targets.limit,"unsupportedAA":f.targets.unsupported,"backend":adapter(),"css":f.css,"dpr":web_sys::window().unwrap().device_pixel_ratio()}).to_string();
                             let _=crate::files::save_text("viewport.json",&text);
                         }
                     },"Save metrics"}
                 }
             }
             Viewport {
-                appearance:appearance(),inspection_only:temporary.is_some(),
+                appearance:Appearance{views,..appearance()},inspection_only:temporary.is_some(),
                 gizmo:overlay.gizmo, markers:overlay.markers, locked:overlay.locked,
                 onmanipulate:move |event|editor.manipulate(event,&base),
                 mesh, selection, camera, orientation, projection, uncached, whole_part: whole, show_edges: edges,
@@ -279,7 +338,10 @@ pub fn Panel(
                             let [x,y]=frame.css;
                             let dpr=web_sys::window().unwrap().device_pixel_ratio();
                             let gpu=frame.gpu;
-                            details.set(format!("{window}{x:.0}×{y:.0} CSS → {w}×{h} · DPR {dpr:.2}\nscale {:.2} · {}× samples\nupload {:.2} · submit {:.2} · pick {:?} ms\n{} uploads · {} cache entries\n{} B estimated buffers",w as f64/x/dpr,frame.samples,frame.upload_ms,frame.submit_ms,frame.pick_ms,gpu.total.geometry.uploads,gpu.entries,gpu.resident_bytes));
+                            let t=frame.targets;
+                            let [rw,rh]=t.requested;
+                            let aa=if t.unsupported {" · 4× colour/depth resolve unsupported"}else{""};
+                            details.set(format!("{window}{x:.0}×{y:.0} CSS · DPR {dpr:.2}\n{rw}×{rh} requested → {w}×{h}\n{} · {} B targets\nscale {:.2} · {}× samples{aa}\nupload {:.2} · submit {:.2} · pick {:?} ms\n{} uploads · {} cache entries\n{} B estimated buffers",t.limit,t.bytes,w as f64/x/dpr,frame.samples,frame.upload_ms,frame.submit_ms,frame.pick_ms,gpu.total.geometry.uploads,gpu.entries,gpu.resident_bytes));
                         }
                         latest.set(Some(frame.clone()));
                         if report || idle.peek().is_none(){
@@ -304,7 +366,8 @@ pub fn Panel(
                             "uploadMs":frame.upload_ms, "uploaded":frame.uploaded, "totalBytes":bytes(),
                             "submitMs":frame.submit_ms, "pickMs":frame.pick_ms,
                             "hit":frame.selected.map(|h|json!({"part":h.part.0,"instance":h.instance.0,"face":h.face.0})),
-                            "triangles":triangles,"css":frame.css,"pixels":frame.pixels,"samples":frame.samples
+                            "triangles":triangles,"css":frame.css,"pixels":frame.pixels,"samples":frame.samples,
+                            "requested":frame.targets.requested,"targetBytes":frame.targets.bytes,"limit":frame.targets.limit,"unsupportedAA":frame.targets.unsupported
                         }).to_string());
                     }
                 },

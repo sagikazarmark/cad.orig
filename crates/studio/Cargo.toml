@@ -22,4 +22,4 @@ wasm-bindgen-futures="0.4"
 js-sys="0.3"
 gloo-timers="=0.3.0"
 gloo-events="0.2"
-web-sys={version="0.3",features=["Location","UrlSearchParams","FileList","File","HtmlInputElement","HtmlAnchorElement","Url","Blob","console","Crypto","History","KeyboardEvent","BeforeUnloadEvent","BlobPropertyBag"]}
+web-sys={version="0.3",features=["Location","UrlSearchParams","FileList","File","HtmlInputElement","HtmlAnchorElement","Url","Blob","console","Crypto","History","KeyboardEvent","BeforeUnloadEvent","BlobPropertyBag","Storage"]}

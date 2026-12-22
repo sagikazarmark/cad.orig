@@ -449,6 +449,16 @@ impl Pose {
     }
 }
 impl Camera {
+    /// Camera-space direction (+Z toward the viewer) and perspective flag.
+    pub fn light_vector(&self, [x, y, z]: [f32; 3]) -> [f32; 4] {
+        (self.right * x + self.up * y - self.dir * z)
+            .extend(if self.projection == Projection::Perspective {
+                1.
+            } else {
+                0.
+            })
+            .into()
+    }
     fn ray(&self, x: f32, y: f32) -> Option<(Vec3, Vec3)> {
         if !(0. ..=1.).contains(&x) || !(0. ..=1.).contains(&y) {
             return None;

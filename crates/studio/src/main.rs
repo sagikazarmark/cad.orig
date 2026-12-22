@@ -49,7 +49,7 @@ fn app() -> Element {
     let debug = use_hook(|| query().has("debug"));
     let engine = use_cad_engine();
     use_context_provider(|| views::Settings {
-        appearance: Signal::new(Default::default()),
+        appearance: Signal::new(views::preferences().unwrap_or_default()),
         meter: Signal::new(false),
         inspection: Signal::new(None),
         marker: Signal::new(None),
@@ -476,6 +476,7 @@ fn app() -> Element {
                             key: "{epoch}", "data-theme": "dark",
                             class: "stage bg-base-300 text-base-content", class: if multi() { "three" },
                             views::Panel {
+                                views: if multi(){3}else{1},
                                 editor, overlay:overlay.clone(),
                                 mesh: g.clone(), camera, selection, whole: whole(), edges: edges(),
                                 perspective: perspective(), debug, onpick: move |h| editor.pick(h),
@@ -483,6 +484,7 @@ fn app() -> Element {
                             if multi() {
                                 for orientation in [Orientation::Top, Orientation::Front] {
                                     views::Panel {
+                                        views: 3,
                                         editor, overlay:overlay.clone(),
                                         key: "{orientation:?}", mesh: g.clone(), orientation, selection,
                                         whole: whole(), edges: edges(), debug, onpick: move |h| editor.pick(h),
