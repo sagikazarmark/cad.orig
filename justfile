@@ -328,3 +328,24 @@ editor-artifact archive="Part-Studio-M6.2.zip":
 
 editor-summary dir="docs/m6.2/evidence":
     python3 scripts/summary62.py "{{dir}}"
+
+studio-contract:
+    cargo fmt --all --check
+    cargo test --locked --release -p dioxus-viewport -p view-wgpu -p generators -p cad-runtime
+    cargo test --locked --release -p preview --test geometry
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p studio -p dioxus-viewport -p view-wgpu -- -D warnings
+
+studio-build:
+    sh scripts/ui.sh studio
+    sh scripts/worker.sh
+    just m5-cli
+
+studio-adapter dir:
+    node scripts/editor62.mjs "{{dir}}/adapter" adapter
+    "${PYTHON:-python3}" scripts/adapter.py "{{dir}}/adapter" > "{{dir}}/adapter/geometry.json"
+
+studio-motion dir:
+    node scripts/view625.mjs "{{dir}}/visual" "{{dir}}/adapter/thick.json"
+
+studio-summary dir:
+    python3 scripts/studio_summary.py "{{dir}}"

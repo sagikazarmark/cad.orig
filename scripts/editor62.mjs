@@ -196,6 +196,43 @@ async function plate(){
   await download('export-plate','reviewed.3mf');
   await click(button('← Design'));await backup('reviewed');
 }
+async function adapter(){
+  const start=Date.now();
+  await open('&new');
+  await p.evaluate(()=>{
+    window.actions={click:0,input:0,keydown:0,scroll:0};
+    for(const k of Object.keys(actions))document.addEventListener(k,()=>actions[k]++,true);
+  });
+  await make('Rounded box',{width:'140mm',depth:'130mm',height:'5mm',radius:'5mm'},'stock');
+  for(const [k,v] of Object.entries({foot:'12.5mm',clearance:'0.6mm',across:'95mm',rows:'90.8mm',offset:'0mm',inset:'8mm',rail:'30mm',extra:'1mm'}))
+    await param(k,v,k);
+  await cut('Cylinder',{diameter:'foot + 2 * clearance',height:'height + 2 * extra',x:'-across / 2',y:'offset - rows / 2',z:'-extra',pitch_x:'across',pitch_y:'rows'},'feet',true);
+  await press('row-f5');await click(button('Subtract'));await choose('cutter','Cylinder');
+  await loc('#repeat').check();
+  await dimensions({diameter:'5mm',height:'height + 2 * extra',x:'inset - width / 2',y:'-rail',z:'-extra',pitch_x:'width - 2 * inset',pitch_y:'2 * rail'});
+  await apply('round');
+  await press('fit');
+  await shot('round');
+  await formula('p8','90.85mm','pitch');
+  await formula('p9','0.475mm','signed');
+  await formula('p1','150mm','wide');
+  await formula('p3','6mm','thick');
+  write('actions.json',{...await p.evaluate(()=>actions),elapsedMs:Date.now()-start});
+  for(const [width,height] of [[1440,960],[1280,800],[390,844]]){
+    await p.setViewportSize({width,height});
+    for(const theme of ['light','dark']){
+      await p.waitForTimeout(300);
+      await shot(`${theme}-${width}`);
+      await loc('canvas').first().screenshot({path:`${root}/${theme}-${width}-canvas.png`});
+      await press('theme');
+    }
+  }
+  await p.setViewportSize({width:1440,height:960});
+  await reopen('reopened');
+  await press('prepare');await press('arrange');await press('save-plan');await saved();
+  await download('export-plate','arranged.3mf');
+  await click(button('← Design'));await backup('arranged');
+}
 async function slice(){
   await open('&new');
   await make('Box',{width:'48mm',depth:'32mm',height:'5mm'});
@@ -460,6 +497,7 @@ async function faults(){
 }
 try{
   if(mode==='slice')await slice();
+  else if(mode==='adapter')await adapter();
   else if(mode==='plate')await plate();
   else if(mode==='other')await other();
   else if(['wide','narrow'].includes(mode))await handoff();

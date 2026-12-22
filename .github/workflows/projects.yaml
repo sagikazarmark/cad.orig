@@ -45,5 +45,6 @@ jobs:
       - run: just follow-packing follow-summary
       - run: just solid-contract solid-summary
       - run: just editor-state editor-summary
+      - run: just studio-contract
       - run: just solid-replay out/solid-ci
       - run: just solid-native out/solid-ci
