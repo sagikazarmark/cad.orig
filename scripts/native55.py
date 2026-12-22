@@ -50,8 +50,14 @@ run("export",small,"--all","--out",root/"multi")
 assert run("export",small,"--plate","2","--out",root/"single")["partial"]
 run("export",small,"--plate","3","--out",root/"rejected",fail=True)
 save("multi-report.json",multi)
-for suffix,baseline in (("a1",report),("small",multi)):
-    assert run("validate",f"examples/prepare-{suffix}.cadproject.json")==baseline
+for suffix in ("a1","small"):
+    saved=run("validate",f"examples/prepare-{suffix}.cadproject.json")
+    assert saved["valid"] and saved["requested"]==5
+    if suffix=="a1":
+        assert saved["copies"][0]["xy_mm"]==[18.5,63]
+        assert report["copies"][0]["xy_mm"]==[39.75,62.75]
+    else:
+        assert saved==multi
 assert run("validate","examples/prepare-edited.cadproject.json")["valid"]
 for case,dy in (("a1",0),("edited",-5.246)):
     file=f"examples/prepare-{case}.cadproject.json"

@@ -1,5 +1,11 @@
 #[path = "../../../crates/generators/src/packing.rs"]
 mod packing;
+#[cfg(feature = "portfolio")]
+pub mod portfolio;
+#[cfg(feature = "portfolio")]
+#[allow(dead_code, unexpected_cfgs)]
+#[path = "../../../crates/generators/src/prepare.rs"]
+mod prepare;
 use packing::{Rect, fit};
 use std::cmp::Reverse;
 

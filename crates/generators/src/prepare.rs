@@ -1,5 +1,5 @@
 //! Portable manufacturing state. All persisted distances are integer µm.
-use crate::packing::{Rect, fit};
+use crate::packing::{Rect, Score, fit, fit_scored};
 use serde::{Deserialize, Serialize};
 use std::{cmp::Reverse, collections::BTreeSet};
 
@@ -347,12 +347,65 @@ impl Plan {
         {
             return Err("Review source or plate first".into());
         }
-        let mut next = self.clone();
-        next.pack(s, only);
-        *self = next;
+        // Edge first, so exact ties retain its layout. Neither strategy nor
+        // enumeration order depends on the order of the input vector.
+        let mut best = self.clone();
+        best.pack(s, only, false, false, Score::Area);
+        let mut score = best.rank(s);
+        for (long_first, rotate, policy) in [
+            (false, false, Score::Landscape),
+            (false, false, Score::LongSide),
+            (false, true, Score::LongSide),
+            (true, false, Score::Area),
+            (true, true, Score::Area),
+            (true, false, Score::Perimeter),
+            (true, true, Score::Perimeter),
+        ] {
+            let mut candidate = self.clone();
+            candidate.pack(s, only, long_first, rotate, policy);
+            let rank = candidate.rank(s);
+            if rank < score {
+                best = candidate;
+                score = rank;
+            }
+        }
+        *self = best;
         Ok(())
     }
-    fn pack(&mut self, s: &Stock, only: Option<u32>) {
+    fn rank(&self, s: &Stock) -> (bool, usize, usize, i64) {
+        let missing = self
+            .copies
+            .iter()
+            .filter(|c| c.included && c.plate.is_none())
+            .count();
+        let mut count = 0;
+        let mut area = 0;
+        let mut invalid = false;
+        for &plate in &self.plates {
+            let (mut l, mut b, mut r, mut t) = (i64::MAX, i64::MAX, i64::MIN, i64::MIN);
+            for c in self.copies.iter().filter(|c| c.plate == Some(plate)) {
+                let [w, h] = s.part(c).unwrap().extent(c.turn);
+                l = l.min(c.xy[0]);
+                b = b.min(c.xy[1]);
+                r = r.max(c.xy[0] + w);
+                t = t.max(c.xy[1] + h);
+            }
+            if r > l {
+                invalid |= !self.violations(s, plate, [0.; 2]).is_empty();
+                count += 1;
+                area += (r - l) * (t - b);
+            }
+        }
+        (invalid, missing, count, area)
+    }
+    pub(crate) fn pack(
+        &mut self,
+        s: &Stock,
+        only: Option<u32>,
+        long_first: bool,
+        rotate: bool,
+        policy: Score,
+    ) {
         let [x, y, w, h] = self.profile.usable();
         let g = self.profile.gap;
         let bed = Rect {
@@ -370,7 +423,12 @@ impl Plan {
             let part = s.part(c).unwrap();
             let [a, b, z] = part.size;
             if !part.restricted && z <= self.profile.bed[2] {
-                pending.push((Reverse((a * b, a.max(b))), c.occurrence.clone(), c.id, i))
+                let key = if long_first {
+                    (a.max(b), a * b)
+                } else {
+                    (a * b, a.max(b))
+                };
+                pending.push((Reverse(key), c.occurrence.clone(), c.id, i))
             }
         }
         pending.sort();
@@ -412,7 +470,25 @@ impl Plan {
                         (t, a + g, b + g)
                     })
                     .collect::<Vec<_>>();
-                if let Some((turn, r)) = fit(bed, &used, &sizes) {
+                let first = if rotate && placed.is_empty() {
+                    sizes
+                        .iter()
+                        .filter(|s| s.0 % 2 == 1)
+                        .copied()
+                        .collect::<Vec<_>>()
+                } else {
+                    vec![]
+                };
+                let choice = |sizes: &[_]| match policy {
+                    Score::Area => fit(bed, &used, sizes),
+                    _ => fit_scored(bed, &used, sizes, policy),
+                };
+                let preferred = if first.is_empty() {
+                    None
+                } else {
+                    choice(&first)
+                };
+                if let Some((turn, r)) = preferred.or_else(|| choice(&sizes)) {
                     bounds[0] = bounds[0].max(r.right() - g);
                     bounds[1] = bounds[1].max(r.top() - g);
                     placed.push((i, turn, r));

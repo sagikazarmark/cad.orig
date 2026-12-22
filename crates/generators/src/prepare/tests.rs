@@ -100,6 +100,7 @@ fn feasibility_oracle_and_conservation() {
     assert!(p.errors(&s, None).is_empty());
     p.profile = Profile::default();
     p.arrange(&s, None).unwrap();
+    assert!(p.rank(&s).3 <= 176500 * 130500);
     let saved = p.clone();
     assert_eq!(p.plates, [1]);
     assert!(p.errors(&s, None).is_empty());

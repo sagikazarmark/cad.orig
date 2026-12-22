@@ -1,5 +1,10 @@
 use packing55::*;
 fn main() {
+    #[cfg(feature = "portfolio")]
+    if cfg!(feature = "portfolio") {
+        portfolio::campaign();
+        return;
+    }
     if cfg!(feature = "trace") {
         assert_eq!(replay(), 68);
         return;
