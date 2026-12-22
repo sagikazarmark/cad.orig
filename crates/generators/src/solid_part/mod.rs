@@ -2,6 +2,8 @@
 mod commands;
 mod compile;
 mod expression;
+mod frames;
+pub use frames::Frame;
 #[cfg(feature = "kernel")]
 mod kernel;
 #[cfg(test)]

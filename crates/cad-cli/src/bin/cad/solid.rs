@@ -36,16 +36,22 @@ fn open(path: PathBuf) -> Checked<Document> {
 pub(super) fn run(action: Action) -> Checked<()> {
     let (source, path, out, single, evaluate) = match action {
         Action::Explain { file } => {
-            let plan = open(file)?.compile().map_err(|d| vec![d])?;
-            println!("{:#}", json!({"plan":plan,"evaluated":[],"kernel_calls":0}));
+            let doc = open(file)?;
+            let plan = doc.compile().map_err(|d| vec![d])?;
+            let frames = doc.frames().map_err(|d| vec![d])?;
+            println!(
+                "{:#}",
+                json!({"plan":plan,"frames":frames,"evaluated":[],"kernel_calls":0})
+            );
             return Ok(());
         }
         Action::Expression { file, text } => {
             let doc = open(file)?;
             let expr = doc.parse_expression(&text).map_err(|d| vec![d])?;
+            let (unit, value) = doc.evaluate_expression(&expr).map_err(|d| vec![d])?;
             println!(
                 "{:#}",
-                json!({"expr":expr,"display":doc.display_expression(&expr).map_err(|d|vec![d])?})
+                json!({"expr":expr,"unit":unit,"value":value,"display":doc.display_expression(&expr).map_err(|d|vec![d])?})
             );
             return Ok(());
         }

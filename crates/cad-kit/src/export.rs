@@ -380,6 +380,27 @@ fn matrix(pose: Pose) -> [f64; 12] {
     m
 }
 
+/// Apply the same weld and edge checks even when exporting STL alone.
+pub(super) fn check_print_mesh(mesh: &Mesh, exact: f64) -> Result<()> {
+    write_mesh(&mut std::io::sink(), mesh)?;
+    let origin = mesh.vertices[0];
+    let volume: f64 = mesh
+        .indices
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .map(|tri| {
+            let [a, b, c] = tri.map(|i| mesh.vertices[i] - origin);
+            a.dot(b.cross(c)) / 6.
+        })
+        .sum();
+    ensure!(
+        (volume / exact - 1.).abs() <= 0.002,
+        "Mesh volume {volume} differs from solid {exact} by more than 0.2%; simplify the geometry"
+    );
+    Ok(())
+}
+
 // OCCT splits vertices at face boundaries for shading. 3MF requires
 // manifold edges by *index*, so weld coincident positions on a 1 nm grid.
 fn write_mesh(xml: &mut impl Write, mesh: &Mesh) -> Result<()> {

@@ -54,8 +54,10 @@ fn main() {
     };
     let first = sample("plate");
     let cold = now();
-    let mut samples = vec![];
-    for _ in 0..20 {
+    // Stream results: retaining JSON samples in a Vec biases RSS upwards.
+    print!("{{\"first\":{first},\"cold\":{cold},\"samples\":[");
+    let mut separator = "";
+    for _ in 0..40 {
         for name in [
             "plate",
             "wide",
@@ -70,10 +72,11 @@ fn main() {
             "disjoint",
             "common",
         ] {
-            samples.push(sample(name));
+            print!("{separator}{}", sample(name));
+            separator = ",";
         }
     }
-    println!("{}", json!({"first":first,"cold":cold,"samples":samples}));
+    println!("]}}");
 }
 #[cfg(not(feature = "kernel"))]
 fn main() {

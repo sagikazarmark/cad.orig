@@ -120,9 +120,10 @@ impl Document {
                             for (index, tool) in outputs[&c.id].iter().enumerate() {
                                 trace.kernel_calls += 1;
                                 let next = (&body - tool).build().map_err(kernel)?;
-                                let removed = body.volume() - next.volume();
+                                let before = body.volume();
+                                let removed = before - next.volume();
                                 if !removed.is_finite()
-                                    || removed <= 1e-7
+                                    || removed <= 1e-7_f64.max(before * 1e-10)
                                     || removed > tool.volume() + 1e-5
                                 {
                                     return Err(fail(
@@ -140,8 +141,9 @@ impl Document {
                     trace.kernel_calls += 1;
                     let (a, b) = (one(left), one(right));
                     let joined = (a + b).build().map_err(kernel)?;
-                    let overlap = a.volume() + b.volume() - joined.volume();
-                    if overlap <= 1e-7 || overlap > a.volume().min(b.volume()) + 1e-5 {
+                    let (va, vb) = (a.volume(), b.volume());
+                    let overlap = va + vb - joined.volume();
+                    if overlap <= 1e-7_f64.max((va + vb) * 1e-10) || overlap > va.min(vb) + 1e-5 {
                         return Err(fail("build.overlap", format!("overlap {overlap} mm³")));
                     }
                     joined

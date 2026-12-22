@@ -128,7 +128,7 @@ impl Parser<'_> {
         }
     }
     fn parse(&mut self, min: u8, depth: u8) -> Option<Expr> {
-        if depth > 32 || self.nodes >= 128 {
+        if depth > 32 || self.nodes >= 3072 {
             return None;
         }
         self.nodes += 1;
@@ -136,13 +136,21 @@ impl Parser<'_> {
             let e = self.parse(0, depth + 1)?;
             self.eat(')').then_some(e)?
         } else if self.eat('-') {
-            Expr::Binary {
-                operator: Operator::Mul,
-                left: Box::new(Expr::Literal {
-                    value: -1.,
-                    unit: Unit::Scalar,
-                }),
-                right: Box::new(self.parse(3, depth + 1)?),
+            let operand = self.parse(3, depth + 1)?;
+            if let Expr::Literal { unit, value } = operand {
+                Expr::Literal {
+                    unit,
+                    value: -value,
+                }
+            } else {
+                Expr::Binary {
+                    operator: Operator::Mul,
+                    left: Box::new(Expr::Literal {
+                        value: -1.,
+                        unit: Unit::Scalar,
+                    }),
+                    right: Box::new(operand),
+                }
             }
         } else if self
             .rest
@@ -187,6 +195,7 @@ impl Parser<'_> {
             }
             Expr::Ref { id }
         };
+        let mut chain = 0;
         loop {
             self.rest = self.rest.trim_start();
             let (prec, operator) = match self.rest.as_bytes().first() {
@@ -199,6 +208,10 @@ impl Parser<'_> {
             if prec < min {
                 break;
             }
+            chain += 1;
+            if chain > 15 {
+                return None;
+            }
             self.rest = &self.rest[1..];
             lhs = Expr::Binary {
                 operator,
@@ -210,13 +223,18 @@ impl Parser<'_> {
     }
 }
 impl Document {
+    pub fn evaluate_expression(&self, expr: &Expr) -> Check<(Unit, f64)> {
+        expr.inspect(&mut BTreeSet::new(), 1, &mut 0)
+            .map_err(|why| issue("budget.expression", "/expr", "input", "excessive work", why))?;
+        expr.eval(&self.compile()?.values, "/expr", "input")
+    }
     pub fn parse_expression(&self, text: &str) -> Check<Expr> {
         let mut p = Parser {
             rest: text,
             doc: self,
             nodes: 0,
         };
-        if text.len() <= 4096
+        if text.len() <= 32768
             && let Some(expr) = p.parse(0, 0)
             && p.rest.is_empty()
             && expr.inspect(&mut BTreeSet::new(), 1, &mut 0).is_ok()
@@ -236,7 +254,7 @@ impl Document {
         match expr {
             Expr::Literal { value, unit } => write!(
                 s,
-                "{value}{}",
+                "{value:?}{}",
                 match unit {
                     Unit::Mm => "mm",
                     Unit::Deg => "deg",

@@ -281,7 +281,7 @@ impl Document {
         let mut graph = Graph::new();
         let mut symbols = BTreeSet::new();
         let mut work = 0;
-        let params: BTreeMap<_, _> = self.parameters.iter().map(|p| (&p.id, p)).collect();
+        let params: BTreeMap<_, _> = self.parameters.iter().map(|p| (p.id.as_str(), p)).collect();
         let ops: BTreeMap<_, _> = self.history.iter().map(|f| (&f.id, f)).collect();
         for (prefix, i, id, label) in self
             .parameters
@@ -340,7 +340,7 @@ impl Document {
                 )
             })?;
             for r in refs.iter() {
-                if !params.contains_key(r) {
+                if !params.contains_key(r.as_str()) {
                     return Err(issue(
                         "param.missing",
                         &format!("{path}/expr"),
@@ -398,7 +398,7 @@ impl Document {
                 refs.insert(l.id.clone());
             }
             for (id, _) in f.op.properties() {
-                if !params.contains_key(&id.to_string()) {
+                if !params.contains_key(id) {
                     return Err(issue(
                         "param.missing",
                         &path,
@@ -429,7 +429,7 @@ impl Document {
         let mut budget = Budget::default();
         for id in &order {
             let path = &paths[id];
-            if let Some(p) = params.get(id) {
+            if let Some(p) = params.get(id.as_str()) {
                 values.insert(
                     id.clone(),
                     p.expr.eval(&values, &format!("{path}/expr"), id)?,

@@ -118,6 +118,9 @@ impl Part {
                 "Expected 1–{max} triangles, got {}; simplify the solid",
                 mesh.indices.len() / 3
             );
+            if quality == Quality::Manufacturing {
+                export::check_print_mesh(&mesh, self.solid.volume())?;
+            }
         }
         Ok(mesh)
     }

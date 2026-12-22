@@ -39,6 +39,14 @@ impl<'de> Visitor<'de> for Scan<'_> {
     fn visit_map<M: MapAccess<'de>>(self, mut m: M) -> Result<(), M::Error> {
         let mut keys = BTreeSet::new();
         while let Some(k) = m.next_key::<String>()? {
+            if k.len() > 256 || keys.len() >= 4096 {
+                *self.problem = Some(Diagnostic::error(
+                    &self.path,
+                    "budget.object",
+                    "Use at most 4096 members and field names up to 256 bytes.",
+                ));
+                return Err(M::Error::custom("large object"));
+            }
             let path = format!("{}/{}", self.path, k.replace('~', "~0").replace('/', "~1"));
             if !keys.insert(k) {
                 *self.problem = Some(Diagnostic::error(

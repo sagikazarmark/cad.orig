@@ -32,6 +32,23 @@ fn link(id: &str) -> Link {
 }
 
 #[test]
+fn analytic_frames_vanish_on_bypass() {
+    let mut d = plate();
+    let key = "holes.tool/array/1/1";
+    assert_eq!(
+        json!(d.frame(key).unwrap())["origin_mm"],
+        json!([42., 22., -1.])
+    );
+    set(&mut d, "width", 120.);
+    assert_eq!(
+        json!(d.frame(key).unwrap())["origin_mm"],
+        json!([52., 22., -1.])
+    );
+    d.history[4].suppressed = true;
+    assert_eq!(d.frame(key).unwrap_err().code, "ref.missing");
+}
+
+#[test]
 fn strict_source_and_raw_members() {
     let mut d = Design::new(&plate());
     d.parameters["history"][1]["op"]["cylinder"]["unexpected"] = json!(2);
