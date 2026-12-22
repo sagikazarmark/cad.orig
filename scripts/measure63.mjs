@@ -15,6 +15,10 @@ try{
   await p.waitForFunction(()=>JSON.parse(document.querySelector('main')?.dataset.engine||'{}').can_export);
   await p.locator('#import').setInputFiles(part);
   await p.locator('#extract-part').waitFor();
+  await p.waitForFunction(()=>{
+    const e=JSON.parse(document.querySelector('main')?.dataset.engine||'{}');
+    return e.can_export&&JSON.parse(document.querySelector('[data-frame]')?.dataset.frame||'{}').revision===e.accepted;
+  });
   for(let i=-2;i<20;i++){
     const row={};
     for(const action of ['Duplicate','Undo']){
@@ -23,7 +27,7 @@ try{
       await b.click();
       const data=await p.waitForFunction(([start,rev])=>{
         const e=JSON.parse(document.querySelector('main').dataset.engine);
-        const f=JSON.parse(document.querySelector('[data-frame]').dataset.frame||'{}');
+        const f=JSON.parse(document.querySelector('[data-frame]')?.dataset.frame||'{}');
         return e.can_export&&e.accepted>rev&&f.revision===e.accepted &&
           {time:f.submitted-start,worker:e.build,cache:e.manifest.cache,instances:e.manifest.instances.length,entries:f.entries};
       },before);

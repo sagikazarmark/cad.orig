@@ -32,6 +32,68 @@ fn link(id: &str) -> Link {
 }
 
 #[test]
+fn mouth_is_at_entry_and_tracks_angle_and_stock() {
+    let mut doc = Document::default();
+    for (name, text) in [
+        ("t", "6mm"),
+        ("d", "4mm"),
+        ("m", "8mm"),
+        ("e", "1mm"),
+        ("c", "0mm"),
+        ("a", "90deg"),
+        ("b", "4mm"),
+    ] {
+        doc.parameters.push(Parameter {
+            id: name.into(),
+            symbol: name.into(),
+            label: name.into(),
+            expr: doc.parse_expression(text).unwrap(),
+        });
+    }
+    let mut hole = Hole {
+        thickness: "t".into(),
+        diameter: "d".into(),
+        clearance: "c".into(),
+        overrun: "e".into(),
+        bottom: false,
+        radial: true,
+        end: HoleEnd::Through,
+        head: HoleHead::Countersink {
+            mouth: "m".into(),
+            angle: "a".into(),
+        },
+    };
+    doc.history[0].op = Operation::SurfaceHole(hole.clone());
+    let section = |d: &Document, h: &Hole| h.section(&d.compile().unwrap().values).unwrap();
+    assert_eq!(doc.frame("block.base").unwrap().origin_mm, [0., 0., 6.]);
+    for e in [1., 2., 3.] {
+        set(&mut doc, "e", e);
+        let s = section(&doc, &hole);
+        assert!((s.recess - 2.).abs() < 1e-10);
+        assert!((s.tool_diameter - 2. * e - 8.).abs() < 1e-10);
+    }
+    doc.parameters
+        .iter_mut()
+        .find(|p| p.id == "a")
+        .unwrap()
+        .expr = Expr::Literal {
+        unit: Unit::Deg,
+        value: 60.,
+    };
+    assert!((section(&doc, &hole).recess - 12f64.sqrt()).abs() < 1e-10);
+    hole.bottom = true;
+    hole.end = HoleEnd::Blind { depth: "b".into() };
+    doc.history[0].op = Operation::SurfaceHole(hole.clone());
+    assert_eq!(doc.frame("block.base").unwrap().axes()[2][2], -1.);
+    assert_eq!(section(&doc, &hole).start, 2.);
+    set(&mut doc, "t", 4.);
+    assert_eq!(doc.compile().unwrap_err().code, "shape.hole");
+    set(&mut doc, "t", 8.);
+    set(&mut doc, "m", 4.);
+    assert_eq!(doc.compile().unwrap_err().code, "shape.hole");
+}
+
+#[test]
 fn analytic_profiles_and_reflections() {
     use Operation::*;
     let mut doc = Document::default();

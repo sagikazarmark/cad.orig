@@ -58,6 +58,17 @@ impl Document {
                 }
             };
             match &f.op {
+                SurfaceHole(h) => {
+                    let (z, rx) = if h.bottom {
+                        (0., 180.)
+                    } else {
+                        (v(&h.thickness), 0.)
+                    };
+                    rows.push((
+                        String::new(),
+                        Rigid::from_xyz([0., 0., z], [rx, 0., 0.]).unwrap(),
+                    ));
+                }
                 Cylinder { .. }
                 | Box { .. }
                 | RoundedBox { .. }
@@ -152,7 +163,11 @@ impl crate::assembly::Anchored for Document {
                     let f = self.history.iter().find(|f| f.id == id).unwrap();
                     let op = serde_json::to_value(&f.op).unwrap();
                     let (kind, fields) = op.as_object().unwrap().iter().next().unwrap();
-                    chain.push((&f.id, kind.clone(), fields.get("axis").cloned()));
+                    chain.push((
+                        &f.id,
+                        kind.clone(),
+                        fields.get("axis").or_else(|| fields.get("bottom")).cloned(),
+                    ));
                     let Some(input) = f.op.links().first().copied() else {
                         break;
                     };

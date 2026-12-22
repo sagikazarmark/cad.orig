@@ -86,6 +86,33 @@ impl Document {
             // Only solid ports pass this accessor, after structural checks.
             let one = |l: &Link| &outputs[&l.id][0];
             let result = match &f.op {
+                SurfaceHole(h) => {
+                    let s = h
+                        .section(&plan.values)
+                        .map_err(|e| fail("shape.hole", e.into()))?;
+                    let taper = matches!(h.head, HoleHead::Countersink { .. });
+                    let tool = if h.head == HoleHead::Plain {
+                        trace.kernel_calls += 1;
+                        Solid::cylinder(s.shaft / 2., V::Z * s.tool_height)
+                    } else {
+                        trace.kernel_calls += if taper { 6 } else { 7 };
+                        profile(
+                            s.shaft,
+                            s.tool_diameter,
+                            s.tool_height,
+                            s.tool_recess,
+                            taper,
+                        )
+                        .map_err(kernel)?
+                    };
+                    trace.kernel_calls += 1 + usize::from(h.bottom);
+                    let tool = tool.translate(V::Z * s.start);
+                    if h.bottom {
+                        tool.mirror(V::Z * (s.thickness / 2.), V::Z)
+                    } else {
+                        tool
+                    }
+                }
                 Box {
                     width,
                     depth,

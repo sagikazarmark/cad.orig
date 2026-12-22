@@ -4,7 +4,9 @@ mod compile;
 pub mod editing;
 mod expression;
 mod frames;
+mod hole;
 pub use frames::Frame;
+pub use hole::*;
 #[cfg(feature = "kernel")]
 mod kernel;
 #[cfg(test)]
@@ -118,6 +120,7 @@ pub enum Operation {
         height: String,
         recess: String,
     },
+    SurfaceHole(Hole),
     Mirror {
         input: Link,
         axis: Axis,

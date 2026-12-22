@@ -34,6 +34,7 @@ impl Operation {
         use Operation::*;
         use Unit::*;
         let mm: Vec<&String> = match self {
+            SurfaceHole(h) => return h.fields().into_iter().map(|(_, id, u)| (id, u)).collect(),
             Box {
                 width,
                 depth,
@@ -167,6 +168,13 @@ impl Budget {
             leaves: 1,
         };
         let b = match &f.op {
+            SurfaceHole(h) => {
+                let s = h
+                    .section(values)
+                    .map_err(|why| err("shape.hole", "invalid surface dimensions".into(), why))?;
+                self.transforms += 1 + usize::from(h.bottom);
+                solid(s.thickness + v(&h.overrun) + s.tool_diameter / 2.)
+            }
             Box {
                 width,
                 depth,
