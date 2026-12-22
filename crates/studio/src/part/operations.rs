@@ -25,7 +25,7 @@ pub fn diagnostic(doc: Option<&Document>, error: &serde_json::Value) -> String {
     format!("{code} · {message}")
 }
 
-pub const OPERATIONS: [&str; 8] = [
+pub const OPERATIONS: [&str; 9] = [
     "Translate",
     "Rotate",
     "Mirror",
@@ -34,6 +34,7 @@ pub const OPERATIONS: [&str; 8] = [
     "Subtract",
     "Intersection",
     "Add parameter",
+    "Parameter table",
 ];
 
 pub fn kind(op: &Operation) -> &'static str {
@@ -45,6 +46,7 @@ pub fn kind(op: &Operation) -> &'static str {
         Obround { .. } => "Obround",
         Stepped { .. } => "Stepped",
         Tapered { .. } => "Tapered",
+        SurfaceHole(_) => "Surface hole",
         Mirror { .. } => "Mirror",
         Translate { .. } => "Translate",
         Rotate { .. } => "Rotate",
@@ -240,6 +242,7 @@ pub fn insert(
                 | "Obround"
                 | "Stepped"
                 | "Tapered"
+                | "Surface hole"
                 | "Mirror"
                 | "Translate"
                 | "Rotate"

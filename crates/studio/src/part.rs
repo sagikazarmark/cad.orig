@@ -3,6 +3,7 @@ use crate::projects::{self, Desk};
 use dioxus::prelude::*;
 use generators::solid_part::{Action, editing::*, *};
 use wasm_bindgen::{JsCast, closure::Closure};
+mod holes;
 mod operations;
 use operations::*;
 
@@ -55,6 +56,8 @@ struct Form {
     text: String,
     fields: Vec<(String, String)>,
     options: Options,
+    table: Vec<(String, String)>,
+    hole: holes::Settings,
 }
 
 impl Form {
@@ -89,6 +92,11 @@ impl Form {
         Self {
             kind: kind.into(),
             label: kind.into(),
+            table: if kind == "Parameter table" {
+                vec![Default::default(); 8]
+            } else {
+                vec![]
+            },
             options: Options {
                 output: matches!(kind, "Union" | "Subtract" | "Intersection"),
                 ..Default::default()
@@ -113,6 +121,10 @@ impl Form {
         }
         let f = doc.history.iter().find(|f| f.id == id).unwrap();
         let mut form = Self::new(kind(&f.op));
+        if let Operation::SurfaceHole(h) = &f.op {
+            form.hole = holes::Settings::from(h);
+            form.fields = form.hole.fields();
+        }
         form.label = f.label.clone();
         form.options.existing = true;
         form.options.output = doc.root.id == id;
@@ -143,7 +155,11 @@ impl Form {
         form
     }
     fn cutter_fields(&mut self) {
-        self.fields = Self::new(&self.options.cutter).fields;
+        self.fields = if self.options.cutter == "Surface hole" {
+            self.hole.fields()
+        } else {
+            Self::new(&self.options.cutter).fields
+        };
         if !self.options.cutter.is_empty() {
             self.fields.extend(Self::new("Translate").fields);
             if self.options.pattern {
@@ -218,6 +234,29 @@ impl State {
                         id,
                         label: f.label.clone(),
                     });
+                }
+            } else if f.kind == "Parameter table" {
+                let session = self.session.as_ref().unwrap();
+                let mut doc = session.document().clone();
+                for (symbol, text) in &f.table {
+                    if symbol.is_empty() && text.is_empty() {
+                        continue;
+                    }
+                    if symbol.is_empty() || doc.parameters.iter().any(|p| p.symbol == *symbol) {
+                        return Err(format!("Choose a unique symbol for {symbol}"));
+                    }
+                    let parameter = Parameter {
+                        id: fresh(&doc, Some(session), "p"),
+                        symbol: symbol.clone(),
+                        label: symbol.clone(),
+                        expr: doc.parse_expression(text).map_err(explain)?,
+                    };
+                    next = parameter.id.clone();
+                    doc.parameters.push(parameter.clone());
+                    edits.push(Edit::Add { parameter });
+                }
+                if edits.is_empty() {
+                    return Err("Enter a symbol and expression".into());
                 }
             } else if f.kind == "Add parameter" {
                 let session = self.session.as_ref().unwrap();
@@ -327,8 +366,20 @@ impl State {
                     .collect::<Result<Vec<_>, _>>()?;
                 let axis = opts.axis.unwrap_or(Axis::Z);
                 if !opts.cutter.is_empty() {
-                    let n = Form::new(&opts.cutter).fields.len();
-                    let primitive = operation(&opts.cutter, &ids, &[], axis)?;
+                    let (n, primitive) = if opts.cutter == "Surface hole" {
+                        if !f.hole.accepted {
+                            return Err("Confirm the new reader requirement first".into());
+                        }
+                        (
+                            f.hole.fields().len(),
+                            Operation::SurfaceHole(f.hole.bind(&ids)),
+                        )
+                    } else {
+                        (
+                            Form::new(&opts.cutter).fields.len(),
+                            operation(&opts.cutter, &ids, &[], axis)?,
+                        )
+                    };
                     let tool = insert(&mut doc, session, &mut edits, &opts.cutter, primitive);
                     let placed = operation("Translate", &ids[n..], &[tool], axis)?;
                     let mut cutter = insert(&mut doc, session, &mut edits, "Placement", placed);
@@ -338,7 +389,11 @@ impl State {
                     }
                     links.push(cutter);
                 }
-                let op = operation(&f.kind, &ids, &links, axis)?;
+                let op = if f.kind == "Surface hole" {
+                    Operation::SurfaceHole(f.hole.bind(&ids))
+                } else {
+                    operation(&f.kind, &ids, &links, axis)?
+                };
                 if let Some(old) = old {
                     let id = old.id;
                     for (i, (before, after)) in old.op.links().iter().zip(&links).enumerate() {
@@ -442,7 +497,14 @@ impl Ui {
             )
         };
         self.change(|f| *f = form);
-        focus("part-label".into());
+        focus(
+            if kind == "Parameter table" {
+                "symbol-0"
+            } else {
+                "part-label"
+            }
+            .into(),
+        );
     }
     fn change(mut self, edit: impl FnOnce(&mut Form)) {
         if !*self.draft.peek() {
@@ -547,6 +609,7 @@ pub fn Workspace(
     let mut fine = use_signal(|| false);
     let mut composing = use_signal(|| false);
     let mut search = use_signal(String::new);
+    let mut filter = use_signal(String::new);
     let mut related = use_signal(String::new);
     let crate::views::Settings {
         mut inspection,
@@ -628,11 +691,15 @@ pub fn Workspace(
                     button{class:"btn btn-sm",aria_expanded:"{!collapsed()}",onclick:move |_|collapsed.toggle(),if collapsed(){"Show tree"}else{"Hide tree"}}
                 }
                 fieldset{disabled:draft(),hidden:collapsed(),
-                    for feature in &doc.history{
+                    input{class:"input input-xs w-full",r#type:"search",aria_label:"Filter history",placeholder:"Filter features or ID",value:"{filter}",oninput:move |e|filter.set(e.value().to_lowercase())}
+                    details{open:true,
+                    summary{class:"text-xs font-semibold cursor-pointer py-1","Features · {doc.history.len()}"}
+                    for feature in doc.history.iter().filter(|f|format!("{} {} {}",f.id,f.label,kind(&f.op)).to_lowercase().contains(filter.read().as_str())){
                         {let id=feature.id.clone();let hover=id.clone();let focus=id.clone();rsx!{
                             button{key:"{id}",id:"row-{id}",title:"{id}",class:"part-row",class:if highlight(&id){"related"},aria_pressed:"{s.selected==id}",
                                 onmouseenter:move |_|related.set(hover.clone()),onmouseleave:move |_|related.set(String::new()),onfocus:move |_|related.set(focus.clone()),onblur:move |_|related.set(String::new()),
                                 onclick:move |_|state.write().select(id.clone()),
+                                span{aria_hidden:"true",if feature.op.links().is_empty(){"◇ "}else if feature.op.role()==Role::Pattern{"⠿ "}else{"↳ "}}
                                 "{feature.label}" if doc.root.id==feature.id{" · Output"}
                                 if feature.suppressed{" · Suppressed"}
                                 if !plan.as_ref().unwrap().active.contains(&feature.id){" · Inactive"}
@@ -642,7 +709,8 @@ pub fn Workspace(
                             }
                         }}
                     }
-                    h3{id:"dimensions",tabindex:"-1",class:"mt-4 mb-2 font-semibold","Parameters"}
+                    }
+                    h3{id:"dimensions",tabindex:"-1",class:"mt-2 font-semibold","Parameters"}
                     for (category,title) in ["Shared or referenced by formulas","Derived","Single consumer","Unused"].into_iter().enumerate(){
                         details{open:true,
                         summary{class:"text-xs font-semibold cursor-pointer py-1","{title}"}
@@ -709,7 +777,16 @@ pub fn Workspace(
                         p{"Change the dimensions or operands, or use Undo. Export blocked."}
                     }
                 }
-                if f.options.replace{
+                if f.kind=="Parameter table" {
+                    p{class:"text-xs","New dimensions · one undo step. Expressions can use earlier rows."}
+                    for (i,(symbol,text)) in f.table.iter().enumerate(){
+                        div{class:"grid grid-cols-2 gap-1",key:"table-{i}",
+                            input{id:"symbol-{i}",class:"input input-sm w-full",aria_label:"Symbol {i+1}",placeholder:"Symbol",value:"{symbol}",oninput:move |e|ui.change(|f|f.table[i].0=e.value())}
+                            input{id:"expression-{i}",class:"input input-sm w-full",aria_label:"Expression {i+1}",placeholder:"Expression",value:"{text}",oninput:move |e|ui.change(|f|f.table[i].1=e.value())}
+                        }
+                    }
+                    button{class:"btn btn-xs",disabled:f.table.len()>=64,onclick:move |_|ui.change(|f|f.table.push(Default::default())),"Add row"}
+                }else if f.options.replace{
                     if let Some(d)=doc{
                         p{"Delete {f.label} and rewire every use: "{names(d,uses(&id))} if d.root.id==id{" and printable output"}}
                         label{"Replacement"
@@ -731,6 +808,15 @@ pub fn Workspace(
                             if d.root.id==id{small{"Printable output"}}
                             if !uses(&id).is_empty(){small{"Used by: "{names(d,uses(&id))}}}
                             if !plan.as_ref().unwrap().dependencies[&id].is_empty(){small{"Inputs: "{names(d,plan.as_ref().unwrap().dependencies[&id].iter().cloned())}}}
+                            if !draft(){
+                                div{class:"flex flex-wrap gap-1",
+                                    for key in plan.as_ref().unwrap().dependencies[&id].iter().cloned().chain(uses(&id)){
+                                        {let label=names(d,[key.clone()]);rsx!{
+                                            button{class:"btn btn-xs",title:"{key}",onclick:move |_|{state.write().select(key.clone());focus(format!("row-{key}"));},"↗ {label}"}
+                                        }}
+                                    }
+                                }
+                            }
                         }
                         if f.kind=="Parameter"||f.kind=="Add parameter"{
                             if f.kind=="Parameter"{small{"Edit all {uses(&id).len()} consumers. For one field use Local copy on its feature."}}
@@ -780,6 +866,7 @@ pub fn Workspace(
                                     }),
                                         option{value:"","Existing tools"}
                                         for kind in PRIMITIVES{option{value:"{kind}","New {kind} + placement"}}
+                                        option{value:"Surface hole","Surface hole · plain, counterbore or countersink"}
                                     }
                                 }
                                 if f.options.cutter.is_empty(){
@@ -792,10 +879,14 @@ pub fn Workspace(
                                     })}" Pattern this tool"}
                                 }
                             }
+                            if f.options.cutter=="Surface hole"||f.kind=="Surface hole"{
+                                {holes::controls(ui,f,d)}
+                            }
                             if !bound && !matches!(f.kind.as_str(),"Rectangular pattern"|"Add parameter"){
                                 label{input{id:"publish",r#type:"checkbox",class:"checkbox checkbox-sm",checked:f.options.output,onchange:move |e|ui.change(|f|f.options.output=e.checked())}" Make printable output"}
                             }
                         }
+                        div{class:"dimensions-grid",
                         for (i,(key,text)) in f.fields.iter().enumerate(){
                             {let unit=match key.as_str(){"count_x"|"count_y"=>Unit::Scalar,"angle"=>Unit::Deg,_=>Unit::Mm};rsx!{
                                 div{class:"grid min-w-0 gap-1",
@@ -813,6 +904,7 @@ pub fn Workspace(
                                     }
                                 }
                             }}
+                        }
                         }
                         if let Some(d)=doc{
                             for unit in [Unit::Mm,Unit::Deg,Unit::Scalar]{

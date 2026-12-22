@@ -14,7 +14,15 @@
   scrollbar-width: thin;
 }
 .studio .actions { flex-wrap:wrap; }
-.modeling .part-row { display:block; width:100%; text-align:left; padding:.45rem; border-radius:.4rem; overflow-wrap:anywhere; cursor:pointer; }
+.modeling .part-row { display:block; width:100%; text-align:left; padding:.21rem .4rem; border-radius:.4rem; overflow-wrap:anywhere; cursor:pointer; font-size:.84rem; }
+.modeling .part-row small { line-height:1.15; }
+.modeling .inputs, .modeling .output { padding:.65rem; }
+.modeling .inputs [aria-label="Add operation"] { margin:.4rem 0; }
+.modeling .inputs .btn-sm { height:1.6rem; padding-inline:.38rem; font-size:.75rem; }
+.modeling .dimensions-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem; font-size:.82rem; }
+.modeling .dimensions-grid input { padding-inline:.35rem; }
+.modeling .output section { font-size:.85rem; gap:.3rem; }
+.modeling .output .manufacture { margin-top:.5rem; padding-top:.5rem; }
 .modeling .part-row:hover { background:var(--color-base-200); }
 .modeling .part-row.related { box-shadow:inset 4px 0 var(--color-secondary); }
 .modeling .part-row[aria-pressed=true] { background:var(--color-primary); color:var(--color-primary-content); }

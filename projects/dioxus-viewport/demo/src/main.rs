@@ -135,7 +135,7 @@ fn app() -> Element {
         main {
             header {
                 h1 { "Dioxus " span { "Viewport" } }
-                if cfg!(feature="default") {
+                if !cfg!(feature="three-d") {
                     button{disabled:busy,onclick:move |_|comparing.toggle(),if comparing(){"Return to viewer"}else{"Compare"}}
                 }
                 if !comparing(){
@@ -159,7 +159,7 @@ fn app() -> Element {
                 }
                 button { disabled: busy, onclick: move |_| for mut view in views { view.write().fit() }, "Fit" }
                 button { aria_pressed: edges(), onclick: move |_| edges.toggle(), "Edges" }
-                if cfg!(feature="default") {
+                if !cfg!(feature="three-d") {
                     button { aria_pressed: studio(), onclick: move |_| studio.toggle(), "Studio lighting" }
                 }
                 button { aria_pressed: whole(), onclick: move |_| whole.toggle(), "Whole copy" }

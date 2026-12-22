@@ -200,12 +200,26 @@ async function adapter(){
   const start=Date.now();
   await open('&new');
   await p.evaluate(()=>{
-    window.actions={click:0,input:0,keydown:0,scroll:0};
-    for(const k of Object.keys(actions))document.addEventListener(k,()=>actions[k]++,true);
+    window.actions={click:0,input:0,keydown:0,scroll:0,focusin:0};
+    window.events=[];
+    const positions=new WeakMap();
+    for(const k of Object.keys(actions))document.addEventListener(k,e=>{
+      actions[k]++;
+      const el=e.target;
+      const distance=k==='scroll'?Math.abs(el.scrollTop-(positions.get(el)||0)):0;
+      if(k==='scroll')positions.set(el,el.scrollTop);
+      events.push({k,id:el.id||el.className?.toString()?.slice(0,40)||el.tagName,distance,ms:performance.now()});
+    },true);
   });
   await make('Rounded box',{width:'140mm',depth:'130mm',height:'5mm',radius:'5mm'},'stock');
-  for(const [k,v] of Object.entries({foot:'12.5mm',clearance:'0.6mm',across:'95mm',rows:'90.8mm',offset:'0mm',inset:'8mm',rail:'30mm',extra:'1mm'}))
-    await param(k,v,k);
+  const definitions=Object.entries({foot:'12.5mm',clearance:'0.6mm',across:'95mm',rows:'90.8mm',offset:'0mm',inset:'8mm',rail:'30mm',extra:'1mm'});
+  if(process.env.TABLE){
+    await click(button('Parameter table'));
+    for(const [i,[k,v]] of definitions.entries()){
+      await fill('symbol-'+i,k);await fill('expression-'+i,v);
+    }
+    await apply('dimensions');
+  }else for(const [k,v] of definitions) await param(k,v,k);
   await cut('Cylinder',{diameter:'foot + 2 * clearance',height:'height + 2 * extra',x:'-across / 2',y:'offset - rows / 2',z:'-extra',pitch_x:'across',pitch_y:'rows'},'feet',true);
   await press('row-f5');await click(button('Subtract'));await choose('cutter','Cylinder');
   await loc('#repeat').check();
@@ -225,7 +239,12 @@ async function adapter(){
     await action('Undo','roundAgain');await action('Redo','slotsAgain');
     assert.equal(log.at(-1).frames.length,8);
   }
-  write('actions.json',{...await p.evaluate(()=>actions),elapsedMs:Date.now()-start});
+  const elapsedMs=Date.now()-start;
+  const events=await p.evaluate(()=>window.events);
+  write('events.json',events);
+  write('actions.json',{...await p.evaluate(()=>actions),elapsedMs,accepted:log.length,
+    exportClicks:events.filter(e=>e.k==='click'&&e.id==='export').length,
+    distance:events.reduce((a,e)=>a+e.distance,0),errors:log.filter(r=>r.error).length});
   for(const [width,height] of [[1440,960],[1280,800],[390,844]]){
     await p.setViewportSize({width,height});
     for(const theme of ['light','dark']){

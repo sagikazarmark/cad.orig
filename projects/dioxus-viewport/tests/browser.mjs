@@ -171,6 +171,24 @@ try {
       }
       await ready();
     }
+    if (backend==='wgpu') {
+      await button('Compare').click();
+      await page.locator('section small').filter({hasText:'CPU submit'}).nth(1).waitFor();
+      await page.addStyleTag({content:'section small{visibility:hidden}'});
+      assert.equal(await canvas.count(),2);
+      for (const name of ['Legacy','Light only','Scale only','AA only','Fast','High']) {
+        await button(name).click();
+        await page.waitForTimeout(300);
+        const [left,right]=await Promise.all([0,1].map(i=>canvas.nth(i).screenshot(
+          process.env.CROPS?{path:`${process.env.CROPS}/${name}-${i}.png`}:{})));
+        assert.equal(left.equals(right),name==='Legacy',name);
+      }
+      const before=await canvas.last().screenshot();
+      await canvas.first().hover(); await page.mouse.down();
+      await page.mouse.move(119,260,{steps:10});await page.mouse.up();
+      assert(!before.equals(await canvas.last().screenshot()));
+      await button('Reset cameras').click();
+    }
   }
   assert.deepEqual(errors,[]);
   console.log(browser.version(), triangle?'triangle':`demo ${backend}`, 'rendered via WebGL2; reload and local-only checks passed');
