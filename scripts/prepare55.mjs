@@ -73,6 +73,59 @@ async function record(){
     db.close();return rows;
   });
 }
+async function risk(){
+  const project=JSON.parse(fs.readFileSync('examples/prepare-edited.cadproject.json'));
+  const plan=project.documents[0].plan;
+  plan.profile.name='Custom';
+  plan.profile.keepouts=[[20000,58000,500,500]];
+  plan.plates.push(plan.next_plate++);
+  plan.copies.push({...plan.copies[4],id:plan.next_copy++,extra:true,plate:2,xy:[5000,5000]});
+  await start('&model=washer');await wait();
+  await p.click('#projects');
+  await p.getByLabel('Import project',{exact:true}).setInputFiles({
+    name:'risk.cadproject.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))
+  });
+  await p.waitForFunction(()=>document.querySelector('#projects').textContent.includes('A1 after edits'));
+  await saved();
+  if(await p.locator('#library').count())await p.click('#close-projects');
+  await enter();
+  const single=p.locator('#export-plate'), all=p.locator('#export-plates'), ack=p.locator('#accept-import');
+  assert.match(await single.innerText(),/Partial/);
+  assert.match(await p.locator('#import-check').innerText(),/-5.246.*|−5.246/);
+  assert.ok(await single.isDisabled() && await all.isDisabled());
+  const box=()=>p.locator('#copy-1').boundingBox();
+  const origin=await box();
+  await click('Preview import');
+  const scale=(await p.locator('#bed').boundingBox()).height/256;
+  assert.ok(Math.abs((await box()).y-origin.y-5.246*scale)<.1);
+  await shot('risk');
+  await click('Show original');
+  await p.evaluate(()=>probe.settle());
+  assert.deepEqual(await box(),origin);
+  await ack.check();
+  await download(single,'ack.3mf');
+  await download(all,'ack.zip');
+  await click('Plate 2 · 1');
+  assert.ok(await single.isEnabled() && await all.isDisabled() && !await ack.isChecked());
+  await click('Plate 1 · 5');
+  await ack.check();await click('Lock');
+  assert.ok(!await ack.isChecked());
+  await click('Undo');await ack.check();
+  const gap=p.getByLabel('Gap',{exact:true});
+  await gap.fill('4');await gap.press('Tab');
+  assert.ok(!await ack.isChecked());
+  await ack.check();
+  await move(4,38,0);
+  assert.ok(await single.isDisabled() && await all.isDisabled());
+  await ack.check();
+  assert.ok(await single.isDisabled() && await all.isDisabled());
+  await click('Undo');
+  assert.ok(!await ack.isChecked());
+  await p.setViewportSize({width:390,height:844});
+  await p.locator('#import-check').scrollIntoViewIfNeeded();
+  assert.ok(await p.locator('.prepare').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await shot('risk-narrow');
+}
 async function tour(){
   await start('&model=washer');await wait();
   await p.locator('#import').setInputFiles('examples/gridfinity-layout.json');
@@ -120,7 +173,7 @@ async function tour(){
   await click('Redo');await click('Undo');
   await p.locator('.prep-row').nth(1).click();
   await click('Rotate 90°');
-  for(const [name,value] of [['X','25'],['Y','155']]){
+  for(const [name,value] of [['X','45'],['Y','10']]){
     const input=p.locator('#workspace').getByLabel(name,{exact:true});
     await input.fill(value);await input.press('Tab');
   }
@@ -301,8 +354,122 @@ async function soak(){
     fs.writeFileSync(root+'/soak.json',JSON.stringify(samples,null,1)+'\n');
   }
 }
+async function endurance(){
+  const control=mode==='control', periodic=mode==='periodic';
+  const samples=[];
+  let baseline, initial, writes=0, generation=0, cdp;
+  const saveLog=()=>fs.writeFileSync(`${root}/${mode}.json`,JSON.stringify(samples)+'\n');
+  const row=async()=>{
+    const records=await record();
+    assert.equal(records.length,1);
+    return records[0];
+  };
+  async function capture(i,phase){
+    const current=await row();
+    assert.equal(current.body,baseline.body);
+    assert.equal(current.revision,writes+1);
+    assert.ok(current.previous && current.previous!==current.body);
+    if(!control)assert.deepEqual(await poses(),initial);
+    await cdp.send('HeapProfiler.collectGarbage');
+    const memory=control?{}:await p.evaluate(async()=>{
+      const m=await import('/studio/studio.js'),f=probe.frames()[0];
+      return {live:m.live_bytes(),blocks:m.live_count(),frames:probe.frames().length,
+        uploads:f.total.geometry.uploads,worker:probe.engine().capacity,entries:f.entries,
+        resident:f.residentBytes,requests:probe.traffic.length};
+    });
+    const usage=await cdp.send('Storage.getUsageAndQuota',{origin:server.root});
+    samples.push({i,phase,generation,writes,...memory,stored:current.body.length,previous:current.previous.length,
+      revision:current.revision,db:usage.usageBreakdown.find(v=>v.storageType==='indexeddb')?.usage,
+      heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,dom:await cdp.send('Memory.getDOMCounters')});
+    saveLog();
+  }
+  async function launch(){
+    if(control){
+      await context?.close();
+      context=await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROME,args});
+      p=await context.newPage();
+      await p.route(server.root+'/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}));
+      await p.goto(server.root+'/');
+    }else if(!generation){
+      await setup();
+      baseline=await row();
+      initial=await poses();
+    }else{
+      await start();await saved();await enter();
+      await p.evaluate(()=>probe.settle());
+    }
+    generation++;
+    cdp=await context.newCDPSession(p);
+  }
+  await launch();
+  // Replay only lengths of the exact actual body sequence, in a fresh
+  // profile using the production transaction adapter without the Studio UI.
+  const sizes=[];
+  if(control){
+    const used=fs.readFileSync(dist+'/studio/studio.js','utf8').match(/['"]\.\/snippets\/([^'"]+\/store\.js)['"]/)[1];
+    assert.ok(used);
+    const lengths=JSON.parse(fs.readFileSync(process.env.LENGTHS));
+    assert.equal(lengths.length,241);
+    await p.evaluate(async({lengths,used,template})=>{
+      const {Library}=await import('/studio/snippets/'+used);
+      const db=new Library(indexedDB);
+      let head;
+      window.writeRows=async(start,end)=>{
+        for(let i=start;i<=end;i++){
+          const body=(i%2?'x':'y')+template.repeat(2).slice(0,lengths[i]-1);
+          head=await db.change('0'.repeat(32),head,body,'Manufacturing',false);
+        }
+      };
+      await writeRows(0,0);
+    },{lengths,used,template:JSON.stringify(JSON.parse(fs.readFileSync('examples/prepare-a1.cadproject.json')))});
+    baseline=await row();
+  }else sizes.push(baseline.body.length);
+  async function committed(){
+    await saved();
+    const next=await row();
+    assert.equal(next.revision,++writes+1);
+    sizes.push(next.body.length);
+    return next;
+  }
+  for(let i=500;i<=10000;i+=500){
+    if(control){
+      await p.evaluate(w=>writeRows(w+1,w+12),writes);
+      writes+=12;
+    }else{
+      // Exactly 500 edit/navigation actions plus save, deletion and recovery probes.
+      for(let chunk=0;chunk<5;chunk++){
+        await p.evaluate(async()=>{
+          for(let j=0;j<10;j++){
+            for(const label of ['Rotate 90°','Undo','Duplicate','Undo','Lock','Undo','Plate 2 · 0','Plate 1 · 5','Remove','Undo']){
+              const el=[...document.querySelectorAll('#workspace button')].find(el=>el.textContent===label);
+              if(!el||el.disabled)throw Error(label);
+              el.click();await new Promise(requestAnimationFrame);
+            }
+          }
+        });
+        await click('Rotate 90°');await click('Save plan');await committed();
+        await click('Undo');await click('Save plan');
+        assert.equal((await committed()).body,baseline.body);
+      }
+      await click('Delete saved plan');
+      const deleted=await committed();
+      assert.equal(JSON.parse(deleted.body).project_version,1);
+      assert.equal(deleted.previous,baseline.body);
+      await click('Undo');await click('Save plan');await committed();
+      await click('← Design');await enter();await p.evaluate(()=>probe.settle());
+      fs.writeFileSync(root+'/lengths.json',JSON.stringify(sizes));
+    }
+    await capture(i,'settled');
+    if((periodic && i%2500===0)||i===10000){
+      await p.waitForTimeout(5000);
+      await capture(i,'idle');
+      await launch();
+      await capture(i,'restart');
+    }
+  }
+}
 try{
-  await ({tour,bench,soak})[mode]();
+  await ({tour,risk,bench,soak,sequential:endurance,periodic:endurance,control:endurance})[mode]();
   assert.deepEqual(errors,[]);
 }catch(e){
   if(p&&!p.isClosed()){

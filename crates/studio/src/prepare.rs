@@ -489,6 +489,7 @@ fn PlanEditor(stock: Rc<Stock>, editor: Editor, mut preparing: Signal<bool>) -> 
                                         style:{
                                             let mut style=position([item.xy[0],item.xy[1],a,b],bed);
                                             if preview{style.push_str(&format!(";transform:translate({}%,{}%)",100.*shift[0]/mm(a),-100.*shift[1]/mm(b)))}
+                                            else{style.push_str(";transform:none")}
                                             style
                                         },
                                         onpointerdown:move |e|state.write().begin(k,e),

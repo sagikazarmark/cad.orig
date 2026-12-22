@@ -45,6 +45,12 @@ try{
   const start=await restart();
   const version=context.browser().version();
   start.on('dialog',dialog=>dialog.accept(dialog.defaultValue()));
+  if(process.env.PREPARE55){
+    const {prepare}=await import('./cross55.mjs');
+    await prepare((fn,arg)=>start.evaluate(fn,arg),route=>start.goto(server.root+'/studio/'+route),
+      ()=>start.setViewportSize({width:390,height:844}));
+    console.log('WebKit',version);
+  }else{
   await open(start,process.env.GRID5?'?model=gridfinity-layout':'?model=modular-subrack');
   await button(start,'New local project').click();
   await status(start);
@@ -93,6 +99,7 @@ try{
     assert.equal(updated.documents[0].design.parameters.bins[2].bin.columns,2);
   }
   console.log('WebKit',version,'two restarts, stale writer, rescue, winning backup and previous save passed');
+  }
 }finally{
   await context?.close();
   server.close();

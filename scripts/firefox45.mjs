@@ -79,6 +79,13 @@ try{
     url+='/'+session.sessionId;
     assert.equal(session.capabilities['moz:profile'],profile);
     try{
+      if(process.env.PREPARE55){
+        const {prepare}=await import('./cross55.mjs');
+        await prepare(run,route=>request('/url',{url:server.root+'/studio/'+route}),
+          ()=>request('/window/rect',{width:390,height:844}));
+        console.log('Firefox',session.capabilities.browserVersion);
+        break;
+      }
       await open(i?'':process.env.GRID5?'?model=gridfinity-layout':'?model=modular-subrack');
       if(!i){
         await run(()=>{window.confirm=()=>true;window.prompt=(_,v)=>v;});
