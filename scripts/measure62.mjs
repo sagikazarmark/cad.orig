@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const [out,mode='bench',longFile]=process.argv.slice(2);
-const soak=mode==='soak';
+const history=mode==='history',soak=mode==='soak'||history;
 const server=await serve(process.env.DIST||'dist');
 const browser=await chromium.launch({executablePath:process.env.CHROME,args});
 const p=await browser.newPage({viewport:{width:1280,height:800}});
@@ -32,10 +32,10 @@ try{
   await p.click('#projects');
   await p.getByText(soak?'New session':'New local project',{exact:true}).click();
   await p.locator('[data-document]').first().waitFor();
-  if(soak)await p.getByText('Duplicate document',{exact:true}).click();
-  else await p.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved locally');
+  if(soak&&!history)await p.getByText('Duplicate document',{exact:true}).click();
+  if(!soak)await p.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved locally');
   await p.click('#close-projects');
-  const series=async ({soak,cold,n,large})=>{
+  const series=async ({soak,cold,n,large,history})=>{
     const api=await import('./studio.js');
     const el=s=>document.querySelector(s),now=()=>performance.now();
     const engine=()=>JSON.parse(el('main').dataset.engine);
@@ -81,6 +81,17 @@ try{
       await commit('[data-document][aria-pressed=false]');
       click('#close-projects');await until(()=>!el('#library'));
     };
+    if(history){
+      for(let i=-64;i<n;i++){
+        if(i%100===0)await checkpoint(i);
+        const x=i%2?5:6;
+        await set(x+'mm');
+        const r=await commit();
+        if(Math.abs(r.volume-100*(10-x))>.001||r.jobs!==1)throw Error('wrong history result');
+      }
+      await checkpoint(n);
+      return report;
+    }
     for(let i=soak?-10:-2;i<n;i++){
       if(soak&&i%100===0)await checkpoint(i);
       const before=jobs;
@@ -105,7 +116,7 @@ try{
     }
     return report;
   };
-  const summary=await p.evaluate(series,{cold,soak,n:soak?Number(process.env.CYCLES||1000):20});
+  const summary=await p.evaluate(series,{cold,soak,history,n:soak?Number(process.env.CYCLES||1000):20});
   if(soak)assert(summary.checkpoints.at(-1).bytes);
   if(!soak&&longFile){
     await p.locator('#import').setInputFiles(longFile);

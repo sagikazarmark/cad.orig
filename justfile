@@ -297,6 +297,7 @@ editor-measure dir long:
     node scripts/measure62.mjs "{{dir}}/bench.json" bench "{{long}}"
     sh scripts/profile35.sh "{{dir}}/profile" "${DIST:-dist}"
     DIST="{{dir}}/profile" node scripts/measure62.mjs "{{dir}}/soak.json" soak
+    DIST="{{dir}}/profile" node scripts/measure62.mjs "{{dir}}/history.json" history
 
 editor-full dir:
     just editor-state

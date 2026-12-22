@@ -80,3 +80,9 @@ assert [p['cycle'] for p in points]==list(range(0,points[-1]['cycle']+1,100))
 assert all(p['entries']==1 and p['inactive']==0 and p['resident']==points[0]['resident'] for p in points)
 for key in ('jobs','bytes','allocations','resident','entries','capacity','heap'):
     print(key,'→'.join(str(p[key]) for p in points))
+history=load('history')['checkpoints']
+assert [p['cycle'] for p in history]==list(range(0,1001,100))
+assert all(p['active'] is None and (p['undo'],p['redo'])==('64','0') for p in history)
+assert history[-1]['jobs']-history[0]['jobs']==1000
+for key in ('jobs','bytes','allocations','resident','entries','capacity','heap'):
+    print('full history',key,'→'.join(str(p[key]) for p in history))

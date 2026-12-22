@@ -34,7 +34,7 @@ for name in ('planned','stale','equal','reviewed'):
 for name in ('planned','reviewed'):add(f'plate/native/{name}.3mf')
 for path in ('plate/plate.cadproject.json','plate/planned.3mf','plate/reviewed.3mf',
              'plate/blank.png','plate/plate.png','faults/faults.json','faults/rescue.cadproject.json',
-             'bench.json','soak.json','geometry.json','restart.json'):
+             'bench.json','soak.json','history.json','geometry.json','restart.json'):
     add(path)
 for path in ['firefox.json','baseline.json','gates.txt']:
     if (root/path).exists():add(path)
