@@ -13,6 +13,21 @@ the package names are provisional.
 
 ## Quick start
 
+For the kernel-free **Compare** scene run `just demo-build` in this
+workspace and serve `demo/dist/public` on loopback. The wgpu demo links
+two cameras. Compare Classic to light, scale or AA alone, then High and
+Key shadows. Reset cameras restores the same pose. The readouts are CPU
+submission time, pixels, samples and estimated target memory per view.
+`CROPS=path node tests/browser.mjs` captures pairs using the installed
+Playwright dependencies. The three-d backend keeps its existing shaders.
+
+The host sets `Appearance.views` to the number of simultaneous canvases
+sharing `budget_mib`. Count auxiliary views. Leave `lights` unset for
+classic rendering. Other presets light interpolated normals per fragment.
+`directional` requires fragment lights and an unclipped model; it uses
+a separate depth pass and consumes 4 MiB per active view. Clip, lighting
+and resolution are presentation settings. They never alter scene packets.
+
 In a new Web app next to this directory, add:
 
 ```toml

@@ -374,3 +374,45 @@ studio-artifact archive="Part-Studio-M6.4.zip":
         cmp "scripts/$file" "$tmp/scripts/$file"
     done
     "${PYTHON:-python3}" -B scripts/offline64.py "$tmp" --geometry
+
+# Private M6.45. Use empty, separate directories for each experiment.
+studio-rack dir:
+    #!/usr/bin/env bash
+    set -eu
+    for task in holes vesa case hex carrier ear rail; do
+        path="{{dir}}/final/$task"
+        node scripts/editor62.mjs "$path" rack "$task"
+        "${PYTHON:-python3}" scripts/read645.py "$path" "$task" > "$path/validation.json"
+    done
+
+studio-journey dir:
+    TABLE=1 just studio-adapter "{{dir}}/round"
+    TABLE=1 just studio-profiles "{{dir}}/rerun"
+    TABLE=1 SLOTS=1 SNAPSHOTS=1 CONTEXT=1 just studio-adapter "{{dir}}/context"
+    "${PYTHON:-python3}" scripts/read645.py "{{dir}}/context/adapter" nuc > "{{dir}}/context/adapter/validation.json"
+    node scripts/context645.mjs "{{dir}}/context-check.json" "{{dir}}/rerun/adapter/attached.json"
+
+studio-inspect dir:
+    SHADOW=1 node scripts/retina645.mjs "{{dir}}/stress/gl" "{{dir}}/context/adapter/slots.json"
+    SOFTWARE=1 WEBGPU=1 SHADOW=1 node scripts/retina645.mjs "{{dir}}/stress/gpu" "{{dir}}/context/adapter/slots.json"
+    GESTURES=1 node scripts/view625.mjs "{{dir}}/after/gl" "{{dir}}/round/adapter/thick.json"
+    SOFTWARE=1 WEBGPU=1 GESTURES=1 node scripts/view625.mjs "{{dir}}/after/gpu" "{{dir}}/round/adapter/thick.json"
+
+studio-cycles dir:
+    sh scripts/profile35.sh "{{dir}}/counted" "${DIST:-dist}"
+    DIST="{{dir}}/counted" node scripts/cycles645.mjs "{{dir}}/retained-preview.json" preview
+    DIST="{{dir}}/counted" node scripts/cycles645.mjs "{{dir}}/retained-assembly.json" assembly "{{dir}}/final/rail/shared.json"
+
+studio-pack645 dir archive:
+    "${PYTHON:-python3}" -B scripts/bundle645.py "{{dir}}" "{{archive}}"
+
+studio-check645 archive="Part-Studio-M6.45.zip":
+    #!/usr/bin/env bash
+    set -eu
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    python3 -m zipfile -e "{{archive}}" "$tmp"
+    for script in offline645.py adapter.py verify1.py read62.py snapshot63.py profiles64.py read645.py summary61.py; do
+        cmp scripts/"$script" "$tmp/scripts/$script"
+    done
+    "${PYTHON:-python3}" -B scripts/offline645.py "$tmp" --geometry

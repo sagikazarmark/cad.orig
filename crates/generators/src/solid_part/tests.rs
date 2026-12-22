@@ -66,6 +66,21 @@ fn mouth_is_at_entry_and_tracks_angle_and_stock() {
     doc.history[0].op = Operation::SurfaceHole(hole.clone());
     let section = |d: &Document, h: &Hole| h.section(&d.compile().unwrap().values).unwrap();
     assert_eq!(doc.frame("block.base").unwrap().origin_mm, [0., 0., 6.]);
+    let mut values = doc.compile().unwrap().values;
+    values.get_mut("c").unwrap().1 = 0.25;
+    assert_eq!(hole.section(&values).unwrap().shaft, 4.5);
+    hole.radial = false;
+    assert_eq!(hole.section(&values).unwrap().shaft, 4.25);
+    for angle in [0., 180., 1., 179.99, f64::NAN] {
+        values.get_mut("a").unwrap().1 = angle;
+        assert!(hole.section(&values).is_err());
+    }
+    values.insert("a".into(), (Unit::Mm, 90.));
+    assert!(hole.section(&values).is_err());
+    let mut wire = Design::new(&doc);
+    wire.parameters["history"][0]["op"]["surface_hole"]["face"] = json!("inferred");
+    assert!(Document::open(&wire).is_err());
+    hole.radial = true;
     for e in [1., 2., 3.] {
         set(&mut doc, "e", e);
         let s = section(&doc, &hole);
