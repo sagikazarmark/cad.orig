@@ -7,6 +7,7 @@ import sys, json
 assert __debug__
 root=Path(sys.argv[1])
 def load(name):return json.loads((root/(name+'.json')).read_text())
+def p95(data):return sorted(data)[ceil(.95*len(data))-1]
 def stats(data):
     p=sorted(data)
     return '%.2f / %.2f'%(median(p),p[ceil(.95*len(p))-1])
@@ -33,20 +34,49 @@ for mode in ('plate','other','wide','narrow'):
             assert abs(row['volume']-r['expected'])<.001
             assert abs(r['volume_mm3']-r['expected'])<.001
             for kind in ('core','stl'):assert abs(r[kind]/r['expected']-1)<.002
-        assert g[mode][name]['axes']==g[mode+'/native'][name]['axes']
+        for field in ('axes','pose','bounds_mm','centroid_mm','volume_mm3','faces'):
+            assert g[mode][name][field]==g[mode+'/native'][name][field]
+    signatures={r['name']:r['signature'] for r in states}
+    for left,right,equal in [('keyRestore','keyReorder',True),('keyUndo','keyWide',True),
+            ('restored','renamed',True),('restored','suppressed',False),('after','revert',True),
+            ('larger','moved',False),('window','shifted',False)]:
+        if left in signatures:assert (signatures[left]==signatures[right])==equal
     print(mode,len(states),'states;',len(g[mode]),'successful')
-assert len(g['planned'])==2
-assert load('faults/faults')['draftDownloads']==0
+assert g['planned']==[[1,0,0,0,1,0,0,0,1,128,128,0]]*4
+f=load('faults/faults')
+assert f['draftDownloads']==0 and f['recovered']>0
+assert (f['delayedAckVolume'],f['conflictCopyVolume'],f['projectSwitchVolume'])==(600,500,700)
+restart=load('restart')
+assert restart['documents']==8 and restart['processes']==4 and restart['preservedPlan']
+assert abs(restart['volume']-7800)<.001
+if (root/'firefox.json').exists():
+    firefox=load('firefox')
+    assert abs(firefox['volume']-7500)<.001
+    print('Firefox',firefox)
+if (root/'baseline.json').exists():
+    for label,series in load('baseline').items():
+        for case in ('plate','wide','common','long'):
+            group=[r for r in series if r['name']==case]
+            assert len(group)>=20
+            print(label,case,'solid',stats([r['solid'] for r in group]),'round trip',stats([r['elapsed'] for r in group]))
 bench=load('bench')
-rows=bench['rows']
-assert len(rows)>=20
-print('cold',bench['cold'],'warm observations',len(rows),'input ms',stats([r['input'] for r in rows]))
-for action in ('change','undo'):
-    print(action,{k:stats([r[action][k] for r in rows]) for k in ('time','save','worker','solid')},
-          sum(r[action]['jobs'] for r in rows),'builds')
+print('cold',bench['cold'],'startup',bench['ready'])
+for name,rows,expected in [('plate',bench['rows'],(35613.241156,29613.241156)),('32 features',bench['long']['rows'],(400,500))]:
+    assert len(rows)>=20
+    print(name,len(rows),'input ms',stats([r['input'] for r in rows]))
+    assert p95([r['input'] for r in rows])<=100
+    for action,volume in zip(('change','undo'),expected):
+        readings=[r[action] for r in rows]
+        assert all(r['jobs']==1 and abs(r['volume']-volume)<.001 for r in readings)
+        assert p95([r['time'] for r in readings])<=500 and p95([r['save'] for r in readings])<=750
+        print(action,{k:stats([r[k] for r in readings]) for k in ('time','save','dispatch','worker','validation','solid','mesh','packet','encoding','decode','afterReply')})
 print('rapid',bench['rapid'],'large',bench['large'])
+assert 1<=bench['rapid']['jobs']<=10 and abs(bench['rapid']['volume']-32613.241156)<.001
 points=load('soak')['checkpoints']
 assert points[0]['cycle']==0 and points[-1]['cycle']>=1000
 assert all(p['active'] is None and int(p['undo'])==int(p['redo'])==0 for p in points)
+assert points[-1]['jobs']-points[0]['jobs']==6*points[-1]['cycle']
+assert [p['cycle'] for p in points]==list(range(0,points[-1]['cycle']+1,100))
+assert all(p['entries']==1 and p['inactive']==0 and p['resident']==points[0]['resident'] for p in points)
 for key in ('jobs','bytes','allocations','resident','entries','capacity','heap'):
     print(key,'→'.join(str(p[key]) for p in points))

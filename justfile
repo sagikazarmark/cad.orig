@@ -283,6 +283,9 @@ editor-ui dir:
 editor-faults dir:
     node scripts/editor62.mjs "{{dir}}/faults" faults
 
+editor-storage dir:
+    node scripts/storage62.mjs "{{dir}}"
+
 editor-firefox dir:
     FIREFOX="${FIREFOX:-$(command -v firefox)}" node scripts/firefox62.mjs "{{dir}}/firefox.json"
 
@@ -300,6 +303,7 @@ editor-full dir:
     just solid-full "{{dir}}/contract"
     just editor-ui "{{dir}}"
     just editor-faults "{{dir}}"
+    just editor-storage "{{dir}}"
     just editor-readers "{{dir}}"
     just editor-measure "{{dir}}" "{{dir}}/contract/designs/long.json"
     just editor-summary "{{dir}}"
@@ -313,8 +317,9 @@ editor-artifact archive="Part-Studio-M6.2.zip":
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
     python3 -m zipfile -e "{{archive}}" "$tmp"
-    cmp scripts/read62.py "$tmp/scripts/read62.py"
-    cmp scripts/verify1.py "$tmp/scripts/verify1.py"
+    for file in read62.py verify1.py summary62.py replay62.py; do
+        cmp "scripts/$file" "$tmp/scripts/$file"
+    done
     cd "$tmp"
     sha256sum --quiet -c SHA256SUMS
     python3 scripts/summary62.py evidence

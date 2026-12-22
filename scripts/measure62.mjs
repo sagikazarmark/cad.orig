@@ -35,7 +35,7 @@ try{
   if(soak)await p.getByText('Duplicate document',{exact:true}).click();
   else await p.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved locally');
   await p.click('#close-projects');
-  const summary=await p.evaluate(async ({soak,cold,n})=>{
+  const series=async ({soak,cold,n,large})=>{
     const api=await import('./studio.js');
     const el=s=>document.querySelector(s),now=()=>performance.now();
     const engine=()=>JSON.parse(el('main').dataset.engine);
@@ -50,7 +50,7 @@ try{
     const report={cold,ready:engine().ready,rows:[],checkpoints:[]};
     const click=s=>el(s).click();
     const set=async value=>{
-      click(soak?'#row-shift':'#row-width');
+      click(soak||large?'#row-shift':'#row-width');
       await until(()=>el('#part-text'));
       const t=now(),field=el('#part-text');
       field.value=value;
@@ -64,7 +64,9 @@ try{
       await until(()=>engine().revision>old&&(fail?engine().diagnostics?.[0]?.code==='build.empty':ok()));
       const time=now()-start,e=engine();
       if(!soak)await until(()=>el('#save-status').textContent==='Saved locally');
-      return {time,save:now()-start,worker:e.build,solid:e.timings?.solid,jobs:jobs-count};
+      return {time,save:now()-start,worker:e.build,solid:e.timings?.solid,jobs:jobs-count,
+        dispatch:e.start-start,afterReply:start+time-e.received,decode:e.decode,validation:e.timings?.validation,
+        mesh:e.timings?.mesh,packet:e.timings?.packet,encoding:e.encoding,volume:e.manifest?.parts[0]?.volume_mm3};
     };
     const checkpoint=async i=>{
       await raf();await raf();
@@ -81,7 +83,9 @@ try{
     };
     for(let i=soak?-10:-2;i<n;i++){
       if(soak&&i%100===0)await checkpoint(i);
-      const input=await set(soak?'20mm':'120mm');
+      const before=jobs;
+      const input=await set(soak?'20mm':large?'6mm':'120mm');
+      if(before!==jobs)throw Error('Draft scheduled work');
       const change=await commit('#part-apply',soak);
       if(soak){
         await set('5mm');await commit();await commit('#part-undo',true);
@@ -91,20 +95,29 @@ try{
       else if(i>=0)report.rows.push({input,change,undo});
     }
     await checkpoint(n);
-    if(!soak){
+    if(!soak&&!large){
       const count=jobs;
       for(let i=0;i<10;i++){
         await set((101+i)+'mm');click('#part-apply');await until(()=>!el('#part-apply'));
       }
       await until(ok);report.rapid={jobs:jobs-count,volume:engine().manifest.parts[0].volume_mm3};
+      await until(()=>el('#save-status').textContent==='Saved locally');
     }
     return report;
-  },{cold,soak,n:soak?Number(process.env.CYCLES||1000):20});
+  };
+  const summary=await p.evaluate(series,{cold,soak,n:soak?Number(process.env.CYCLES||1000):20});
   if(soak)assert(summary.checkpoints.at(-1).bytes);
   if(!soak&&longFile){
     await p.locator('#import').setInputFiles(longFile);
     await p.waitForFunction(()=>JSON.parse(document.querySelector('main').dataset.engine).manifest?.configuration?.parameters?.history?.length===32);
     summary.large=await p.evaluate(()=>JSON.parse(document.querySelector('main').dataset.engine).build);
+    await p.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved locally');
+    summary.long=await p.evaluate(series,{large:true,n:20});
+    await p.click('.inputs fieldset button');
+    await p.click('#part-apply');
+    await p.locator('.output [role=alert]').first().waitFor();
+    assert.equal(await p.locator('.inputs').getAttribute('data-revision'),'44');
+    await p.click('#part-cancel');
   }
   write(summary);console.log(mode,summary.checkpoints.at(-1));
 }finally{await browser.close();server.close();}
