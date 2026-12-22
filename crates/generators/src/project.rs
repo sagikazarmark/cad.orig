@@ -210,6 +210,17 @@ impl Project {
         *self = next;
         Ok(())
     }
+    /// Explicit deletion only. Inactive and trashed plans still require v2.
+    pub fn delete_plan(&mut self) {
+        self.documents
+            .iter_mut()
+            .find(|d| d.id == self.active)
+            .unwrap()
+            .plan = None;
+        if self.documents.iter().all(|d| d.plan.is_none()) {
+            self.project_version = 1;
+        }
+    }
     pub fn activate(&mut self, id: &str) -> Result<()> {
         self.live(id).ok_or("Unknown or trashed document")?;
         self.active = id.into();

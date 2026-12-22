@@ -18,6 +18,7 @@ struct Session {
     revision: u32,
     plan: Plan,
     saved: Plan,
+    has_saved: bool,
     undo: Vec<Plan>,
     redo: Vec<Plan>,
     plate: u32,
@@ -26,16 +27,20 @@ struct Session {
     notice: String,
     fields: u32,
     draft: bool,
+    acknowledged: bool,
+    preview: bool,
 }
 impl Session {
     fn new(stock: Stock, editor: Editor) -> Self {
         let (document, revision, existing) = editor.library.manufacturing();
+        let has_saved = existing.is_some();
         let plan = existing.unwrap_or_else(|| Plan::seed(&stock, document.clone(), revision));
         Self {
             stock,
             document,
             revision,
             saved: plan.clone(),
+            has_saved,
             plate: plan.plates[0],
             plan,
             undo: vec![],
@@ -45,6 +50,8 @@ impl Session {
             notice: String::new(),
             fields: 0,
             draft: false,
+            acknowledged: false,
+            preview: false,
         }
     }
     fn current(&self) -> bool {
@@ -52,6 +59,8 @@ impl Session {
             .matches(&self.stock, &self.document, self.revision)
     }
     fn refresh(&mut self) {
+        self.acknowledged = false;
+        self.preview = false;
         if !self.plan.plates.contains(&self.plate) {
             self.plate = self.plan.plates[0]
         }
@@ -126,7 +135,7 @@ impl Session {
         })
     }
     fn begin(&mut self, i: usize, e: PointerEvent) {
-        if self.drag.is_some() || self.draft {
+        if self.drag.is_some() || self.draft || self.preview {
             return;
         }
         self.select(i);
@@ -173,11 +182,36 @@ impl Session {
             .store_plan((editor.design)(), self.plan.clone(), local)
         {
             Ok(()) => {
+                self.has_saved = true;
                 self.saved = self.plan.clone();
                 self.notice = "Plan committed to project".into()
             }
             Err(e) => self.notice = e,
         }
+    }
+    fn delete_saved(&mut self, editor: Editor) {
+        if !self.has_saved
+            || self.plan != self.saved
+            || self.draft
+            || self.drag.is_some()
+            || !web_sys::window()
+                .unwrap()
+                .confirm_with_message(
+                    "Delete this document’s saved plan? Undo and Save plan to restore it.",
+                )
+                .unwrap_or(false)
+        {
+            return;
+        }
+        if let Err(e) = editor.library.delete_plan(&self.saved) {
+            self.notice = e;
+            return;
+        }
+        self.has_saved = false;
+        self.saved = Plan::seed(&self.stock, self.document.clone(), self.revision);
+        let old = std::mem::replace(&mut self.plan, self.saved.clone());
+        self.record(old);
+        self.notice = "Plan deleted · design retained".into();
     }
     fn geometry(&self, editor: Editor) -> Option<Geometry> {
         let base = editor.engine.preview()?;
@@ -263,7 +297,15 @@ fn PlanEditor(stock: Rc<Stock>, editor: Editor, mut preparing: Signal<bool>) -> 
     let qty = p.copies.iter().filter(|c| c.included).count();
     let placed = p.copies.iter().filter(|c| c.plate == Some(plate)).count();
     let current = s.current();
-    let errors = p.errors(&s.stock, None);
+    let check = p.import_check(&s.stock, None);
+    let errors = &check.source_errors;
+    let risk = check.hazardous(None);
+    let shift = check
+        .plates
+        .iter()
+        .find(|r| r.plate == plate)
+        .map_or([0.; 2], |r| r.shift_mm);
+    let preview = s.preview;
     let partial = placed != qty;
     // A transfer failure still leaves the measured plan available for recovery.
     let can_export = editor.engine.can_export();
@@ -291,7 +333,12 @@ fn PlanEditor(stock: Rc<Stock>, editor: Editor, mut preparing: Signal<bool>) -> 
     };
     let export = move |only: Option<u32>| {
         let s = state.peek();
-        if !s.current() || s.draft || s.drag.is_some() || !s.plan.errors(&s.stock, only).is_empty()
+        let check = s.plan.import_check(&s.stock, only);
+        if !s.current()
+            || s.draft
+            || s.drag.is_some()
+            || !check.source_errors.is_empty()
+            || check.hazardous(only) && !s.acknowledged
         {
             return;
         }
@@ -404,14 +451,14 @@ fn PlanEditor(stock: Rc<Stock>, editor: Editor, mut preparing: Signal<bool>) -> 
                 div{class:"min-w-0",
                     div{class:"mb-3 flex flex-wrap items-center gap-1",
                         for &id in &p.plates{
-                            button{class:"btn btn-sm",aria_pressed:"{id==plate}",disabled:busy,onclick:move |_|state.write().plate=id,
+                            button{class:"btn btn-sm",aria_pressed:"{id==plate}",disabled:busy,onclick:move |_|{let mut s=state.write();s.plate=id;s.refresh()},
                                 "Plate {id} · " {p.copies.iter().filter(|c|c.plate==Some(id)).count().to_string()}}
                         }
                         button{class:"btn btn-sm",disabled,onclick:move |_|state.write().edit(|s|{s.plate=s.plan.add_plate()?;Ok(())}),"+ Plate"}
                         button{class:"btn btn-sm",disabled:disabled||placed!=0||p.plates.len()==1,onclick:move |_|state.write().edit(|s|{
                             s.plan.plates.retain(|&id|id!=plate);Ok(())
                         }),"Remove empty"}
-                        button{class:"btn btn-sm ml-auto",disabled:busy,onclick:move |_|perspective.toggle(),if perspective(){"Bed view"}else{"Perspective"}}
+                        button{class:"btn btn-sm ml-auto",disabled:busy||preview,onclick:move |_|perspective.toggle(),if perspective(){"Bed view"}else{"Perspective"}}
                     }
                     if perspective(){
                         div{class:"relative h-[60dvh] rounded-box bg-base-100",
@@ -438,8 +485,12 @@ fn PlanEditor(stock: Rc<Stock>, editor: Editor, mut preparing: Signal<bool>) -> 
                                 if let Some(part)=s.stock.part(item){
                                     {let [a,b]=part.extent(item.turn);
                                     rsx!{button{key:"bed-{item.id}",id:"copy-{item.id}",class:"prep-copy",aria_pressed:"{k==i}",
-                                        aria_label:"Copy {item.id} {item.definition}",disabled,
-                                        style:position([item.xy[0],item.xy[1],a,b],bed),
+                                        aria_label:"Copy {item.id} {item.definition}",disabled:disabled||preview,
+                                        style:{
+                                            let mut style=position([item.xy[0],item.xy[1],a,b],bed);
+                                            if preview{style.push_str(&format!(";transform:translate({}%,{}%)",100.*shift[0]/mm(a),-100.*shift[1]/mm(b)))}
+                                            style
+                                        },
                                         onpointerdown:move |e|state.write().begin(k,e),
                                         onclick:move |_|state.write().select(k),
                                         onkeydown:move |e|{
@@ -455,13 +506,17 @@ fn PlanEditor(stock: Rc<Stock>, editor: Editor, mut preparing: Signal<bool>) -> 
                             }
                         }
                         div{class:"mt-2 text-center text-xs","(0,0) front left · X → {width} · Y ↑ {depth} mm · dashed usable area"}
-                        p{class:"mt-2 text-center text-xs","Drag or use arrows for 1 mm · R turns · Esc cancels"}
+                        if preview{
+                            p{class:"mt-2 text-center font-bold","Predicted import · fields and downloads retain original positions"}
+                        }else{
+                            p{class:"mt-2 text-center text-xs","Drag or use arrows for 1 mm · R turns · Esc cancels"}
+                        }
                     }
                     div{role:"status",class:"mt-3 rounded-box bg-base-100 p-3",
                         if !s.notice.is_empty(){p{class:"font-semibold","{s.notice}"}}
                         if s.draft{"Finish or cancel the numeric draft."}
                         if errors.is_empty()&&current&&!s.draft{p{class:"font-semibold text-success","Valid · {placed} on this plate"}}
-                        for error in &errors{p{class:"text-error","{error}"}}
+                        for error in errors{p{class:"text-error","{error}"}}
                     }
                 }
                 div{class:"space-y-3 rounded-box bg-base-100 p-4",
@@ -507,12 +562,40 @@ fn PlanEditor(stock: Rc<Stock>, editor: Editor, mut preparing: Signal<bool>) -> 
                     }
                     div{class:"grid gap-2 border-t border-base-300 pt-4",
                         button{class:"btn",disabled,onclick:move |_|state.write().notice="Rechecked production bounds".into(),"Validate"}
-                        button{id:"export-plate",class:"btn btn-primary",disabled:!can_export||disabled||!p.errors(&s.stock,Some(plate)).is_empty(),
+                        if current && !check.plates.is_empty(){
+                            div{id:"import-check",class:if risk{"rounded-box bg-warning p-3 text-warning-content text-sm"}else{"text-sm"},
+                                strong{if risk{"Import risk · check before download"}else{"Slicer recentering"}}
+                                p{"Estimated shift on this bed. Other profiles and tools may place parts differently."}
+                                for r in &check.plates{
+                                    if r.plate==plate || !r.violations.is_empty(){
+                                        p{class:"font-semibold",{format!("Plate {} · X {:+.3}, Y {:+.3} mm",r.plate,r.shift_mm[0],r.shift_mm[1])}}
+                                        for v in &r.violations{
+                                            p{{format!("Copies {:?}: {}",v.copies,v.reason)}}
+                                        }
+                                    }
+                                }
+                                if placed>0{
+                                    button{id:"preview-import",class:"btn btn-sm mt-2",disabled,onclick:move |_|{perspective.set(false);state.write().preview= !preview},
+                                        if preview{"Show original"}else{"Preview import"}}
+                                }
+                                if risk{
+                                    label{class:"flex items-start gap-2 mt-2",
+                                        input{id:"accept-import",r#type:"checkbox",class:"checkbox",disabled,checked:s.acknowledged,
+                                            onchange:move |e|state.write().acknowledged=e.checked()}
+                                        "I accept the listed risks and will recheck placement in the slicer."
+                                    }
+                                }
+                            }
+                        }
+                        button{id:"export-plate",class:"btn btn-primary",disabled:!can_export||disabled||!p.errors(&s.stock,Some(plate)).is_empty()||check.hazardous(Some(plate))&&!s.acknowledged,
                             onclick:move |_|export(Some(plate)),if partial{"Partial · "} "Plate {plate} · 3MF"}
-                        button{id:"export-plates",class:"btn",disabled:!can_export||disabled||!errors.is_empty(),onclick:move |_|export(None),"All plates · ZIP"}
+                        button{id:"export-plates",class:"btn",disabled:!can_export||disabled||!errors.is_empty()||risk&&!s.acknowledged,onclick:move |_|export(None),"All plates · ZIP"}
                         if !can_export{p{"{editor.engine.status()}"}}
                         p{class:"text-xs","Conservative rectangles only. Check slicer placement, brims, purge and tool clearance. No sequential-print guarantee."}
                         p{class:"text-xs","Private prototype · review geometry rights before sharing. Save plan upgrades the project to v2."}
+                        if s.has_saved{
+                            button{id:"delete-plan",class:"btn btn-ghost btn-sm",disabled:busy||dirty,onclick:move |_|state.write().delete_saved(editor),"Delete saved plan"}
+                        }
                     }
                 }
             }

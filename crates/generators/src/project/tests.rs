@@ -33,6 +33,8 @@ fn plan_is_document_local_through_variants_trash_and_revisions() {
     assert!(p.current().plan.is_none());
     assert!(p.save_plan(plan.clone()).is_err());
     p.trash(&source.id, true).unwrap();
+    p.delete_plan();
+    assert_eq!(p.project_version, 2);
     p = Project::parse(&bytes(&p)).unwrap();
     p.trash(&source.id, false).unwrap();
     p.activate(&source.id).unwrap();
@@ -43,6 +45,10 @@ fn plan_is_document_local_through_variants_trash_and_revisions() {
     p.commit(source.design).unwrap();
     assert_eq!(p.current().revision, source.revision + 2);
     assert!(p.save_plan(plan).is_err());
+    assert_eq!(Project::parse(&bytes(&p)).unwrap(), p);
+    p.delete_plan();
+    assert_eq!(p.project_version, 1);
+    assert_eq!(p.current().revision, source.revision + 2);
     assert_eq!(Project::parse(&bytes(&p)).unwrap(), p);
 }
 

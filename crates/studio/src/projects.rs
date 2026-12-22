@@ -182,6 +182,21 @@ impl Library {
         }
         (new_id(), 1, None)
     }
+    pub fn delete_plan(mut self, expected: &generators::prepare::Plan) -> Result<(), String> {
+        {
+            let mut s = self.0.write();
+            if s.deleting {
+                return Err("Project is being removed".into());
+            }
+            let p = s.project.as_mut().ok_or("Missing project")?;
+            if p.current().plan.as_ref() != Some(expected) {
+                return Err("Saved plan changed".into());
+            }
+            p.delete_plan();
+        }
+        self.changed(true);
+        Ok(())
+    }
     pub fn store_plan(
         mut self,
         design: Design,
