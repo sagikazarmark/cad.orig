@@ -109,6 +109,9 @@ fn Quality() -> Element {
                     }
                 }
                 label{input{id:"shadow",r#type:"checkbox",checked:a.shadow,onchange:move |e|appearance.write().shadow=e.checked()}" Simulated ground shadow"}
+                if a.lights.is_some(){
+                    label{input{id:"directional",r#type:"checkbox",checked:a.directional,onchange:move |e|appearance.write().directional=e.checked()}" Experimental key shadows · 1024², replaces ground; off while clipped"}
+                }
                 button{class:"btn btn-xs",onclick:move |_|{
                     let text=json!([a.scale,a.msaa,a.budget_mib,a.lights,a.camera_light,a.specular,a.shadow]).to_string();
                     message.set(if storage().is_some_and(|s|s.set_item(PREF,&text).is_ok()){"Display saved on this device"}else{"Storage unavailable · session only"}.into());

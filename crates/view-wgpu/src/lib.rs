@@ -1,4 +1,5 @@
 //! Shared CAD renderer. One pipeline owner per GPU device/target format.
+mod directional;
 mod geometry;
 mod metrics;
 pub use metrics::{Counters, Metrics, Writes};
@@ -77,6 +78,8 @@ pub struct Pipeline {
     samples: u32,
     appearance: Appearance,
     floor: f32,
+    sphere: [f32; 4],
+    map: Option<directional::Map>,
     shadow: RenderPipeline,
 }
 
@@ -216,6 +219,8 @@ impl Pipeline {
             format,
             appearance: Appearance::default(),
             floor: 0.,
+            sphere: [0., 0., 0., 1.],
+            map: None,
             shadow,
         }
     }
@@ -240,6 +245,13 @@ impl Pipeline {
         let (batches, delta) =
             geometry::upload(device, queue, scene, &self.batches, self.metrics.uncached)?;
         self.floor = scene.bounds()[0][2];
+        let [lo, hi] = scene.bounds();
+        let mut radius = 0.;
+        for i in 0..3 {
+            self.sphere[i] = (lo[i] + hi[i]) * 0.5;
+            radius += (hi[i] - lo[i]).powi(2);
+        }
+        self.sphere[3] = (radius.sqrt() * 0.51).max(0.001);
         self.pending.add(delta);
         batches.metrics(&mut self.metrics);
         self.batches = batches;
@@ -294,6 +306,15 @@ impl Pipeline {
             });
         }
         let mut view = View::new(camera, style);
+        let encode = self.appearance.lights.is_some() && !self.format.is_srgb();
+        view.eye[3] = f32::from(encode);
+        let channel = |x: f64| {
+            if encode {
+                1.055 * x.powf(1. / 2.4) - 0.055
+            } else {
+                x
+            }
+        };
         if let Some(weights) = self.appearance.lights {
             view.flags[2] = 1;
             view.lights = weights.map(|v| v.clamp(0., 1.));
@@ -308,8 +329,18 @@ impl Pipeline {
             view.flags[3] = 1;
             view.plane[1] = z;
         }
-        queue.write_buffer(&self.uniform, 0, bytemuck::bytes_of(&view));
         let mut encoder = device.create_command_encoder(&Default::default());
+        if self.appearance.casts() {
+            // Clip and projection are mutually exclusive with the map.
+            view.plane = self.sphere;
+            let map = self.map.get_or_insert_with(|| {
+                directional::Map::new(device, self.format, self.samples, &self.uniform)
+            });
+            map.render(&mut encoder, &self.batches);
+        } else {
+            self.map = None;
+        }
+        queue.write_buffer(&self.uniform, 0, bytemuck::bytes_of(&view));
         {
             let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
                 label: Some("CAD"),
@@ -319,9 +350,9 @@ impl Pipeline {
                     resolve_target: self.multisampled.as_ref().map(|_| color),
                     ops: Operations {
                         load: LoadOp::Clear(Color {
-                            r: 0.055,
-                            g: 0.09,
-                            b: 0.14,
+                            r: channel(0.055),
+                            g: channel(0.09),
+                            b: channel(0.14),
                             a: 1.,
                         }),
                         store: StoreOp::Store,
@@ -339,16 +370,23 @@ impl Pipeline {
             });
             pass.set_bind_group(0, &self.group, &[]);
             if self.appearance.shadow
+                && self.map.is_none()
                 && camera.eye[2] > self.floor
                 && self.appearance.clip_z.is_none()
             {
                 pass.set_pipeline(&self.shadow);
                 self.batches.draw(&mut pass);
             }
-            pass.set_pipeline(&self.solid);
+            if let Some(map) = &self.map {
+                pass.set_pipeline(&map.receive);
+                pass.set_bind_group(0, &map.read, &[]);
+            } else {
+                pass.set_pipeline(&self.solid);
+            }
             self.batches.draw(&mut pass);
             if style.edges {
                 pass.set_pipeline(&self.line);
+                pass.set_bind_group(0, &self.group, &[]);
                 self.batches.draw_lines(&mut pass);
             }
         }

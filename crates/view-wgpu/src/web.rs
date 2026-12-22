@@ -307,6 +307,7 @@ impl Web {
             next.metrics = self.pipe.metrics;
             next.metrics.total.uniforms.allocations += 1;
             next.floor = self.pipe.floor;
+            next.sphere = self.pipe.sphere;
             self.pipe = next;
         }
         self.pipe.appearance = settings;

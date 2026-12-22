@@ -87,6 +87,10 @@ pub fn Compare() -> Element {
     };
     let candidate = match preset() {
         "Light only" => studio,
+        "Key shadows" => Appearance {
+            directional: true,
+            ..studio
+        },
         "AA only" => Appearance { msaa: true, ..base },
         "Scale only" => Appearance {
             scale: 1.25,
@@ -105,7 +109,7 @@ pub fn Compare() -> Element {
     };
     rsx! {
         nav{
-            for name in ["Fast","Light only","AA only","Scale only","High","Legacy"]{
+            for name in ["Fast","Light only","Key shadows","AA only","Scale only","High","Legacy"]{
                 button{aria_pressed:preset()==name,onclick:move |_|preset.set(name),"{name}"}
             }
             button{onclick:move |_|edges.toggle(),"Toggle edges"}

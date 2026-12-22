@@ -10,6 +10,7 @@ pub struct Appearance {
     pub camera_light: bool,
     pub specular: f32,
     pub shadow: bool,
+    pub directional: bool,
     pub clip_z: Option<f32>,
 }
 
@@ -24,6 +25,7 @@ impl Default for Appearance {
             camera_light: false,
             specular: 0.09,
             shadow: false,
+            directional: false,
             clip_z: None,
         }
     }
@@ -40,6 +42,10 @@ pub struct Targets {
 }
 
 impl Appearance {
+    pub fn casts(self) -> bool {
+        self.directional && self.lights.is_some() && self.clip_z.is_none()
+    }
+
     /// RGBA8 surface + depth, or 4× colour/depth and a resolved surface.
     /// Reserve two complete generations during resize. No postprocess buffers.
     pub fn targets(self, css: [f64; 2], dpr: f64, max_side: u32, resolve: bool) -> Targets {
@@ -49,7 +55,8 @@ impl Appearance {
             / u64::from(self.views.max(1))
             / 2;
         let cap = if self.msaa { 6_000_000 } else { 4_000_000 };
-        let budget = share / bpp;
+        let map = if self.casts() { 1024 * 1024 * 4 } else { 0 };
+        let budget = share.saturating_sub(map) / bpp;
         let pixels = budget.min(cap);
         let requested = css.map(|n| (n * dpr * self.scale.clamp(0.5, 1.5)).round() as u32);
         let [w, h] = requested.map(f64::from);
@@ -61,7 +68,7 @@ impl Appearance {
             requested,
             pixels: actual,
             samples,
-            bytes: actual.into_iter().map(u64::from).product::<u64>() * bpp,
+            bytes: actual.into_iter().map(u64::from).product::<u64>() * bpp + map,
             limit: if scale == 1. {
                 "as requested"
             } else if side <= area {

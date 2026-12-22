@@ -176,7 +176,7 @@ try {
       await page.locator('section small').filter({hasText:'CPU submit'}).nth(1).waitFor();
       await page.addStyleTag({content:'section small{visibility:hidden}'});
       assert.equal(await canvas.count(),2);
-      for (const name of ['Legacy','Light only','Scale only','AA only','Fast','High']) {
+      for (const name of ['Legacy','Light only','Key shadows','Scale only','AA only','Fast','High']) {
         await button(name).click();
         await page.waitForTimeout(300);
         const [left,right]=await Promise.all([0,1].map(i=>canvas.nth(i).screenshot(

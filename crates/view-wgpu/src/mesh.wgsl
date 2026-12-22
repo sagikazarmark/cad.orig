@@ -42,18 +42,46 @@ struct Vertex {
     let world = mat3x3f(x, y, z) * position + translation;
     return Vertex(view.transform * vec4f(world, 1.), vec3f(0.02, 0.04, 0.06),world,vec3f(0.),0u);
 }
-@fragment fn fragment(v: Vertex) -> @location(0) vec4f {
+fn output_color(rgb: vec3f) -> vec4f {
+    if (view.eye.w == 0.) { return vec4f(rgb,1.); }
+    let c = clamp(rgb,vec3f(0.),vec3f(1.));
+    return vec4f(select(12.92*c,1.055*pow(c,vec3f(1./2.4))-0.055,c>vec3f(0.0031308)),1.);
+}
+fn shade(v: Vertex, visibility: f32) -> vec4f {
     if (view.flags.w != 0u && v.world.z > view.plane.y) { discard; }
-    if (v.lit == 0u) { return vec4f(v.rgb, 1.); }
+    if (v.lit == 0u) { return output_color(v.rgb); }
     let n = normalize(v.normal);
     let eye = normalize(select(view.toward_eye.xyz,view.eye.xyz-v.world,view.toward_eye.w>0.));
     let light = normalize(view.key.xyz);
-    let diffuse = max(dot(light,n),0.);
+    let diffuse = visibility * max(dot(light,n),0.);
     let rim = pow(1. - clamp(dot(eye,n),0.,1.), 3.);
     let h = eye + light;
     let spec = pow(max(dot(n,h)/max(length(h),0.0001),0.), 32.) * diffuse;
     let k = dot(view.lights, vec4f(1.,diffuse,max(dot(normalize(view.fill.xyz),n),0.),rim));
     let rgb = v.rgb*k + vec3f(view.key.w*spec);
     let excess = max(rgb-vec3f(0.8),vec3f(0.));
-    return vec4f(min(rgb,vec3f(0.8))+excess/(1.+5.*excess),1.);
+    return output_color(min(rgb,vec3f(0.8))+excess/(1.+5.*excess));
+}
+@fragment fn fragment(v: Vertex) -> @location(0) vec4f {
+    return shade(v,1.);
+}
+@group(0) @binding(1) var depth_map: texture_depth_2d;
+@group(0) @binding(2) var comparison: sampler_comparison;
+fn light_space(world: vec3f) -> vec3f {
+    let d = normalize(view.key.xyz);
+    let axis = select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(d.z)>0.98);
+    let right = normalize(cross(axis,d));
+    let up = cross(d,right);
+    let p = (world-view.plane.xyz)/view.plane.w;
+    return vec3f(dot(right,p),dot(up,p),0.5-0.5*dot(d,p));
+}
+@vertex fn caster(@location(0) position: vec3f, @location(3) translation: vec3f,
+    @location(6) x: vec3f, @location(7) y: vec3f, @location(8) z: vec3f) -> @builtin(position) vec4f {
+    return vec4f(light_space(mat3x3f(x,y,z)*position+translation),1.);
+}
+@fragment fn mapped(v: Vertex) -> @location(0) vec4f {
+    let q = light_space(v.world);
+    let uv = q.xy*vec2f(0.5,-0.5)+0.5;
+    let visible = textureSampleCompare(depth_map,comparison,uv,q.z-0.00015);
+    return shade(v,0.2+0.8*visible);
 }
