@@ -25,9 +25,10 @@ pub fn diagnostic(doc: Option<&Document>, error: &serde_json::Value) -> String {
     format!("{code} · {message}")
 }
 
-pub const OPERATIONS: [&str; 7] = [
+pub const OPERATIONS: [&str; 8] = [
     "Translate",
     "Rotate",
+    "Mirror",
     "Rectangular pattern",
     "Union",
     "Subtract",
@@ -41,6 +42,10 @@ pub fn kind(op: &Operation) -> &'static str {
         Box { .. } => "Box",
         RoundedBox { .. } => "Rounded box",
         Cylinder { .. } => "Cylinder",
+        Obround { .. } => "Obround",
+        Stepped { .. } => "Stepped",
+        Tapered { .. } => "Tapered",
+        Mirror { .. } => "Mirror",
         Translate { .. } => "Translate",
         Rotate { .. } => "Rotate",
         RectangularPattern { .. } => "Rectangular pattern",
@@ -122,6 +127,28 @@ pub fn operation(
         "Cylinder" => Cylinder {
             diameter: p[0].clone(),
             height: p[1].clone(),
+        },
+        "Obround" => Obround {
+            width: p[0].clone(),
+            length: p[1].clone(),
+            height: p[2].clone(),
+        },
+        "Stepped" => Stepped {
+            diameter: p[0].clone(),
+            head: p[1].clone(),
+            height: p[2].clone(),
+            recess: p[3].clone(),
+        },
+        "Tapered" => Tapered {
+            diameter: p[0].clone(),
+            head: p[1].clone(),
+            height: p[2].clone(),
+            recess: p[3].clone(),
+        },
+        "Mirror" => Mirror {
+            input: links[0].clone(),
+            axis,
+            offset: p[0].clone(),
         },
         "Translate" => Translate {
             input: links[0].clone(),
@@ -210,6 +237,10 @@ pub fn insert(
             "Box"
                 | "Rounded box"
                 | "Cylinder"
+                | "Obround"
+                | "Stepped"
+                | "Tapered"
+                | "Mirror"
                 | "Translate"
                 | "Rotate"
                 | "Rectangular pattern"

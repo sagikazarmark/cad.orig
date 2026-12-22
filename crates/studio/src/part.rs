@@ -38,7 +38,14 @@ fn focus(id: String) {
         .request_animation_frame(cb.unchecked_ref());
 }
 
-const PRIMITIVES: [&str; 3] = ["Box", "Rounded box", "Cylinder"];
+const PRIMITIVES: [&str; 6] = [
+    "Box",
+    "Rounded box",
+    "Cylinder",
+    "Obround",
+    "Stepped",
+    "Tapered",
+];
 
 #[derive(Default, Clone)]
 struct Form {
@@ -61,6 +68,14 @@ impl Form {
                 ("radius", "2mm"),
             ],
             "Cylinder" => &[("diameter", "10mm"), ("height", "5mm")],
+            "Obround" => &[("width", "5mm"), ("length", "12mm"), ("height", "8mm")],
+            "Stepped" | "Tapered" => &[
+                ("diameter", "4mm"),
+                ("head", "8mm"),
+                ("height", "8mm"),
+                ("recess", "3mm"),
+            ],
+            "Mirror" => &[("offset", "0mm")],
             "Translate" => &[("x", "0mm"), ("y", "0mm"), ("z", "0mm")],
             "Rotate" => &[("angle", "90deg")],
             "Rectangular pattern" => &[
@@ -101,7 +116,7 @@ impl Form {
         form.label = f.label.clone();
         form.options.existing = true;
         form.options.output = doc.root.id == id;
-        if let Operation::Rotate { axis, .. } = f.op {
+        if let Operation::Rotate { axis, .. } | Operation::Mirror { axis, .. } = f.op {
             form.options.axis = Some(axis);
         }
         form.options.ports = f.op.links().iter().map(|l| l.id.clone()).collect();
@@ -121,7 +136,7 @@ impl Form {
                 .unwrap_or_else(|| doc.root.clone());
             form.options.ports = match kind {
                 "Union" | "Intersection" | "Subtract" => vec![input.id, String::new()],
-                "Translate" | "Rotate" | "Rectangular pattern" => vec![input.id],
+                "Translate" | "Rotate" | "Mirror" | "Rectangular pattern" => vec![input.id],
                 _ => vec![],
             };
         }
@@ -595,7 +610,7 @@ pub fn Workspace(
             }
             fieldset{class:"grid gap-1 my-3",disabled:draft(),aria_label:"Add operation",
                 input{class:"input input-sm w-full",placeholder:"Find operation",aria_label:"Find operation",r#type:"search",value:"{search}",oninput:move |e|search.set(e.value().to_lowercase())}
-                for (title,icon,items) in [("Primitives","◇",&PRIMITIVES[..]),("Transform & pattern","↗",&OPERATIONS[..3]),("Booleans","◩",&OPERATIONS[3..6]),("Dimensions","ƒ",&OPERATIONS[6..])]{
+                for (title,icon,items) in [("Primitives","◇",&PRIMITIVES[..]),("Transform & pattern","↗",&OPERATIONS[..4]),("Booleans","◩",&OPERATIONS[4..7]),("Dimensions","ƒ",&OPERATIONS[7..])]{
                     if (!blank()||title=="Primitives") && items.iter().any(|k|k.to_lowercase().contains(search.read().as_str())){
                         div{class:"flex flex-wrap gap-1",
                             small{class:"w-full font-semibold","{title}"}
@@ -728,7 +743,12 @@ pub fn Workspace(
                                 }}
                             }
                         }
-                        if f.kind=="Rotate"{
+                        if f.kind=="Obround" || f.options.cutter=="Obround"{small{"Length includes both rounded ends along Y. Rotate for other directions."}}
+                        if matches!(f.kind.as_str(),"Stepped"|"Tapered") || matches!(f.options.cutter.as_str(),"Stepped"|"Tapered"){
+                            small{"Head is the larger diameter at +Z. Recess runs down from the top, including tool overrun."}
+                        }
+                        if f.kind=="Mirror"{small{"Axis is normal to the mirror plane. Offset is signed from the origin. The result is a separate solid."}}
+                        if f.kind=="Rotate"||f.kind=="Mirror"{
                             label{"Axis" select{id:"axis",class:"select select-sm w-full",onchange:move |e|ui.change(|f|f.options.axis=Some(match e.value().as_str(){"X"=>Axis::X,"Y"=>Axis::Y,_=>Axis::Z})),
                                 for axis in [Axis::X,Axis::Y,Axis::Z]{option{selected:f.options.axis.unwrap_or(Axis::Z)==axis,"{axis:?}"}}
                             }}
