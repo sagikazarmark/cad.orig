@@ -187,6 +187,52 @@ impl Parameters for Document {
 }
 
 impl v2::Document {
+    /// Stage a snapshot edit without allocating anything in the owner's session.
+    /// The caller publishes this whole candidate or discards it.
+    pub fn edit_snapshot(
+        &self,
+        occurrence: &str,
+        fork: bool,
+        part: Design,
+    ) -> Result<Self, Vec<Diagnostic>> {
+        let invalid = || {
+            vec![Diagnostic::error(
+                "/instances",
+                "assembly.snapshot",
+                "Select a current shared part occurrence to fork.",
+            )]
+        };
+        let mut next = self.clone();
+        let index = self
+            .instances
+            .iter()
+            .position(|o| o.id == occurrence)
+            .ok_or_else(invalid)?;
+        let mut id = self.instances[index].definition.clone();
+        if fork {
+            if self.instances.iter().filter(|o| o.definition == id).count() < 2 {
+                return Err(invalid());
+            }
+            let mut def = self
+                .definitions
+                .iter()
+                .find(|d| d.id == id)
+                .ok_or_else(invalid)?
+                .clone();
+            id = (1..)
+                .map(|i| format!("fork-{i}"))
+                .find(|k| {
+                    !self.definitions.iter().any(|d| d.id == *k)
+                        && !self.instances.iter().any(|o| o.id == *k)
+                })
+                .unwrap();
+            def.id = id.clone();
+            next.instances[index].definition.clone_from(&id);
+            next.definitions.push(def);
+        }
+        next.replaced(&id, part)
+    }
+
     /// Strict value snapshot. No project identity, plan, or source file is retained.
     pub fn snapshot(part: Design) -> Result<Self, Vec<Diagnostic>> {
         crate::solid_part::Document::open(&part).map_err(|e| vec![e])?;

@@ -17,6 +17,7 @@ use parameters::{Design, Parameters};
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 
+mod component;
 mod grid;
 mod interaction;
 mod measure;
@@ -556,6 +557,9 @@ pub fn Inspector(mut editor: Editor, desk: crate::projects::Desk) -> Element {
         ] = frame.rotation;
     }
     let blocked = state.placing || state.invalid || state.action != Action::Idle;
+    if state.action == Action::Component {
+        return rsx! {component::EditComponent{desk,occurrence:item.id.clone(),part:def.component.clone()}};
+    }
     let referenced = doc
         .instances
         .iter()
@@ -644,6 +648,15 @@ pub fn Inspector(mut editor: Editor, desk: crate::projects::Desk) -> Element {
             if def.component.model=="solid-part"{
                 fieldset{class:"grid gap-2",disabled:blocked,
                     legend{"Part snapshot · {def.id} · {count} copies"}
+                    if crate::query().has("parts") {
+                        button{class:"btn btn-sm",id:"edit-component",disabled:!editor.engine.can_export()||(editor.exploded)(),onclick:move |_|{
+                            if editor.pending()||editor.session.peek().epoch!=epoch{return;}
+                            editor.import_id+=1;
+                            editor.session.write().action=Action::Component;
+                            editor.selection.set(None);
+                            editor.engine.set_draft(true);
+                        },"Edit component"}
+                    }
                     p{class:"text-xs","Extract to edit separately. Replacement changes every copy. Detach incompatible frames first."}
                     {let part=def.component.clone();rsx!{
                         button{class:"btn btn-sm",id:"extract-part",disabled:!editor.library.active(),onclick:move |_|desk.add(part.clone()),"Extract editable copy"}

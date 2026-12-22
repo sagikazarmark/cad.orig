@@ -31,6 +31,18 @@ fn construction_frames_reject_shape_substitution_and_missing_members() {
     near(poses[1].vector([1., 0., 0.]), [0., 1., 0.]);
     let mut edited = part.clone();
     edited.parameters["history"][0]["label"] = json!("Blank");
+    let fork = doc.edit_snapshot("child", true, edited.clone()).unwrap();
+    assert_eq!(fork.definitions.len(), 2);
+    assert_eq!(fork.definitions[0].component, part);
+    assert_eq!(fork.definitions[1].component, edited);
+    near(
+        fork.resolve().unwrap()[1].translation(),
+        poses[1].translation(),
+    );
+    let shared = doc.edit_snapshot("first", false, edited.clone()).unwrap();
+    assert_eq!(shared.definitions.len(), 1);
+    assert_eq!(shared.definitions[0].component, edited);
+    assert!(doc.edit_snapshot("unknown", false, part.clone()).is_err());
     assert!(doc.replaced("body", edited).is_ok());
     let mut suppressed = part.clone();
     suppressed.parameters["history"]
@@ -38,6 +50,16 @@ fn construction_frames_reject_shape_substitution_and_missing_members() {
         .unwrap()
         .last_mut()
         .unwrap()["suppressed"] = json!(true);
+    for fork in [true, false] {
+        assert_eq!(
+            doc.edit_snapshot("first", fork, suppressed.clone())
+                .unwrap_err()[0]
+                .code,
+            "assembly.anchor"
+        );
+        assert_eq!(doc.definitions.len(), 1);
+        assert_eq!(doc.definitions[0].component, part);
+    }
     let errors = doc.replaced("body", suppressed).unwrap_err();
     assert_eq!(errors[0].code, "assembly.anchor");
     assert!(

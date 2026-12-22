@@ -16,6 +16,7 @@ pub(super) enum Action {
     Choose,
     Align,
     Drag,
+    Component,
 }
 
 #[derive(Clone, Default, PartialEq)]

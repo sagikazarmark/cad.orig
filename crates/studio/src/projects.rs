@@ -289,6 +289,11 @@ impl Library {
             && p.current().design != *next
         {
             p.commit(next.clone())?;
+            if serde_json::to_vec(&p).map_err(|e| e.to_string())?.len()
+                > generators::project::PROJECT_BYTES
+            {
+                return Err("Project exceeds 9 MiB".into());
+            }
         }
         Ok(())
     }
