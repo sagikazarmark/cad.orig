@@ -21,7 +21,9 @@ payload has no registration or implicit migration.
   order. The exact feature list is the active closure in this order.
 * No transient state, generated meshes, sketches, external inputs or raw
   topology handles. Derived data including frames stays outside the Design.
-  Unknown fields fail. Use `cad validate --json` on raw bytes. A JSON map
+  Unknown fields fail. Named objects cannot be positional arrays. Units,
+  axes, roles and operators must be strings. Use `cad validate FILE --json`
+  on raw bytes. A JSON map
   constructed elsewhere cannot recover overwritten duplicate keys.
 
 ## Expressions

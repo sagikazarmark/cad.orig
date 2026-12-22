@@ -24,7 +24,9 @@ final evaluated failure, 2 for CLI grammar errors. Use a fresh destination.
 
 Use `Document::open`, `Session::new`, `Session::apply(Command)`, then
 `Design::new(session.document())`. All standalone sessions start at zero,
-including reopen. A command compares `expected_revision` before staging
+including reopen. Use `Command::parse(bytes, single)` for external JSON
+(at most 1 MiB); `single=false` requires an array. A command compares
+`expected_revision` before staging
 and advances once on success. A batch has 1–128 ordered edits, with
 intermediate dangling links allowed. Allocation and command targets are
 checked during staging. Final semantic validation is atomic. Rejection

@@ -19,7 +19,7 @@ def run(*args, fail=False, binary=cad):
     return (p.stderr if fail else p.stdout).decode()
 
 def variants():
-    root.mkdir(exist_ok=True)
+    root.mkdir(parents=True,exist_ok=True)
     docs=root/"designs"
     docs.mkdir()
     assert "solid-part" in run("list")
@@ -81,6 +81,28 @@ def variants():
         ("ineffective","key",{"x":50},"build.cut"),("gone","ring",{"inner":22},"build.empty"),
         ("split","case",{"floor":-1,"inner_d":54},"build.multiple")]:
         control(key,source,changes,code)
+    for key,code in [
+        ("positional-design","doc.object"),("positional-port","doc.encoding"),
+        ("tagged-unit","doc.encoding"),("tagged-role","doc.encoding"),
+        ("wrong-role","port.type"),("wrong-units","param.units"),
+        ("unsupported-bypass","feature.suppressed"),("missing-root","root.invalid"),
+        ("inactive-cycle","graph.cycle")]:
+        d=read(docs/"plate.json")
+        p=d["parameters"]
+        cut=p["history"][-1]
+        if key=="positional-design":d=[1,"solid-part",1,p]
+        if key=="positional-port":cut["op"]["difference"]["target"]=["blank","solid"]
+        if key=="tagged-unit":p["parameters"][0]["expr"]["literal"]["unit"]={"mm":None}
+        if key=="tagged-role":p["root"]["role"]={"solid":None}
+        if key=="wrong-role":cut["op"]["difference"]["cutters"][0]["role"]="solid"
+        if key=="wrong-units":p["parameters"][0]["expr"]["literal"]["unit"]="deg"
+        if key=="unsupported-bypass":p["history"][0]["suppressed"]=True
+        if key=="missing-root":p["root"]["id"]="missing"
+        if key=="inactive-cycle":
+            p["root"]["id"]="blank"
+            cut["op"]["difference"]["target"]["id"]="holes"
+        save(root/(key+".invalid"),d)
+        errors[key]=code
     save(root/"errors.json",errors)
     for file in sorted(samples.glob("invalid/*.json")):
         run("validate",file,fail=True)
@@ -103,6 +125,12 @@ def native():
     target=root/"native"
     target.mkdir()
     docs=root/"designs"
+    traces=read(root/"replay.json")
+    evaluated={name:rows[-1] for name,rows in traces.items() if not name.endswith(".edits")}
+    for name in ("plate","case","bracket"):
+        names={"plate":"wide diameter suppressed restored swapped renamed undo redo",
+               "case":"wider walls","bracket":"larger moved"}[name].split()
+        evaluated.update(zip(names,traces[name+".edits"],strict=True))
     for file in sorted(docs.glob("*.json")):
         name=file.stem
         out=root/("job-"+name)
@@ -111,6 +139,8 @@ def native():
         manifest=read(out/"manifest.json")
         assert [p["id"] for p in manifest["parts"]]==["root"]
         assert len(manifest["instances"])==1
+        if name in evaluated:
+            assert abs(evaluated[name]["build"]["Ok"]-manifest["parts"][0]["volume_mm3"])<.000001,name
         for ext in ["step","stl","3mf"]:
             (target/(name+"."+ext)).write_bytes((out/"parts"/("root."+ext)).read_bytes())
         run("inspect",target/(name+".step"))
@@ -150,4 +180,5 @@ def native():
     print("Native builds, controls, v1/v2, extraction and stale plan rejection passed")
 
 if __name__=="__main__":
+    assert __debug__
     {"replay":variants,"native":native}[sys.argv[2]]()

@@ -12,6 +12,8 @@ def stats(xs):
     return f"{median(xs):.3f}/{p:.3f}"
 
 report=load("geometry")
+limits=load("limits")
+assert len(limits)==16 and limits["duplicate"]=="doc.duplicate" and limits["array"]=="budget.array"
 traces=load("replay")
 assert [c["work"]["kernel_calls"] for c in traces["plate.edits"]]==[19,19,9,19,0,0,0,0]
 assert report["native"].keys()==report["worker"].keys() and len(report["native"])==23
@@ -22,6 +24,8 @@ assert len(worker["cases"])==23+len(load("errors"))
 for target in ["native","worker"]:
     data=load(target)
     samples=data["samples"]
+    assert [r["name"] for r in samples]==["plate","wide","diameter","suppressed","restored",
+        "wider","walls","larger","moved","long","disjoint","common"]*(40 if target=="native" else 20)
     exact=report[target]
     print(target,"solids",len(exact),"warm",len(samples),"cold ms",round(data["cold"],3),"first job",round(data["first"]["elapsed"],3))
     for row in exact.values():

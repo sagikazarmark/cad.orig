@@ -220,6 +220,7 @@ solid-contract:
 
 solid-replay dir: m5-cli
     python3 scripts/solid61.py "{{dir}}" replay
+    python3 scripts/limits61.py > "{{dir}}/limits.json"
 
 solid-native dir:
     scripts/verified.sh cargo test --locked --release -p generators --features kernel solid_part
@@ -239,6 +240,24 @@ solid-readers dir:
 
 solid-summary:
     python3 scripts/summary61.py docs/m6.1/evidence
+
+solid-bundle dir archive:
+    python3 scripts/bundle61.py "{{dir}}" "{{archive}}"
+
+solid-artifact archive="Part-Studio-M6.1.zip":
+    #!/usr/bin/env bash
+    set -eu
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    python3 -m zipfile -e "{{archive}}" "$tmp"
+    for file in summary61.py verify61.py verify1.py; do
+        cmp "scripts/$file" "$tmp/scripts/$file"
+    done
+    cd "$tmp"
+    sha256sum --quiet -c SHA256SUMS
+    python3 scripts/summary61.py evidence
+    "${PYTHON:-python3}" scripts/verify61.py . > fresh-check.json
+    cmp fresh-check.json evidence/geometry.json
 
 solid-full dir:
     just solid-contract project-lint
