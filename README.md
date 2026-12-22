@@ -3,6 +3,7 @@
 **M6.2 · private opt-in editor** · [Build a plate from blank](docs/m6.2/tutorial.md)
 · [Editor](docs/m6.2/editor.md) · [Verification](docs/m6.2/testing.md)
 · [Decision](docs/m6.2/decision.md) · [Local evidence ZIP](Part-Studio-M6.2.zip)
+· [Checksum and extraction results](docs/m6.2/archive.md)
 
 After the local build below open [New Part](http://127.0.0.1:8785/studio/?parts&new)
 or [return to your projects](http://127.0.0.1:8785/studio/?parts).
