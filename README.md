@@ -1,5 +1,14 @@
 # Part Studio · Rust parametric CAD
 
+**M6.2 · private opt-in editor** · [Build a plate from blank](docs/m6.2/tutorial.md)
+· [Editor](docs/m6.2/editor.md) · [Verification](docs/m6.2/testing.md)
+· [Decision](docs/m6.2/decision.md) · [Local evidence ZIP](Part-Studio-M6.2.zip)
+
+After the local build below open [New Part](http://127.0.0.1:8785/studio/?parts&new)
+or [return to your projects](http://127.0.0.1:8785/studio/?parts).
+Use `?parts` to enable editing solid-part v1. Omit it for read-only access.
+Work stays in the tab until you create a local project or download a copy.
+
 [Solid part · five-minute CLI tutorial](docs/m6.1/tutorial.md) ·
 [Modeling contract](docs/m6.1/document.md) · [Commands](docs/m6.1/commands.md) ·
 [Verification](docs/m6.1/testing.md) · [M6.1 decision](docs/m6.1/decision.md) ·
@@ -7,7 +16,7 @@
 
 Author a plate, open case, bracket or another single solid with the same
 linked operations. Studio can preview and export these Designs. Use
-`cad solid` for editing.
+`cad solid` for command-line editing.
 
 Compose a [mounting plate and spacers](docs/m3/relationships.md), configure
 a [split NUC rack](docs/m1/generators/nuc-rackmount.md) or an
