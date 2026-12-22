@@ -107,6 +107,69 @@ m55-soak:
 m55-packing:
     bash scripts/packing55.sh
 
+follow-packing:
+    mkdir -p target/packing55
+    bash scripts/portfolio.sh
+
+follow-profile:
+    sh scripts/profile35.sh "${PROFILE_DIST:?Use a fresh destination}" "${DIST:-dist}"
+
+follow-soak:
+    mkdir "${RESULTS:?Choose a new directory}"
+    DIST="${PROFILE_DIST:?Use a matching allocator build}" node scripts/prepare55.mjs sequential
+    DIST="$PROFILE_DIST" node scripts/prepare55.mjs periodic
+    DIST="$PROFILE_DIST" LENGTHS="${RESULTS:?Provide a new folder}/lengths.json" node scripts/prepare55.mjs control
+    DIST="$PROFILE_DIST" LENGTHS="$RESULTS/lengths.json" node scripts/prepare55.mjs compaction
+    python3 scripts/endurance55.py "$RESULTS"
+
+follow-cross:
+    PREPARE55=1 just project-firefox project-webkit
+
+follow-heap:
+    mkdir "${RESULTS:?Choose a new directory}"
+    DIST="${PROFILE_DIST:?Use a matching allocator build}" node scripts/prepare55.mjs heap
+
+follow-risk:
+    mkdir "${RESULTS:?Choose a new directory}"
+    node scripts/prepare55.mjs risk
+    "${PYTHON:-python3}" scripts/risk55.py "$RESULTS"
+
+follow-bundle:
+    "${PYTHON:-python3}" scripts/bundle55.py
+
+follow-artifact:
+    python3 scripts/check-bundle55.py
+
+follow-custom:
+    python3 scripts/slicers55/custom.py
+
+follow-desktop:
+    mkdir "${RESULTS:?Choose a new directory}"
+    RESULTS="$RESULTS/gui" just m55-slicers
+    RESULTS="$RESULTS/custom" just follow-custom
+    python3 scripts/slicers55/summary.py "$RESULTS/gui" "$RESULTS/custom" "$RESULTS/checked"
+
+follow-rack:
+    sh scripts/rack55.sh
+
+follow-summary:
+    python3 scripts/slicers55/test_check.py
+    python3 scripts/summary-follow.py
+
+follow-tests:
+    just m55-native follow-packing follow-summary
+
+follow-full:
+    : "${RESULTS:?Choose a new directory}" "${M45_DIST:?Use frozen M4.5}"
+    mkdir "$RESULTS"
+    env -u PROFILE_DIST RESULTS="$RESULTS/full" just m55-full
+    just follow-packing follow-cross
+    RESULTS="$RESULTS/risk" just follow-risk
+    PROFILE_DIST="$RESULTS/full/profile" RESULTS="$RESULTS/endurance" just follow-soak
+    PROFILE_DIST="$RESULTS/full/profile" RESULTS="$RESULTS/heap" just follow-heap
+    RESULTS="$RESULTS/rack" just follow-rack
+    just follow-bundle follow-artifact follow-summary
+
 m55-fixtures:
     sh scripts/check55.sh fixtures
 

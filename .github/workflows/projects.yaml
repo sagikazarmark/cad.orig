@@ -9,6 +9,9 @@ on:
       - scripts/*5.*
       - scripts/packing55/**
       - scripts/slicers55/**
+      - scripts/portfolio.sh
+      - scripts/summary-follow.py
+      - docs/m5-followups/**
       - docs/m5.5/evidence/**
       - scripts/verified.sh
       - scripts/occt.*
@@ -34,3 +37,4 @@ jobs:
       - run: just project-summary
       - run: just m5-native m5-examples m5-summary
       - run: just m55-native m55-packing m55-summary
+      - run: just follow-packing follow-summary
