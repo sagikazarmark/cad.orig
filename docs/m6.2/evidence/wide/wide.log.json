@@ -1,0 +1,253 @@
+[
+  {
+    "name": "fixture",
+    "command": null,
+    "volume": 29613.241156111213,
+    "error": null,
+    "frames": [
+      "holes.tool/array/0/0 · [-42.0, -22.0, -1.0] mm",
+      "holes.tool/array/0/1 · [-42.0, 22.0, -1.0] mm",
+      "holes.tool/array/1/0 · [42.0, -22.0, -1.0] mm",
+      "holes.tool/array/1/1 · [42.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "keyWide",
+    "command": {
+      "expected_revision": 0,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "formula": {
+                "id": "width",
+                "text": "120mm"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 35613.24115611122,
+    "error": null,
+    "frames": [
+      "holes.tool/array/0/0 · [-52.0, -22.0, -1.0] mm",
+      "holes.tool/array/0/1 · [-52.0, 22.0, -1.0] mm",
+      "holes.tool/array/1/0 · [52.0, -22.0, -1.0] mm",
+      "holes.tool/array/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "keySuppressed",
+    "command": {
+      "expected_revision": 1,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "suppress": {
+                "id": "holes",
+                "suppressed": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 35931.32741228719,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "keyRestore",
+    "command": {
+      "expected_revision": 2,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "suppress": {
+                "id": "holes",
+                "suppressed": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 35613.24115611122,
+    "error": null,
+    "frames": [
+      "holes.tool/array/0/0 · [-52.0, -22.0, -1.0] mm",
+      "holes.tool/array/0/1 · [-52.0, 22.0, -1.0] mm",
+      "holes.tool/array/1/0 · [52.0, -22.0, -1.0] mm",
+      "holes.tool/array/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "keyReorder",
+    "command": {
+      "expected_revision": 3,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "reorder": {
+                "id": "tool",
+                "index": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 35613.24115611122,
+    "error": null,
+    "frames": [
+      "holes.tool/array/0/0 · [-52.0, -22.0, -1.0] mm",
+      "holes.tool/array/0/1 · [-52.0, 22.0, -1.0] mm",
+      "holes.tool/array/1/0 · [52.0, -22.0, -1.0] mm",
+      "holes.tool/array/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "keySession",
+    "command": null,
+    "volume": 35613.24115611122,
+    "error": null,
+    "frames": [
+      "holes.tool/array/0/0 · [-52.0, -22.0, -1.0] mm",
+      "holes.tool/array/0/1 · [-52.0, 22.0, -1.0] mm",
+      "holes.tool/array/1/0 · [52.0, -22.0, -1.0] mm",
+      "holes.tool/array/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "review",
+    "command": {
+      "expected_revision": 0,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "formula": {
+                "id": "width",
+                "text": "100mm"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 29613.241156111213,
+    "error": null,
+    "frames": [
+      "holes.tool/array/0/0 · [-42.0, -22.0, -1.0] mm",
+      "holes.tool/array/0/1 · [-42.0, 22.0, -1.0] mm",
+      "holes.tool/array/1/0 · [42.0, -22.0, -1.0] mm",
+      "holes.tool/array/1/1 · [42.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "keyUndo",
+    "command": {
+      "expected_revision": 1,
+      "action": "undo"
+    },
+    "volume": 35613.24115611122,
+    "error": null,
+    "frames": [
+      "holes.tool/array/0/0 · [-52.0, -22.0, -1.0] mm",
+      "holes.tool/array/0/1 · [-52.0, 22.0, -1.0] mm",
+      "holes.tool/array/1/0 · [52.0, -22.0, -1.0] mm",
+      "holes.tool/array/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "common",
+    "command": null,
+    "volume": 499.9999999999999,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "empty",
+    "command": {
+      "expected_revision": 0,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "formula": {
+                "id": "shift",
+                "text": "20mm"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": null,
+    "error": "build.empty",
+    "frames": []
+  },
+  {
+    "name": "commonUndo",
+    "command": {
+      "expected_revision": 1,
+      "action": "undo"
+    },
+    "volume": 499.9999999999999,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "again",
+    "command": {
+      "expected_revision": 2,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "formula": {
+                "id": "shift",
+                "text": "20mm"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": null,
+    "error": "build.empty",
+    "frames": []
+  },
+  {
+    "name": "failedOpen",
+    "command": null,
+    "volume": null,
+    "error": "build.empty",
+    "frames": []
+  },
+  {
+    "name": "commonRepair",
+    "command": {
+      "expected_revision": 0,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "formula": {
+                "id": "shift",
+                "text": "5mm"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 499.9999999999999,
+    "error": null,
+    "frames": []
+  }
+]

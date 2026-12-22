@@ -1,0 +1,25 @@
+{
+  "abortedSave": "rescued and retried",
+  "draftDownloads": 0,
+  "lateSwitch": "discarded",
+  "trap": "synthetic",
+  "timeout": "withheld preview, real watchdog",
+  "recovered": 15,
+  "delayedAckVolume": 600,
+  "conflictCopyVolume": 500,
+  "projectSwitchVolume": 700,
+  "controls": [
+    "invalid first",
+    "intersection",
+    "replace and delete",
+    "rewire",
+    "output",
+    "pattern",
+    "cancel cutter",
+    "shared definition",
+    "detach",
+    "rebind",
+    "cycle",
+    "unit"
+  ]
+}

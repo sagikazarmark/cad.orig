@@ -1,0 +1,699 @@
+[
+  {
+    "name": "stock",
+    "command": null,
+    "volume": 29931.327412287188,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "named",
+    "command": {
+      "expected_revision": 0,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "symbol": {
+                "id": "p3",
+                "symbol": "thickness"
+              }
+            },
+            {
+              "rename": {
+                "id": "p3",
+                "label": "Thickness"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 29931.327412287188,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "inset",
+    "command": {
+      "expected_revision": 1,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "add": {
+                "parameter": {
+                  "id": "p5",
+                  "symbol": "inset",
+                  "label": "inset",
+                  "expr": {
+                    "literal": {
+                      "value": 8,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 29931.327412287188,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "plate",
+    "command": {
+      "expected_revision": 2,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "add": {
+                "parameter": {
+                  "id": "p6",
+                  "symbol": "diameter",
+                  "label": "diameter",
+                  "expr": {
+                    "literal": {
+                      "value": 4.5,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p7",
+                  "symbol": "height",
+                  "label": "height",
+                  "expr": {
+                    "binary": {
+                      "operator": "add",
+                      "left": {
+                        "ref": {
+                          "id": "p3"
+                        }
+                      },
+                      "right": {
+                        "literal": {
+                          "value": 2,
+                          "unit": "mm"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p8",
+                  "symbol": "x",
+                  "label": "x",
+                  "expr": {
+                    "binary": {
+                      "operator": "sub",
+                      "left": {
+                        "ref": {
+                          "id": "p5"
+                        }
+                      },
+                      "right": {
+                        "binary": {
+                          "operator": "div",
+                          "left": {
+                            "ref": {
+                              "id": "p1"
+                            }
+                          },
+                          "right": {
+                            "literal": {
+                              "value": 2,
+                              "unit": "scalar"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p9",
+                  "symbol": "y",
+                  "label": "y",
+                  "expr": {
+                    "binary": {
+                      "operator": "sub",
+                      "left": {
+                        "ref": {
+                          "id": "p5"
+                        }
+                      },
+                      "right": {
+                        "binary": {
+                          "operator": "div",
+                          "left": {
+                            "ref": {
+                              "id": "p2"
+                            }
+                          },
+                          "right": {
+                            "literal": {
+                              "value": 2,
+                              "unit": "scalar"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p10",
+                  "symbol": "z",
+                  "label": "z",
+                  "expr": {
+                    "literal": {
+                      "value": -1,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p11",
+                  "symbol": "pitch_x",
+                  "label": "pitch_x",
+                  "expr": {
+                    "binary": {
+                      "operator": "sub",
+                      "left": {
+                        "ref": {
+                          "id": "p1"
+                        }
+                      },
+                      "right": {
+                        "binary": {
+                          "operator": "mul",
+                          "left": {
+                            "literal": {
+                              "value": 2,
+                              "unit": "scalar"
+                            }
+                          },
+                          "right": {
+                            "ref": {
+                              "id": "p5"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p12",
+                  "symbol": "pitch_y",
+                  "label": "pitch_y",
+                  "expr": {
+                    "binary": {
+                      "operator": "sub",
+                      "left": {
+                        "ref": {
+                          "id": "p2"
+                        }
+                      },
+                      "right": {
+                        "binary": {
+                          "operator": "mul",
+                          "left": {
+                            "literal": {
+                              "value": 2,
+                              "unit": "scalar"
+                            }
+                          },
+                          "right": {
+                            "ref": {
+                              "id": "p5"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p13",
+                  "symbol": "count_x",
+                  "label": "count_x",
+                  "expr": {
+                    "literal": {
+                      "value": 2,
+                      "unit": "scalar"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p14",
+                  "symbol": "count_y",
+                  "label": "count_y",
+                  "expr": {
+                    "literal": {
+                      "value": 2,
+                      "unit": "scalar"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f2",
+                  "label": "Cylinder",
+                  "suppressed": false,
+                  "op": {
+                    "cylinder": {
+                      "diameter": "p6",
+                      "height": "p7"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f3",
+                  "label": "Placement",
+                  "suppressed": false,
+                  "op": {
+                    "translate": {
+                      "input": {
+                        "id": "f2",
+                        "role": "solid"
+                      },
+                      "x": "p8",
+                      "y": "p9",
+                      "z": "p10"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f4",
+                  "label": "Pattern",
+                  "suppressed": false,
+                  "op": {
+                    "rectangular_pattern": {
+                      "input": {
+                        "id": "f3",
+                        "role": "solid"
+                      },
+                      "pitch_x": "p11",
+                      "pitch_y": "p12",
+                      "count_x": "p13",
+                      "count_y": "p14"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f5",
+                  "label": "Subtract",
+                  "suppressed": false,
+                  "op": {
+                    "difference": {
+                      "target": {
+                        "id": "f1",
+                        "role": "solid"
+                      },
+                      "cutters": [
+                        {
+                          "id": "f4",
+                          "role": "pattern"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "root": {
+                "source": {
+                  "id": "f5",
+                  "role": "solid"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 29613.241156111213,
+    "error": null,
+    "frames": [
+      "f5.tool/f4/0/0 · [-42.0, -22.0, -1.0] mm",
+      "f5.tool/f4/0/1 · [-42.0, 22.0, -1.0] mm",
+      "f5.tool/f4/1/0 · [42.0, -22.0, -1.0] mm",
+      "f5.tool/f4/1/1 · [42.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "wide",
+    "command": {
+      "expected_revision": 3,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "formula": {
+                "id": "p1",
+                "text": "120mm"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 35613.24115611122,
+    "error": null,
+    "frames": [
+      "f5.tool/f4/0/0 · [-52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/0/1 · [-52.0, 22.0, -1.0] mm",
+      "f5.tool/f4/1/0 · [52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "diameter",
+    "command": {
+      "expected_revision": 4,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "formula": {
+                "id": "p6",
+                "text": "6mm"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 35365.84073464103,
+    "error": null,
+    "frames": [
+      "f5.tool/f4/0/0 · [-52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/0/1 · [-52.0, 22.0, -1.0] mm",
+      "f5.tool/f4/1/0 · [52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "suppressed",
+    "command": {
+      "expected_revision": 5,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "suppress": {
+                "id": "f5",
+                "suppressed": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 35931.32741228719,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "restored",
+    "command": {
+      "expected_revision": 6,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "suppress": {
+                "id": "f5",
+                "suppressed": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 35365.84073464103,
+    "error": null,
+    "frames": [
+      "f5.tool/f4/0/0 · [-52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/0/1 · [-52.0, 22.0, -1.0] mm",
+      "f5.tool/f4/1/0 · [52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "swapped",
+    "command": {
+      "expected_revision": 7,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "reorder": {
+                "id": "f2",
+                "index": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 35365.84073464103,
+    "error": null,
+    "frames": [
+      "f5.tool/f4/0/0 · [-52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/0/1 · [-52.0, 22.0, -1.0] mm",
+      "f5.tool/f4/1/0 · [52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "renamed",
+    "command": {
+      "expected_revision": 8,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "symbol": {
+                "id": "p1",
+                "symbol": "span"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 35365.84073464103,
+    "error": null,
+    "frames": [
+      "f5.tool/f4/0/0 · [-52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/0/1 · [-52.0, 22.0, -1.0] mm",
+      "f5.tool/f4/1/0 · [52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "undo",
+    "command": {
+      "expected_revision": 9,
+      "action": "undo"
+    },
+    "volume": 35365.84073464103,
+    "error": null,
+    "frames": [
+      "f5.tool/f4/0/0 · [-52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/0/1 · [-52.0, 22.0, -1.0] mm",
+      "f5.tool/f4/1/0 · [52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "redo",
+    "command": {
+      "expected_revision": 10,
+      "action": "redo"
+    },
+    "volume": 35365.84073464103,
+    "error": null,
+    "frames": [
+      "f5.tool/f4/0/0 · [-52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/0/1 · [-52.0, 22.0, -1.0] mm",
+      "f5.tool/f4/1/0 · [52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "back",
+    "command": {
+      "expected_revision": 11,
+      "action": "undo"
+    },
+    "volume": 35365.84073464103,
+    "error": null,
+    "frames": [
+      "f5.tool/f4/0/0 · [-52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/0/1 · [-52.0, 22.0, -1.0] mm",
+      "f5.tool/f4/1/0 · [52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "branch",
+    "command": {
+      "expected_revision": 12,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "rename": {
+                "id": "p1",
+                "label": "Overall width"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 35365.84073464103,
+    "error": null,
+    "frames": [
+      "f5.tool/f4/0/0 · [-52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/0/1 · [-52.0, 22.0, -1.0] mm",
+      "f5.tool/f4/1/0 · [52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "reopened",
+    "command": null,
+    "volume": 35365.84073464103,
+    "error": null,
+    "frames": [
+      "f5.tool/f4/0/0 · [-52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/0/1 · [-52.0, 22.0, -1.0] mm",
+      "f5.tool/f4/1/0 · [52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "after",
+    "command": {
+      "expected_revision": 0,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "formula": {
+                "id": "p6",
+                "text": "4.5mm"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 35613.24115611122,
+    "error": null,
+    "frames": [
+      "f5.tool/f4/0/0 · [-52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/0/1 · [-52.0, 22.0, -1.0] mm",
+      "f5.tool/f4/1/0 · [52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "review",
+    "command": {
+      "expected_revision": 1,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "formula": {
+                "id": "p1",
+                "text": "100mm"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 29613.241156111213,
+    "error": null,
+    "frames": [
+      "f5.tool/f4/0/0 · [-42.0, -22.0, -1.0] mm",
+      "f5.tool/f4/0/1 · [-42.0, 22.0, -1.0] mm",
+      "f5.tool/f4/1/0 · [42.0, -22.0, -1.0] mm",
+      "f5.tool/f4/1/1 · [42.0, 22.0, -1.0] mm"
+    ]
+  },
+  {
+    "name": "revert",
+    "command": {
+      "expected_revision": 2,
+      "action": "undo"
+    },
+    "volume": 35613.24115611122,
+    "error": null,
+    "frames": [
+      "f5.tool/f4/0/0 · [-52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/0/1 · [-52.0, 22.0, -1.0] mm",
+      "f5.tool/f4/1/0 · [52.0, -22.0, -1.0] mm",
+      "f5.tool/f4/1/1 · [52.0, 22.0, -1.0] mm"
+    ]
+  }
+]

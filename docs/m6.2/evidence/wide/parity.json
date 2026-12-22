@@ -1,0 +1,261 @@
+[
+  {
+    "name": "fixture",
+    "revision": 0,
+    "error": null,
+    "frames": {
+      "holes.tool/array/0/0": [
+        -42.0,
+        -22.0,
+        -1.0
+      ],
+      "holes.tool/array/0/1": [
+        -42.0,
+        22.0,
+        -1.0
+      ],
+      "holes.tool/array/1/0": [
+        42.0,
+        -22.0,
+        -1.0
+      ],
+      "holes.tool/array/1/1": [
+        42.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "cd046df21e867ea001828ecd9564b97bd237ea11cd4303b549215c78217ceb7d",
+    "volume": 29613.241156111213
+  },
+  {
+    "name": "keyWide",
+    "revision": 1,
+    "error": null,
+    "frames": {
+      "holes.tool/array/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "holes.tool/array/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "holes.tool/array/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "holes.tool/array/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "9725612378b0b01a06da4b03c61b86020c4d5c81d21e04eefaa846ebe8ff8cd2",
+    "volume": 35613.24115611122
+  },
+  {
+    "name": "keySuppressed",
+    "revision": 2,
+    "error": null,
+    "frames": {},
+    "signature": "7d48003dfc196ab897969aa528a4d3dfbf7343230a5f1f5032f87d6122229983",
+    "volume": 35931.32741228719
+  },
+  {
+    "name": "keyRestore",
+    "revision": 3,
+    "error": null,
+    "frames": {
+      "holes.tool/array/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "holes.tool/array/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "holes.tool/array/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "holes.tool/array/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "9725612378b0b01a06da4b03c61b86020c4d5c81d21e04eefaa846ebe8ff8cd2",
+    "volume": 35613.24115611122
+  },
+  {
+    "name": "keyReorder",
+    "revision": 4,
+    "error": null,
+    "frames": {
+      "holes.tool/array/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "holes.tool/array/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "holes.tool/array/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "holes.tool/array/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "9725612378b0b01a06da4b03c61b86020c4d5c81d21e04eefaa846ebe8ff8cd2",
+    "volume": 35613.24115611122
+  },
+  {
+    "name": "keySession",
+    "revision": 0,
+    "error": null,
+    "frames": {
+      "holes.tool/array/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "holes.tool/array/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "holes.tool/array/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "holes.tool/array/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "9725612378b0b01a06da4b03c61b86020c4d5c81d21e04eefaa846ebe8ff8cd2",
+    "volume": 35613.24115611122
+  },
+  {
+    "name": "review",
+    "revision": 1,
+    "error": null,
+    "frames": {
+      "holes.tool/array/0/0": [
+        -42.0,
+        -22.0,
+        -1.0
+      ],
+      "holes.tool/array/0/1": [
+        -42.0,
+        22.0,
+        -1.0
+      ],
+      "holes.tool/array/1/0": [
+        42.0,
+        -22.0,
+        -1.0
+      ],
+      "holes.tool/array/1/1": [
+        42.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "cd046df21e867ea001828ecd9564b97bd237ea11cd4303b549215c78217ceb7d",
+    "volume": 29613.241156111213
+  },
+  {
+    "name": "keyUndo",
+    "revision": 2,
+    "error": null,
+    "frames": {
+      "holes.tool/array/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "holes.tool/array/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "holes.tool/array/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "holes.tool/array/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "9725612378b0b01a06da4b03c61b86020c4d5c81d21e04eefaa846ebe8ff8cd2",
+    "volume": 35613.24115611122
+  },
+  {
+    "name": "common",
+    "revision": 0,
+    "error": null,
+    "frames": {},
+    "signature": "60bb053821a72a8c860886a4a3a20e3f9135ffda8524b614b8a05d559efcac82",
+    "volume": 499.9999999999999
+  },
+  {
+    "name": "empty",
+    "revision": 1,
+    "error": "build.empty",
+    "frames": {},
+    "signature": "12ef1c294c55d1e7aa36b285852adf2c3e8b6c8ea28eeb64db9e983f46edc49a",
+    "volume": null
+  },
+  {
+    "name": "commonUndo",
+    "revision": 2,
+    "error": null,
+    "frames": {},
+    "signature": "60bb053821a72a8c860886a4a3a20e3f9135ffda8524b614b8a05d559efcac82",
+    "volume": 499.9999999999999
+  },
+  {
+    "name": "again",
+    "revision": 3,
+    "error": "build.empty",
+    "frames": {},
+    "signature": "12ef1c294c55d1e7aa36b285852adf2c3e8b6c8ea28eeb64db9e983f46edc49a",
+    "volume": null
+  },
+  {
+    "name": "failedOpen",
+    "revision": 0,
+    "error": "build.empty",
+    "frames": {},
+    "signature": "12ef1c294c55d1e7aa36b285852adf2c3e8b6c8ea28eeb64db9e983f46edc49a",
+    "volume": null
+  },
+  {
+    "name": "commonRepair",
+    "revision": 1,
+    "error": null,
+    "frames": {},
+    "signature": "60bb053821a72a8c860886a4a3a20e3f9135ffda8524b614b8a05d559efcac82",
+    "volume": 499.9999999999999
+  }
+]

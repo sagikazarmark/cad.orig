@@ -1,0 +1,1201 @@
+[
+  {
+    "name": "outer",
+    "command": null,
+    "volume": 120000,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "wall",
+    "command": {
+      "expected_revision": 0,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "add": {
+                "parameter": {
+                  "id": "p4",
+                  "symbol": "wall",
+                  "label": "wall",
+                  "expr": {
+                    "literal": {
+                      "value": 2,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 120000,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "case",
+    "command": {
+      "expected_revision": 1,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "add": {
+                "parameter": {
+                  "id": "p5",
+                  "symbol": "width2",
+                  "label": "width2",
+                  "expr": {
+                    "binary": {
+                      "operator": "sub",
+                      "left": {
+                        "ref": {
+                          "id": "p1"
+                        }
+                      },
+                      "right": {
+                        "binary": {
+                          "operator": "mul",
+                          "left": {
+                            "ref": {
+                              "id": "p4"
+                            }
+                          },
+                          "right": {
+                            "literal": {
+                              "value": 2,
+                              "unit": "scalar"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p6",
+                  "symbol": "depth2",
+                  "label": "depth2",
+                  "expr": {
+                    "binary": {
+                      "operator": "sub",
+                      "left": {
+                        "ref": {
+                          "id": "p2"
+                        }
+                      },
+                      "right": {
+                        "binary": {
+                          "operator": "mul",
+                          "left": {
+                            "ref": {
+                              "id": "p4"
+                            }
+                          },
+                          "right": {
+                            "literal": {
+                              "value": 2,
+                              "unit": "scalar"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p7",
+                  "symbol": "x",
+                  "label": "x",
+                  "expr": {
+                    "literal": {
+                      "value": 0,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p8",
+                  "symbol": "y",
+                  "label": "y",
+                  "expr": {
+                    "literal": {
+                      "value": 0,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p9",
+                  "symbol": "z",
+                  "label": "z",
+                  "expr": {
+                    "literal": {
+                      "value": 3,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f2",
+                  "label": "Box",
+                  "suppressed": false,
+                  "op": {
+                    "box": {
+                      "width": "p5",
+                      "depth": "p6",
+                      "height": "p3"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f3",
+                  "label": "Placement",
+                  "suppressed": false,
+                  "op": {
+                    "translate": {
+                      "input": {
+                        "id": "f2",
+                        "role": "solid"
+                      },
+                      "x": "p7",
+                      "y": "p8",
+                      "z": "p9"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f4",
+                  "label": "Subtract",
+                  "suppressed": false,
+                  "op": {
+                    "difference": {
+                      "target": {
+                        "id": "f1",
+                        "role": "solid"
+                      },
+                      "cutters": [
+                        {
+                          "id": "f3",
+                          "role": "solid"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "root": {
+                "source": {
+                  "id": "f4",
+                  "role": "solid"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 25608,
+    "error": null,
+    "frames": [
+      "f4.tool/f3 · [0.0, 0.0, 3.0] mm"
+    ]
+  },
+  {
+    "name": "wider",
+    "command": {
+      "expected_revision": 2,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "formula": {
+                "id": "p1",
+                "text": "90mm"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 28188,
+    "error": null,
+    "frames": [
+      "f4.tool/f3 · [0.0, 0.0, 3.0] mm"
+    ]
+  },
+  {
+    "name": "walls",
+    "command": {
+      "expected_revision": 3,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "formula": {
+                "id": "p4",
+                "text": "3mm"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 35208,
+    "error": null,
+    "frames": [
+      "f4.tool/f3 · [0.0, 0.0, 3.0] mm"
+    ]
+  },
+  {
+    "name": "caseOpen",
+    "command": null,
+    "volume": 35208,
+    "error": null,
+    "frames": [
+      "f4.tool/f3 · [0.0, 0.0, 3.0] mm"
+    ]
+  },
+  {
+    "name": "plain",
+    "command": null,
+    "volume": 9216,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "window",
+    "command": {
+      "expected_revision": 0,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "add": {
+                "parameter": {
+                  "id": "p4",
+                  "symbol": "width2",
+                  "label": "width2",
+                  "expr": {
+                    "literal": {
+                      "value": 12,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p5",
+                  "symbol": "depth2",
+                  "label": "depth2",
+                  "expr": {
+                    "literal": {
+                      "value": 8,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p6",
+                  "symbol": "height2",
+                  "label": "height2",
+                  "expr": {
+                    "literal": {
+                      "value": 10,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p7",
+                  "symbol": "x",
+                  "label": "x",
+                  "expr": {
+                    "literal": {
+                      "value": 9,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p8",
+                  "symbol": "y",
+                  "label": "y",
+                  "expr": {
+                    "literal": {
+                      "value": -5,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p9",
+                  "symbol": "z",
+                  "label": "z",
+                  "expr": {
+                    "literal": {
+                      "value": -2,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f2",
+                  "label": "Box",
+                  "suppressed": false,
+                  "op": {
+                    "box": {
+                      "width": "p4",
+                      "depth": "p5",
+                      "height": "p6"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f3",
+                  "label": "Placement",
+                  "suppressed": false,
+                  "op": {
+                    "translate": {
+                      "input": {
+                        "id": "f2",
+                        "role": "solid"
+                      },
+                      "x": "p7",
+                      "y": "p8",
+                      "z": "p9"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f4",
+                  "label": "Subtract",
+                  "suppressed": false,
+                  "op": {
+                    "difference": {
+                      "target": {
+                        "id": "f1",
+                        "role": "solid"
+                      },
+                      "cutters": [
+                        {
+                          "id": "f3",
+                          "role": "solid"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "root": {
+                "source": {
+                  "id": "f4",
+                  "role": "solid"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 8640,
+    "error": null,
+    "frames": [
+      "f4.tool/f3 · [9.0, -5.0, -2.0] mm"
+    ]
+  },
+  {
+    "name": "shifted",
+    "command": {
+      "expected_revision": 1,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "formula": {
+                "id": "p7",
+                "text": "-7mm"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 8640,
+    "error": null,
+    "frames": [
+      "f4.tool/f3 · [-7.0, -5.0, -2.0] mm"
+    ]
+  },
+  {
+    "name": "windowOpen",
+    "command": null,
+    "volume": 8640,
+    "error": null,
+    "frames": [
+      "f4.tool/f3 · [-7.0, -5.0, -2.0] mm"
+    ]
+  },
+  {
+    "name": "base",
+    "command": null,
+    "volume": 12000,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "foot",
+    "command": {
+      "expected_revision": 0,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "add": {
+                "parameter": {
+                  "id": "p4",
+                  "symbol": "x",
+                  "label": "x",
+                  "expr": {
+                    "binary": {
+                      "operator": "div",
+                      "left": {
+                        "ref": {
+                          "id": "p1"
+                        }
+                      },
+                      "right": {
+                        "literal": {
+                          "value": 2,
+                          "unit": "scalar"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p5",
+                  "symbol": "y",
+                  "label": "y",
+                  "expr": {
+                    "binary": {
+                      "operator": "div",
+                      "left": {
+                        "ref": {
+                          "id": "p2"
+                        }
+                      },
+                      "right": {
+                        "literal": {
+                          "value": 2,
+                          "unit": "scalar"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p6",
+                  "symbol": "z",
+                  "label": "z",
+                  "expr": {
+                    "literal": {
+                      "value": 0,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f2",
+                  "label": "Translate",
+                  "suppressed": false,
+                  "op": {
+                    "translate": {
+                      "input": {
+                        "id": "f1",
+                        "role": "solid"
+                      },
+                      "x": "p4",
+                      "y": "p5",
+                      "z": "p6"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "root": {
+                "source": {
+                  "id": "f2",
+                  "role": "solid"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 12000,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "upright",
+    "command": {
+      "expected_revision": 1,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "add": {
+                "parameter": {
+                  "id": "p7",
+                  "symbol": "height2",
+                  "label": "height2",
+                  "expr": {
+                    "literal": {
+                      "value": 40,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f3",
+                  "label": "Box",
+                  "suppressed": false,
+                  "op": {
+                    "box": {
+                      "width": "p3",
+                      "depth": "p2",
+                      "height": "p7"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 12000,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "web",
+    "command": {
+      "expected_revision": 2,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "add": {
+                "parameter": {
+                  "id": "p8",
+                  "symbol": "x2",
+                  "label": "x2",
+                  "expr": {
+                    "binary": {
+                      "operator": "div",
+                      "left": {
+                        "ref": {
+                          "id": "p3"
+                        }
+                      },
+                      "right": {
+                        "literal": {
+                          "value": 2,
+                          "unit": "scalar"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p9",
+                  "symbol": "y2",
+                  "label": "y2",
+                  "expr": {
+                    "binary": {
+                      "operator": "div",
+                      "left": {
+                        "ref": {
+                          "id": "p2"
+                        }
+                      },
+                      "right": {
+                        "literal": {
+                          "value": 2,
+                          "unit": "scalar"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p10",
+                  "symbol": "z2",
+                  "label": "z2",
+                  "expr": {
+                    "literal": {
+                      "value": 0,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f4",
+                  "label": "Translate",
+                  "suppressed": false,
+                  "op": {
+                    "translate": {
+                      "input": {
+                        "id": "f3",
+                        "role": "solid"
+                      },
+                      "x": "p8",
+                      "y": "p9",
+                      "z": "p10"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 12000,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "joined",
+    "command": {
+      "expected_revision": 3,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "insert": {
+                "feature": {
+                  "id": "f5",
+                  "label": "Union",
+                  "suppressed": false,
+                  "op": {
+                    "union": {
+                      "left": {
+                        "id": "f2",
+                        "role": "solid"
+                      },
+                      "right": {
+                        "id": "f4",
+                        "role": "solid"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "root": {
+                "source": {
+                  "id": "f5",
+                  "role": "solid"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 18999.999999999996,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "drill",
+    "command": {
+      "expected_revision": 4,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "add": {
+                "parameter": {
+                  "id": "p11",
+                  "symbol": "diameter",
+                  "label": "diameter",
+                  "expr": {
+                    "literal": {
+                      "value": 5,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p12",
+                  "symbol": "height3",
+                  "label": "height3",
+                  "expr": {
+                    "binary": {
+                      "operator": "add",
+                      "left": {
+                        "ref": {
+                          "id": "p3"
+                        }
+                      },
+                      "right": {
+                        "literal": {
+                          "value": 2,
+                          "unit": "mm"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f6",
+                  "label": "Cylinder",
+                  "suppressed": false,
+                  "op": {
+                    "cylinder": {
+                      "diameter": "p11",
+                      "height": "p12"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 18999.999999999996,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "vertical",
+    "command": {
+      "expected_revision": 5,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "add": {
+                "parameter": {
+                  "id": "p13",
+                  "symbol": "x3",
+                  "label": "x3",
+                  "expr": {
+                    "literal": {
+                      "value": 45,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p14",
+                  "symbol": "y3",
+                  "label": "y3",
+                  "expr": {
+                    "literal": {
+                      "value": 20,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p15",
+                  "symbol": "z3",
+                  "label": "z3",
+                  "expr": {
+                    "literal": {
+                      "value": -1,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f7",
+                  "label": "Translate",
+                  "suppressed": false,
+                  "op": {
+                    "translate": {
+                      "input": {
+                        "id": "f6",
+                        "role": "solid"
+                      },
+                      "x": "p13",
+                      "y": "p14",
+                      "z": "p15"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 18999.999999999996,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "turned",
+    "command": {
+      "expected_revision": 6,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "add": {
+                "parameter": {
+                  "id": "p16",
+                  "symbol": "angle",
+                  "label": "angle",
+                  "expr": {
+                    "literal": {
+                      "value": 90,
+                      "unit": "deg"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f8",
+                  "label": "Rotate",
+                  "suppressed": false,
+                  "op": {
+                    "rotate": {
+                      "input": {
+                        "id": "f6",
+                        "role": "solid"
+                      },
+                      "axis": "y",
+                      "angle": "p16"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 18999.999999999996,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "horizontal",
+    "command": {
+      "expected_revision": 7,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "add": {
+                "parameter": {
+                  "id": "p17",
+                  "symbol": "x4",
+                  "label": "x4",
+                  "expr": {
+                    "literal": {
+                      "value": -1,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p18",
+                  "symbol": "y4",
+                  "label": "y4",
+                  "expr": {
+                    "literal": {
+                      "value": 20,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "add": {
+                "parameter": {
+                  "id": "p19",
+                  "symbol": "z4",
+                  "label": "z4",
+                  "expr": {
+                    "literal": {
+                      "value": 28,
+                      "unit": "mm"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "insert": {
+                "feature": {
+                  "id": "f9",
+                  "label": "Translate",
+                  "suppressed": false,
+                  "op": {
+                    "translate": {
+                      "input": {
+                        "id": "f8",
+                        "role": "solid"
+                      },
+                      "x": "p17",
+                      "y": "p18",
+                      "z": "p19"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 18999.999999999996,
+    "error": null,
+    "frames": []
+  },
+  {
+    "name": "bracket",
+    "command": {
+      "expected_revision": 8,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "insert": {
+                "feature": {
+                  "id": "f10",
+                  "label": "Subtract",
+                  "suppressed": false,
+                  "op": {
+                    "difference": {
+                      "target": {
+                        "id": "f5",
+                        "role": "solid"
+                      },
+                      "cutters": [
+                        {
+                          "id": "f7",
+                          "role": "solid"
+                        },
+                        {
+                          "id": "f9",
+                          "role": "solid"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "root": {
+                "source": {
+                  "id": "f10",
+                  "role": "solid"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 18803.650459150627,
+    "error": null,
+    "frames": [
+      "f10.tool/f7 · [45.0, 20.0, -1.0] mm",
+      "f10.tool/f9 · [-1.0, 20.0, 28.0] mm"
+    ]
+  },
+  {
+    "name": "larger",
+    "command": {
+      "expected_revision": 9,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "formula": {
+                "id": "p11",
+                "text": "6mm"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 18717.256661176914,
+    "error": null,
+    "frames": [
+      "f10.tool/f7 · [45.0, 20.0, -1.0] mm",
+      "f10.tool/f9 · [-1.0, 20.0, 28.0] mm"
+    ]
+  },
+  {
+    "name": "moved",
+    "command": {
+      "expected_revision": 10,
+      "action": {
+        "batch": {
+          "edits": [
+            {
+              "formula": {
+                "id": "p13",
+                "text": "42mm"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "volume": 18717.256661176914,
+    "error": null,
+    "frames": [
+      "f10.tool/f7 · [42.0, 20.0, -1.0] mm",
+      "f10.tool/f9 · [-1.0, 20.0, 28.0] mm"
+    ]
+  },
+  {
+    "name": "bracketOpen",
+    "command": null,
+    "volume": 18717.256661176914,
+    "error": null,
+    "frames": [
+      "f10.tool/f7 · [42.0, 20.0, -1.0] mm",
+      "f10.tool/f9 · [-1.0, 20.0, 28.0] mm"
+    ]
+  }
+]

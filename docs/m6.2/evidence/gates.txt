@@ -1,0 +1,152 @@
+[strict-final]
+    Finished `release` profile [optimized] target(s) in 20.70s
+test identical_reopen_drops_fallback_and_late_success_after_rejection ... ok
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test solid_part::editing::tests::first_is_a_valid_non_undoable_baseline_and_add_is_atomic ... ok
+test solid_part::tests::analytic_frames_vanish_on_bypass ... ok
+test solid_part::editing::tests::project_rejects_semantic_success_without_consuming_history_or_ids ... ok
+test solid_part::tests::symbols_units_and_depth ... ok
+test solid_part::editing::tests::inline_dimensions_preserve_types_and_session_budget ... ok
+test solid_part::tests::strict_source_and_raw_members ... ok
+test solid_part::tests::graph_checks_every_definition ... ok
+test solid_part::tests::atomic_history_and_shared_input ... ok
+test solid_part::tests::positional_objects_and_tagged_nulls_are_not_source ... ok
+test solid_part::tests::project_snapshot_is_independent ... ok
+test solid_part::tests::caps_are_inclusive_and_expansion_is_transitive ... ok
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+    Finished `release` profile [optimized] target(s) in 3.08s
+cargo fmt --all --check
+scripts/verified.sh cargo clippy --locked --release -p generators -p cad-cli --all-targets -- -D warnings
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+    Finished `release` profile [optimized] target(s) in 14.28s
+cargo clippy --locked --release --target wasm32-unknown-unknown -p studio -- -D warnings
+    Finished `release` profile [optimized] target(s) in 2.92s
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+    Finished `release` profile [optimized] target(s) in 28.14s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test solid_part::editing::tests::first_is_a_valid_non_undoable_baseline_and_add_is_atomic ... ok
+test solid_part::editing::tests::inline_dimensions_preserve_types_and_session_budget ... ok
+test solid_part::tests::analytic_frames_vanish_on_bypass ... ok
+test solid_part::editing::tests::project_rejects_semantic_success_without_consuming_history_or_ids ... ok
+test solid_part::tests::atomic_history_and_shared_input ... ok
+test solid_part::tests::caps_are_inclusive_and_expansion_is_transitive ... ok
+test solid_part::tests::graph_checks_every_definition ... ok
+test solid_part::tests::positional_objects_and_tagged_nulls_are_not_source ... ok
+test solid_part::tests::project_snapshot_is_independent ... ok
+test solid_part::tests::strict_source_and_raw_members ... ok
+test solid_part::tests::symbols_units_and_depth ... ok
+test solid_part::tests::edit_and_undo_require_review ... ok
+test solid_part::tests::live_replay_matches_fresh_and_blocks_empty_results ... ok
+test result: ok. 66 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.59s
+[live]
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+Replayed 24 states; 26 negative controls
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+Native builds, controls, v1/v2, extraction and stale plan rejection passed
+Verified occt-8_0_2_rev0-x86_64_unknown_linux_gnu.tar.xz SHA-256 a9c4378a0e9d5f4bda3da6892656f1073b350922658a504528940a66cc34626b
+Verified occt-8_0_2_rev0-wasm32_unknown_unknown.tar.xz SHA-256 a706e9dafc33ed12ad981bb41ec907f2432b6e5b656cd8bd4fb32bf812ae58d5
+Verified occt-8_0_2_rev0-wasm32_unknown_unknown.tar.xz SHA-256 a706e9dafc33ed12ad981bb41ec907f2432b6e5b656cd8bd4fb32bf812ae58d5
+157.0.8103.78 50 cases, 240 warm jobs, restart passed
+Studio discovery, failed-intent backup, close/reopen, trap, restart and v2 plan passed
+native solids 24 warm 480 cold ms 42.643 first job 42.484
+worker solids 24 warm 240 cold ms 701.4 first job 538.2
+[regress]
+Project CLI exchange, redaction, limits, migration and fresh destinations passed
+CLI: discovery, layout, quantities, fork, contact, penetration, rejection, project passed
+Plan controls passed: PS1, spill, partial, quantity, rack, stale source, privacy
+[parent-final]
+Restart, independent variants, reimport and downloads passed
+Multiple forks, trash, undo, mixed models and native round trip passed
+Schemaform draft isolation and 20 held pointer moves, one accepted release passed
+Late work, IME, conflict, damaged records, rollback, quota and session rescue passed
+warning [subrack.study] : Nominal fit only. No load or retention qualification.
+warning [subrack.study] : P1-derived screen only, not P2. Field settings retained for return.
+Matched reimported fork and nominal coupon: OCP, lib3mf, STL, GLB and privacy
+tour passed
+IDB atomicity and durability passed: { strict: 15, complete: 6, abort: 9, conflict: 7 }
+Plan controls passed: PS1, spill, partial, quantity, rack, stale source, privacy
+Passed: five copies, collision, undo, local moves, rotation, persistence, CLI replay
+[plate]
+stock 29931.327412287188
+named 29931.327412287188
+inset 29931.327412287188
+plate 29613.241156111213
+wide 35613.24115611122
+diameter 35365.84073464103
+suppressed 35931.32741228719
+restored 35365.84073464103
+swapped 35365.84073464103
+renamed 35365.84073464103
+undo 35365.84073464103
+redo 35365.84073464103
+back 35365.84073464103
+branch 35365.84073464103
+reopened 35365.84073464103
+after 35613.24115611122
+review 29613.241156111213
+revert 35613.24115611122
+plate 157.0.8103.78 passed
+[other]
+outer 120000
+wall 120000
+case 25608
+wider 28188
+walls 35208
+caseOpen 35208
+plain 9216
+window 8640
+shifted 8640
+windowOpen 8640
+base 12000
+foot 12000
+upright 12000
+web 12000
+joined 18999.999999999996
+drill 18999.999999999996
+vertical 18999.999999999996
+turned 18999.999999999996
+horizontal 18999.999999999996
+bracket 18803.650459150627
+larger 18717.256661176914
+moved 18717.256661176914
+bracketOpen 18717.256661176914
+other 157.0.8103.78 passed
+[wide]
+fixture 29613.241156111213
+keyWide 35613.24115611122
+keySuppressed 35931.32741228719
+keyRestore 35613.24115611122
+keyReorder 35613.24115611122
+keySession 35613.24115611122
+review 29613.241156111213
+keyUndo 35613.24115611122
+common 499.9999999999999
+empty null
+commonUndo 499.9999999999999
+again null
+failedOpen null
+commonRepair 499.9999999999999
+wide 157.0.8103.78 passed
+[narrow]
+fixture 29613.241156111213
+keyWide 35613.24115611122
+keySuppressed 35931.32741228719
+keyRestore 35613.24115611122
+keyReorder 35613.24115611122
+keySession 35613.24115611122
+review 29613.241156111213
+keyUndo 35613.24115611122
+common 499.9999999999999
+empty null
+commonUndo 499.9999999999999
+again null
+failedOpen null
+commonRepair 499.9999999999999
+narrow 157.0.8103.78 passed
+[faults]
+faults 157.0.8103.78 passed

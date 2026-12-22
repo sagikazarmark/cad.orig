@@ -1,0 +1,440 @@
+[
+  {
+    "name": "stock",
+    "revision": 0,
+    "error": null,
+    "frames": {},
+    "signature": "690312bae5abc760da06a9a75e77791c5c80c34231644be6600836da88636dd7",
+    "volume": 29931.327412287188
+  },
+  {
+    "name": "named",
+    "revision": 1,
+    "error": null,
+    "frames": {},
+    "signature": "690312bae5abc760da06a9a75e77791c5c80c34231644be6600836da88636dd7",
+    "volume": 29931.327412287188
+  },
+  {
+    "name": "inset",
+    "revision": 2,
+    "error": null,
+    "frames": {},
+    "signature": "690312bae5abc760da06a9a75e77791c5c80c34231644be6600836da88636dd7",
+    "volume": 29931.327412287188
+  },
+  {
+    "name": "plate",
+    "revision": 3,
+    "error": null,
+    "frames": {
+      "f5.tool/f4/0/0": [
+        -42.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/0/1": [
+        -42.0,
+        22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/0": [
+        42.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/1": [
+        42.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "6d73f72248fa83251aef759222897f0aa0b3bf15b659253e620095390661088f",
+    "volume": 29613.241156111213
+  },
+  {
+    "name": "wide",
+    "revision": 4,
+    "error": null,
+    "frames": {
+      "f5.tool/f4/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "5b639420c48f2634bfe1f11c9247c311c1ddf9111ce6a8e799360284edaaf5b3",
+    "volume": 35613.24115611122
+  },
+  {
+    "name": "diameter",
+    "revision": 5,
+    "error": null,
+    "frames": {
+      "f5.tool/f4/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "5ac3bb14d73ba9e22a3d69eeb147b8970d8a05043570cadc96c873add898ae7b",
+    "volume": 35365.84073464103
+  },
+  {
+    "name": "suppressed",
+    "revision": 6,
+    "error": null,
+    "frames": {},
+    "signature": "03c4a81cc5b4811baa0838bb8ad3c82cce7993dc87eb79b9fa51477d7e5f1871",
+    "volume": 35931.32741228719
+  },
+  {
+    "name": "restored",
+    "revision": 7,
+    "error": null,
+    "frames": {
+      "f5.tool/f4/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "5ac3bb14d73ba9e22a3d69eeb147b8970d8a05043570cadc96c873add898ae7b",
+    "volume": 35365.84073464103
+  },
+  {
+    "name": "swapped",
+    "revision": 8,
+    "error": null,
+    "frames": {
+      "f5.tool/f4/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "5ac3bb14d73ba9e22a3d69eeb147b8970d8a05043570cadc96c873add898ae7b",
+    "volume": 35365.84073464103
+  },
+  {
+    "name": "renamed",
+    "revision": 9,
+    "error": null,
+    "frames": {
+      "f5.tool/f4/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "5ac3bb14d73ba9e22a3d69eeb147b8970d8a05043570cadc96c873add898ae7b",
+    "volume": 35365.84073464103
+  },
+  {
+    "name": "undo",
+    "revision": 10,
+    "error": null,
+    "frames": {
+      "f5.tool/f4/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "5ac3bb14d73ba9e22a3d69eeb147b8970d8a05043570cadc96c873add898ae7b",
+    "volume": 35365.84073464103
+  },
+  {
+    "name": "redo",
+    "revision": 11,
+    "error": null,
+    "frames": {
+      "f5.tool/f4/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "5ac3bb14d73ba9e22a3d69eeb147b8970d8a05043570cadc96c873add898ae7b",
+    "volume": 35365.84073464103
+  },
+  {
+    "name": "back",
+    "revision": 12,
+    "error": null,
+    "frames": {
+      "f5.tool/f4/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "5ac3bb14d73ba9e22a3d69eeb147b8970d8a05043570cadc96c873add898ae7b",
+    "volume": 35365.84073464103
+  },
+  {
+    "name": "branch",
+    "revision": 13,
+    "error": null,
+    "frames": {
+      "f5.tool/f4/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "5ac3bb14d73ba9e22a3d69eeb147b8970d8a05043570cadc96c873add898ae7b",
+    "volume": 35365.84073464103
+  },
+  {
+    "name": "reopened",
+    "revision": 0,
+    "error": null,
+    "frames": {
+      "f5.tool/f4/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "5ac3bb14d73ba9e22a3d69eeb147b8970d8a05043570cadc96c873add898ae7b",
+    "volume": 35365.84073464103
+  },
+  {
+    "name": "after",
+    "revision": 1,
+    "error": null,
+    "frames": {
+      "f5.tool/f4/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "5b639420c48f2634bfe1f11c9247c311c1ddf9111ce6a8e799360284edaaf5b3",
+    "volume": 35613.24115611122
+  },
+  {
+    "name": "review",
+    "revision": 2,
+    "error": null,
+    "frames": {
+      "f5.tool/f4/0/0": [
+        -42.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/0/1": [
+        -42.0,
+        22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/0": [
+        42.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/1": [
+        42.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "6d73f72248fa83251aef759222897f0aa0b3bf15b659253e620095390661088f",
+    "volume": 29613.241156111213
+  },
+  {
+    "name": "revert",
+    "revision": 3,
+    "error": null,
+    "frames": {
+      "f5.tool/f4/0/0": [
+        -52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/0/1": [
+        -52.0,
+        22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/0": [
+        52.0,
+        -22.0,
+        -1.0
+      ],
+      "f5.tool/f4/1/1": [
+        52.0,
+        22.0,
+        -1.0
+      ]
+    },
+    "signature": "5b639420c48f2634bfe1f11c9247c311c1ddf9111ce6a8e799360284edaaf5b3",
+    "volume": 35613.24115611122
+  }
+]

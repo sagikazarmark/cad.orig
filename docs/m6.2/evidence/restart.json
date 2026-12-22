@@ -1,0 +1,10 @@
+{
+  "processes": 4,
+  "reader": "previous",
+  "noDebugDiameter": 12,
+  "preservedPlan": true,
+  "ime": "52mm",
+  "volume": 7800,
+  "documents": 8,
+  "overflow": "rejected, unchanged"
+}

@@ -1,0 +1,272 @@
+[
+  {
+    "name": "outer",
+    "revision": 0,
+    "error": null,
+    "frames": {},
+    "signature": "081f6b2b14aced5cad2c5ee279185b90e0c915286c400d043186d4ba97eeeb85",
+    "volume": 120000
+  },
+  {
+    "name": "wall",
+    "revision": 1,
+    "error": null,
+    "frames": {},
+    "signature": "081f6b2b14aced5cad2c5ee279185b90e0c915286c400d043186d4ba97eeeb85",
+    "volume": 120000
+  },
+  {
+    "name": "case",
+    "revision": 2,
+    "error": null,
+    "frames": {
+      "f4.tool/f3": [
+        0.0,
+        0.0,
+        3.0
+      ]
+    },
+    "signature": "2f2066f81c1867ae3431393541123bb6f9b9578004b6285fb7bb43105ff68154",
+    "volume": 25608
+  },
+  {
+    "name": "wider",
+    "revision": 3,
+    "error": null,
+    "frames": {
+      "f4.tool/f3": [
+        0.0,
+        0.0,
+        3.0
+      ]
+    },
+    "signature": "c34ad5979755dd5827e3c2172d15766677a35f7b8661cd429c0e17be338ea392",
+    "volume": 28188
+  },
+  {
+    "name": "walls",
+    "revision": 4,
+    "error": null,
+    "frames": {
+      "f4.tool/f3": [
+        0.0,
+        0.0,
+        3.0
+      ]
+    },
+    "signature": "5bea279f5265305efb154875c01c7d2de93c5fa8ee2f7c5252e282da5c48b117",
+    "volume": 35208
+  },
+  {
+    "name": "caseOpen",
+    "revision": 0,
+    "error": null,
+    "frames": {
+      "f4.tool/f3": [
+        0.0,
+        0.0,
+        3.0
+      ]
+    },
+    "signature": "5bea279f5265305efb154875c01c7d2de93c5fa8ee2f7c5252e282da5c48b117",
+    "volume": 35208
+  },
+  {
+    "name": "plain",
+    "revision": 0,
+    "error": null,
+    "frames": {},
+    "signature": "fdf19797fa8505d4647afdb603d06b2bb090eff2ae1f8afda69bfbfc30eb82a3",
+    "volume": 9216
+  },
+  {
+    "name": "window",
+    "revision": 1,
+    "error": null,
+    "frames": {
+      "f4.tool/f3": [
+        9.0,
+        -5.0,
+        -2.0
+      ]
+    },
+    "signature": "cf1e24305a7e28fed97b77e835beabd81b14d97d586d0ba748cfc34a5579e17f",
+    "volume": 8640
+  },
+  {
+    "name": "shifted",
+    "revision": 2,
+    "error": null,
+    "frames": {
+      "f4.tool/f3": [
+        -7.0,
+        -5.0,
+        -2.0
+      ]
+    },
+    "signature": "d0561725da4586fa718ca5e388512e767ab6953d861874f7d2cb0d6124149882",
+    "volume": 8640
+  },
+  {
+    "name": "windowOpen",
+    "revision": 0,
+    "error": null,
+    "frames": {
+      "f4.tool/f3": [
+        -7.0,
+        -5.0,
+        -2.0
+      ]
+    },
+    "signature": "d0561725da4586fa718ca5e388512e767ab6953d861874f7d2cb0d6124149882",
+    "volume": 8640
+  },
+  {
+    "name": "base",
+    "revision": 0,
+    "error": null,
+    "frames": {},
+    "signature": "03d7ee41e1db01b5fd8919b3e0867af264680d5f6ce3d92cf5a0612aea871a8f",
+    "volume": 12000
+  },
+  {
+    "name": "foot",
+    "revision": 1,
+    "error": null,
+    "frames": {},
+    "signature": "93258947bdda47dea01ce124460f24b5cb6e52c1270635a8a74a17b48b8ff3d6",
+    "volume": 12000
+  },
+  {
+    "name": "upright",
+    "revision": 2,
+    "error": null,
+    "frames": {},
+    "signature": "93258947bdda47dea01ce124460f24b5cb6e52c1270635a8a74a17b48b8ff3d6",
+    "volume": 12000
+  },
+  {
+    "name": "web",
+    "revision": 3,
+    "error": null,
+    "frames": {},
+    "signature": "93258947bdda47dea01ce124460f24b5cb6e52c1270635a8a74a17b48b8ff3d6",
+    "volume": 12000
+  },
+  {
+    "name": "joined",
+    "revision": 4,
+    "error": null,
+    "frames": {},
+    "signature": "6c598326a9ac2488b3b5ca351d9f8189de160a4461071b2bcd2431e17493d5c0",
+    "volume": 18999.999999999996
+  },
+  {
+    "name": "drill",
+    "revision": 5,
+    "error": null,
+    "frames": {},
+    "signature": "6c598326a9ac2488b3b5ca351d9f8189de160a4461071b2bcd2431e17493d5c0",
+    "volume": 18999.999999999996
+  },
+  {
+    "name": "vertical",
+    "revision": 6,
+    "error": null,
+    "frames": {},
+    "signature": "6c598326a9ac2488b3b5ca351d9f8189de160a4461071b2bcd2431e17493d5c0",
+    "volume": 18999.999999999996
+  },
+  {
+    "name": "turned",
+    "revision": 7,
+    "error": null,
+    "frames": {},
+    "signature": "6c598326a9ac2488b3b5ca351d9f8189de160a4461071b2bcd2431e17493d5c0",
+    "volume": 18999.999999999996
+  },
+  {
+    "name": "horizontal",
+    "revision": 8,
+    "error": null,
+    "frames": {},
+    "signature": "6c598326a9ac2488b3b5ca351d9f8189de160a4461071b2bcd2431e17493d5c0",
+    "volume": 18999.999999999996
+  },
+  {
+    "name": "bracket",
+    "revision": 9,
+    "error": null,
+    "frames": {
+      "f10.tool/f7": [
+        45.0,
+        20.0,
+        -1.0
+      ],
+      "f10.tool/f9": [
+        -1.0,
+        20.0,
+        28.0
+      ]
+    },
+    "signature": "988a5d3b127e8bf8277e9448a2afaed0333584ef8f0a5fc0e6742afd8efee715",
+    "volume": 18803.650459150627
+  },
+  {
+    "name": "larger",
+    "revision": 10,
+    "error": null,
+    "frames": {
+      "f10.tool/f7": [
+        45.0,
+        20.0,
+        -1.0
+      ],
+      "f10.tool/f9": [
+        -1.0,
+        20.0,
+        28.0
+      ]
+    },
+    "signature": "1c10b18ccea1a1185fb4468be301cbc3f8adbb4eaaf7ce38bad11abe29dcb4a3",
+    "volume": 18717.256661176914
+  },
+  {
+    "name": "moved",
+    "revision": 11,
+    "error": null,
+    "frames": {
+      "f10.tool/f7": [
+        42.0,
+        20.0,
+        -1.0
+      ],
+      "f10.tool/f9": [
+        -1.0,
+        20.0,
+        28.0
+      ]
+    },
+    "signature": "2f78da5f12b6a9da7b4d7afff198df6f3c14ea68c2f7e49b474ed0b0675aa6a1",
+    "volume": 18717.256661176914
+  },
+  {
+    "name": "bracketOpen",
+    "revision": 0,
+    "error": null,
+    "frames": {
+      "f10.tool/f7": [
+        42.0,
+        20.0,
+        -1.0
+      ],
+      "f10.tool/f9": [
+        -1.0,
+        20.0,
+        28.0
+      ]
+    },
+    "signature": "2f78da5f12b6a9da7b4d7afff198df6f3c14ea68c2f7e49b474ed0b0675aa6a1",
+    "volume": 18717.256661176914
+  }
+]
