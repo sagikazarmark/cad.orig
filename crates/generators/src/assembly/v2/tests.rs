@@ -7,6 +7,54 @@ mod kernel;
 const ATTACHED: &str = include_str!("../../../../../examples/attached.json");
 const CHAIN: &str = include_str!("../../../../../examples/chain.json");
 
+#[test]
+fn construction_frames_reject_shape_substitution_and_missing_members() {
+    let part: Design =
+        serde_json::from_str(include_str!("../../../../../examples/solid/plate.json")).unwrap();
+    let mut doc = Document::snapshot(part.clone()).unwrap();
+    let mut child = doc.instances[0].clone();
+    child.id = "child".into();
+    let key = doc
+        .anchors(0)
+        .into_iter()
+        .find(|(k, _)| k.contains(".tool/") && k.contains("/1/1:"))
+        .unwrap()
+        .0;
+    child.attachment = Some(Attachment {
+        parent: "first".into(),
+        parent_anchor: key,
+        child_anchor: "part:v1:datum.xy".into(),
+    });
+    doc.instances[0].rotation[2] = 90.;
+    doc.instances.push(child);
+    let poses = doc.resolve().unwrap();
+    near(poses[1].vector([1., 0., 0.]), [0., 1., 0.]);
+    let mut edited = part.clone();
+    edited.parameters["history"][0]["label"] = json!("Blank");
+    assert!(doc.replaced("body", edited).is_ok());
+    let mut suppressed = part.clone();
+    suppressed.parameters["history"]
+        .as_array_mut()
+        .unwrap()
+        .last_mut()
+        .unwrap()["suppressed"] = json!(true);
+    let errors = doc.replaced("body", suppressed).unwrap_err();
+    assert_eq!(errors[0].code, "assembly.anchor");
+    assert!(
+        doc.replaced("body", Design::new(&crate::solid_part::Document::default()))
+            .is_err()
+    );
+    assert!(doc.replaced("body", Design::new(&doc)).is_err());
+    let mut legacy = super::super::Document::default();
+    legacy.definitions[0].component = part;
+    assert!(
+        legacy
+            .validate()
+            .iter()
+            .any(|e| e.code == "assembly.component")
+    );
+}
+
 fn sample(text: &str) -> Document {
     let d: Design = serde_json::from_str(text).unwrap();
     assert_eq!(migrate(&d).unwrap(), d);

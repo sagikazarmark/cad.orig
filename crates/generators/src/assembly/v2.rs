@@ -97,6 +97,21 @@ impl Parameters for Document {
     fn validate(&self) -> Vec<Diagnostic> {
         self.resolve().err().unwrap_or_default()
     }
+
+    fn validate_source(&self, source: &serde_json::Value) -> Vec<Diagnostic> {
+        for (i, d) in self.definitions.iter().enumerate() {
+            if d.component.model == crate::solid_part::Document::ID
+                && !source["definitions"][i]["component"].is_object()
+            {
+                return vec![Diagnostic::error(
+                    &format!("/definitions/{i}/component"),
+                    "doc.object",
+                    "Use named fields for the assembly, definition and part snapshot.",
+                )];
+            }
+        }
+        self.validate()
+    }
 }
 
 impl Document {
@@ -216,7 +231,7 @@ impl Document {
                     fault(
                         field,
                         "assembly.anchor",
-                        format!("Unknown anchor {name:?} on {}.", item.id),
+                        format!("Unknown anchor {name:?} on {}. Restore its producer or detach {} before replacing the part.", item.id,o.id),
                     )
                 })
         };

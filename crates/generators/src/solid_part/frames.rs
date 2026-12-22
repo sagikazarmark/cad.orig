@@ -35,10 +35,18 @@ impl Document {
     /// The frame belongs to the producing feature, in part coordinates
     /// at that step. A downstream transformation is a separate producer.
     pub fn frames(&self) -> Check<BTreeMap<String, Frame>> {
+        Ok(self
+            .construction()?
+            .into_iter()
+            .map(|(k, p)| (k, p.into()))
+            .collect())
+    }
+
+    fn construction(&self) -> Check<BTreeMap<String, Rigid>> {
         use Operation::*;
         let plan = self.compile()?;
         let v = |id: &String| plan.values[id].1;
-        let mut frames = BTreeMap::from([("datum.xy".into(), Frame::from(Rigid::default()))]);
+        let mut frames = BTreeMap::from([("datum.xy".into(), Rigid::default())]);
         let mut placements: BTreeMap<String, Vec<(String, Rigid)>> = BTreeMap::new();
         for id in &plan.active {
             let f = self.history.iter().find(|f| &f.id == id).unwrap();
@@ -80,17 +88,14 @@ impl Document {
                 Difference { cutters, .. } if !f.suppressed => {
                     for cutter in cutters {
                         for (key, frame) in &placements[&cutter.id] {
-                            frames.insert(
-                                format!("{id}.tool/{}{key}", cutter.id),
-                                Frame::from(*frame),
-                            );
+                            frames.insert(format!("{id}.tool/{}{key}", cutter.id), *frame);
                         }
                     }
                 }
                 _ => {}
             }
             for (key, frame) in &rows {
-                frames.insert(format!("{id}.base{key}"), Frame::from(*frame));
+                frames.insert(format!("{id}.base{key}"), *frame);
             }
             placements.insert(id.clone(), rows);
         }
@@ -106,5 +111,41 @@ impl Document {
                 "restore the producer or select an existing frame",
             )
         })
+    }
+}
+
+impl crate::assembly::Anchored for Document {
+    fn anchors(&self) -> crate::assembly::Anchors {
+        use sha2::{Digest, Sha256};
+        let Ok(frames) = self.construction() else {
+            return vec![];
+        };
+        frames
+            .into_iter()
+            .map(|(key, pose)| {
+                if key == "datum.xy" {
+                    return (format!("part:v1:{key}"), pose);
+                }
+                // Version the meaning of the producing chain. Dimensions and
+                // names may change. The member index is already in the key.
+                let (owner, suffix) = key.split_once('.').unwrap();
+                let mut id = suffix
+                    .strip_prefix("tool/")
+                    .map_or(owner, |s| s.split('/').next().unwrap());
+                let mut chain = Vec::new();
+                loop {
+                    let f = self.history.iter().find(|f| f.id == id).unwrap();
+                    let op = serde_json::to_value(&f.op).unwrap();
+                    let (kind, fields) = op.as_object().unwrap().iter().next().unwrap();
+                    chain.push((&f.id, kind.clone(), fields.get("axis").cloned()));
+                    let Some(input) = f.op.links().first().copied() else {
+                        break;
+                    };
+                    id = &input.id;
+                }
+                let digest = Sha256::digest(serde_json::to_vec(&chain).unwrap());
+                (format!("part:v1:{key}:{digest:x}"), pose)
+            })
+            .collect()
     }
 }

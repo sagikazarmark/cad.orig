@@ -10,6 +10,31 @@ fn build(d: &Design, cache: &mut BuildCache) -> Job {
 }
 
 #[test]
+fn part_snapshot_cache_is_local_to_shape_and_export_matches_cold() {
+    let part = Design::new(&crate::solid_part::Document::default());
+    let mut doc = Document::snapshot(part.clone()).unwrap();
+    let mut second = doc.instances[0].clone();
+    second.id = "second".into();
+    second.translation[0] = 20.;
+    doc.instances.push(second);
+    let mut cache = BuildCache::default();
+    let first = build(&Design::new(&doc), &mut cache);
+    assert_eq!(first.manifest["cache"]["solid_builds"], 1);
+    doc.instances[1].rotation[2] = 90.;
+    let moved = build(&Design::new(&doc), &mut cache);
+    assert_eq!(moved.manifest["cache"]["solid_hits"], 1);
+    let mut other = part.clone();
+    other.parameters["parameters"][0]["expr"]["literal"]["value"] = json!(12.);
+    let d = Design::new(&doc.replaced("body", other).unwrap());
+    let hot = build(&d, &mut cache);
+    let cold = build(&d, &mut BuildCache::default());
+    assert_eq!(hot.manifest["cache"]["solid_builds"], 1);
+    assert_eq!(hot.scene.encode(), cold.scene.encode());
+    assert!(hot.export("stl", None).unwrap() == cold.export("stl", None).unwrap());
+    assert_eq!(doc.definitions[0].component, part);
+}
+
+#[test]
 fn legacy_job_preserves_config_and_matches_migrated_job() -> anyhow::Result<()> {
     let mut legacy = Design::new(&crate::assembly::Document::default());
     legacy.parameters["instances"][0]["rotation"] = json!(-315.125);

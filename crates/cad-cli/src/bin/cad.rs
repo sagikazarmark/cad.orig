@@ -8,6 +8,8 @@ use serde_json::{Value, json};
 mod prepare;
 #[path = "cad/project.rs"]
 mod project;
+#[path = "cad/snapshot.rs"]
+mod snapshot;
 #[path = "cad/solid.rs"]
 mod solid;
 use std::{
@@ -30,6 +32,9 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Private assembly v2 component snapshots and construction frames.
+    #[command(subcommand)]
+    Snapshot(snapshot::Action),
     /// Edit or explain a solid-part Design.
     #[command(subcommand)]
     Solid(solid::Action),
@@ -142,6 +147,7 @@ fn print_diagnostics(diagnostics: &[Diagnostic]) {
 fn run(cli: Cli) -> Checked<()> {
     match cli.command {
         Command::Solid(action) => solid::run(action)?,
+        Command::Snapshot(action) => snapshot::run(action)?,
         Command::Prepare(action) => prepare::run(action, cli.json)?,
         Command::Project(action) => project::run(action, cli.json)?,
         Command::List => {

@@ -121,6 +121,7 @@ fn lookup(design: &Design) -> Option<&'static Component> {
             component::<reference::Reference>(),
             component::<crate::gridfinity::Bin>(),
             component::<crate::gridfinity::Baseplate>(),
+            component::<crate::solid_part::Document>(),
         ]
     });
     COMPONENTS
@@ -164,15 +165,16 @@ impl Parameters for Document {
 
     fn validate(&self) -> Vec<Diagnostic> {
         let mut issues = v2::Document::from(self.clone()).validate_fields();
-        if self
-            .definitions
-            .iter()
-            .any(|d| d.component.model == reference::Reference::ID)
-        {
+        if self.definitions.iter().any(|d| {
+            matches!(
+                d.component.model.as_str(),
+                reference::Reference::ID | crate::solid_part::Document::ID
+            )
+        }) {
             issues.push(Diagnostic::error(
                 "/definitions",
                 "assembly.component",
-                "STEP references require assembly version 2.",
+                "STEP references and part snapshots require assembly version 2.",
             ));
         }
         for issue in &mut issues {
@@ -185,6 +187,48 @@ impl Parameters for Document {
 }
 
 impl v2::Document {
+    /// Strict value snapshot. No project identity, plan, or source file is retained.
+    pub fn snapshot(part: Design) -> Result<Self, Vec<Diagnostic>> {
+        crate::solid_part::Document::open(&part).map_err(|e| vec![e])?;
+        let result = Self {
+            definitions: vec![Definition {
+                id: "body".into(),
+                component: part,
+                reference: false,
+            }],
+            instances: vec![v2::Occurrence {
+                id: "first".into(),
+                name: "Part".into(),
+                definition: "body".into(),
+                translation: [0.; 3],
+                rotation: [0.; 3],
+                attachment: None,
+            }],
+        };
+        result.resolve()?;
+        Ok(result)
+    }
+
+    /// Check every consuming relationship before publication.
+    pub fn replaced(&self, id: &str, part: Design) -> Result<Self, Vec<Diagnostic>> {
+        crate::solid_part::Document::open(&part).map_err(|e| vec![e])?;
+        let mut next = self.clone();
+        let def = next
+            .definitions
+            .iter_mut()
+            .find(|d| d.id == id && d.component.model == crate::solid_part::Document::ID)
+            .ok_or_else(|| {
+                vec![Diagnostic::error(
+                    "/definitions",
+                    "assembly.snapshot",
+                    "Select a solid-part definition.",
+                )]
+            })?;
+        def.component = part;
+        next.resolve()?;
+        Ok(next)
+    }
+
     fn validate_fields(&self) -> Vec<Diagnostic> {
         let mut issues = Vec::new();
         let mut definitions = HashSet::new();
