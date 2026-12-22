@@ -111,7 +111,7 @@ def exercise(app, tmp, result):
     gui.mkdir()
     # Only the child of this private Xvfb session sends X events.
     sp.run(["xvfb-run", "-a", "-s", "-screen 0 1600x1000x24 -dpi 96 -nolisten tcp",
-            sys.executable, HERE / "desktop.py", app, tmp, gui], check=True, timeout=300)
+            sys.executable, HERE / "desktop.py", app, tmp, gui], check=True, timeout=480)
     (result / "release.json").write_text(json.dumps(dict(version=version, url=url, sha256=digest)))
 
 

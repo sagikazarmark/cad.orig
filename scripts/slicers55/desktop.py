@@ -64,6 +64,35 @@ def save(name):
     print(app, name, flush=True)
 
 
+def scale(case, route):
+    # Clear the import selection. Open targets the second identical key
+    # (rotated third item); Add targets the unrotated middle control.
+    x("windowfocus", main)
+    click(1110, 665)
+    if not bambu:
+        click(270,590 if case=="edited" else 562 if route=="open" else 534)
+    elif case == "edited":
+        click(1145, 421)
+    else:
+        click(270,690 if route=="open" else 671)
+    time.sleep(.5)
+    shot("target-" + route + case)
+    click(1215 if bambu else 1060, 200 if bambu else 192)
+    time.sleep(.5)
+    shot("panel-" + route + case)
+    x("mousemove",1140,283 if bambu else 259,"sleep",.45,"mousedown",1,
+      "sleep",.2,"mouseup",1,"sleep",.4)
+    shot("field-" + route + case)
+    x("key", "ctrl+a","sleep",.3)
+    x("type", "--delay",100, "110")
+    shot("input-" + route + case)
+    x("key", "Return", "sleep", .8, "mousemove", 30, 30)
+    name = "scale-" + route + case
+    shot(name)
+    click(1110,665)
+    save(name)
+
+
 def tour():
     global main
     main = window("^edited( - OrcaSlicer)?$")
@@ -99,6 +128,8 @@ def tour():
             x("mousemove", 30, 30)
             shot(route + case)
             save(route + case)
+            if case in ("shared", "distinct", "baked") or (case=="edited" and route=="open"):
+                scale(case, route)
 
 
 if __name__ == "__main__":

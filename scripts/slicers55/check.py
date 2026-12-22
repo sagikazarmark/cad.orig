@@ -20,6 +20,9 @@ PATH = "{http://schemas.microsoft.com/3dmanufacturing/production/2015/06}path"
 def transform(points, node):
     m = list(map(float, node.get("transform", IDENTITY).split()))
     assert len(m) == 12 and all(map(math.isfinite, m))
+    a,b,c,d,e,f,g,h,i=m[:9]
+    det=a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g)
+    assert math.isfinite(det) and det>0
     return [tuple(math.sumprod((*p, 1.), m[i::3]) for i in range(3)) for p in points]
 
 
@@ -32,7 +35,7 @@ def model(z, path):
     return tree.findall("{*}build/{*}item"), by_id
 
 
-def read(path, gui=False):
+def read(path, gui=False, bed=256):
     with ZipFile(path) as z:
         assert not any("gcode" in f.lower() for f in z.namelist())
         items, objects = model(z, "3D/3dmodel.model")
@@ -50,8 +53,8 @@ def read(path, gui=False):
             assert names.keys() == objects.keys()
         if gui:
             p = json.loads(z.read("Metadata/project_settings.config"))
-            assert p["printer_settings_id"] == MACHINE and p["nozzle_diameter"] == ["0.4"]
-            assert p["printable_area"] == ["0x0", "256x0", "256x256", "0x256"]
+            assert p["printer_settings_id"] == (MACHINE if bed==256 else "PS150") and p["nozzle_diameter"] == ["0.4"]
+            assert p["printable_area"] == ["0x0", f"{bed}x0", f"{bed}x{bed}", f"0x{bed}"]
             assert float(p["printable_height"]) == 256 and p["bed_exclude_area"] == []
             assert len(meta.findall("plate")) == 1
             assigned = [n.attrib["value"] for n in
@@ -81,7 +84,7 @@ def read(path, gui=False):
             world = transform(points, item)
             assert abs(min(p[2] for p in world)) < EPS
             if gui:
-                assert all(-EPS <= a <= 256 + EPS for p in world for a in p)
+                assert all(-EPS <= a <= limit + EPS for p in world for a,limit in zip(p,[bed,bed,256]))
             parts.append((names.get(oid, obj.get("name")), world, faces))
     return parts, len(objects)
 
@@ -119,15 +122,39 @@ def match(a, b, delta):
     return worst
 
 
-def center_shift(parts):
+def center_shift(parts,bed=256):
     points = [v for _, vs, _ in parts for v in vs]
-    return [round(128 - (min(axis)+max(axis))/2, 6) for axis in zip(*points)][:2] + [0.]
+    return [round(bed/2 - (min(axis)+max(axis))/2, 6) for axis in zip(*points)][:2] + [0.]
 
 
-def compare(src, path, gui, moved=False):
-    dst, count = read(path, gui)
+def scaled(before, after, target):
+    """Only allow the selected object's uniform scale plus its own translation.
+    Compare the entire oriented mesh; seating is checked separately by read()."""
+    assert len(before) == len(after) and 0 <= target < len(before)
+    rows = []
+    for k, (a, b) in enumerate(zip(before, after, strict=True)):
+        assert a[0] == b[0]
+        factor = 1.1 if k == target else 1.
+        def bounds(vs):
+            return tuple(map(min, zip(*vs))), tuple(max(v)-min(v) for v in zip(*vs))
+        low, dims = bounds(a[1])
+        dest, size = bounds(b[1])
+        assert math.dist(size, [v*factor for v in dims]) < EPS, (k, dims, size)
+        delta = [y-x for x,y in zip(low,dest)]
+        if k != target:
+            assert math.dist(delta, [0.]*3) < EPS
+        expected = [tuple(o+(x-o)*factor for x,o in zip(p,low)) for p in a[1]]
+        worst = match((a[0],expected,a[2]), b, delta)
+        rows.append(dict(name=b[0], before_mm=list(map(lambda x:round(x,6), dims)),
+                         after_mm=[round(x,6) for x in size],
+                         lower_delta_mm=[round(x,6) for x in delta], max_error_mm=round(worst,9)))
+    return dict(target_item=target+1, independent=True, objects=rows)
+
+
+def compare(src, path, gui, moved=False,bed=256):
+    dst, count = read(path, gui,bed)
     assert len(src) == len(dst) == count, (path, len(src), len(dst), count)
-    expected = center_shift(src) if gui and not moved else [0., 0., 0.]
+    expected = center_shift(src,bed) if gui and not moved else [0., 0., 0.]
     shifts, errors = [], []
     for a, b in zip(src, dst, strict=True):
         if a[0].startswith("part-") or len({o[0] for o in src}) == len(src):
@@ -167,6 +194,12 @@ def check(result):
                        cli=compare(src, cli / "output.3mf", False))
             for route in ("open", "add"):
                 row[route] = compare(src, gui / f"{route}{case}.3mf", True)
+                if case in ("distinct","shared","baked") or (case=="edited" and route=="open"):
+                    before,_ = read(gui / f"{route}{case}.3mf", True)
+                    after,n = read(gui / f"scale-{route}{case}.3mf", True)
+                    assert n == len(src)
+                    target = 3 if case == "edited" else (2 if route=="open" else 1)
+                    row[route]["scale"] = scaled(before, after, target)
             if case == "edited":
                 row["startup"] = compare(src, gui / "startup.3mf", True)
                 before, _ = read(gui / "startup.3mf", True)

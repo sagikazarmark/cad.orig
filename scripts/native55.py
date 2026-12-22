@@ -74,6 +74,22 @@ assert prediction["status"]=="import_risk" and prediction["plates"][0]["violatio
 for scope in (["--all"],["--plate","1"]):
     run("export",hazard,*scope,"--out",root/"rejected",fail=True)
     assert run("export",hazard,*scope,"--accept-recentering","--out",root/scope[0])["valid"]
+mixed=deepcopy(risk)
+plan=mixed["documents"][0]["plan"]
+plan.update(plates=[1,2],next_plate=3,next_copy=7)
+plan["copies"].append(dict(plan["copies"][4],extra=True,id=6,xy=[5000,5000],plate=2))
+two=save("mixed-risk.json",mixed)
+assert run("predict",two,"--plate","2")["prediction"]["status"]=="no_risk_detected"
+assert run("export",two,"--plate","2","--out",root/"partial-safe")["partial"]
+for scope in (["--all"],["--plate","1"]):
+    run("export",two,*scope,"--out",root/"rejected",fail=True)
+    assert run("export",two,*scope,"--accept-recentering","--out",root/("accepted"+scope[0]))["valid"]
+plan["copies"][-1]["plate"]=None
+unplaced=save("unplaced-risk.json",mixed)
+run("export",unplaced,"--all","--accept-recentering","--out",root/"rejected",fail=True)
+run("export",unplaced,"--plate","1","--out",root/"rejected",fail=True)
+assert run("export",unplaced,"--plate","1","--accept-recentering","--out",root/"partial-risk")["partial"]
+assert (root/"partial-risk/plate-001.3mf").read_bytes()==(root/"--plate/plate-001.3mf").read_bytes()
 profile["keepouts"][0][1]=64000
 invalid=save("invalid-risk.json",risk)
 assert run("predict",invalid)["prediction"]["status"]=="invalid_source"

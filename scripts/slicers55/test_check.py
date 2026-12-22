@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
-from check import match, read
+from check import match, read, scaled, transform
+from xml.etree.ElementTree import Element
 from profile import MACHINE
 from run import CASES, RELEASES
 
@@ -24,6 +25,27 @@ class CompareTest(unittest.TestCase):
     def test_winding(self):
         with self.assertRaises(AssertionError):
             match(self.a, ("key", self.translated, [(1, 0, 2)]), self.shift)
+
+    def test_scale_identity(self):
+        a = ("key", self.a[1]+[(0.,0.,5.)], self.a[2])
+        def resize(scale):
+            return ("key",[tuple(x*s for x,s in zip(v,scale)) for v in a[1]],a[2])
+        b=resize([1.1]*3)
+        scaled([a,a],[a,b],1)
+        for bad in ([b,b],[b,a],[b],[a,resize([1.,1.1,1.1])],[a,a]):
+            with self.assertRaises(AssertionError):
+                scaled([a,a],bad,1)
+        # A sibling can keep its dimensions while changing pose or topology.
+        for sibling in (("key",[(x+.01,y,z) for x,y,z in a[1]],a[2]),
+                        ("key",a[1],[(0,2,1)]),
+                        ("key",a[1][:-1]+[(.02,0.,5.)],a[2])):
+            with self.assertRaises(AssertionError):
+                scaled([a,a],[sibling,b],1)
+
+    def test_invalid_matrix(self):
+        for first in ("-1","0","NaN","inf","1 1"):
+            with self.assertRaises(AssertionError):
+                transform(self.a[1],Element("item",transform=first+" 0 0 0 1 0 0 0 1 0 0 0"))
 
     def test_vertex(self):
         for last in [(4.01, 2., 0.), self.translated[0], (4., 2., .1)]:
