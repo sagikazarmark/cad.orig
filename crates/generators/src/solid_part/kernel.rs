@@ -193,7 +193,7 @@ impl Build for Document {
 /// leaves a current result. Manufacturing always uses a fresh registered job.
 #[derive(Default)]
 pub struct Evaluation {
-    current: Option<(String, Solid)>,
+    current: Option<(String, Solid, f64)>,
 }
 impl Evaluation {
     pub fn evaluate(&mut self, doc: &Document, force: bool) -> (Trace, Check<f64>) {
@@ -201,12 +201,16 @@ impl Evaluation {
         let old = self.current.take();
         let result = (|| {
             let plan = doc.compile()?;
-            let solid = match old {
-                Some((sig, solid)) if !force && sig == plan.signature => solid,
-                _ => doc.execute(&plan, &mut trace)?,
+            let (solid, volume) = match old {
+                // Presentation changes must skip even the mass-properties query.
+                Some((sig, solid, volume)) if !force && sig == plan.signature => (solid, volume),
+                _ => {
+                    let solid = doc.execute(&plan, &mut trace)?;
+                    let volume = solid.volume();
+                    (solid, volume)
+                }
             };
-            let volume = solid.volume();
-            self.current = Some((plan.signature, solid));
+            self.current = Some((plan.signature, solid, volume));
             Ok(volume)
         })();
         (trace, result)
