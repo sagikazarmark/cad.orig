@@ -141,7 +141,7 @@ fn print_diagnostics(diagnostics: &[Diagnostic]) {
 
 fn run(cli: Cli) -> Checked<()> {
     match cli.command {
-        Command::Solid(action)=>solid::run(action)?,
+        Command::Solid(action) => solid::run(action)?,
         Command::Prepare(action) => prepare::run(action, cli.json)?,
         Command::Project(action) => project::run(action, cli.json)?,
         Command::List => {
