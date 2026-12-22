@@ -65,6 +65,12 @@ pub(super) fn EditComponent(
             .collect::<Vec<_>>()
     });
     let mut preview = use_signal(|| None::<Design>);
+    // Both entry and Preview replace the focused button. Keep Escape
+    // inside the editor, including while a worker reply is outstanding.
+    use_effect(move || {
+        preview.read();
+        crate::part::focus("cancel-component".into());
+    });
     let mut error = use_signal(String::new);
     let candidate =
         move |source: &solid::Document, scope: bool, occurrence: &str| -> Result<Design, String> {

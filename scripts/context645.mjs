@@ -52,6 +52,8 @@ try{
   await p.goto(server.root+'/studio/?parts&debug&model=solid-part');await ready();
   await p.setInputFiles('#import',part);await p.locator('#edit-component:enabled').waitFor();
   await p.click('[data-instance="item-1"]');await ready();
+  await p.getByRole('button',{name:'Duplicate',exact:true}).click();
+  await ready();await p.click('[data-instance="item-1"]');
   const before=await engine();
   const initial=await p.evaluate(()=>builds);
   for(const scope of ['shared','fork']){
