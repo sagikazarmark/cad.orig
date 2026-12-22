@@ -1,0 +1,17 @@
+{
+  "experimental":1,
+  "parameters":[
+    {"id":"w","expr":{"mm":32}},{"id":"d","expr":{"mm":20}},
+    {"id":"h","expr":{"mm":5}},{"id":"a","expr":{"mm":4}},
+    {"id":"b","expr":{"mm":6}},{"id":"x","expr":{"mm":3}},
+    {"id":"y","expr":{"mm":1}}
+  ],
+  "history":[
+    {"id":"blank","label":"Lug stock","op":{"box":["w","d","h"]}},
+    {"id":"pilot","label":"Pilot","op":{"drill":["a","h"]}},
+    {"id":"left","label":"Pilot lug","op":{"bore":["blank","pilot","x","y"]}},
+    {"id":"ream","label":"Large drill","op":{"drill":["b","h"]}},
+    {"id":"right","label":"Clearance lug","op":{"bore":["blank","ream","x","y"]}}
+  ],
+  "roots":["left","right"]
+}

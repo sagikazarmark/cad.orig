@@ -1,0 +1,10 @@
+{
+  "experimental":1,
+  "parameters":[{"id":"s","expr":{"mm":10}},{"id":"gap","expr":{"mm":20}}],
+  "history":[
+    {"id":"one","label":"Stock","op":{"box":["s","s","s"]}},
+    {"id":"two","label":"Shift","op":{"move":["one","gap"]}},
+    {"id":"overlap","label":"Common","op":{"common":["one","two"]}}
+  ],
+  "roots":["overlap"]
+}

@@ -1,0 +1,22 @@
+{
+  "experimental":1,
+  "parameters":[
+    {"id":"w","expr":{"mm":100}},
+    {"id":"d","expr":{"mm":60}},
+    {"id":"h","expr":{"mm":5}},
+    {"id":"r","expr":{"mm":4}},
+    {"id":"dia","expr":{"mm":4.5}},
+    {"id":"inset","expr":{"mm":8}},
+    {"id":"two","expr":{"scalar":2}},
+    {"id":"hw","expr":{"div":["w","two"]}},
+    {"id":"hd","expr":{"div":["d","two"]}},
+    {"id":"x","expr":{"sub":["hw","inset"]}},
+    {"id":"y","expr":{"sub":["hd","inset"]}}
+  ],
+  "history":[
+    {"id":"base","label":"Rounded blank","op":{"round":["w","d","h","r"]}},
+    {"id":"tool","label":"Through drill","op":{"drill":["dia","h"]}},
+    {"id":"cut","label":"Four holes","op":{"pattern":["base","tool","x","y",false]}}
+  ],
+  "roots":["cut"]
+}

@@ -1,0 +1,27 @@
+native:
+    cd ../.. && CARGO_TARGET_DIR="$PWD/experiments/m6/target/native" scripts/verified.sh cargo build --manifest-path experiments/m6/Cargo.toml --release --locked
+
+tests:
+    cd ../.. && CARGO_TARGET_DIR="$PWD/experiments/m6/target/native" scripts/verified.sh cargo test --manifest-path experiments/m6/Cargo.toml --release --locked -- --test-threads=1
+
+worker:
+    cd ../.. && sh experiments/m6/worker.sh
+
+wasm: worker
+    node browser.mjs
+
+bench: native
+    python3 bench.py
+
+check:
+    LD_LIBRARY_PATH="${OCP_LIBS:-${LD_LIBRARY_PATH:-}}" PYTHONDONTWRITEBYTECODE=1 "${PYTHON:-python3}" inspect_outputs.py
+
+summary:
+    python3 summary.py ../../docs/m6/evidence
+
+ci:
+    just tests
+    just bench
+    just wasm
+    just check
+    python3 summary.py results

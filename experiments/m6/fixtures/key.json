@@ -1,0 +1,16 @@
+{
+  "experimental":1,
+  "parameters":[
+    {"id":"w","expr":{"mm":40}},{"id":"d","expr":{"mm":24}},
+    {"id":"h","expr":{"mm":5}},{"id":"dia","expr":{"mm":5}},
+    {"id":"x","expr":{"mm":11}},{"id":"y","expr":{"mm":5}},
+    {"id":"angle","expr":{"deg":90}}
+  ],
+  "history":[
+    {"id":"stock","label":"Blank","op":{"box":["w","d","h"]}},
+    {"id":"tool","label":"Drill","op":{"drill":["dia","h"]}},
+    {"id":"off","label":"Off-axis","op":{"bore":["stock","tool","x","y"]}},
+    {"id":"key","label":"Quarter turn","op":{"turn":["off","angle"]}}
+  ],
+  "roots":["key"]
+}

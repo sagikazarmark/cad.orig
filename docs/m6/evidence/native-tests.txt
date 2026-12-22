@@ -1,0 +1,22 @@
+
+running 8 tests
+test tests::atomic_batch_late_result_undo_and_failure ... ok
+test tests::order_and_deletion ... ok
+test tests::probes ... ok
+test tests::rewire_same_envelope_and_volume ... ok
+test tests::round_trip_and_invalid_files ... ok
+test tests::semantic_reorder_changes_axis_while_display_reorder_preserves_it ... ok
+test tests::shared_blank_reaches_both_roots ... ok
+test tests::units_bounds_and_cycles ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
