@@ -12,13 +12,13 @@ p.setDefaultTimeout(9000);
 const errors=[];
 p.on('pageerror',e=>errors.push(String(e)));
 p.on('dialog',d=>d.accept(d.defaultValue()));
-await p.addInitScript(()=>{
-  Object.defineProperty(navigator,'gpu',{value:undefined});
+await p.addInitScript(webgpu=>{
+  if(!webgpu)Object.defineProperty(navigator,'gpu',{value:undefined});
   window.builds=0;
   window.Worker=class extends Worker{
     postMessage(data,...rest){if(data.kind==='build')builds++;super.postMessage(data,...rest);}
   };
-});
+},process.env.WEBGPU==='1');
 const frames=()=>p.locator('[data-frame]').evaluateAll(nodes=>nodes.map(el=>JSON.parse(el.dataset.frame||'{}')));
 const canvas=p.locator('canvas').first();
 const report={version:browser.version(),traces:[]};

@@ -8,6 +8,12 @@ on:
       - scripts/*45.*
       - scripts/*61.*
       - scripts/*62.*
+      - scripts/*625.*
+      - scripts/*63.*
+      - scripts/*64.*
+      - scripts/adapter.py
+      - scripts/studio_summary.py
+      - docs/m6.4/schema.json
       - docs/m6.2/**
       - web/studio.css
       - docs/m6.1/**

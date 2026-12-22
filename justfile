@@ -354,3 +354,23 @@ studio-snapshots dir:
     SNAPSHOTS=1 just studio-adapter "{{dir}}"
     "${PYTHON:-python3}" scripts/snapshot63.py "{{dir}}/adapter"
     node scripts/measure63.mjs "{{dir}}/poses.json" "{{dir}}/adapter/assembly.json"
+
+studio-profiles dir:
+    SLOTS=1 just studio-snapshots "{{dir}}"
+    node scripts/editor62.mjs "{{dir}}/profiles" profiles
+    "${PYTHON:-python3}" scripts/profiles64.py "{{dir}}/profiles" > "{{dir}}/profiles/geometry.json"
+    node scripts/drafts64.mjs "{{dir}}/adapter/slots.json" "{{dir}}/drafts.json"
+
+studio-bundle dir archive:
+    "${PYTHON:-python3}" scripts/bundle64.py "{{dir}}" "{{archive}}"
+
+studio-artifact archive="Part-Studio-M6.4.zip":
+    #!/usr/bin/env bash
+    set -eu
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    python3 -m zipfile -e "{{archive}}" "$tmp"
+    for file in adapter.py read62.py snapshot63.py profiles64.py offline64.py studio_summary.py verify1.py; do
+        cmp "scripts/$file" "$tmp/scripts/$file"
+    done
+    "${PYTHON:-python3}" -B scripts/offline64.py "$tmp" --geometry
