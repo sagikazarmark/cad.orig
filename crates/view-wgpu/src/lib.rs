@@ -1,4 +1,4 @@
-//! Shared, single-sample CAD renderer. One pipeline owner per GPU device/target format.
+//! Shared CAD renderer. One pipeline owner per GPU device/target format.
 mod geometry;
 mod metrics;
 pub use metrics::{Counters, Metrics, Writes};
@@ -14,6 +14,28 @@ use geometry::{Batches, InstanceData};
 use preview::{Camera, Hit, Scene};
 use wgpu::*;
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Appearance {
+    pub scale: f64,
+    pub msaa: bool,
+    /// Ambient, key, fill and rim weights. None preserves classic shading.
+    pub lights: Option<[f32; 4]>,
+    pub shadow: bool,
+    pub clip_z: Option<f32>,
+}
+
+impl Default for Appearance {
+    fn default() -> Self {
+        Self {
+            scale: 1.,
+            msaa: false,
+            lights: None,
+            shadow: false,
+            clip_z: None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Style {
     pub selected: Option<Hit>,
@@ -27,12 +49,18 @@ struct View {
     transform: [f32; 16],
     selection: [u32; 4],
     flags: [u32; 4],
+    lights: [f32; 4],
+    eye: [f32; 4],
+    plane: [f32; 4],
 }
 
 impl View {
     fn new(camera: &Camera, style: Style) -> Self {
         Self {
             transform: camera.matrix,
+            lights: [0.; 4],
+            eye: [camera.eye[0], camera.eye[1], camera.eye[2], 0.],
+            plane: [0.; 4],
             selection: style
                 .selected
                 .map_or([0; 4], |h| [h.revision, h.part.0, h.instance.0, h.face.0]),
@@ -57,10 +85,20 @@ pub struct Pipeline {
     pending: Counters,
     metrics: Metrics,
     depth: Option<(u32, u32, TextureView)>,
+    multisampled: Option<TextureView>,
+    format: TextureFormat,
+    samples: u32,
+    appearance: Appearance,
+    floor: f32,
+    shadow: RenderPipeline,
 }
 
 impl Pipeline {
     pub fn new(device: &Device, format: TextureFormat) -> Self {
+        Self::with_samples(device, format, 1)
+    }
+
+    fn with_samples(device: &Device, format: TextureFormat, samples: u32) -> Self {
         let shader = device.create_shader_module(ShaderModuleDescriptor {
             label: Some("CAD mesh"),
             source: ShaderSource::Wgsl(include_str!("mesh.wgsl").into()),
@@ -75,7 +113,7 @@ impl Pipeline {
             label: None,
             entries: &[BindGroupLayoutEntry {
                 binding: 0,
-                visibility: ShaderStages::VERTEX,
+                visibility: ShaderStages::VERTEX_FRAGMENT,
                 ty: BindingType::Buffer {
                     ty: BufferBindingType::Uniform,
                     has_dynamic_offset: false,
@@ -128,7 +166,10 @@ impl Pipeline {
                         Default::default()
                     },
                 }),
-                multisample: Default::default(),
+                multisample: MultisampleState {
+                    count: samples,
+                    ..Default::default()
+                },
                 fragment: Some(FragmentState {
                     module: &shader,
                     entry_point: Some("fragment"),
@@ -168,6 +209,11 @@ impl Pipeline {
                 },
             ],
         );
+        let shadow = make(
+            "shadow",
+            PrimitiveTopology::TriangleList,
+            &[position.clone(), instances.clone()],
+        );
         let line = make("line", PrimitiveTopology::LineList, &[position, instances]);
         Self {
             solid,
@@ -178,6 +224,12 @@ impl Pipeline {
             pending: Counters::default(),
             metrics: Metrics::default(),
             depth: None,
+            multisampled: None,
+            samples,
+            format,
+            appearance: Appearance::default(),
+            floor: 0.,
+            shadow,
         }
     }
 
@@ -200,6 +252,7 @@ impl Pipeline {
     ) -> Result<u64, String> {
         let (batches, delta) =
             geometry::upload(device, queue, scene, &self.batches, self.metrics.uncached)?;
+        self.floor = scene.bounds()[0][2];
         self.pending.add(delta);
         batches.metrics(&mut self.metrics);
         self.batches = batches;
@@ -227,27 +280,51 @@ impl Pipeline {
                     depth_or_array_layers: 1,
                 },
                 mip_level_count: 1,
-                sample_count: 1,
+                sample_count: self.samples,
                 dimension: TextureDimension::D2,
                 format: DEPTH,
                 usage: TextureUsages::RENDER_ATTACHMENT,
                 view_formats: &[],
             });
             self.depth = Some((w, h, depth.create_view(&Default::default())));
+            self.multisampled = (self.samples > 1).then(|| {
+                device
+                    .create_texture(&TextureDescriptor {
+                        label: Some("MSAA colour"),
+                        size: Extent3d {
+                            width: w,
+                            height: h,
+                            depth_or_array_layers: 1,
+                        },
+                        mip_level_count: 1,
+                        sample_count: self.samples,
+                        dimension: TextureDimension::D2,
+                        format: self.format,
+                        usage: TextureUsages::RENDER_ATTACHMENT,
+                        view_formats: &[],
+                    })
+                    .create_view(&Default::default())
+            });
         }
-        queue.write_buffer(
-            &self.uniform,
-            0,
-            bytemuck::bytes_of(&View::new(camera, style)),
-        );
+        let mut view = View::new(camera, style);
+        if let Some(weights) = self.appearance.lights {
+            view.flags[2] = 1;
+            view.lights = weights.map(|v| v.clamp(0., 1.));
+        }
+        view.plane[0] = self.floor;
+        if let Some(z) = self.appearance.clip_z {
+            view.flags[3] = 1;
+            view.plane[1] = z;
+        }
+        queue.write_buffer(&self.uniform, 0, bytemuck::bytes_of(&view));
         let mut encoder = device.create_command_encoder(&Default::default());
         {
             let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
                 label: Some("CAD"),
                 color_attachments: &[Some(RenderPassColorAttachment {
-                    view: color,
+                    view: self.multisampled.as_ref().unwrap_or(color),
                     depth_slice: None,
-                    resolve_target: None,
+                    resolve_target: self.multisampled.as_ref().map(|_| color),
                     ops: Operations {
                         load: LoadOp::Clear(Color {
                             r: 0.055,
@@ -268,8 +345,15 @@ impl Pipeline {
                 }),
                 ..Default::default()
             });
-            pass.set_pipeline(&self.solid);
             pass.set_bind_group(0, &self.group, &[]);
+            if self.appearance.shadow
+                && camera.eye[2] > self.floor
+                && self.appearance.clip_z.is_none()
+            {
+                pass.set_pipeline(&self.shadow);
+                self.batches.draw(&mut pass);
+            }
+            pass.set_pipeline(&self.solid);
             self.batches.draw(&mut pass);
             if style.edges {
                 pass.set_pipeline(&self.line);

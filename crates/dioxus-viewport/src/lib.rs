@@ -1,6 +1,9 @@
 //! A Dioxus Web host. Scene identity controls uploads; each mount owns its surface.
 pub use preview::{Hit, Orientation, Pose, Projection, Scene};
 pub use view_wgpu::{Counters, Metrics, Writes};
+mod pacing;
+pub use pacing::{Pacing, Sample};
+pub use view_wgpu::Appearance;
 
 #[cfg(any(target_arch = "wasm32", test))]
 mod gizmo;

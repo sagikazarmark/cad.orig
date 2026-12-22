@@ -1,6 +1,8 @@
 //! A Dioxus Web host. Scene identity controls uploads; each mount owns its surface.
-pub use dioxus_viewport_core::render::{Counters, Metrics, Writes};
+pub use dioxus_viewport_core::render::{Appearance, Counters, Metrics, Writes};
+mod pacing;
 pub use dioxus_viewport_core::{Hit, Orientation, Pose, Projection, Scene};
+pub use pacing::{Pacing, Sample};
 
 #[cfg(all(
     target_arch = "wasm32",

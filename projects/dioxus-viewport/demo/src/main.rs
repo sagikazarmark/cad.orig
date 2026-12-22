@@ -75,6 +75,7 @@ fn app() -> Element {
     let mut selection = use_signal(|| None::<Hit>);
     let mut start = use_signal(|| None::<Geometry>);
     let mut edges = use_signal(|| true);
+    let mut studio = use_signal(|| false);
     let mut snap = use_signal(|| false);
     let mut whole = use_signal(|| false);
     let mut loading = use_signal(|| false);
@@ -150,6 +151,9 @@ fn app() -> Element {
                 }
                 button { disabled: busy, onclick: move |_| for mut view in views { view.write().fit() }, "Fit" }
                 button { aria_pressed: edges(), onclick: move |_| edges.toggle(), "Edges" }
+                if cfg!(feature="default") {
+                    button { aria_pressed: studio(), onclick: move |_| studio.toggle(), "Studio lighting" }
+                }
                 button { aria_pressed: whole(), onclick: move |_| whole.toggle(), "Whole copy" }
                 button { aria_pressed: snap(), disabled: busy, onclick: move |_| snap.toggle(), "Snap" }
                 button { disabled: busy, onclick: move |_| epoch += 1, "Remount" }
@@ -159,6 +163,7 @@ fn app() -> Element {
                 for (i, label) in ["Orbit", "Top", "Front"].into_iter().enumerate() {
                     section { key: "{epoch}-{i}",
                         Viewport {
+                            appearance:dioxus_viewport::Appearance{lights:studio().then_some([0.35,0.55,0.22,0.19]),..Default::default()},
                             mesh: mesh(), camera: views[i], selection,
                             onready: move |info| {
                                 let mut backend = backends[i];

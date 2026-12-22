@@ -14,6 +14,7 @@ pub struct Web {
     surface: Surface<'static>,
     config: SurfaceConfiguration,
     pipe: Pipeline,
+    supports_msaa: bool,
     queue: Queue,
     device: Device,
     diagnostics: String,
@@ -227,6 +228,12 @@ impl Web {
         }
         device.push_error_scope(ErrorFilter::Validation);
         let pipe = Pipeline::new(&device, config.format);
+        let flags = |format| adapter.get_texture_format_features(format).flags;
+        let supports_msaa = flags(config.format).contains(
+            TextureFormatFeatureFlags::MULTISAMPLE_X4
+                | TextureFormatFeatureFlags::MULTISAMPLE_RESOLVE,
+        ) && flags(super::DEPTH)
+            .contains(TextureFormatFeatureFlags::MULTISAMPLE_X4);
         surface.configure(&device, &config);
         let (context, name, adapter) = match info.backend {
             Backend::Gl => {
@@ -264,6 +271,7 @@ impl Web {
             device,
             queue,
             pipe,
+            supports_msaa,
             diagnostics,
             fault,
             context,
@@ -277,6 +285,25 @@ impl Web {
 
     pub fn diagnostics(&self) -> String {
         self.diagnostics.clone()
+    }
+
+    pub fn appearance(&mut self, settings: super::Appearance, pixels: u64) -> u32 {
+        let samples = if settings.msaa && self.supports_msaa && pixels <= 2_000_000 {
+            4
+        } else {
+            1
+        };
+        if samples != self.pipe.samples {
+            let mut next = Pipeline::with_samples(&self.device, self.config.format, samples);
+            next.batches = std::mem::take(&mut self.pipe.batches);
+            next.pending = self.pipe.pending;
+            next.metrics = self.pipe.metrics;
+            next.metrics.total.uniforms.allocations += 1;
+            next.floor = self.pipe.floor;
+            self.pipe = next;
+        }
+        self.pipe.appearance = settings;
+        samples
     }
 
     pub fn set_uncached(&mut self, uncached: bool) {

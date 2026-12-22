@@ -152,7 +152,7 @@ fn pixels() {
     assert_eq!(
         stats.total.uniforms,
         Writes {
-            bytes: 768,
+            bytes: 8 * size_of::<View>() as u64,
             uploads: 8,
             allocations: 1
         }

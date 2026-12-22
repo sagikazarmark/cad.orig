@@ -3,6 +3,28 @@ use super::{Hit, Packet};
 use std::{borrow::Cow, collections::HashMap};
 type Point = [f32; 3];
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Appearance {
+    pub scale: f64,
+    pub msaa: bool,
+    /// Ambient, key, fill and rim weights. None preserves classic shading.
+    pub lights: Option<[f32; 4]>,
+    pub shadow: bool,
+    pub clip_z: Option<f32>,
+}
+
+impl Default for Appearance {
+    fn default() -> Self {
+        Self {
+            scale: 1.,
+            msaa: false,
+            lights: None,
+            shadow: false,
+            clip_z: None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Style {
     pub selected: Option<Hit>,

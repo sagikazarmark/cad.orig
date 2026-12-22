@@ -33,6 +33,10 @@ impl PartialEq for Geometry {
 /// Timings are CPU wall times in ms. Submission does not wait for GPU completion.
 #[derive(Clone, Debug)]
 pub struct Frame {
+    pub css: [f64; 2],
+    pub pixels: [u32; 2],
+    pub samples: u32,
+    pub gesture: bool,
     pub submitted: f64,
     pub submit_ms: f64,
     pub upload_ms: f64,
@@ -68,14 +72,24 @@ impl Surface {
         mesh: Geometry,
         framing: Framing,
         style: Style,
+        appearance: crate::Appearance,
     ) -> Result<Option<(Frame, Screen)>, String> {
         let c = &self.canvas;
         let dpr = web_sys::window().unwrap().device_pixel_ratio();
         let rect = c.get_bounding_client_rect();
-        let [w, h] = [rect.width(), rect.height()].map(|n| (n * dpr).round() as u32);
+        let css = [rect.width(), rect.height()];
+        let scale = (dpr * appearance.scale.clamp(0.5, 1.5))
+            .min(4096. / css[0].max(css[1]))
+            .min((4_000_000. / (css[0] * css[1])).sqrt());
+        let [mut w, h] = css.map(|n| (n * scale).round() as u32);
         if w == 0 || h == 0 {
             return Ok(None);
         }
+        w = w.min(4_000_000 / h);
+        #[cfg(any(feature = "webgpu", feature = "webgl"))]
+        let samples = self.gpu.appearance(appearance, u64::from(w) * u64::from(h));
+        #[cfg(not(any(feature = "webgpu", feature = "webgl")))]
+        let samples = 1;
         if c.width() != w || c.height() != h {
             c.set_width(w);
             c.set_height(h);
@@ -94,6 +108,10 @@ impl Surface {
         let submitted = now();
         Ok(Some((
             Frame {
+                css,
+                pixels: [w, h],
+                samples,
+                gesture: false,
                 submitted,
                 submit_ms: submitted - start,
                 upload_ms,
@@ -216,6 +234,8 @@ fn advance(mut active: Active, ev: &Pointer, release: bool) {
 #[component]
 pub fn Viewport(
     mesh: Geometry,
+    #[props(default)] appearance: crate::Appearance,
+    #[props(default)] inspection_only: bool,
     /// Diagnostic mode, fixed for the lifetime of this mount.
     #[props(default)]
     uncached: bool,
@@ -287,9 +307,9 @@ pub fn Viewport(
             &whole_part,
             &pose,
             &hit,
-            &locked,
+            &(locked, appearance),
         ),
-        move |(mesh, projection, edges, whole_part, pose, mut hit, locked)| {
+        move |(mesh, projection, edges, whole_part, pose, mut hit, (locked, appearance))| {
             let view = framing.write().update(
                 Framing {
                     bounds: mesh.0.bounds(),
@@ -318,24 +338,25 @@ pub fn Viewport(
             // Replace the input, never the scheduled frame. Cancelling RAF on
             // every pointermove starves drawing during a continuous drag.
             let scheduled = latest.peek().is_some();
-            latest.set(Some((mesh, view, style)));
+            latest.set(Some((mesh, view, style, appearance)));
             if scheduled {
                 return;
             }
             pending.set(Some(request_animation_frame(move |_| {
-                let Some((mesh, view, style)) = latest.write().take() else {
+                let Some((mesh, view, style, appearance)) = latest.write().take() else {
                     return;
                 };
                 let result = surface
                     .write()
                     .as_mut()
-                    .map(|s| s.render(mesh, view, style));
+                    .map(|s| s.render(mesh, view, style, appearance));
                 match result {
                     Some(Ok(Some((mut frame, drawn)))) => {
                         if *screen.peek() != Some(drawn) {
                             screen.set(Some(drawn));
                         }
                         frame.pick_ms = pick_time.write().take();
+                        frame.gesture = drag.peek().is_some() || active.peek().is_some() || locked;
                         if let Some(report) = onframe {
                             report.call(frame);
                         }
@@ -449,6 +470,7 @@ pub fn Viewport(
                     if active.peek().is_some() { return advance(active, &ev, true); }
                     if locked || !drag.peek().as_ref().is_some_and(|d| d.id == ev.pointer_id()) { return; }
                     if let Some(d) = drag.write().take()
+                        && !inspection_only && appearance.clip_z.is_none()
                         && d.distance < 4.
                         && let Some(drawn) = drawn
                         && let Some(s) = &*surface.peek()
