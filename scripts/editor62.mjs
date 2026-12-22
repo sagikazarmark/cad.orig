@@ -217,6 +217,14 @@ async function adapter(){
   await formula('p9','0.475mm','signed');
   await formula('p1','150mm','wide');
   await formula('p3','6mm','thick');
+  if(process.env.SLOTS){
+    await press('row-f5');await click(button('Subtract'));await choose('cutter','Obround');
+    await loc('#repeat').check();
+    await dimensions({width:'5mm',length:'12mm',height:'height + 2 * extra',x:'inset - width / 2',y:'-rail',z:'-extra',pitch_x:'width - 2 * inset',pitch_y:'2 * rail'});
+    await apply('slots');
+    await action('Undo','roundAgain');await action('Redo','slotsAgain');
+    assert.equal(log.at(-1).frames.length,8);
+  }
   write('actions.json',{...await p.evaluate(()=>actions),elapsedMs:Date.now()-start});
   for(const [width,height] of [[1440,960],[1280,800],[390,844]]){
     await p.setViewportSize({width,height});
@@ -272,7 +280,7 @@ async function snapshots(){
   assert(fork.parts[0].volume_mm3!==fork.parts[1].volume_mm3);
   await click(button('Attach'));
   await choose('child-anchor','part:v1:datum.xy');
-  const key=await loc('#parent-anchor').evaluate(el=>[...el.options].find(o=>o.value.includes('.tool/f8/1/1:'))?.value);
+  const key=await loc('#parent-anchor').evaluate((el,id)=>[...el.options].find(o=>o.value.includes(`.tool/${id}/1/1:`))?.value,process.env.SLOTS?'f12':'f8');
   assert(key);await choose('parent-anchor',key);
   await click(button('Preview alignment'));await button('Confirm attachment').waitFor();
   assert(await loc('#export').isDisabled());
@@ -285,6 +293,27 @@ async function snapshots(){
   assert.deepEqual(attached.instances[0].pose,free.instances[0].pose);
   await backup('snapshots');await open();await saved();await ready();
   assert.deepEqual((await engine()).manifest.configuration,free.configuration);
+}
+async function profiles(){
+  for(const kind of ['Stepped','Tapered']){
+    await open('&new');await click(button(kind));
+    await fill('dim-head','3mm');await press('part-apply');
+    await p.getByText(/shape.profile/).first().waitFor();
+    await fill('dim-head','8mm');await apply(kind);
+    await open('&new');await make('Box',{width:'40mm',depth:'30mm',height:'6mm'},kind+'Stock');
+    await cut(kind,{diameter:'4mm',head:'8mm',height:'height + 2mm',recess:'3mm',x:'0mm',y:'0mm',z:'-1mm'},kind+'Cut');
+    await shot(kind);
+  }
+  await open('&new');
+  await make('Box',{width:'48mm',depth:'32mm',height:'6mm'},'blank');
+  await make('Obround',{width:'5mm',length:'12mm',height:'8mm'},'tool');
+  await make('Translate',{x:'9mm',y:'-5mm',z:'-1mm'},'shift');
+  await click(button('Mirror'));await choose('axis','X');await fill('dim-offset','1mm');await apply('reflected');
+  await press('row-f1');await click(button('Subtract'));await choose('port-1','f3');
+  await click(button('Add cutter'));await choose('port-2','f4');await apply('pair');
+  await press('row-f3');await fill('dim-x','11mm');await apply('linked');
+  await shot('linked');
+  await reopen('linkedOpen');
 }
 async function slice(){
   await open('&new');
@@ -551,6 +580,7 @@ async function faults(){
 try{
   if(mode==='slice')await slice();
   else if(mode==='adapter')await adapter();
+  else if(mode==='profiles')await profiles();
   else if(mode==='plate')await plate();
   else if(mode==='other')await other();
   else if(['wide','narrow'].includes(mode))await handoff();

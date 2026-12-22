@@ -1,0 +1,876 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "parameters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "expr": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "literal": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number",
+                        "format": "double"
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "mm",
+                          "deg",
+                          "scalar"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "value",
+                      "unit"
+                    ]
+                  }
+                },
+                "required": [
+                  "literal"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "id"
+                    ]
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "binary": {
+                    "type": "object",
+                    "properties": {
+                      "operator": {
+                        "type": "string",
+                        "enum": [
+                          "add",
+                          "sub",
+                          "mul",
+                          "div"
+                        ]
+                      },
+                      "left": {
+                        "$ref": "#/$defs/Expr"
+                      },
+                      "right": {
+                        "$ref": "#/$defs/Expr"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "operator",
+                      "left",
+                      "right"
+                    ]
+                  }
+                },
+                "required": [
+                  "binary"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "symbol",
+          "label",
+          "expr"
+        ]
+      },
+      "maxItems": 64
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "suppressed": {
+            "type": "boolean"
+          },
+          "op": {
+            "description": "Numeric properties name a parameter's sole value port by immutable ID.",
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "box": {
+                    "type": "object",
+                    "properties": {
+                      "width": {
+                        "type": "string"
+                      },
+                      "depth": {
+                        "type": "string"
+                      },
+                      "height": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "width",
+                      "depth",
+                      "height"
+                    ]
+                  }
+                },
+                "required": [
+                  "box"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "rounded_box": {
+                    "type": "object",
+                    "properties": {
+                      "width": {
+                        "type": "string"
+                      },
+                      "depth": {
+                        "type": "string"
+                      },
+                      "height": {
+                        "type": "string"
+                      },
+                      "radius": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "width",
+                      "depth",
+                      "height",
+                      "radius"
+                    ]
+                  }
+                },
+                "required": [
+                  "rounded_box"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "cylinder": {
+                    "type": "object",
+                    "properties": {
+                      "diameter": {
+                        "type": "string"
+                      },
+                      "height": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "diameter",
+                      "height"
+                    ]
+                  }
+                },
+                "required": [
+                  "cylinder"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "description": "Y-major capsule, length is overall including the two half circles.",
+                "type": "object",
+                "properties": {
+                  "obround": {
+                    "type": "object",
+                    "properties": {
+                      "width": {
+                        "type": "string"
+                      },
+                      "length": {
+                        "type": "string"
+                      },
+                      "height": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "width",
+                      "length",
+                      "height"
+                    ]
+                  }
+                },
+                "required": [
+                  "obround"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "description": "Enlarged profile at +Z. Depth includes any cutter overrun.",
+                "type": "object",
+                "properties": {
+                  "stepped": {
+                    "type": "object",
+                    "properties": {
+                      "diameter": {
+                        "type": "string"
+                      },
+                      "head": {
+                        "type": "string"
+                      },
+                      "height": {
+                        "type": "string"
+                      },
+                      "recess": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "diameter",
+                      "head",
+                      "height",
+                      "recess"
+                    ]
+                  }
+                },
+                "required": [
+                  "stepped"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "tapered": {
+                    "type": "object",
+                    "properties": {
+                      "diameter": {
+                        "type": "string"
+                      },
+                      "head": {
+                        "type": "string"
+                      },
+                      "height": {
+                        "type": "string"
+                      },
+                      "recess": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "diameter",
+                      "head",
+                      "height",
+                      "recess"
+                    ]
+                  }
+                },
+                "required": [
+                  "tapered"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "mirror": {
+                    "type": "object",
+                    "properties": {
+                      "input": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "axis": {
+                        "type": "string",
+                        "enum": [
+                          "x",
+                          "y",
+                          "z"
+                        ]
+                      },
+                      "offset": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "input",
+                      "axis",
+                      "offset"
+                    ]
+                  }
+                },
+                "required": [
+                  "mirror"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "translate": {
+                    "type": "object",
+                    "properties": {
+                      "input": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "x": {
+                        "type": "string"
+                      },
+                      "y": {
+                        "type": "string"
+                      },
+                      "z": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "input",
+                      "x",
+                      "y",
+                      "z"
+                    ]
+                  }
+                },
+                "required": [
+                  "translate"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "rotate": {
+                    "type": "object",
+                    "properties": {
+                      "input": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "axis": {
+                        "type": "string",
+                        "enum": [
+                          "x",
+                          "y",
+                          "z"
+                        ]
+                      },
+                      "angle": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "input",
+                      "axis",
+                      "angle"
+                    ]
+                  }
+                },
+                "required": [
+                  "rotate"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "rectangular_pattern": {
+                    "type": "object",
+                    "properties": {
+                      "input": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "pitch_x": {
+                        "type": "string"
+                      },
+                      "pitch_y": {
+                        "type": "string"
+                      },
+                      "count_x": {
+                        "type": "string"
+                      },
+                      "count_y": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "input",
+                      "pitch_x",
+                      "pitch_y",
+                      "count_x",
+                      "count_y"
+                    ]
+                  }
+                },
+                "required": [
+                  "rectangular_pattern"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "union": {
+                    "type": "object",
+                    "properties": {
+                      "left": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "right": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "left",
+                      "right"
+                    ]
+                  }
+                },
+                "required": [
+                  "union"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "difference": {
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "cutters": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "solid",
+                                "pattern"
+                              ]
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "role"
+                          ]
+                        }
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "cutters"
+                    ]
+                  }
+                },
+                "required": [
+                  "difference"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "intersection": {
+                    "type": "object",
+                    "properties": {
+                      "left": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "right": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "left",
+                      "right"
+                    ]
+                  }
+                },
+                "required": [
+                  "intersection"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "suppressed",
+          "op"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 32
+    },
+    "root": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "pattern"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "role"
+      ]
+    }
+  },
+  "required": [
+    "parameters",
+    "history",
+    "root"
+  ],
+  "title": "Document",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Expr": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "literal": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "mm",
+                    "deg",
+                    "scalar"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "unit"
+              ]
+            }
+          },
+          "required": [
+            "literal"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "binary": {
+              "type": "object",
+              "properties": {
+                "operator": {
+                  "type": "string",
+                  "enum": [
+                    "add",
+                    "sub",
+                    "mul",
+                    "div"
+                  ]
+                },
+                "left": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "right": {
+                  "$ref": "#/$defs/Expr"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "operator",
+                "left",
+                "right"
+              ]
+            }
+          },
+          "required": [
+            "binary"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "default": {
+    "parameters": [
+      {
+        "id": "size",
+        "symbol": "size",
+        "label": "Side",
+        "expr": {
+          "literal": {
+            "value": 10.0,
+            "unit": "mm"
+          }
+        }
+      }
+    ],
+    "history": [
+      {
+        "id": "block",
+        "label": "Block",
+        "suppressed": false,
+        "op": {
+          "box": {
+            "width": "size",
+            "depth": "size",
+            "height": "size"
+          }
+        }
+      }
+    ],
+    "root": {
+      "id": "block",
+      "role": "solid"
+    }
+  }
+}

@@ -16,9 +16,9 @@ def run(*args):
     subprocess.run([Path(os.getenv('CARGO_TARGET_DIR','target'))/'release/cad',*args],
                    check=True,stdout=subprocess.DEVNULL,timeout=40)
 
-def replay():
+def replay(mode='adapter'):
     native.mkdir(exist_ok=True)
-    for row in load(root/'adapter.log.json'):
+    for row in load(root/(mode+'.log.json')):
         source=root/(row['name']+'.json')
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)
@@ -113,7 +113,8 @@ if __name__=='__main__':
         cases=[('round',140,5,90.8,0),('pitch',140,5,90.85,0),
                ('signed',140,5,90.85,.475),('wide',150,5,90.85,.475),
                ('thick',150,6,90.85,.475)]
-        if (folder/'slots.step').exists(): cases.append(('slots',150,6,90.85,.475,True))
+        if (folder/'slots.step').exists():
+            cases.extend([('slots',150,6,90.85,.475,True),('roundAgain',150,6,90.85,.475),('slotsAgain',150,6,90.85,.475,True)])
         cases.append(('reopened',150,6,90.85,.475,(folder/'slots.step').exists()))
         report[label]={args[0]:check(folder,*args) for args in cases}
         for offset in [-.475,0]:

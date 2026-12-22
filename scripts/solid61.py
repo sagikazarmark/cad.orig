@@ -27,7 +27,15 @@ def variants():
     docs=root/"designs"
     docs.mkdir()
     assert "solid-part" in run("list")
-    assert json.loads(run("schema","solid-part"))==read(Path("docs/m6.1/schema.json"))
+    schema=json.loads(run("schema","solid-part"))
+    assert schema==read(Path("docs/m6.4/schema.json"))
+    # Removing exactly the four additive cases must recover the entire
+    # frozen schema. Keep the historical golden file untouched.
+    cases=schema['properties']['history']['items']['properties']['op']['oneOf']
+    added={'obround','stepped','tapered','mirror'}
+    assert {case['required'][0] for case in cases[3:7]}==added
+    del cases[3:7]
+    assert schema==read(Path("docs/m6.1/schema.json"))
     traces={}
     for path in sorted(samples.glob("*.replay.json")):
         name=path.name.split(".")[0]

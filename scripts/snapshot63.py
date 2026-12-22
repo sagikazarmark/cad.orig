@@ -33,7 +33,8 @@ def live(tmp):
     path=tmp/'rotated.json'
     path.write_text(json.dumps(rotated))
     frames=lambda f:json.loads(cmd('snapshot','frames',f))
-    name=next(f['key'] for f in frames(path)[0]['frames'] if '.tool/f8/1/1:' in f['key'])
+    member='f12' if (folder/'slots.json').exists() else 'f8'
+    name=next(f['key'] for f in frames(path)[0]['frames'] if f'.tool/{member}/1/1:' in f['key'])
     pair=snap('pair','attach',path,second,'first',name,'part:v1:datum.xy')
     changed=snap('resize','replace',pair,'body',folder/'detached.json')
     snap('cycle','attach',pair,'first',second,name,'part:v1:datum.xy',ok=False)
