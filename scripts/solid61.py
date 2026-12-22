@@ -28,6 +28,10 @@ def variants():
     docs.mkdir()
     assert "solid-part" in run("list")
     schema=json.loads(run("schema","solid-part"))
+    assert schema==read(Path("docs/m6.45/schema.json"))
+    cases=schema['properties']['history']['items']['properties']['op']['oneOf']
+    hole,=[c for c in cases if c['required']==['surface_hole']]
+    cases.remove(hole)
     assert schema==read(Path("docs/m6.4/schema.json"))
     # Removing exactly the four additive cases must recover the entire
     # frozen schema. Keep the historical golden file untouched.

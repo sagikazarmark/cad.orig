@@ -124,8 +124,9 @@ async function param(symbol,value,name){
 async function action(label,name){
   await click(button(label));await ready();await capture(name);
 }
-async function shot(name){
-  await p.waitForFunction(()=>!document.querySelector('section[data-frame]')||
+async function shot(name,display=false){
+  if(display)await p.getByText('Component preview · display only').waitFor();
+  else await p.waitForFunction(()=>!document.querySelector('section[data-frame]')||
     JSON.parse(document.querySelector('section[data-frame]').dataset.frame||'{}')?.revision===JSON.parse(document.querySelector('main').dataset.engine).accepted);
   await p.screenshot({path:root+'/'+name+'.png',fullPage:true});
 }
@@ -281,6 +282,21 @@ async function snapshots(){
   const shared=await state('shared');
   assert.equal(shared.parts.length,1);
   assert.equal(shared.instances.length,2);
+  if(process.env.CONTEXT){
+    await loc('input[name=y]').fill('160');await click(button('Apply'));await ready();
+    await press('edit-component');await press('fork-edit');await fill('component-p1','140mm');
+    await press('preview-component');await loc('#confirm-component:enabled').waitFor();
+    await shot('nuc-context',true);await press('confirm-component');
+    const changed=await state('nuc-fork');
+    assert.equal(changed.parts.length,2);
+    assert.deepEqual(changed.configuration.parameters.definitions[0].component,initial.configuration.parameters.definitions[0].component);
+    await saved();await open();await saved();await ready();
+    assert.deepEqual((await engine()).manifest.configuration,changed.configuration);
+    for(const ext of ['step','stl','3mf']){
+      await choose('format',ext);await download('export','nuc-fork.'+ext);await ready();
+    }
+    return;
+  }
   await press('extract-part');
   await loc('#row-p1').waitFor();await ready();
   await press('row-p1');await fill('part-text','140mm');await apply();
@@ -305,6 +321,17 @@ async function snapshots(){
   assert(await loc('#export').isDisabled());
   await click(button('Confirm attachment'));
   const attached=await state('attached');
+  if(process.env.TABLE&&process.env.SLOTS){
+    await loc('[data-instance="item-1"]').click();
+    await press('edit-component');await press('shared-edit');
+    await loc('label').filter({hasText:/Suppress .*f13/}).locator('input').check();
+    await press('preview-component');
+    await p.getByText(/assembly.anchor/).first().waitFor();
+    assert(await loc('#export').isDisabled());
+    await press('cancel-component');await ready();
+    assert.deepEqual((await engine()).manifest.configuration,attached.configuration);
+    await loc('[data-instance="first"]').click();
+  }
   // Parent is the 140-wide copy at x=20; local tool x=62.
   assert.deepEqual(attached.instances[0].pose.translation,[82,30,-1]);
   await click(button('Detach in place'));
@@ -599,6 +626,10 @@ async function faults(){
 try{
   if(mode==='slice')await slice();
   else if(mode==='adapter')await adapter();
+  else if(mode==='rack')await (await import('./rack645.mjs')).run({
+    open,make,cut,press,click,button,choose,fill,apply,loc,dimensions,action,formula,
+    ready,shot,reopen,engine,write,download,saved,backup,saveLocal,log,root,page:()=>p
+  });
   else if(mode==='profiles')await profiles();
   else if(mode==='plate')await plate();
   else if(mode==='other')await other();
