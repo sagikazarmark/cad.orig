@@ -119,6 +119,13 @@ m55-full:
 
 m55-summary:
     python3 scripts/summary55.py
+    python3 scripts/slicers55/test_check.py
+
+m55-slicers-fetch:
+    python3 scripts/slicers55/run.py fetch
+
+m55-slicers:
+    python3 scripts/slicers55/run.py
 
 legacy-release:
     SLICER_INFO_ONLY=1 sh scripts/check35.sh release

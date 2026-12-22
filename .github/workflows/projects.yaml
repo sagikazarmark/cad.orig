@@ -8,6 +8,7 @@ on:
       - scripts/*45.*
       - scripts/*5.*
       - scripts/packing55/**
+      - scripts/slicers55/**
       - docs/m5.5/evidence/**
       - scripts/verified.sh
       - scripts/occt.*

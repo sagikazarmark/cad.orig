@@ -1,0 +1,774 @@
+{
+  "bambu": {
+    "version": "BambuStudio-02.09.02.65",
+    "url": "https://github.com/bambulab/BambuStudio/releases/download/v02.09.02.65/BambuStudio_ubuntu24.04-v02.09.02.65-20261208142859.AppImage",
+    "sha256": "7a94fed5e851157dd6ec18877a7657dd6d6407284c592736d3144555ed5bc04c",
+    "gui_profile": "Bambu Lab A1 0.4 nozzle",
+    "cases": {
+      "edited": {
+        "input_sha256": "444c2bbbaddd02f794db09b7a35e95a4769331ec72818a8964d4300ab411d23a",
+        "input_resources": 5,
+        "triangles": [
+          8940,
+          6092,
+          6092,
+          4572,
+          4572
+        ],
+        "cli": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "open": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            0.0,
+            -5.246,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "add": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            0.0,
+            -5.246,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "startup": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            0.0,
+            -5.246,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "drag_part_004": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            -18.077649,
+            0.707107,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        }
+      },
+      "a1": {
+        "input_sha256": "a6ba3ba67693d0dfa948c4da078a31b0c487f03b6ad363d4a3fdd16c721a5832",
+        "input_resources": 5,
+        "triangles": [
+          8940,
+          6092,
+          6092,
+          4572,
+          4572
+        ],
+        "cli": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "open": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "add": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        }
+      },
+      "small1": {
+        "input_sha256": "9eeb61da18d6fcc42da1eac2363b4033267732e6a3654bbb0189fd5b8650e974",
+        "input_resources": 3,
+        "triangles": [
+          8940,
+          6092,
+          4572
+        ],
+        "cli": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "open": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003"
+          ],
+          "shift_mm": [
+            53.0,
+            53.0,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "add": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003"
+          ],
+          "shift_mm": [
+            53.0,
+            53.0,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        }
+      },
+      "small2": {
+        "input_sha256": "bad9788000cc06f9667b60e0a41d2c8d986de89f5ec109849cebcc52aa8eaa54",
+        "input_resources": 2,
+        "triangles": [
+          6092,
+          4572
+        ],
+        "cli": {
+          "names": [
+            "part-001",
+            "part-002"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 2.174e-06
+        },
+        "open": {
+          "names": [
+            "part-001",
+            "part-002"
+          ],
+          "shift_mm": [
+            53.0,
+            53.0,
+            0.0
+          ],
+          "max_error_mm": 2.174e-06
+        },
+        "add": {
+          "names": [
+            "part-001",
+            "part-002"
+          ],
+          "shift_mm": [
+            53.0,
+            53.0,
+            0.0
+          ],
+          "max_error_mm": 2.174e-06
+        }
+      },
+      "distinct": {
+        "input_sha256": "914bfde141bb52551e9cccbe99b88163a517882fe4c2df8dda82dee8908b3a39",
+        "input_resources": 3,
+        "triangles": [
+          20,
+          20,
+          20
+        ],
+        "cli": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-3"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        },
+        "open": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-3"
+          ],
+          "shift_mm": [
+            62.5,
+            71.5,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        },
+        "add": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-3"
+          ],
+          "shift_mm": [
+            62.5,
+            71.5,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        }
+      },
+      "shared": {
+        "input_sha256": "a46f69b481dde2ddd661e3e463a3320b1e012d870d52ead3f6ee747abf85debd",
+        "input_resources": 2,
+        "triangles": [
+          20,
+          20,
+          20
+        ],
+        "cli": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-2"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        },
+        "open": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-2"
+          ],
+          "shift_mm": [
+            62.5,
+            71.5,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        },
+        "add": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-2"
+          ],
+          "shift_mm": [
+            62.5,
+            71.5,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        }
+      },
+      "baked": {
+        "input_sha256": "c316d8b2a79b4c21f77e71e42017eb7a681a2e3b9cf8c6b1db5c84e9113dc467",
+        "input_resources": 3,
+        "triangles": [
+          20,
+          20,
+          20
+        ],
+        "cli": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-3"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        },
+        "open": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-3"
+          ],
+          "shift_mm": [
+            62.5,
+            71.5,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        },
+        "add": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-3"
+          ],
+          "shift_mm": [
+            62.5,
+            71.5,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        }
+      }
+    }
+  },
+  "orca": {
+    "version": "OrcaSlicer-2.5.4",
+    "url": "https://github.com/OrcaSlicer/OrcaSlicer/releases/download/v2.5.4/OrcaSlicer_Linux_AppImage_Ubuntu2404_V2.5.4.AppImage",
+    "sha256": "aea86c5739040cec064a9e39b60ed3ac2eaa9e8955d2f5a72a2dc021cb91f594",
+    "gui_profile": "Bambu Lab A1 0.4 nozzle",
+    "cases": {
+      "edited": {
+        "input_sha256": "444c2bbbaddd02f794db09b7a35e95a4769331ec72818a8964d4300ab411d23a",
+        "input_resources": 5,
+        "triangles": [
+          8940,
+          6092,
+          6092,
+          4572,
+          4572
+        ],
+        "cli": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "open": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            0.0,
+            -5.246,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "add": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            0.0,
+            -5.246,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "startup": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            0.0,
+            -5.246,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "drag_part_004": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            -17.655177,
+            -6e-06,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        }
+      },
+      "a1": {
+        "input_sha256": "a6ba3ba67693d0dfa948c4da078a31b0c487f03b6ad363d4a3fdd16c721a5832",
+        "input_resources": 5,
+        "triangles": [
+          8940,
+          6092,
+          6092,
+          4572,
+          4572
+        ],
+        "cli": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "open": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "add": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003",
+            "part-004",
+            "part-005"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        }
+      },
+      "small1": {
+        "input_sha256": "9eeb61da18d6fcc42da1eac2363b4033267732e6a3654bbb0189fd5b8650e974",
+        "input_resources": 3,
+        "triangles": [
+          8940,
+          6092,
+          4572
+        ],
+        "cli": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "open": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003"
+          ],
+          "shift_mm": [
+            53.0,
+            53.0,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        },
+        "add": {
+          "names": [
+            "part-001",
+            "part-002",
+            "part-003"
+          ],
+          "shift_mm": [
+            53.0,
+            53.0,
+            0.0
+          ],
+          "max_error_mm": 5.26e-06
+        }
+      },
+      "small2": {
+        "input_sha256": "bad9788000cc06f9667b60e0a41d2c8d986de89f5ec109849cebcc52aa8eaa54",
+        "input_resources": 2,
+        "triangles": [
+          6092,
+          4572
+        ],
+        "cli": {
+          "names": [
+            "part-001",
+            "part-002"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 2.174e-06
+        },
+        "open": {
+          "names": [
+            "part-001",
+            "part-002"
+          ],
+          "shift_mm": [
+            53.0,
+            53.0,
+            0.0
+          ],
+          "max_error_mm": 2.174e-06
+        },
+        "add": {
+          "names": [
+            "part-001",
+            "part-002"
+          ],
+          "shift_mm": [
+            53.0,
+            53.0,
+            0.0
+          ],
+          "max_error_mm": 2.174e-06
+        }
+      },
+      "distinct": {
+        "input_sha256": "914bfde141bb52551e9cccbe99b88163a517882fe4c2df8dda82dee8908b3a39",
+        "input_resources": 3,
+        "triangles": [
+          20,
+          20,
+          20
+        ],
+        "cli": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-3"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        },
+        "open": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-3"
+          ],
+          "shift_mm": [
+            62.5,
+            71.5,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        },
+        "add": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-3"
+          ],
+          "shift_mm": [
+            62.5,
+            71.5,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        }
+      },
+      "shared": {
+        "input_sha256": "a46f69b481dde2ddd661e3e463a3320b1e012d870d52ead3f6ee747abf85debd",
+        "input_resources": 2,
+        "triangles": [
+          20,
+          20,
+          20
+        ],
+        "cli": {
+          "names": [
+            "key-1",
+            "key-2",
+            null
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        },
+        "open": {
+          "names": [
+            "key-1",
+            "key-2",
+            null
+          ],
+          "shift_mm": [
+            62.5,
+            71.5,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        },
+        "add": {
+          "names": [
+            "key-1",
+            "key-2",
+            null
+          ],
+          "shift_mm": [
+            62.5,
+            71.5,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        }
+      },
+      "baked": {
+        "input_sha256": "c316d8b2a79b4c21f77e71e42017eb7a681a2e3b9cf8c6b1db5c84e9113dc467",
+        "input_resources": 3,
+        "triangles": [
+          20,
+          20,
+          20
+        ],
+        "cli": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-3"
+          ],
+          "shift_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        },
+        "open": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-3"
+          ],
+          "shift_mm": [
+            62.5,
+            71.5,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        },
+        "add": {
+          "names": [
+            "key-1",
+            "key-2",
+            "key-3"
+          ],
+          "shift_mm": [
+            62.5,
+            71.5,
+            0.0
+          ],
+          "max_error_mm": 0.0
+        }
+      }
+    }
+  }
+}
