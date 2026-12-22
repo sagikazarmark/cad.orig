@@ -43,6 +43,25 @@ async function backup(){
 }
 try{
   await start('&parts&new');
+  // Smoke the ordinary entry point on a separate tab with no diagnostics.
+  const plain=await context.newPage();
+  await plain.setViewportSize({width:390,height:844});
+  await plain.goto(server.root+'/studio/?parts&new');
+  await plain.getByRole('button',{name:'Cylinder',exact:true}).click();
+  await plain.locator('#part-apply').click();
+  await plain.locator('#export:enabled').waitFor();
+  await plain.locator('#theme').click();
+  await plain.locator('#row-p1').click();
+  await plain.locator('#part-text').fill('12mm');
+  await plain.locator('#part-apply').click();
+  await plain.locator('#export:enabled').waitFor();
+  assert.equal(await plain.locator('main').getAttribute('data-engine'),'');
+  assert.equal(await plain.locator('.inputs').getAttribute('data-command'),'');
+  const [source]=await Promise.all([plain.waitForEvent('download'),plain.locator('#save').click()]);
+  const design=JSON.parse(fs.readFileSync(await source.path()));
+  assert.equal(design.parameters.parameters[0].expr.literal.value,12);
+  assert.equal(design.parameters.history.length,1);
+  await plain.close();
   await button('Box').click();await click('part-apply');await ready();
   await click('projects');await button('New local project').click();await saved();await click('close-projects');
   await click('row-p1');
@@ -93,7 +112,7 @@ try{
   assert.deepEqual(await backup(),full);
   await start('&parts');assert.deepEqual(await backup(),full);
   const result={processes:4,reader:process.env.READER_DIST?'previous':'current without flag',
-    preservedPlan:true,ime:'52mm',volume:await volume(),documents:full.documents.length,overflow:'rejected, unchanged'};
+    noDebugDiameter:12,preservedPlan:true,ime:'52mm',volume:await volume(),documents:full.documents.length,overflow:'rejected, unchanged'};
   console.log(result);
   fs.writeFileSync(root+'/restart.json',JSON.stringify(result,null,2));
 }finally{

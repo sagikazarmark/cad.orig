@@ -42,7 +42,7 @@ for script in ('verify1.py','read62.py','summary62.py','replay62.py','editor62.m
     files['scripts/'+script]=Path('scripts',script).read_bytes()
 for doc in ('plan','editor','transactions','testing','measurements','tutorial','decision','handoff','upstream/issues'):
     path='docs/m6.2/'+doc+'.md'
-    files[path]=Path(path).read_bytes()
+    files[path]=Path(path).read_text().replace('](evidence','](../../evidence').encode()
 files['docs/m6.2/upstream/alias.rs']=Path('docs/m6.2/upstream/alias.rs').read_bytes()
 files['README.txt']=b"""Part Studio M6.2 | Private synthetic evidence, no binaries
 
@@ -55,6 +55,7 @@ First two commands need coreutils and Python 3.13 only. The last requires
 cadquery-ocp-novtk==8.0.1.1.0 and lib3mf==2.5.0. Keep assertions enabled.
 For fresh command replay use just editor-readers with a disposable copy
 of evidence from a matching built checkout. See docs/m6.2/testing.md.
+Links to earlier milestones and repository files need that checkout.
 
 plate/ and other/ start from blank. wide/ and narrow/ start from fixtures.
 Each *.log.json row names the corresponding .json Design. Null command

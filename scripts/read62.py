@@ -157,7 +157,8 @@ def verify(root):
             for row in json.loads(path.read_text()):
                 name=row['name']
                 if row['error']:
-                    assert row['error']=='build.empty' and not (target/(name+'.step')).exists()
+                    assert row['error']=='build.empty'
+                    assert not any((target/(name+'.'+ext)).exists() for ext in ('step','stl','3mf'))
                     continue
                 results[name]=check(target,name,*expected(name))
             for actual,wrong in [('moved','larger'),('shifted','window'),('diameter','wide')]:

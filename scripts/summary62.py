@@ -17,10 +17,16 @@ for mode in ('plate','other','wide','narrow'):
     states=load(mode+'/parity')
     log=load(mode+'/'+mode+'.log')
     assert len(states)==len(log)==dict(plate=18,other=23,wide=14,narrow=14)[mode]
+    names={r['name'] for r in states}
+    failures={'empty','again','failedOpen'} if mode in ('wide','narrow') else set()
+    assert len(names)==len(states) and {r['name'] for r in states if r['error']}==failures
+    assert set(g[mode])==set(g[mode+'/native'])==names-failures
+    assert sum(r['command'] is not None for r in log)==dict(plate=16,other=17,wide=10,narrow=10)[mode]
     revision=0
     for row,step in zip(states,log):
         name=row['name']
-        assert step['name']==name
+        assert step['name']==name and step['error']==row['error'] and step['volume']==row['volume']
+        assert len(row['frames'])==len(step['frames'])
         if step['command'] is None:revision=0
         else:
             assert step['command']['expected_revision']==revision
@@ -48,6 +54,7 @@ assert f['draftDownloads']==0 and f['recovered']>0
 assert (f['delayedAckVolume'],f['conflictCopyVolume'],f['projectSwitchVolume'])==(600,500,700)
 restart=load('restart')
 assert restart['documents']==8 and restart['processes']==4 and restart['preservedPlan']
+assert restart['noDebugDiameter']==12 and restart['ime']=='52mm'
 assert abs(restart['volume']-7800)<.001
 if (root/'firefox.json').exists():
     firefox=load('firefox')
@@ -81,8 +88,18 @@ assert all(p['entries']==1 and p['inactive']==0 and p['resident']==points[0]['re
 for key in ('jobs','bytes','allocations','resident','entries','capacity','heap'):
     print(key,'→'.join(str(p[key]) for p in points))
 history=load('history')['checkpoints']
-assert [p['cycle'] for p in history]==list(range(0,1001,100))
+assert history[-1]['cycle']>=1000
+assert [p['cycle'] for p in history]==list(range(0,history[-1]['cycle']+1,100))
 assert all(p['active'] is None and (p['undo'],p['redo'])==('64','0') for p in history)
-assert history[-1]['jobs']-history[0]['jobs']==1000
+assert history[-1]['jobs']-history[0]['jobs']==history[-1]['cycle']
+assert all(p['entries']==2 and p['resident']==history[0]['resident'] and
+           p['inactive']==history[0]['inactive'] for p in history)
+for series in (points,history):
+    assert all(p['capacity']==series[0]['capacity'] for p in series)
+    # Compare windows at equivalent states; isolated pending allocations can settle.
+    for metric in ('bytes','allocations'):
+        start=median(p[metric] for p in series[:3])
+        end=median(p[metric] for p in series[-3:])
+        assert 0<end<=1.01*start,(metric,start,end)
 for key in ('jobs','bytes','allocations','resident','entries','capacity','heap'):
     print('full history',key,'→'.join(str(p[key]) for p in history))
