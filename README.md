@@ -1,5 +1,8 @@
 # Part Studio · Rust parametric CAD
 
+**M6.3 · private assembly snapshots** · [Walkthrough](docs/m6.3/guide.md)
+· [Gate](docs/m6.3/plan.md) · [Decision](docs/m6.3/decision.md)
+
 **M6.25 · private editor and viewport** · [Walkthrough](docs/m6.25/guide.md)
 · [Gate](docs/m6.25/plan.md) · [Decision](docs/m6.25/decision.md)
 · [Study card](docs/m6.25/card.md) · [Upstream](docs/m6.25/upstream/issues.md)
