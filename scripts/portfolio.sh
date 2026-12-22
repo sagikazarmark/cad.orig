@@ -14,5 +14,5 @@ app.campaign()
 JS
 cmp <(cut -f1-8 "$dir/portfolio-native.txt") <(cut -f1-8 "$dir/portfolio-wasm.txt")
 cut -f1-8 "$dir/portfolio-native.txt" | sha256sum >&2
-echo -e 'case\tname\tmethod\tplates\tmissing\tbounds_mm\tarea_mm2\trisk\tnative_us\tp95\twasm_us\tp95'
+echo -e 'case\tname\tmethod\tplates\tmissing\tbounds_mm\tarea_mm2\trisk\tnative_us\tnative_p95_us\twasm_us\twasm_p95_us'
 paste "$dir/portfolio-native.txt" <(cut -s -f9-10 "$dir/portfolio-wasm.txt") | grep -v '^pose' | sed 's/[[:space:]]*$//'

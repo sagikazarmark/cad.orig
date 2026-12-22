@@ -1,0 +1,38 @@
+{
+  "studio/studio_bg.wasm": {
+    "before": [
+      9061287,
+      3079084,
+      "3dbecd52ea8321a259fdafe8a3aa3189a137d1076f59d42cc750680346af9d5e"
+    ],
+    "after": [
+      9076509,
+      3085173,
+      "cf628329ec882717c21ddd7dfc8a19d5f496abd64ab389e308c48638c258186a"
+    ]
+  },
+  "cad/cad_worker_bg.wasm": {
+    "before": [
+      23083926,
+      6675404,
+      "369a63c5e74de65c2d8cbefacfb10c5ceb3ebe52bd87c89f3cde527f9ba8b58e"
+    ],
+    "after": [
+      23066726,
+      6675257,
+      "acb6e2f9653641074a16d08fc47267782b3ae7b78071c799ea3165330c9a6679"
+    ]
+  },
+  "studio/app.css": {
+    "before": [
+      280621,
+      43961,
+      "1f3c6fafa8b384d405eb238caeec732f24f1288115a7c839a1b087add339edad"
+    ],
+    "after": [
+      280621,
+      43961,
+      "1f3c6fafa8b384d405eb238caeec732f24f1288115a7c839a1b087add339edad"
+    ]
+  }
+}
