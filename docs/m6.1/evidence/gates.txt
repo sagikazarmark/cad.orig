@@ -59,3 +59,19 @@ Project CLI exchange, redaction, limits, migration and fresh destinations passed
 test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 test result: ok. 63 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.28s
 Plan controls passed: PS1, spill, partial, quantity, rack, stale source, privacy
+
+[combined24]
+Replayed 24 states; 26 negative controls
+Native builds, controls, v1/v2, extraction and stale plan rejection passed
+157.0.8103.78 50 cases, 240 warm jobs, restart passed
+Old reader refusal: IndexedDB record including recovery unchanged
+Studio discovery, failed-intent backup, close/reopen, trap, restart and v2 plan passed
+Matched reimported fork and nominal coupon: OCP, lib3mf, STL, GLB and privacy
+download.saveAs: canceled
+error: recipe `m5-browser` failed on line 55 with exit code 1
+
+[resumed]
+tour passed [scratch path removed]
+IDB atomicity and durability passed: { strict: 15, complete: 6, abort: 9, conflict: 7 }
+Plan controls passed: PS1, spill, partial, quantity, rack, stale source, privacy
+Passed: five copies, collision, undo, local moves, rotation, persistence, CLI replay

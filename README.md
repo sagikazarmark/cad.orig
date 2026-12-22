@@ -1,5 +1,14 @@
 # Part Studio · Rust parametric CAD
 
+[Solid part · five-minute CLI tutorial](docs/m6.1/tutorial.md) ·
+[Modeling contract](docs/m6.1/document.md) · [Commands](docs/m6.1/commands.md) ·
+[Verification](docs/m6.1/testing.md) · [M6.1 decision](docs/m6.1/decision.md) ·
+[Local synthetic examples and geometry (ZIP)](Part-Studio-M6.1.zip)
+
+Author a plate, open case, bracket or another single solid with the same
+linked operations. Studio can preview and export these Designs. Use
+`cad solid` for editing.
+
 Compose a [mounting plate and spacers](docs/m3/relationships.md), configure
 a [split NUC rack](docs/m1/generators/nuc-rackmount.md) or an
 [electronics enclosure](docs/m1/generators/enclosure.md) in a browser or
