@@ -73,6 +73,8 @@ thread_local! {
 impl Job {
     #[wasm_bindgen(constructor)]
     pub fn new(design: &str, rev: u32) -> Result<Job, JsValue> {
+        generators::preflight(design.as_bytes(), 1_048_576)
+            .map_err(|d| JsValue::from(serde_json::json!([d]).to_string()))?;
         let design = serde_json::from_str(design)
             .map_err(|e| JsError::new(&format!("Invalid design document: {e}")))?;
         CACHE

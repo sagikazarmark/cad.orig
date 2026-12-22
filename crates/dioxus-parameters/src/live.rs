@@ -380,7 +380,8 @@ fn catalog_compiles_with_defaults_and_presets() {
     use parameters::Parameters;
     for spec in generators::catalog()
         .into_iter()
-        .filter(|s| s.id != generators::assembly::Document::ID)
+        // Assembly and Solid part never mount a schema-generated editor.
+        .filter(|s| s.id != generators::assembly::Document::ID && s.id != "solid-part")
         .chain(generators::assembly::components())
     {
         let definition = definition(&spec);

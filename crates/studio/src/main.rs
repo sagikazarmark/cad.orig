@@ -381,6 +381,8 @@ fn app() -> Element {
                     assembly::Grid{key:"grid-{form_session}",editor,ready,onfork:fork}
                 } else if rack {
                     assembly::Configurator {editor, ready, onfork:fork}
+                } else if spec.id=="solid-part" {
+                    p { "Read-only preview. Use cad solid to edit and reopen the saved Design." }
                 } else {
                     if let Some([x,y,z])=dimensions{
                         p{class:"mb-3 text-xs font-semibold","{x} × {y} × {z} mm · fits A1 envelope"}

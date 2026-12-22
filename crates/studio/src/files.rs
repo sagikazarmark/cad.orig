@@ -25,6 +25,8 @@ pub async fn load(file: File) -> Result<Design, String> {
         .ok()
         .and_then(|v| v.as_string())
         .ok_or("Could not read the file.")?;
+    generators::preflight(text.as_bytes(), 1_048_576)
+        .map_err(|d| format!("{}: {}", d.path, d.message))?;
     let mut design: Design =
         serde_json::from_str(&text).map_err(|e| format!("Invalid design: {e}"))?;
     dioxus_parameters::normalize_numbers(&mut design.parameters);

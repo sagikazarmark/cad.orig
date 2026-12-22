@@ -74,7 +74,10 @@ fn execute(action: Action) -> Result<Project, String> {
                 return Err("Maximum eight inputs".into());
             }
             let design = |i: usize| {
-                serde_json::from_slice(&bytes(&files[i], DESIGN_BYTES)?)
+                let buf = bytes(&files[i], DESIGN_BYTES)?;
+                generators::preflight(&buf, DESIGN_BYTES)
+                    .map_err(|d| format!("/documents/{i}/design{}: {}", d.path, d.code))?;
+                serde_json::from_slice(&buf)
                     .map_err(|_| format!("/documents/{i}/design: invalid design JSON"))
             };
             let mut p = Project::new(id()?, &name, id()?, "Document 1", design(0)?)

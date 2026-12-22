@@ -101,6 +101,7 @@ impl Project {
         if bytes.len() > PROJECT_BYTES {
             return Err("Project exceeds 9 MiB".into());
         }
+        crate::preflight(bytes, PROJECT_BYTES).map_err(|d| format!("{}: {}", d.path, d.code))?;
         let mut p: Self = serde_json::from_slice(bytes).map_err(|e| {
             let path = serde_json::from_slice::<Value>(bytes)
                 .ok()

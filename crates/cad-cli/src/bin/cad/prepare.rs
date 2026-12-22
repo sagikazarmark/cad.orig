@@ -66,9 +66,11 @@ fn execute(action: Action) -> Result<Value, String> {
         | Action::Export { file, .. } => file,
     };
     let buf = bytes(path, PROJECT_BYTES)?;
+    generators::preflight(&buf, PROJECT_BYTES).map_err(|d| d.message)?;
     let mut project = if matches!(action, Action::Arrange { .. })
         && serde_json::from_slice::<Value>(&buf).is_ok_and(|v| v.get("project_version").is_none())
     {
+        generators::preflight(&buf, generators::project::DESIGN_BYTES).map_err(|d| d.message)?;
         Project::new(
             id()?,
             "Manufacturing",
