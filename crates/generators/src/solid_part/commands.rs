@@ -7,6 +7,45 @@ pub struct Command {
     pub expected_revision: u64,
     pub action: Action,
 }
+impl Command {
+    /// Bounded JSON ingress shared by single-Apply and transcript clients.
+    pub fn parse(bytes: &[u8], single: bool) -> Check<Vec<Self>> {
+        crate::input::scan(bytes, crate::project::DESIGN_BYTES, !single)?;
+        let value: serde_json::Value = serde_json::from_slice(bytes)
+            .map_err(|e| issue("edit.syntax", "", "command", e, "check JSON syntax"))?;
+        let rows = if single {
+            std::slice::from_ref(&value)
+        } else {
+            value.as_array().map(Vec::as_slice).unwrap_or_default()
+        };
+        if !(1..=128).contains(&rows.len()) {
+            return Err(issue(
+                "edit.length",
+                "",
+                "transcript",
+                rows.len(),
+                "use 1–128 commands",
+            ));
+        }
+        rows.iter()
+            .enumerate()
+            .map(|(index, row)| {
+                let prefix = if single {
+                    String::new()
+                } else {
+                    format!("/{index}")
+                };
+                let command: Self = parameters::decode(row).map_err(|mut d| {
+                    d.path = format!("{prefix}{}", d.path);
+                    d.code = "edit.syntax".into();
+                    d
+                })?;
+                check_wire(row, &serde_json::json!(command), &prefix)?;
+                Ok(command)
+            })
+            .collect()
+    }
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Action {

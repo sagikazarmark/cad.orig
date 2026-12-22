@@ -82,11 +82,32 @@ impl<'de> Visitor<'de> for Scan<'_> {
                 return Err(S::Error::custom("large array"));
             }
         }
+        // A project document and its Design must both be named objects.
+        if let Some(rest) = self.path.strip_prefix("/documents/")
+            && rest
+                .strip_suffix("/design")
+                .unwrap_or(rest)
+                .parse::<usize>()
+                .is_ok()
+        {
+            *self.problem = Some(object_required(&self.path));
+            return Err(S::Error::custom("positional project document"));
+        }
         Ok(())
     }
 }
+fn object_required(path: &str) -> Diagnostic {
+    Diagnostic::error(
+        path,
+        "doc.object",
+        "Expected a JSON object with named fields, received an array.",
+    )
+}
 /// Preserve existing syntax diagnostics from the caller's typed decoder.
 pub fn preflight(bytes: &[u8], limit: usize) -> Result<(), Diagnostic> {
+    scan(bytes, limit, false)
+}
+pub(crate) fn scan(bytes: &[u8], limit: usize, transcript: bool) -> Result<(), Diagnostic> {
     if bytes.len() > limit {
         return Err(Diagnostic::error(
             "",
@@ -95,10 +116,16 @@ pub fn preflight(bytes: &[u8], limit: usize) -> Result<(), Diagnostic> {
         ));
     }
     let mut problem = None;
-    let _ = Scan {
+    let result = Scan {
         path: String::new(),
         problem: &mut problem,
     }
     .deserialize(&mut serde_json::Deserializer::from_slice(bytes));
+    if result.is_ok()
+        && !transcript
+        && bytes.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'[')
+    {
+        return Err(object_required(""));
+    }
     problem.map_or(Ok(()), Err)
 }

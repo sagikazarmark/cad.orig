@@ -167,6 +167,52 @@ impl Parameters for Document {
     fn validate(&self) -> Vec<Diagnostic> {
         self.compile().err().into_iter().collect()
     }
+    fn validate_source(&self, source: &serde_json::Value) -> Vec<Diagnostic> {
+        self.compile()
+            .and_then(|_| check_wire(source, &serde_json::json!(self), ""))
+            .err()
+            .into_iter()
+            .collect()
+    }
+}
+
+// Structs also deserialize from sequences, and unit variants from tagged
+// nulls. Require exactly the emitted shape, allowing integer spellings of f64.
+fn check_wire(source: &serde_json::Value, typed: &serde_json::Value, path: &str) -> Check<()> {
+    use serde_json::Value::*;
+    match (source, typed) {
+        (Object(a), Object(b)) if a.len() == b.len() => {
+            for (key, value) in b {
+                if let Some(got) = a.get(key) {
+                    check_wire(got, value, &format!("{path}/{key}"))?;
+                } else {
+                    return Err(issue(
+                        "doc.object",
+                        path,
+                        key,
+                        "missing field",
+                        "use named fields",
+                    ));
+                }
+            }
+        }
+        (Array(a), Array(b)) if a.len() == b.len() => {
+            for (i, (got, value)) in a.iter().zip(b).enumerate() {
+                check_wire(got, value, &format!("{path}/{i}"))?;
+            }
+        }
+        (Number(_), Number(_)) | (String(_), String(_)) | (Bool(_), Bool(_)) => {}
+        _ => {
+            return Err(issue(
+                "doc.encoding",
+                path,
+                "input",
+                "alternate JSON representation",
+                "use named objects and string enum values",
+            ));
+        }
+    }
+    Ok(())
 }
 impl Document {
     pub fn open(d: &Design) -> Check<Self> {

@@ -70,16 +70,7 @@ pub(super) fn run(action: Action) -> Checked<()> {
         ),
     };
     let bytes = project::bytes(&path, 1_048_576).map_err(|s| error("edit.read", s))?;
-    generators::preflight(&bytes, 1_048_576).map_err(|d| vec![d])?;
-    let commands: Vec<Command> = if single {
-        serde_json::from_slice(&bytes).map(|c| vec![c])
-    } else {
-        serde_json::from_slice(&bytes)
-    }
-    .map_err(|e| error("edit.syntax", e.to_string()))?;
-    if !(1..=128).contains(&commands.len()) {
-        return Err(error("edit.length", "Use 1–128 commands"));
-    }
+    let commands = Command::parse(&bytes, single).map_err(|d| vec![d])?;
     let mut session = Session::new(source).map_err(|d| vec![d])?;
     let mut live = Evaluation::default();
     let mut rows = vec![];

@@ -49,6 +49,33 @@ fn analytic_frames_vanish_on_bypass() {
 }
 
 #[test]
+fn positional_objects_and_tagged_nulls_are_not_source() {
+    for (pointer, value) in [
+        ("/history/4/op/difference/target", json!(["blank", "solid"])),
+        ("/root/role", json!({"solid":null})),
+        ("/parameters/0/expr/literal/unit", json!({"mm":null})),
+    ] {
+        let mut d = Design::new(&plate());
+        *d.parameters.pointer_mut(pointer).unwrap() = value;
+        let error = Document::open(&d).unwrap_err();
+        assert_eq!(error.path, pointer);
+        assert_eq!(error.code, "doc.encoding");
+    }
+    assert!(Command::parse(br#"[{"expected_revision":0,"action":"undo"}]"#, false).is_ok());
+    assert!(Command::parse(br#"[[0,"undo"]]"#, false).is_err());
+    assert!(Command::parse(br#"{"expected_revision":0,"action":{"undo":null}}"#, true).is_err());
+    for raw in [
+        r#"[1,"solid-part",1,{}]"#,
+        r#"{"documents":[{"design":[]}]}"#,
+    ] {
+        assert_eq!(
+            crate::preflight(raw.as_bytes(), 256).unwrap_err().code,
+            "doc.object"
+        );
+    }
+}
+
+#[test]
 fn strict_source_and_raw_members() {
     let mut d = Design::new(&plate());
     d.parameters["history"][1]["op"]["cylinder"]["unexpected"] = json!(2);

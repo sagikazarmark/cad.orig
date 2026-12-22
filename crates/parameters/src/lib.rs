@@ -16,6 +16,11 @@ pub trait Parameters: Default + Serialize + DeserializeOwned + JsonSchema {
     fn validate(&self) -> Vec<Diagnostic> {
         vec![]
     }
+    /// Models with a strict wire format can also check the original JSON
+    /// representation (Serde may accept multiple encodings of one value).
+    fn validate_source(&self, _source: &Value) -> Vec<Diagnostic> {
+        self.validate()
+    }
     fn presets() -> Vec<(&'static str, Self)> {
         vec![]
     }
@@ -125,7 +130,7 @@ impl Spec {
                 .map(|(n, p)| (n.into(), Design::new(&p)))
                 .collect(),
             check: |p| match decode::<T>(p) {
-                Ok(t) => t.validate(),
+                Ok(t) => t.validate_source(p),
                 Err(d) => vec![d],
             },
         }
