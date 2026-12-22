@@ -271,6 +271,11 @@ fn app() -> Element {
             class:if modeling{"modeling"},
             "data-theme": theme, "data-engine": info,
             onkeydown:move |event| {
+                if modeling && !draft() && !event.is_composing() && event.modifiers().is_empty() && event.key().to_string()=="/"
+                    && web_sys::window().unwrap().document().unwrap().active_element().is_some_and(|e|!matches!(e.tag_name().as_str(),"INPUT"|"SELECT"|"TEXTAREA")){
+                    event.prevent_default();
+                    part::focus("find-operation".into());
+                }
                 if modeling && !pending && !event.is_composing() && event.modifiers().intersects(Modifiers::CONTROL|Modifiers::META)
                     && event.key().to_string().eq_ignore_ascii_case("z")
                     && web_sys::window().unwrap().document().unwrap().active_element().is_some_and(|e|!matches!(e.tag_name().as_str(),"INPUT"|"TEXTAREA")){

@@ -19,7 +19,7 @@ pub fn click(id: &str) {
         b.click();
     }
 }
-fn focus(id: String) {
+pub fn focus(id: String) {
     let cb = Closure::once_into_js(move || {
         if web_sys::window()
             .unwrap()
@@ -672,7 +672,7 @@ pub fn Workspace(
                 p{class:"text-xs","Session only · Projects → New local project to autosave."}
             }
             fieldset{class:"grid gap-1 my-3",disabled:draft(),aria_label:"Add operation",
-                input{class:"input input-sm w-full",placeholder:"Find operation",aria_label:"Find operation",r#type:"search",value:"{search}",oninput:move |e|search.set(e.value().to_lowercase())}
+                input{id:"find-operation",class:"input input-sm w-full",placeholder:"Find operation  /",aria_label:"Find operation",r#type:"search",value:"{search}",oninput:move |e|search.set(e.value().to_lowercase())}
                 for (title,icon,items) in [("Primitives","◇",&PRIMITIVES[..]),("Transform & pattern","↗",&OPERATIONS[..4]),("Booleans","◩",&OPERATIONS[4..7]),("Dimensions","ƒ",&OPERATIONS[7..])]{
                     if (!blank()||title=="Primitives") && items.iter().any(|k|k.to_lowercase().contains(search.read().as_str())){
                         div{class:"flex flex-wrap gap-1",
@@ -691,7 +691,7 @@ pub fn Workspace(
                     button{class:"btn btn-sm",aria_expanded:"{!collapsed()}",onclick:move |_|collapsed.toggle(),if collapsed(){"Show tree"}else{"Hide tree"}}
                 }
                 fieldset{disabled:draft(),hidden:collapsed(),
-                    input{class:"input input-xs w-full",r#type:"search",aria_label:"Filter history",placeholder:"Filter features or ID",value:"{filter}",oninput:move |e|filter.set(e.value().to_lowercase())}
+                    input{class:"input input-xs w-full",r#type:"search",aria_label:"Filter history",placeholder:"Filter features, parameters or ID",value:"{filter}",oninput:move |e|filter.set(e.value().to_lowercase())}
                     details{open:true,
                     summary{class:"text-xs font-semibold cursor-pointer py-1","Features · {doc.history.len()}"}
                     for feature in doc.history.iter().filter(|f|format!("{} {} {}",f.id,f.label,kind(&f.op)).to_lowercase().contains(filter.read().as_str())){
@@ -715,6 +715,7 @@ pub fn Workspace(
                         details{open:true,
                         summary{class:"text-xs font-semibold cursor-pointer py-1","{title}"}
                         for p in doc.parameters.iter().filter(|p|{
+                            if !format!("{} {} {}",p.id,p.label,p.symbol).to_lowercase().contains(filter.read().as_str()){return false;}
                             let u=uses(&p.id);
                             category==if u.is_empty(){3}else if u.len()>1||doc.parameters.iter().any(|p|u.contains(&p.id)){0}else if matches!(p.expr,Expr::Literal{..}){2}else{1}
                         }){
@@ -746,7 +747,7 @@ pub fn Workspace(
         }
         aside{class:"output border-l border-base-300 p-4",aria_label:"Inspector and export",
             section{class:"grid min-w-0 gap-2 wrap-anywhere",oncompositionstart:move |_|composing.set(true),oncompositionend:move |_|composing.set(false),onkeydown:move |e|{
-                if e.key()==Key::Enter && !e.is_composing() && draft() && web_sys::window().unwrap().document().unwrap().active_element().is_some_and(|e|e.tag_name()=="INPUT"){
+                if e.key()==Key::Enter && !e.is_composing() && !composing() && draft() && web_sys::window().unwrap().document().unwrap().active_element().is_some_and(|e|e.tag_name()=="INPUT" && e.get_attribute("type").as_deref()!=Some("checkbox")){
                     e.prevent_default();ui.submit(None);
                 }
             },
@@ -812,7 +813,7 @@ pub fn Workspace(
                                 div{class:"flex flex-wrap gap-1",
                                     for key in plan.as_ref().unwrap().dependencies[&id].iter().cloned().chain(uses(&id)){
                                         {let label=names(d,[key.clone()]);rsx!{
-                                            button{class:"btn btn-xs",title:"{key}",onclick:move |_|{state.write().select(key.clone());focus(format!("row-{key}"));},"↗ {label}"}
+                                            button{class:"btn btn-xs",title:"{key}",onclick:move |_|{filter.set(String::new());collapsed.set(false);state.write().select(key.clone());focus(format!("row-{key}"));},"↗ {label}"}
                                         }}
                                     }
                                 }
@@ -942,8 +943,10 @@ pub fn Workspace(
                 }
                 if !s.error.is_empty(){p{role:"alert",class:"bg-error text-error-content rounded-field p-2","{s.error}"}}
                 if draft()||blank(){
+                    div{class:"sticky bottom-0 flex gap-2 bg-base-100 py-1 z-1",
                     if draft(){button{id:"part-apply",class:"btn btn-primary btn-sm",onclick:move |_|ui.submit(None),"Apply"}}
                     button{id:"part-cancel",class:"btn btn-sm",onclick:move |_|ui.cancel(),"Cancel"}
+                    }
                 }
                 if !blank(){p{role:"status",class:"text-xs","{s.notice}"}}
                 if !(desk.editor.message)().is_empty(){p{role:"alert","{desk.editor.message}"}}
