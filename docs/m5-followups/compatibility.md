@@ -35,7 +35,8 @@ plate remains available independently. Changing selection, editing a pose
 or profile, undoing or reopening clears acceptance. Source errors still
 block the affected export. The browser test checks the actual screen
 translation, restoration, both downloads and cancellation of acceptance.
-The native test also covers an unplaced copy elsewhere.
+The [native controls](evidence/risk-report.json) include a safe selection
+on a mixed-risk plan. The test also covers an unplaced copy elsewhere.
 
 ```sh
 target/release/cad prepare predict examples/prepare-edited.cadproject.json --plate 1 --json

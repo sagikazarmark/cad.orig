@@ -71,6 +71,7 @@ profile["keepouts"]=[[20000,58000,500,500]]
 hazard=save("hazard.json",risk)
 prediction=run("predict",hazard)["prediction"]
 assert prediction["status"]=="import_risk" and prediction["plates"][0]["violations"][0]["copies"]==[1]
+observations={"hazard":prediction}
 for scope in (["--all"],["--plate","1"]):
     run("export",hazard,*scope,"--out",root/"rejected",fail=True)
     assert run("export",hazard,*scope,"--accept-recentering","--out",root/scope[0])["valid"]
@@ -79,7 +80,10 @@ plan=mixed["documents"][0]["plan"]
 plan.update(plates=[1,2],next_plate=3,next_copy=7)
 plan["copies"].append(dict(plan["copies"][4],extra=True,id=6,xy=[5000,5000],plate=2))
 two=save("mixed-risk.json",mixed)
-assert run("predict",two,"--plate","2")["prediction"]["status"]=="no_risk_detected"
+observations["mixed"]=run("predict",two)["prediction"]
+observations["safe_selected"]=run("predict",two,"--plate","2")["prediction"]
+assert observations["mixed"]["status"]=="import_risk"
+assert observations["safe_selected"]["status"]=="no_risk_detected"
 assert run("export",two,"--plate","2","--out",root/"partial-safe")["partial"]
 for scope in (["--all"],["--plate","1"]):
     run("export",two,*scope,"--out",root/"rejected",fail=True)
@@ -92,8 +96,10 @@ assert run("export",unplaced,"--plate","1","--accept-recentering","--out",root/"
 assert (root/"partial-risk/plate-001.3mf").read_bytes()==(root/"--plate/plate-001.3mf").read_bytes()
 profile["keepouts"][0][1]=64000
 invalid=save("invalid-risk.json",risk)
-assert run("predict",invalid)["prediction"]["status"]=="invalid_source"
+observations["invalid_source"]=run("predict",invalid)["prediction"]
+assert observations["invalid_source"]["status"]=="invalid_source"
 run("export",invalid,"--all","--accept-recentering","--out",root/"rejected",fail=True)
+save("risk-report.json",observations)
 for name in ("subrack","subrack-fork","subrack-coupon","mount"):
     path,r=arrange(name,"examples/"+name+".json")
     if name in ("mount","subrack-coupon"):

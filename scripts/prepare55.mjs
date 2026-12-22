@@ -354,6 +354,32 @@ async function soak(){
     fs.writeFileSync(root+'/soak.json',JSON.stringify(samples,null,1)+'\n');
   }
 }
+// Aggregate only counts and shallow bytes. Heap dumps stay in memory and
+// never go into the evidence directory (they contain the whole document).
+async function heapTypes(cdp){
+  const chunks=[];
+  const chunk=event=>chunks.push(event.chunk);
+  cdp.on('HeapProfiler.addHeapSnapshotChunk',chunk);
+  try{
+    await cdp.send('HeapProfiler.takeHeapSnapshot',{reportProgress:false});
+  }finally{cdp.off('HeapProfiler.addHeapSnapshotChunk',chunk)}
+  const {snapshot,nodes,strings}=JSON.parse(chunks.join(''));
+  const {node_fields:fields,node_types:types}=snapshot.meta;
+  const kind=fields.indexOf('type'),name=fields.indexOf('name'),size=fields.indexOf('self_size');
+  const totals={},watched={};
+  function add(record,key,bytes){
+    const row=record[key]??=[0,0];
+    row[0]++;row[1]+=bytes;
+  }
+  for(let i=0;i<nodes.length;i+=fields.length){
+    const type=types[kind][nodes[i+kind]],label=strings[nodes[i+name]],bytes=nodes[i+size];
+    add(totals,type,bytes);
+    if(['object','native'].includes(type)&&/^(IDBDatabase|IDBTransaction|IDBRequest|Promise|ArrayBuffer|Worker|HTMLButtonElement|EventListener|Map|Set|WeakMap|MutationObserver|WebAssembly.Memory)$/.test(label)){
+      add(watched,label,bytes);
+    }
+  }
+  return {totals,watched};
+}
 async function endurance(){
   const extended=mode==='compaction',control=mode==='control'||extended, periodic=mode==='periodic';
   const samples=[];
@@ -381,6 +407,8 @@ async function endurance(){
     samples.push({i,phase,generation,writes,...memory,stored:current.body.length,previous:current.previous.length,
       revision:current.revision,db:usage.usageBreakdown.find(v=>v.storageType==='indexeddb')?.usage,
       heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,dom:await cdp.send('Memory.getDOMCounters')});
+    if(mode==='heap' && phase==='settled' && [500,5000,10000].includes(i))
+      samples.at(-1).snapshot=await heapTypes(cdp);
     saveLog();
   }
   async function launch(){
@@ -443,15 +471,17 @@ async function endurance(){
     }else{
       // Exactly 500 edit/navigation actions plus save, deletion and recovery probes.
       for(let chunk=0;chunk<5;chunk++){
-        await p.evaluate(async()=>{
+        await p.evaluate(async fast=>{
           for(let j=0;j<10;j++){
             for(const label of ['Rotate 90°','Undo','Duplicate','Undo','Lock','Undo','Plate 2 · 0','Plate 1 · 5','Remove','Undo']){
               const el=[...document.querySelectorAll('#workspace button')].find(el=>el.textContent===label);
               if(!el||el.disabled)throw Error(label);
-              el.click();await new Promise(requestAnimationFrame);
+              el.click();
+              if(fast)await scheduler.yield();
+              else await new Promise(requestAnimationFrame);
             }
           }
-        });
+        },mode==='heap');
         await click('Rotate 90°');await click('Save plan');await committed();
         await click('Undo');await click('Save plan');
         assert.equal((await committed()).body,baseline.body);
@@ -474,7 +504,7 @@ async function endurance(){
   }
 }
 try{
-  await ({tour,risk,bench,soak,sequential:endurance,periodic:endurance,control:endurance,compaction:endurance})[mode]();
+  await ({tour,risk,bench,soak,sequential:endurance,periodic:endurance,control:endurance,compaction:endurance,heap:endurance})[mode]();
   assert.deepEqual(errors,[]);
 }catch(e){
   if(p&&!p.isClosed()){
