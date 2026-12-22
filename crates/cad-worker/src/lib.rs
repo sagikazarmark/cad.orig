@@ -73,13 +73,21 @@ thread_local! {
 impl Job {
     #[wasm_bindgen(constructor)]
     pub fn new(design: &str, rev: u32) -> Result<Job, JsValue> {
+        Self::display(design, rev, false)
+    }
+    pub fn display(design: &str, rev: u32, fine: bool) -> Result<Job, JsValue> {
         generators::preflight(design.as_bytes(), 1_048_576)
             .map_err(|d| JsValue::from(serde_json::json!([d]).to_string()))?;
         let design = serde_json::from_str(design)
             .map_err(|e| JsError::new(&format!("Invalid design document: {e}")))?;
         CACHE
             .with_borrow_mut(|cache| {
-                generators::generate_cached(&design, rev, cad_kit::Quality::Preview, now, cache)
+                let quality = if fine {
+                    cad_kit::Quality::Manufacturing
+                } else {
+                    cad_kit::Quality::Preview
+                };
+                generators::generate_cached(&design, rev, quality, now, cache)
             })
             .map(Job)
             .map_err(|errors| serde_json::json!(errors).to_string().into())

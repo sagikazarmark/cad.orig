@@ -168,7 +168,11 @@ impl State {
         }
     }
 
-    fn apply(&mut self, desk: Desk, blank: bool, action: Option<Action>) -> Result<(), String> {
+    fn prepare(
+        &self,
+        blank: bool,
+        action: Option<Action>,
+    ) -> Result<(String, Command, Option<Document>), String> {
         let mut next = self.selected.clone();
         let mut edits = vec![];
         let mut first = None;
@@ -356,6 +360,11 @@ impl State {
             expected_revision: self.revision,
             action: action.unwrap_or(Action::Batch { edits }),
         };
+        Ok((next, cmd, first))
+    }
+
+    fn apply(&mut self, desk: Desk, blank: bool, action: Option<Action>) -> Result<(), String> {
+        let (next, cmd, first) = self.prepare(blank, action)?;
         let request = if let Some(doc) = first {
             Request::First(doc, projects::new_id())
         } else {
@@ -518,6 +527,60 @@ pub fn Workspace(
     let bound = f.options.existing || f.kind == "Parameter";
     let initial = blank().then(|| initial_values(&f.fields));
     let mut collapsed = use_signal(|| false);
+    let mut preview = use_signal(|| false);
+    let mut isolate = use_signal(|| false);
+    let mut fine = use_signal(|| false);
+    let mut composing = use_signal(|| false);
+    let mut search = use_signal(String::new);
+    let mut related = use_signal(String::new);
+    let crate::views::Settings {
+        mut inspection,
+        mut marker,
+        ..
+    } = use_context();
+    use_drop(move || {
+        inspection.set(None);
+        marker.set(None);
+    });
+    let revision = s.revision;
+    use_effect(use_reactive(&revision, move |_| {
+        marker.set(None);
+        isolate.set(false);
+    }));
+    let trial = if composing() || blank() {
+        None
+    } else if draft() && preview() {
+        s.prepare(false, None)
+            .ok()
+            .and_then(|(_, cmd, _)| {
+                desk.preview_part(&s.expected, Request::Edit(s.session.as_ref()?, cmd))
+                    .ok()
+            })
+            .map(|d| (d, String::from("Temporary draft")))
+    } else if !draft() && isolate() {
+        selected
+            .filter(|f| f.op.role() == Role::Solid)
+            .and_then(|f| {
+                let mut d = doc?.clone();
+                d.root = link(&d, &f.id).ok()?;
+                Some((parameters::Design::new(&d), format!("Isolated {}", f.label)))
+            })
+    } else if fine() && !draft() && desk.editor.engine.can_export() {
+        Some(((desk.editor.design)(), String::from("Fine mesh")))
+    } else {
+        None
+    };
+    let highlight = |key: &str| {
+        let focus = related.read();
+        plan.as_ref().is_some_and(|p| {
+            p.dependencies
+                .get(&*focus)
+                .is_some_and(|deps| deps.contains(key))
+                || p.dependencies
+                    .get(key)
+                    .is_some_and(|deps| deps.contains(&*focus))
+        })
+    };
     rsx! {
         aside{class:"inputs border-r border-base-300 p-4",aria_label:"History and parameters",
             "data-command":if debug{s.receipt.as_str()}else{""},"data-revision":"{s.revision}","data-undo":"{undo}","data-redo":"{redo}",
@@ -530,9 +593,17 @@ pub fn Workspace(
             if !blank() && !desk.editor.library.active(){
                 p{class:"text-xs","Session only · Projects → New local project to autosave."}
             }
-            fieldset{class:"flex flex-wrap gap-1 my-3",disabled:draft(),aria_label:"Add operation",
-                for kind in PRIMITIVES.into_iter().chain(OPERATIONS.into_iter().filter(|_|!blank())){
-                    button{class:"btn btn-sm",onclick:move |_|ui.start(kind),"{kind}"}
+            fieldset{class:"grid gap-1 my-3",disabled:draft(),aria_label:"Add operation",
+                input{class:"input input-sm w-full",placeholder:"Find operation",aria_label:"Find operation",r#type:"search",value:"{search}",oninput:move |e|search.set(e.value().to_lowercase())}
+                for (title,icon,items) in [("Primitives","◇",&PRIMITIVES[..]),("Transform & pattern","↗",&OPERATIONS[..3]),("Booleans","◩",&OPERATIONS[3..6]),("Dimensions","ƒ",&OPERATIONS[6..])]{
+                    if (!blank()||title=="Primitives") && items.iter().any(|k|k.to_lowercase().contains(search.read().as_str())){
+                        div{class:"flex flex-wrap gap-1",
+                            small{class:"w-full font-semibold","{title}"}
+                            for kind in items.iter().copied().filter(|k|k.to_lowercase().contains(search.read().as_str())){
+                                button{class:"btn btn-sm",onclick:move |_|{search.set(String::new());ui.start(kind);},span{aria_hidden:"true","{icon}"}"{kind}"}
+                            }
+                        }
+                    }
                 }
             }
             if let Some(doc)=doc{
@@ -543,8 +614,10 @@ pub fn Workspace(
                 }
                 fieldset{disabled:draft(),hidden:collapsed(),
                     for feature in &doc.history{
-                        {let id=feature.id.clone();rsx!{
-                            button{key:"{id}",id:"row-{id}",class:"part-row",aria_pressed:"{s.selected==id}",onclick:move |_|state.write().select(id.clone()),
+                        {let id=feature.id.clone();let hover=id.clone();let focus=id.clone();rsx!{
+                            button{key:"{id}",id:"row-{id}",title:"{id}",class:"part-row",class:if highlight(&id){"related"},aria_pressed:"{s.selected==id}",
+                                onmouseenter:move |_|related.set(hover.clone()),onmouseleave:move |_|related.set(String::new()),onfocus:move |_|related.set(focus.clone()),onblur:move |_|related.set(String::new()),
+                                onclick:move |_|state.write().select(id.clone()),
                                 "{feature.label}" if doc.root.id==feature.id{" · Output"}
                                 if feature.suppressed{" · Suppressed"}
                                 if !plan.as_ref().unwrap().active.contains(&feature.id){" · Inactive"}
@@ -554,30 +627,58 @@ pub fn Workspace(
                             }
                         }}
                     }
-                    h3{class:"mt-4 mb-2 font-semibold","Parameters"}
-                    for p in &doc.parameters{
-                        {let id=p.id.clone();let display=doc.display_expression(&p.expr).unwrap();rsx!{
-                            button{key:"{id}",id:"row-{id}",class:"part-row",aria_pressed:"{s.selected==id}",onclick:move |_|state.write().select(id.clone()),
+                    h3{id:"dimensions",tabindex:"-1",class:"mt-4 mb-2 font-semibold","Parameters"}
+                    for (category,title) in ["Shared or referenced by formulas","Derived","Single consumer","Unused"].into_iter().enumerate(){
+                        details{open:true,
+                        summary{class:"text-xs font-semibold cursor-pointer py-1","{title}"}
+                        for p in doc.parameters.iter().filter(|p|{
+                            let u=uses(&p.id);
+                            category==if u.is_empty(){3}else if u.len()>1||doc.parameters.iter().any(|p|u.contains(&p.id)){0}else if matches!(p.expr,Expr::Literal{..}){2}else{1}
+                        }){
+                        {let id=p.id.clone();let display=doc.display_expression(&p.expr).unwrap();let (unit,value)=plan.as_ref().unwrap().values[&id];rsx!{
+                            button{key:"{id}",id:"row-{id}",title:"{id}",class:"part-row",class:if highlight(&id){"related"},aria_pressed:"{s.selected==id}",onclick:move |_|state.write().select(id.clone()),
                                 if p.label!=p.symbol{"{p.label} · "} "{p.symbol} = {display}"
+                                small{class:"block","{value} "{suffix(unit)}" · {uses(&id).len()} consumers"}
                             }
+                        }}
                         }}
                     }
                 }
                 details{class:"my-3 text-xs",
                     summary{class:"cursor-pointer","Tool frames · inspection only"}
-                    for (key,frame) in doc.frames().unwrap().into_iter().filter(|(k,_)|k.contains(".tool/")){
-                        p{class:"wrap-anywhere","data-tool-frame":"{key}","{key} · {frame.origin_mm:?} mm"}
+                    button{class:"btn btn-xs",onclick:move |_|marker.set(None),"Clear axes"}
+                    for (key,frame) in doc.frames().unwrap(){
+                        {let label=key.clone();rsx!{
+                        button{class:"block py-1 wrap-anywhere text-left cursor-pointer","data-tool-frame":key.contains(".tool/").then_some(key.clone()),
+                            onclick:move |_|{
+                                marker.set(Some(dioxus_viewport::Marker{origin:frame.origin_mm,axes:frame.axes(),label:label.clone()}));
+                                let mut m=desk.editor.measurement;
+                                if m.peek().active && desk.editor.engine.can_export(){m.write().push(frame.origin_mm,true);}
+                            },
+                            "{key} · {frame.origin_mm:?} mm"}
+                        }}
                     }
                 }
             }
         }
         aside{class:"output border-l border-base-300 p-4",aria_label:"Inspector and export",
-            section{class:"grid min-w-0 gap-2 wrap-anywhere",onkeydown:move |e|{
+            section{class:"grid min-w-0 gap-2 wrap-anywhere",oncompositionstart:move |_|composing.set(true),oncompositionend:move |_|composing.set(false),onkeydown:move |e|{
                 if e.key()==Key::Enter && !e.is_composing() && draft() && web_sys::window().unwrap().document().unwrap().active_element().is_some_and(|e|e.tag_name()=="INPUT"){
                     e.prevent_default();ui.submit(None);
                 }
             },
-                h2{class:"font-semibold text-lg","Inspector"}
+                h2{id:"properties",tabindex:"-1",class:"font-semibold text-lg","Inspector"}
+                if !blank(){
+                    crate::assembly::Measure{editor:desk.editor,ready:desk.editor.engine.can_export()&&!draft()&&!isolate()&&!fine()}
+                    label{class:"text-xs",input{id:"preview-draft",r#type:"checkbox",checked:preview(),onchange:move |e|preview.set(e.checked())}" Preview valid drafts · Apply to keep"}
+                    if !draft() && selected.is_some_and(|f|f.op.role()==Role::Solid){
+                        label{class:"text-xs",input{id:"isolate",r#type:"checkbox",checked:isolate(),onchange:move |e|isolate.set(e.checked())}" Isolate selection · downloads use output"}
+                    }
+                    if let Some((design,label))=trial{
+                        Trial{design,label,fine:fine()}
+                    }
+                    label{class:"text-xs",input{id:"fine",r#type:"checkbox",checked:fine(),onchange:move |e|fine.set(e.checked())}" Fine display mesh · 0.025 mm / 0.12 rad"}
+                }
                 if diagnostics && !blank(){
                     div{role:"alert",class:"rounded-box bg-error text-error-content p-2",
                         for error in serde_json::from_str::<serde_json::Value>(&desk.editor.engine.diagnostics()).unwrap()["diagnostics"].as_array().cloned().unwrap_or_default(){
@@ -610,6 +711,7 @@ pub fn Workspace(
                             if !plan.as_ref().unwrap().dependencies[&id].is_empty(){small{"Inputs: "{names(d,plan.as_ref().unwrap().dependencies[&id].iter().cloned())}}}
                         }
                         if f.kind=="Parameter"||f.kind=="Add parameter"{
+                            if f.kind=="Parameter"{small{"Edit all {uses(&id).len()} consumers. For one field use Local copy on its feature."}}
                             label{"Symbol" input{id:"part-symbol",class:"input input-sm w-full",value:"{f.symbol}",oninput:move |e|ui.change(|f|f.symbol=e.value())}}
                             label{"Expression" input{id:"part-text",class:"input input-sm w-full",value:"{f.text}",oninput:move |e|ui.change(|f|f.text=e.value())}}
                             if let Some(d)=doc{
@@ -730,6 +832,26 @@ pub fn Workspace(
             {children}
         }
     }
+}
+
+// Its own scheduler, worker and Job. The only output is a display mesh.
+#[component]
+fn Trial(design: parameters::Design, label: String, fine: bool) -> Element {
+    let probe = cad_runtime::use_cad_engine();
+    let crate::views::Settings { mut inspection, .. } = use_context();
+    use_drop(move || inspection.set(None));
+    use_effect(use_reactive((&design, &fine), move |(design, fine)| {
+        inspection.set(None);
+        probe.display(design, fine);
+    }));
+    use_effect(use_reactive(&label, move |label| {
+        if probe.display_ready()
+            && let Some(scene) = probe.preview()
+        {
+            inspection.set(Some((dioxus_viewport::Geometry(scene), label)));
+        }
+    }));
+    rsx! {small{role:"status","{label}: {probe.status()}"}}
 }
 
 fn suffix(unit: Unit) -> &'static str {

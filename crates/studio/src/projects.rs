@@ -402,6 +402,22 @@ impl Desk {
         )
     }
 
+    pub fn preview_part(
+        self,
+        expected: &generators::solid_part::editing::Authority,
+        request: generators::solid_part::editing::Request<'_>,
+    ) -> Result<Design, String> {
+        let state = self.library().0;
+        let mut project = state.peek().project.clone();
+        Ok(generators::solid_part::editing::accept(
+            expected,
+            *self.revision_key.peek(),
+            &mut project,
+            request,
+        )?
+        .design)
+    }
+
     pub fn part(
         mut self,
         expected: &generators::solid_part::editing::Authority,
@@ -430,6 +446,7 @@ impl Desk {
         }
         self.editor.import_id += 1;
         self.editor.design.set(accepted.design.clone());
+        self.editor.measurement.set(Default::default());
         if self.library().active() {
             self.library().changed(false);
         }

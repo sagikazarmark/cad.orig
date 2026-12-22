@@ -7878,6 +7878,8 @@ dependencies = [
  "dioxus-parameters",
  "dioxus-viewport",
  "generators",
+ "gloo-events",
+ "gloo-timers 0.3.0",
  "js-sys",
  "parameters",
  "preview",

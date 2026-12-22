@@ -16,6 +16,7 @@
 .studio .actions { flex-wrap:wrap; }
 .modeling .part-row { display:block; width:100%; text-align:left; padding:.45rem; border-radius:.4rem; overflow-wrap:anywhere; cursor:pointer; }
 .modeling .part-row:hover { background:var(--color-base-200); }
+.modeling .part-row.related { box-shadow:inset 4px 0 var(--color-secondary); }
 .modeling .part-row[aria-pressed=true] { background:var(--color-primary); color:var(--color-primary-content); }
 .modeling .output label { min-width:0; }
 .modeling header.blank > :not(.brand, strong) { display:none; }
@@ -80,6 +81,13 @@
 }
 
 @media (max-width: 740px) {
+  .studio.modeling { height:100dvh; min-height:0; padding-bottom:env(safe-area-inset-bottom); }
+  .studio.modeling > article { height:34dvh; flex:none; }
+  .studio.modeling > aside { min-height:0; overflow:auto; flex:1; }
+  .studio.modeling > aside:focus-within { flex:2; }
+  .studio.modeling > article .hint { display:none; }
+  .studio.modeling > footer { position:static; }
+  .studio.modeling > header { max-height:16dvh; overflow:auto; flex:none; }
   .studio {
     display: flex;
     flex-direction: column;

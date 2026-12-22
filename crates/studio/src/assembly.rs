@@ -239,6 +239,16 @@ impl Editor {
                 self.session.write().selected = id.into();
             }
         }
+        if self.design.peek().model == "solid-part"
+            && self.measurement.peek().active
+            && let Some(h) = hit
+            && self.engine.can_export()
+            && self.engine.manifest()["revision"] == h.revision
+        {
+            self.measurement
+                .write()
+                .push(h.position.map(f64::from), false);
+        }
         if self.design.peek().model != Document::ID || self.busy() {
             return;
         }

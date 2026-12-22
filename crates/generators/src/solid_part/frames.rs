@@ -18,6 +18,18 @@ impl From<Rigid> for Frame {
     }
 }
 
+impl Frame {
+    pub fn axes(&self) -> [[f64; 3]; 3] {
+        let [a, b, c] = self.z;
+        let [d, e, f] = self.x;
+        [
+            self.x,
+            [b * f - c * e, c * d - a * f, a * e - b * d],
+            self.z,
+        ]
+    }
+}
+
 impl Document {
     /// Datum and analytic tool-entry frames for the active history.
     /// The frame belongs to the producing feature, in part coordinates

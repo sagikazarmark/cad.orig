@@ -44,18 +44,23 @@ pub async fn load(file: File) -> Result<Design, String> {
 }
 
 pub fn save(design: &Design) -> Result<(), JsValue> {
+    save_text(
+        &format!("{}.json", design.model),
+        &serde_json::to_string_pretty(design).unwrap(),
+    )
+}
+pub fn save_text(name: &str, json: &str) -> Result<(), JsValue> {
     let a: HtmlAnchorElement = web_sys::window()
         .unwrap()
         .document()
         .unwrap()
         .create_element("a")?
         .dyn_into()?;
-    let json = serde_json::to_string_pretty(design).unwrap();
     a.set_href(&format!(
         "data:application/json;charset=utf-8,{}",
-        js_sys::encode_uri_component(&json)
+        js_sys::encode_uri_component(json)
     ));
-    a.set_download(&format!("{}.json", design.model));
+    a.set_download(name);
     a.click();
     Ok(())
 }

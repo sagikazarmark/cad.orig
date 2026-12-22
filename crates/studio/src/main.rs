@@ -48,6 +48,12 @@ fn app() -> Element {
     let catalog = use_hook(generators::catalog);
     let debug = use_hook(|| query().has("debug"));
     let engine = use_cad_engine();
+    use_context_provider(|| views::Settings {
+        appearance: Signal::new(Default::default()),
+        meter: Signal::new(false),
+        inspection: Signal::new(None),
+        marker: Signal::new(None),
+    });
     let parts_enabled = use_hook(|| query().has("parts"));
     let mut blank = use_signal(|| parts_enabled && query().has("new"));
     let draft = use_signal(|| false);
@@ -215,6 +221,9 @@ fn app() -> Element {
         Default::default()
     };
     overlay.locked |= awaiting.is_some();
+    if modeling && ready {
+        overlay.markers = editor.measurement.read().markers();
+    }
     let rejected = failure == Some(FailureKind::Modeling);
     let trace = if debug || rejected {
         engine.diagnostics()

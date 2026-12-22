@@ -8,7 +8,62 @@ use daisy::components::{
 };
 use dioxus::prelude::*;
 use dioxus_viewport::*;
+use gloo_timers::callback::Timeout;
 use serde_json::{Value, json};
+
+#[derive(Clone, Copy)]
+pub struct Settings {
+    pub appearance: Signal<Appearance>,
+    pub meter: Signal<bool>,
+    pub inspection: Signal<Option<(Geometry, String)>>,
+    pub marker: Signal<Option<Marker>>,
+}
+
+#[component]
+fn Quality() -> Element {
+    let Settings {
+        mut appearance,
+        mut meter,
+        ..
+    } = use_context();
+    let a = appearance();
+    let studio = [0.35, 0.55, 0.22, 0.19];
+    rsx! {
+        details{class:"relative",
+            summary{class:"btn btn-sm","View · Quality"}
+            div{class:"absolute left-0 top-full z-10 bg-base-100 shadow-lg rounded-box p-3 grid gap-2 text-sm max-h-[50dvh] overflow-auto w-64",
+                label{input{id:"meter",r#type:"checkbox",checked:meter(),onchange:move |e|meter.set(e.checked())}" FPS · CPU submissions"}
+                div{class:"flex flex-wrap gap-1",
+                    for (preset,scale,msaa,lights) in [("Fast",0.65,false,None),("Balanced",1.,false,Some(studio)),("High",1.25,true,Some(studio)),("Legacy reset",1.,false,None)]{
+                        button{class:"btn btn-xs",onclick:move |_|appearance.set(Appearance{scale,msaa,lights,..Default::default()}),"{preset}"}
+                    }
+                }
+                label{"Resolution ×{a.scale} DPR"
+                    input{id:"resolution",r#type:"range",min:"0.5",max:"1.5",step:"0.05",value:"{a.scale}",oninput:move |e|if let Ok(v)=e.value().parse(){appearance.write().scale=v}}
+                }
+                label{input{id:"msaa",r#type:"checkbox",checked:a.msaa,onchange:move |e|appearance.write().msaa=e.checked()}" 4× MSAA"}
+                small{"Up to 4 MP per view. AA falls back to 1× beyond 2 MP or without resolve support."}
+                div{class:"flex gap-1",
+                    for (name,lights) in [("Classic",None),("Studio",Some(studio)),("Matte",Some([0.48,0.4,0.22,0.]))]{
+                        button{class:"btn btn-xs",aria_pressed:"{lights==a.lights}",onclick:move |_|appearance.write().lights=lights,"{name}"}
+                    }
+                }
+                if let Some(weights)=a.lights {
+                    for (i,key) in ["Ambient","Key","Fill","Rim"].into_iter().enumerate(){
+                        label{"{key} {weights[i]}" input{class:"w-full",r#type:"range",min:"0",max:"1",step:"0.01",value:"{weights[i]}",
+                            oninput:move |e|if let Ok(v)=e.value().parse() && let Some(l)=appearance.write().lights.as_mut(){l[i]=v}
+                        }}
+                    }
+                }
+                label{input{id:"shadow",r#type:"checkbox",checked:a.shadow,onchange:move |e|appearance.write().shadow=e.checked()}" Simulated ground shadow"}
+                label{"Clip above world Z (mm)" input{class:"input input-sm w-full",r#type:"number",placeholder:"Off",value:a.clip_z.map(|z|z.to_string()).unwrap_or_default(),
+                    oninput:move |e|appearance.write().clip_z=e.value().parse::<f32>().ok().filter(|z|z.is_finite())
+                }}
+                small{"Visual only · no cap, shadow or picking while clipped. Clear to reset."}
+            }
+        }
+    }
+}
 
 fn counters(c: Counters) -> Value {
     let writes =
@@ -50,6 +105,7 @@ pub fn Controls(
         nav {
             aria_label: "Viewport",
             class: "flex flex-wrap items-center justify-center gap-2 px-2 py-[9px]",
+            Quality{}
             Join {
                 NativeSelect {
                     id: "orientation", class: "join-item w-28", aria_label: "Standard view",
@@ -114,18 +170,58 @@ pub fn Panel(
     debug: bool,
     onpick: EventHandler<Option<Hit>>,
 ) -> Element {
+    let Settings {
+        appearance,
+        meter,
+        inspection,
+        marker,
+    } = use_context();
+    let mut pacing = use_signal(Pacing::default);
+    let mut idle = use_signal(|| None::<Timeout>);
+    let mut badge = use_signal(|| "Idle".to_owned());
+    let mut details = use_signal(String::new);
+    let mut latest = use_signal(|| None::<Frame>);
+    let reset = move || {
+        idle.set(None);
+        pacing.write().reset();
+        badge.set("Idle".into());
+    };
+    use_hook(move || {
+        std::rc::Rc::new(gloo_events::EventListener::new(
+            &web_sys::window().unwrap().document().unwrap(),
+            "visibilitychange",
+            {
+                let mut reset = reset;
+                move |_| reset()
+            },
+        ))
+    });
+    let mut reset = reset;
+    use_effect(move || {
+        meter();
+        reset();
+    });
     let mut draws = use_signal(|| 0u64);
     let mut bytes = use_signal(|| 0u64);
     let mut data = use_signal(String::new);
     let mut adapter = use_signal(String::new);
     let uncached = use_hook(|| crate::query().has("uncached"));
     let base = mesh.clone();
-    let (mesh, overlay) = editor
+    let (mesh, mut overlay) = editor
         .trial
         .read()
         .as_ref()
         .map(|t| (t.mesh.clone(), t.overlay.clone()))
         .unwrap_or((mesh, overlay));
+    let temporary = inspection();
+    let mesh = temporary.as_ref().map_or(mesh, |t| t.0.clone());
+    if temporary.is_none()
+        && let Some(m) = marker()
+    {
+        overlay.markers.push(m);
+    }
+    let instances = mesh.0.bodies().iter().filter(|b| b.visible).count();
+    let tolerance = mesh.0.bodies().first().and_then(|b| b.tessellation);
     let triangles = mesh
         .0
         .bodies()
@@ -148,12 +244,53 @@ pub fn Panel(
                 }
             }
             if debug { span { hidden: true, class: "adapter", "{adapter}" } }
+            if let Some((_,label))=&temporary {
+                strong{class:"absolute bottom-2 right-2 bg-warning text-warning-content rounded px-2 z-1 pointer-events-none","{label} · display only"}
+            }
+            if meter(){
+                details{class:"absolute top-2 right-2 z-1 text-xs bg-base-100/95 rounded-box p-2 max-h-full max-w-[90%] overflow-auto",
+                    summary{class:"cursor-pointer tabular-nums fps","{badge}"}
+                    p{class:"max-w-60","{adapter}"}
+                    pre{class:"whitespace-pre-wrap","{details}"}
+                    p{"{instances} visible · {triangles} triangles"}
+                    if let Some(t)=tolerance {p{"Mesh {t.linear} mm / {t.angular} rad"}}
+                    p{"Per view · CPU submission, excludes GPU completion and display."}
+                    button{class:"btn btn-xs",onclick:move |_|{
+                        if let Some(f)=latest.peek().as_ref(){
+                            let text=json!({"submitted_ms":f.submitted,"submit_ms":f.submit_ms,"upload_ms":f.upload_ms,"triangles":triangles,"instances":instances,"pixels":f.pixels,"samples":f.samples,"total":counters(f.gpu.total),"reading":badge()}).to_string();
+                            let _=crate::files::save_text("viewport.json",&text);
+                        }
+                    },"Save metrics"}
+                }
+            }
             Viewport {
+                appearance:appearance(),inspection_only:temporary.is_some(),
                 gizmo:overlay.gizmo, markers:overlay.markers, locked:overlay.locked,
                 onmanipulate:move |event|editor.manipulate(event,&base),
                 mesh, selection, camera, orientation, projection, uncached, whole_part: whole, show_edges: edges,
                 onselect: onpick, onready: move |s| adapter.set(s),
                 onframe: move |frame: Frame| {
+                    if *meter.peek() {
+                        let report=pacing.write().submit(frame.submitted,frame.gesture);
+                        if report {
+                            badge.set(pacing.peek().sample().map_or_else(||"Collecting…".into(),|s|format!("{:.1} FPS · {:.1}/{:.1} ms",s.fps,s.median_ms,s.p95_ms)));
+                            let window=pacing.peek().sample().map_or(String::new(),|s|format!("median / p95 · {} frames / {:.0} ms\n",s.frames,s.window_ms));
+                            let [w,h]=frame.pixels;
+                            let [x,y]=frame.css;
+                            let dpr=web_sys::window().unwrap().device_pixel_ratio();
+                            let gpu=frame.gpu;
+                            details.set(format!("{window}{x:.0}×{y:.0} CSS → {w}×{h} · DPR {dpr:.2}\nscale {:.2} · {}× samples\nupload {:.2} · submit {:.2} · pick {:?} ms\n{} uploads · {} cache entries\n{} B estimated buffers",w as f64/x/dpr,frame.samples,frame.upload_ms,frame.submit_ms,frame.pick_ms,gpu.total.geometry.uploads,gpu.entries,gpu.resident_bytes));
+                        }
+                        latest.set(Some(frame.clone()));
+                        if report || idle.peek().is_none(){
+                            let check=move ||{
+                                let now=web_sys::window().unwrap().performance().unwrap().now();
+                                if latest.peek().as_ref().is_some_and(|f|now-f.submitted>=990.){badge.set("Idle".into());}
+                                else {idle.set(Some(Timeout::new(350,move ||badge.set("Idle".into()))));}
+                            };
+                            idle.set(Some(Timeout::new(1000,check)));
+                        }
+                    }
                     if debug {
                         draws += 1;
                         bytes += frame.uploaded;
@@ -167,7 +304,7 @@ pub fn Panel(
                             "uploadMs":frame.upload_ms, "uploaded":frame.uploaded, "totalBytes":bytes(),
                             "submitMs":frame.submit_ms, "pickMs":frame.pick_ms,
                             "hit":frame.selected.map(|h|json!({"part":h.part.0,"instance":h.instance.0,"face":h.face.0})),
-                            "triangles":triangles
+                            "triangles":triangles,"css":frame.css,"pixels":frame.pixels,"samples":frame.samples
                         }).to_string());
                     }
                 },

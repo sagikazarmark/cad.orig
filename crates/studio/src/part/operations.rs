@@ -205,7 +205,24 @@ pub fn insert(
     let role = op.role();
     let feature = Feature {
         id: id.clone(),
-        label: label.into(),
+        label: if matches!(
+            label,
+            "Box"
+                | "Rounded box"
+                | "Cylinder"
+                | "Translate"
+                | "Rotate"
+                | "Rectangular pattern"
+                | "Pattern"
+                | "Placement"
+                | "Union"
+                | "Subtract"
+                | "Intersection"
+        ) {
+            format!("{} {}", label, &id[1..])
+        } else {
+            label.into()
+        },
         op,
         suppressed: false,
     };

@@ -148,3 +148,17 @@ Original code is offered under either [MIT](LICENSE-MIT) or
 Unless you explicitly state otherwise, any contribution intentionally
 submitted for inclusion in the work by you, as defined in the Apache-2.0
 license, shall be dual licensed as above, without additional terms or conditions.
+# Display options
+
+The optional `appearance` property of `Viewport` keeps classic defaults.
+On the wgpu path, set `Appearance { lights: Some([0.35,0.55,0.22,0.19]),
+msaa:true, ..Default::default() }` for adjustable ambient, key, fill and
+rim lighting with a 4× request. The demo has a Studio lighting switch.
+`scale` multiplies DPR (0.5–1.5, 4096 per side, 4 MP per canvas).
+`Frame` reports CSS and backing dimensions, actual samples, and active
+gesture state. Use `Pacing::submit` once per submitted frame per surface;
+reset on visibility change. The optional projected ground silhouette is
+simulated. `clip_z` visually discards fragments above a world height and
+disables picking. `inspection_only` independently disables picks. The
+experimental three-d backend retains its own shaders and sample behavior;
+only backing resolution and interaction guards are shared.

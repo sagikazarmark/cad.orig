@@ -28,6 +28,20 @@ pub fn use_cad_engine() -> CadEngine {
 }
 
 impl CadEngine {
+    /// Dedicated, disposable Studio view. A display-only driver cannot
+    /// subsequently issue export requests, even if its caller retains it.
+    pub fn display(&self, design: Design, fine: bool) {
+        self.update(|d| {
+            d.display = Some(fine);
+            d.scheduler.generate(Some(design), now());
+        });
+    }
+
+    pub fn display_ready(&self) -> bool {
+        let d = self.driver.read();
+        d.display.is_some() && d.scheduler.can_export()
+    }
+
     pub fn set_draft(&self, editing: bool) {
         self.update(|d| d.scheduler.set_draft(editing));
     }
@@ -56,7 +70,9 @@ impl CadEngine {
 
     pub fn export(&self, ext: ExportFormat, part: Option<String>) {
         self.update(|d| {
-            d.scheduler.export(ext, part);
+            if d.display.is_none() {
+                d.scheduler.export(ext, part);
+            }
         });
     }
 
@@ -84,7 +100,8 @@ impl CadEngine {
     }
 
     pub fn can_export(&self) -> bool {
-        self.driver.read().scheduler.can_export()
+        let d = self.driver.read();
+        d.display.is_none() && d.scheduler.can_export()
     }
 
     pub fn diagnostics(&self) -> String {
@@ -151,6 +168,7 @@ struct Metrics {
 
 #[derive(Default)]
 struct Driver {
+    display: Option<bool>,
     stock: Option<(Ticket, Rc<str>)>,
     scheduler: Scheduler,
     worker: Option<Session>,
@@ -181,6 +199,10 @@ impl Driver {
             fields["protocol"] = json!(PROTOCOL);
             if let Some(design) = fields.get_mut("design") {
                 *design = Value::String(design.to_string());
+                if let Some(fine) = self.display {
+                    fields["kind"] = json!("display-v1");
+                    fields["fine"] = json!(fine);
+                }
             }
             let request = js_sys::JSON::parse(&fields.to_string())?;
             self.worker

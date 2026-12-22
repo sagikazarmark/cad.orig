@@ -31,6 +31,18 @@ self.onmessage = async ({data}) => {
             const coupon = cad.smoke().length;
             wasm = instance;
             send({kind: 'ready', coupon});
+        } else if (kind === 'display-v1' && wasm && !job && typeof data.fine === 'boolean') {
+            // Dedicated display worker only. Never assign the export handle.
+            if (!cad.Job.display) return mismatch('display', 'missing');
+            building = true;
+            const temporary = cad.Job.display(design, revision, data.fine);
+            building = false;
+            try {
+                const manifest = temporary.manifest();
+                const start = performance.now();
+                const bytes = temporary.scene(PROTOCOL);
+                send({kind: 'preview', manifest, encoding: performance.now() - start}, bytes);
+            } finally { temporary.free(); }
         } else if (kind === 'build' && wasm) {
             job?.free();
             job = null;
