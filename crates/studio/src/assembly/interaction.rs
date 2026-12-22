@@ -3,7 +3,7 @@
 use super::{Change, Document, Editor};
 use daisy::components::button::{Button, ButtonSize};
 use dioxus::prelude::*;
-use dioxus_parameters::placement::{AttachmentChoice, AttachmentForm};
+use dioxus_parameters::placement::{AttachmentChoice, AttachmentForm, anchor_label};
 use dioxus_viewport::{Geometry, Gizmo, Manipulation, Marker};
 use generators::assembly::v2::Attachment;
 use parameters::Rigid;
@@ -234,7 +234,7 @@ impl Editor {
             overlay.markers.push(Marker {
                 origin: frame.translation(),
                 axes: axes(frame),
-                label: choice.parent_anchor.clone(),
+                label: anchor_label(&choice.parent_anchor).to_owned(),
             });
         }
         match reposition(&start.mesh, &poses) {
@@ -249,7 +249,9 @@ impl Editor {
                     valid: true,
                     text: format!(
                         "{} → {}.{}",
-                        choice.child_anchor, choice.parent, choice.parent_anchor
+                        anchor_label(&choice.child_anchor),
+                        choice.parent,
+                        anchor_label(&choice.parent_anchor)
                     ),
                 }));
             }
@@ -419,7 +421,7 @@ pub(super) fn Tools(mut editor: Editor) -> Element {
             } else {
                 div {class:"flex gap-2 flex-wrap",
                     if let Some(link)=&item.attachment {
-                        p {class:"text-xs wrap-anywhere", "{link.child_anchor} → {link.parent}.{link.parent_anchor}. Edit offset or detach to move freely."}
+                        p {class:"text-xs wrap-anywhere", {anchor_label(&link.child_anchor)} " → {link.parent}." {anchor_label(&link.parent_anchor)} ". Edit offset or detach to move freely."}
                         Button {size:ButtonSize::Sm,disabled:!enabled,onclick:move |_| {
                             let mut doc=editor.doc();
                             let pose=doc.resolve().unwrap()[i];

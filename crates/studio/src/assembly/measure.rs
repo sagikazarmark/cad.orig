@@ -78,7 +78,7 @@ pub fn Measure(mut editor: Editor, ready: bool) -> Element {
                     for (name,anchor) in doc.anchors(index) {
                         {let point=poses[index].compose(anchor).translation();
                         rsx!{ Button {size:ButtonSize::Xs,key:"{name}","data-measure":name.clone(),
-                            onclick:move |_| editor.measurement.write().push(point,true),"{name}"} }}
+                            onclick:move |_| editor.measurement.write().push(point,true),{dioxus_parameters::placement::anchor_label(&name)}} }}
                     }
                 }
                 output {id:"distance",class:"whitespace-pre-line tabular-nums",aria_live:"polite","{m.summary()}"}

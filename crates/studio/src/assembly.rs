@@ -718,7 +718,7 @@ pub fn Instances(mut editor: Editor, mesh: Option<Geometry>) -> Element {
                             "{item.name}"
                             small {class:"font-normal text-xs","{item.definition} · {item.id}" if reference {" · reference"}}
                             if let Some(link)=&item.attachment {
-                                small {class:"text-xs", "↳ {link.parent}.{link.parent_anchor}"}
+                                small {class:"text-xs", "↳ {link.parent}." {dioxus_parameters::placement::anchor_label(&link.parent_anchor)}}
                             }
                         }
                     }

@@ -254,10 +254,17 @@ impl AttachmentChoice {
     }
 }
 
+/// The version and producer digest remain in the bound value.
+pub fn anchor_label(key: &str) -> &str {
+    key.strip_prefix("part:v1:")
+        .and_then(|s| s.split(':').next())
+        .unwrap_or(key)
+}
+
 fn anchor_options(anchors: &[String]) -> Vec<NativeSelectOption<String>> {
     anchors
         .iter()
-        .map(|name| NativeSelectOption::new(name.clone(), name).form_value(name))
+        .map(|name| NativeSelectOption::new(name.clone(), anchor_label(name)).form_value(name))
         .collect()
 }
 
