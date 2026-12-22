@@ -172,20 +172,9 @@
           "binary": {
             "operator": "mul",
             "left": {
-              "binary": {
-                "operator": "mul",
-                "left": {
-                  "literal": {
-                    "value": -1.0,
-                    "unit": "scalar"
-                  }
-                },
-                "right": {
-                  "literal": {
-                    "value": 2.0,
-                    "unit": "scalar"
-                  }
-                }
+              "literal": {
+                "value": -2.0,
+                "unit": "scalar"
               }
             },
             "right": {
@@ -204,20 +193,9 @@
           "binary": {
             "operator": "mul",
             "left": {
-              "binary": {
-                "operator": "mul",
-                "left": {
-                  "literal": {
-                    "value": -1.0,
-                    "unit": "scalar"
-                  }
-                },
-                "right": {
-                  "literal": {
-                    "value": 2.0,
-                    "unit": "scalar"
-                  }
-                }
+              "literal": {
+                "value": -2.0,
+                "unit": "scalar"
               }
             },
             "right": {

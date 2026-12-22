@@ -213,3 +213,40 @@ profile-viewport:
 
 viewport-workflows:
     actionlint .github/workflows/viewport.yaml projects/dioxus-viewport/.github/workflows/*.yaml
+
+solid-contract:
+    cargo test --locked --release -p generators -p cad-runtime -p dioxus-parameters
+    cargo check --locked --release --target wasm32-unknown-unknown -p generators
+
+solid-replay dir: m5-cli
+    python3 scripts/solid61.py "{{dir}}" replay
+
+solid-native dir:
+    scripts/verified.sh cargo test --locked --release -p generators --features kernel solid_part
+    python3 scripts/solid61.py "{{dir}}" native
+    scripts/verified.sh cargo run --locked --release -p generators --features kernel --example solid61 -- "{{dir}}" > "{{dir}}/native.json"
+
+solid-worker dir:
+    sh scripts/ui.sh studio
+    sh scripts/worker.sh
+    node scripts/solid61.mjs "{{dir}}"
+    node scripts/storage61.mjs "{{dir}}"
+    ACTION=clippy sh scripts/worker.sh
+
+solid-readers dir:
+    "${PYTHON:-python3}" scripts/verify61.py "{{dir}}" > "{{dir}}/geometry.json"
+    python3 scripts/summary61.py "{{dir}}"
+
+solid-summary:
+    python3 scripts/summary61.py docs/m6.1/evidence
+
+solid-full dir:
+    just solid-contract project-lint
+    just solid-replay "{{dir}}"
+    just solid-native "{{dir}}"
+    just solid-worker "{{dir}}"
+    just solid-readers "{{dir}}"
+    just project-native m5-native m5-examples m55-native follow-packing
+    env -u RESULTS just project-browser m5-browser m5-storage m55-browser
+    RESULTS="{{dir}}/risk" just follow-risk
+    just project-summary m5-summary m55-summary follow-summary solid-summary

@@ -1,0 +1,11 @@
+{
+  "expected_revision": 0,
+  "action": {
+    "batch": {
+      "edits": [
+        {"add":{"parameter":{"id":"one","symbol":"one","label":"One row","expr":{"literal":{"unit":"scalar","value":1}}}}},
+        {"properties":{"id":"array","op":{"rectangular_pattern":{"input":{"id":"first","role":"solid"},"pitch_x":"px","pitch_y":"py","count_x":"two","count_y":"one"}}}}
+      ]
+    }
+  }
+}

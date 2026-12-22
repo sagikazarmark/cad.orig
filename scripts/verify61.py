@@ -33,6 +33,9 @@ def spec(name):
         b=(-12,-20,0,12,20,5)
         volume=4800-20*pi
         axes=[("z",-5,11,2,0,5)]
+    elif name=="turn":
+        b=(0,-10,-5,5,0,5)
+        volume=500
     elif name in ("common","long","same"):
         x={"common":0,"long":145,"same":-5}[name]
         width=10 if name=="same" else 5
@@ -43,14 +46,15 @@ def spec(name):
         volume=450*pi
         axes=[("z",0,0,r,0,6) for r in [5,10]]
     else:
-        assert name in ("plate","wide","diameter","suppressed","restored","swapped","renamed","undo","redo")
-        w=100 if name=="plate" else 120
-        r=2.25 if name in ("plate","wide") else 3
+        assert name in ("plate","wide","diameter","suppressed","restored","swapped","renamed","undo","redo","row","nested")
+        w=100 if name in ("plate","row","nested") else 120
+        r=2.25 if w==100 or name=="wide" else 3
         b=(-w/2,-30,0,w/2,30,5)
-        volume=5*(60*w-(4-pi)*16-(0 if name=="suppressed" else 4*pi*r*r))
+        count=0 if name=="suppressed" else 2 if name=="row" else 4
+        volume=5*(60*w-(4-pi)*16-count*pi*r*r)
         for i,j in product((-1,1),repeat=2):
             axes.append(("z",i*(w/2-4),26*j,4,0,5))
-            if name!="suppressed":
+            if count==4 or (count==2 and j==-1):
                 axes.append(("z",i*(w/2-8),22*j,r,0,5))
     for axis,x,y,r,lo,hi in axes:
         if r>=4 and name!="ring" or r==10: continue
@@ -96,7 +100,7 @@ def check(folder,name):
     meshes,items,_=v.package(data,wrapper)
     (part,pose),=items
     assert part=="root" and len(meshes)==1
-    v.close(pose,(*v.IDENTITY[:9],*(max(0,-x) for x in b[:3])),.05)
+    v.close(pose,(*v.IDENTITY[:9],max(0,-b[0]),max(0,-b[1]),-b[2]),.05)
     points,faces=meshes[part]
     v.close(v.bounds(points),b,.05)
     rims(points,axes)
@@ -129,7 +133,7 @@ def verify(target):
         if name=="wide":
             reject(axes_check,results[name]["cylinders"],spec("diameter")[2])
             reject(rims,points,spec("diameter")[2])
-    assert len(results)==20
+    assert len(results)==23
     meshes,items,_=v.package((folder/"planned.3mf").read_bytes(),wrapper)
     (part,pose),=items
     assert part=="part-001" and len(meshes)==1

@@ -1,6 +1,6 @@
 """Rebuild the corpus only through the public CLI. Synthetic inputs only."""
 from pathlib import Path
-import json, os, subprocess, sys, time
+import json, os, subprocess, sys
 
 root = Path(sys.argv[1])
 samples = Path("examples/solid")
@@ -49,6 +49,9 @@ def variants():
             assert plan["signature"]==rows[-1]["signature"]
     assert [r["work"]["kernel_calls"] for r in traces["plate.edits"]][4:]==[0]*4
     save(root/"replay.json",traces)
+    for name,base in [("row","plate"),("nested","row"),("turn","common")]:
+        run("solid","apply",docs/(base+".json"),samples/(name+".apply.json"),"--out",root/name)
+        save(docs/(name+".json"),read(root/name/"design.json"))
     run("solid","apply",docs/"common.json",samples/"disjoint.apply.json","--out",root/"bad")
     run("solid","apply",root/"bad/design.json",samples/"repair.apply.json","--out",root/"repair")
     assert read(root/"repair/design.json")==read(docs/"common.json")
@@ -68,6 +71,8 @@ def variants():
         errors[name]=code
     for key,source,changes,code in [
         ("flat","common",{"side":0},"shape.span"),("radius","plate",{"radius":30},"shape.radius"),
+        ("small-radius","plate",{"radius":.0499999},"shape.radius"),
+        ("huge","plate",{"two":1e300},"param.range"),
         ("diam","ring",{"outer":0.09},"shape.span"),("collapsed","case",{"wall":25},"shape.span"),
         ("far","key",{"x":2000},"budget.work"),("angle","key",{"angle":3601},"shape.angle"),
         ("count","plate",{"two":9999},"pattern.range"),("fraction","plate",{"two":1.5},"pattern.range"),

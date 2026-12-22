@@ -1,0 +1,11 @@
+{
+  "expected_revision": 0,
+  "action": {
+    "batch": {
+      "edits": [
+        {"insert":{"feature":{"id":"rows","label":"Repeat row","suppressed":false,"op":{"rectangular_pattern":{"input":{"id":"array","role":"pattern"},"pitch_x":"px","pitch_y":"py","count_x":"one","count_y":"two"}}}}},
+        {"rewire":{"id":"holes","port":{"cutter":{"index":0}},"source":{"id":"rows","role":"pattern"}}}
+      ]
+    }
+  }
+}

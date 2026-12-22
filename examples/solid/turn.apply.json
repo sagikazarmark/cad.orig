@@ -1,0 +1,12 @@
+{
+  "expected_revision": 0,
+  "action": {
+    "batch": {
+      "edits": [
+        {"add":{"parameter":{"id":"angle","symbol":"angle","label":"Turn","expr":{"literal":{"unit":"deg","value":90}}}}},
+        {"insert":{"feature":{"id":"turned","label":"Rotate along X","suppressed":false,"op":{"rotate":{"input":{"id":"overlap","role":"solid"},"axis":"x","angle":"angle"}}}}},
+        {"root":{"source":{"id":"turned","role":"solid"}}}
+      ]
+    }
+  }
+}

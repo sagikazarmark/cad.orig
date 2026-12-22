@@ -6,6 +6,8 @@ on:
       - Cargo.*
       - rust-toolchain.toml
       - scripts/*45.*
+      - scripts/*61.*
+      - docs/m6.1/**
       - scripts/*5.*
       - scripts/packing55/**
       - scripts/slicers55/**
@@ -38,3 +40,6 @@ jobs:
       - run: just m5-native m5-examples m5-summary
       - run: just m55-native m55-packing m55-summary
       - run: just follow-packing follow-summary
+      - run: just solid-contract solid-summary
+      - run: just solid-replay out/solid-ci
+      - run: just solid-native out/solid-ci
