@@ -2,6 +2,7 @@ use dioxus::{html::FileData, prelude::*};
 use dioxus_viewport::prelude::*;
 use glam::{Mat3, Vec3};
 use std::sync::Arc;
+mod compare;
 
 const LIMIT: u64 = 4 * 1024 * 1024;
 const PRESETS: [Orientation; 3] = [Orientation::Isometric, Orientation::Top, Orientation::Front];
@@ -70,6 +71,7 @@ async fn load(file: FileData) -> Result<Geometry, String> {
 }
 
 fn app() -> Element {
+    let mut comparing = use_signal(|| false);
     let sample = use_hook(|| copies(Mesh::fixed()).unwrap());
     let mut mesh = use_signal(|| sample.clone());
     let mut selection = use_signal(|| None::<Hit>);
@@ -133,6 +135,10 @@ fn app() -> Element {
         main {
             header {
                 h1 { "Dioxus " span { "Viewport" } }
+                if cfg!(feature="default") {
+                    button{disabled:busy,onclick:move |_|comparing.toggle(),if comparing(){"Return to viewer"}else{"Compare"}}
+                }
+                if !comparing(){
                 label { class: "open", "Open binary STL"
                     input { r#type: "file", accept: ".stl", disabled: busy,
                         onchange: move |event| async move {
@@ -144,7 +150,9 @@ fn app() -> Element {
                     }
                 }
                 button { disabled: busy, onclick: move |_| update(Ok(sample.clone())), "Sample" }
+                }
             }
+            if comparing(){compare::Compare{}}else{
             nav {
                 for preset in [Orientation::Isometric, Orientation::Top, Orientation::Front, Orientation::Side] {
                     button { disabled: busy, onclick: move |_| views[0].set(Pose::oriented(preset)), "{preset:?}" }
@@ -163,7 +171,7 @@ fn app() -> Element {
                 for (i, label) in ["Orbit", "Top", "Front"].into_iter().enumerate() {
                     section { key: "{epoch}-{i}",
                         Viewport {
-                            appearance:dioxus_viewport::Appearance{lights:studio().then_some([0.35,0.55,0.22,0.19]),..Default::default()},
+                            appearance:dioxus_viewport::Appearance{views:3,lights:studio().then_some([0.35,0.55,0.22,0.19]),..Default::default()},
                             mesh: mesh(), camera: views[i], selection,
                             onready: move |info| {
                                 let mut backend = backends[i];
@@ -182,6 +190,7 @@ fn app() -> Element {
                 span { "Drag to orbit · Shift to pan · Wheel to zoom" }
             }
             p { "Drag an arrow to move or a ring to rotate. Escape cancels. Files stay in this tab (4 MiB max)." }
+            }
         }
     }
 }
