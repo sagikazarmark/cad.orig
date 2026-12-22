@@ -11,6 +11,7 @@ devenv.local.yaml
 /target/
 /dist/
 /out/
+/Part-Studio-PS1.zip
 /node_modules/
 *.pyc
 .DS_Store
