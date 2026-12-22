@@ -15,13 +15,27 @@ let narrow=false;
 const loc=s=>p.locator(s);
 const button=name=>p.getByRole('button',{name,exact:true}).and(loc('button:not(.part-row)'));
 let keyboard=false;
-const click=async l=>keyboard?l.press('Enter'):l.click();
+// The keyboard tour may observe focus but must reach controls by Tab.
+async function tabTo(l){
+  await l.waitFor();
+  for(let i=0;i<130;i++){
+    if(await l.evaluate(el=>document.activeElement===el))return;
+    await p.keyboard.press('Tab');
+  }
+  throw Error('No keyboard route to '+l);
+}
+async function click(l){
+  if(!keyboard)return l.click();
+  await tabTo(l);
+  await p.keyboard.press('Enter');
+}
 const press=id=>click(loc('#'+id));
 async function fill(id,x){
   const l=loc('#'+id);
   if(!keyboard)return l.fill(String(x));
   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-  await l.press('Control+a');await l.pressSequentially(String(x));
+  await tabTo(l);
+  await p.keyboard.press('Control+a');await p.keyboard.type(String(x));
   assert.equal(await l.inputValue(),String(x));
 }
 const engine=()=>p.evaluate(()=>JSON.parse(document.querySelector('main').dataset.engine));
@@ -48,6 +62,11 @@ async function saveLocal(){
   await saved();
   await press('close-projects');
   await ready();
+}
+async function backup(name){
+  await saved();await press('projects');
+  await download('backup',name+'.cadproject.json');
+  await press('close-projects');
 }
 async function apply(name){
   await press('part-apply');
@@ -115,7 +134,7 @@ async function choose(id,value){
   const l=loc('#'+id);
   const index=await l.evaluate((el,v)=>[...el.options].findIndex(o=>o.value===v),value);
   assert(index>=0);
-  await l.press('Space');
+  await tabTo(l);await p.keyboard.press('Space');
   await p.keyboard.press('Home');
   for(let i=0;i<index;i++)await p.keyboard.press('ArrowDown');
   await p.keyboard.press('Enter');
@@ -160,17 +179,22 @@ async function plate(){
   await press('prepare');await press('arrange');await press('save-plan');await saved();
   await download('export-plate','planned.3mf');
   await click(button('← Design'));
+  await backup('planned');
   await formula('p1','100mm','review');
+  await backup('stale');
   await press('prepare');await button('Review and reconcile').waitFor();
   assert(await loc('#export-plate').isDisabled());
   await click(button('Review and reconcile'));
   assert(await loc('#export-plate').isDisabled());
   await click(button('← Design'));
   await action('Undo','revert');
+  await backup('equal');
   await press('prepare');await button('Review and reconcile').waitFor();
   assert(await loc('#export-plate').isDisabled());
   await click(button('Review and reconcile'));
-  await press('arrange');await download('export-plate','reviewed.3mf');
+  await press('arrange');await press('save-plan');await saved();
+  await download('export-plate','reviewed.3mf');
+  await click(button('← Design'));await backup('reviewed');
 }
 async function slice(){
   await open('&new');
@@ -185,7 +209,7 @@ async function slice(){
   await files('box');
 }
 async function reopen(name){
-  await saveLocal();await open();await saved();await ready();await capture(name);
+  await saveLocal();await open();await saved();await ready();await capture(name);await shot(name);await backup(name);
 }
 async function other(){
   await open('&new');
@@ -245,14 +269,19 @@ async function handoff(){
   await fill('part-text','120mm');
   await loc('#part-text').dispatchEvent('keydown',{key:'Enter',isComposing:true,bubbles:true});
   assert.equal(await loc('.inputs').getAttribute('data-revision'),'0');
-  await loc('#part-text').press('Tab');await shot('shared');
-  await loc('#part-text').press('Enter');await ready();
+  await p.keyboard.press('Tab');await shot('shared');
+  await p.keyboard.press('Shift+Tab');
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'part-text');
+  await p.keyboard.press('Enter');await ready();
   await capture('keyWide');
   assert.deepEqual(log.at(-1).command,{expected_revision:0,action:{batch:{edits:[{formula:{id:'width',text:'120mm'}}]}}});
   assert.match(await loc('.output').innerText(),/array, blank, first, holes, px, width, x/);
   await press('row-tool');await click(button('Delete'));
   await p.getByText(/ref.missing/).first().waitFor();
   assert.equal(await loc('.inputs').getAttribute('data-revision'),'1');
+  assert.equal(await loc('#row-tool').getAttribute('aria-pressed'),'true');
+  assert.equal(await loc('.inputs').getAttribute('data-undo'),'1');
+  assert.equal(await loc('.inputs').getAttribute('data-redo'),'0');
   await press('row-holes');await action('Suppress','keySuppressed');assert.equal(log.at(-1).frames.length,0);
   await action('Restore','keyRestore');assert.equal(log.at(-1).frames.length,4);
   await press('row-tool');await click(button('Move up'));await ready();
@@ -267,7 +296,9 @@ async function handoff(){
   assert(await loc('#export-plate').isDisabled());
   await click(button('← Design'));
   await fixture('common');await saveLocal();await capture('common');
-  await commonFail('empty');assert.match((await engine()).status,/last valid/);await shot('failure');
+  await commonFail('empty');assert.match((await engine()).status,/last valid/);
+  assert.match(await loc('.output [role=alert]').innerText(),/overlap.*inputs: a, b/);
+  await shot('failure');
   await action('Undo','commonUndo');
   await commonFail('again');await saved();await press('projects');await download('backup','failed.cadproject.json');
   await open();await saved();
@@ -285,6 +316,13 @@ async function faults(){
     const tx=IDBDatabase.prototype.transaction;
     IDBDatabase.prototype.transaction=function(...args){
       const t=tx.apply(this,args);
+      if(window.holdSave && args[1]==='readwrite'){
+        window.holdSave=false;
+        t.addEventListener('complete',event=>{
+          event.stopImmediatePropagation();
+          window.ack=()=>{t.oncomplete(event);delete window.ack;};
+        },{once:true});
+      }
       if(window.abortNext&&args[1]==='readwrite'){
         window.abortNext=false;
         queueMicrotask(()=>t.abort());
@@ -383,9 +421,41 @@ async function faults(){
   await p.evaluate(()=>{window.hold='preview';});
   await press('row-shift');await fill('part-text','6mm');await press('part-apply');
   await p.waitForFunction(()=>JSON.parse(document.querySelector('main').dataset.engine).failure==='Timeout',null,{timeout:22000});
-  await press('restart');await ready();
+  await press('restart');await ready();await saved();
+  await p.evaluate(()=>window.deliver());
+  assert.equal((await engine()).accepted,(await engine()).revision);
   assert.equal(downloads,0);
-  write('faults.json',{abortedSave:'rescued and retried',draftDownloads:downloads,lateSwitch:'discarded',trap:'synthetic',timeout:'withheld preview, real watchdog',recovered:(await engine()).accepted,
+  const recovered=(await engine()).accepted;
+  await p.evaluate(()=>{window.holdSave=true;});
+  await formula('shift','5mm');
+  await p.waitForFunction(()=>!!window.ack);
+  await formula('shift','4mm');
+  assert.match(await loc('#save-status').innerText(),/Saving/);
+  await p.evaluate(()=>window.ack());await saved();
+  await open();await saved();await ready();
+  const volume=async expected=>assert(Math.abs((await engine()).manifest.parts[0].volume_mm3-expected)<.001);
+  await volume(600);
+  const stale=p;
+  p=undefined;await open();await saved();await ready();await formula('shift','3mm');await saved();
+  const winner=p;
+  p=stale;
+  await formula('shift','5mm');
+  await p.waitForFunction(()=>document.querySelector('#save-status').textContent.includes('Conflict'));
+  await press('projects');await click(button('Save as copy'));await saved();await ready();
+  await volume(500);
+  await press('close-projects');await press('new-part');await make('Cylinder',{diameter:'8mm'});
+  await saved();await volume(80*Math.PI);
+  await p.evaluate(()=>{window.hold='preview';});
+  await press('row-p1');await fill('part-text','10mm');await press('part-apply');
+  await p.waitForFunction(()=>!!window.deliver);await saved();
+  await press('projects');
+  await click(button('Open New project · '+rescue.id.slice(-6)));
+  await loc('#row-shift').waitFor();
+  assert.equal((await engine()).accepted,null);
+  await p.evaluate(()=>window.deliver());await ready();await saved();await volume(700);
+  await winner.close();
+  write('faults.json',{abortedSave:'rescued and retried',draftDownloads:downloads,lateSwitch:'discarded',trap:'synthetic',timeout:'withheld preview, real watchdog',recovered,
+    delayedAckVolume:600,conflictCopyVolume:500,projectSwitchVolume:700,
     controls:['invalid first','intersection','replace and delete','rewire','output','pattern','cancel cutter','shared definition','detach','rebind','cycle','unit']});
 }
 try{

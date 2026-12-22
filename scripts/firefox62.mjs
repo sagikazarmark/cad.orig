@@ -31,7 +31,7 @@ try{
     if(match){url=`http://${match[1]}/session`;break;}
   }
   const session=await request('',{capabilities:{alwaysMatch:{browserName:'firefox',
-    'moz:firefoxOptions':{binary:process.env.FIREFOX,args:['-headless']}}}});
+    'moz:firefoxOptions':{binary:process.env.FIREFOX,args:process.env.HEADED==='1'?[]:['-headless']}}}});
   url+='/'+session.sessionId;
   try{
     await request('/url',{url:server.root+'/studio/?parts&debug&new'});
@@ -48,7 +48,14 @@ try{
     const e=await request('/execute/sync',{script:`return JSON.parse(document.querySelector('main').dataset.engine)`,args:[]});
     const volume=e.manifest.parts[0].volume_mm3;
     assert(Math.abs(volume-7500)<.001);
-    const result={version:session.capabilities.browserVersion,volume,revision:e.revision};
+    let frame=null;
+    for(let i=0;i<50;i++){
+      frame=await request('/execute/sync',{script:`return JSON.parse(document.querySelector('section[data-frame]')?.dataset.frame||'{}').revision??null`,args:[]});
+      if(frame===e.revision)break;
+      await delay(100);
+    }
+    const result={version:session.capabilities.browserVersion,volume,revision:e.revision,frame};
+    if(process.env.HEADED==='1')assert.equal(frame,e.revision);
     console.log(result);
     fs.writeFileSync(process.argv[2],JSON.stringify(result));
   }finally{await request('',undefined,'DELETE');}

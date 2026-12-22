@@ -39,6 +39,12 @@ def check(folder, name, bounds, volume, axes=(), probes=()):
     rims(points,axes)
     if name in ('case','wider','walls','caseOpen'):
         walls(points,faces,bounds[3],2 if name in ('case','wider') else 3)
+    if name in ('window','shifted','windowOpen'):
+        x=9 if name=='window' else -7
+        inside=[p for p in points if abs(p[0])<23 and abs(p[1])<15]
+        v.close(v.bounds(inside),(x-6,-9,0,x+6,-1,6),.05)
+        for corner in product((x-6,x+6),(-9,-1),(0,6)):
+            assert min(math.dist(corner,p) for p in inside)<.05
     core=v.mesh_volume(points,faces)
     stl=v.stl(files.read(name+'.stl'),[v.apply(pose,p) for p in points],faces)
     for value in (core,stl): assert abs(value/volume-1)<.002
@@ -128,6 +134,10 @@ def expected(name):
     return b,volume,axes,probes
 
 def planned(folder,name):
+    with ZipFile(folder/(name+'.3mf')) as z:
+        for item in z.namelist():
+            data=z.read(item)
+            assert not any(token in data for token in (b'New project',b'Nominal',b'history',b'parameters',b'solid-part',b'Thickness'))
     meshes,items,_=v.package((folder/(name+'.3mf')).read_bytes(),wrapper)
     (part,pose),=items
     assert part=='part-001' and len(meshes)==1
@@ -155,10 +165,15 @@ def verify(root):
                     try:check(target,actual,*expected(wrong))
                     except (AssertionError,ValueError):pass
                     else:raise AssertionError((actual,wrong))
+            if 'shifted' in results:
+                b,volume,axes,probes=expected('shifted')
+                try:check(target,'shifted',b,volume,axes,[((-x,y,z),inside) for (x,y,z),inside in probes])
+                except AssertionError:pass
+                else:raise AssertionError("equal-volume reflection accepted")
             report[str(target.relative_to(root))]=results
             print(target,len(results),'verified')
     if (root/'plate').is_dir():
-        report['planned']=[planned(root/'plate',n) for n in ('planned','reviewed')]
+        report['planned']=[planned(target,n) for target in (root/'plate',root/'plate/native') for n in ('planned','reviewed')]
     assert report
     return json.dumps(report,indent=2,sort_keys=True)
 
