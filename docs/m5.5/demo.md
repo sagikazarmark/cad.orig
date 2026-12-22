@@ -56,8 +56,9 @@ Group bounds: (18.5, 63) to (237.5, 193), center (128, 128).
 The [edited example](../../examples/prepare-edited.cadproject.json)
 records #4 Y 161.992 and #5 Y 159.369. Compare the
 [world coordinates](evidence/geometry.json) on import. Follow the
-[offline GUI card](3mf-compatibility.md#manual-card--both-guis-unverified).
-The two slicer GUIs remain unverified. Verify margin, exclusions, process
+[offline GUI card](3mf-compatibility.md#manual-card).
+Both tested A1 GUIs recentered the edited group by −5.246 mm in Y.
+Recheck margin, exclusions, process
 and geometry independently. No slicing or printer connection is needed.
 
 ## Local files and CLI

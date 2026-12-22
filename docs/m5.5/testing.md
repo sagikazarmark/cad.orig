@@ -35,6 +35,64 @@ workflow or allow the script to choose one. Verify the generated
 `SHA256SUMS` inside the handoff directory. Retain the three tracked
 projects, scripts and hashes as the portable reproduction path.
 
+## Optional real slicer integration
+
+The [desktop checks](3mf-compatibility.md#desktop-results) are local and
+opt-in. On x86-64 NixOS with graphics enabled and unprivileged user
+namespaces, use the separate [shell](../../scripts/slicers55/shell.nix).
+It takes GTK, WebKit, Mesa, Xvfb, xdotool, ImageMagick, Bubblewrap and
+Python from the host Nix environment. The AppImages are pinned separately
+by URL and SHA-256 in [run.py](../../scripts/slicers55/run.py).
+
+```sh
+# From the project shell with the reader set up, if the handoff is missing:
+just m5-cli
+RESULTS=out/prepare-handoff just m55-fixtures
+
+# From the repository root, enter the optional shell:
+nix-shell scripts/slicers55/shell.nix
+export HANDOFF="$PWD/out/prepare-handoff"
+just m55-slicers-fetch
+RESULTS=out/slicer-run just m55-slicers
+python3 scripts/slicers55/check.py out/slicer-run
+```
+
+`fetch` downloads only the two official Ubuntu 24.04 x86-64 releases
+into `SLICER_CACHE` (default `out/slicers`); it also works offline with
+both files cached. The test rechecks both hashes. Provide a **nonexistent**
+`RESULTS` path. `HANDOFF` defaults to `out/m55/private`. Only the seven
+individual 3MF inputs matching the recorded SHA-256s are accepted. Set
+`SLICER_TMP` to a directory with room for an expanded AppImage and
+disposable presets, about 1 GiB. Both it and the cache need executable
+mounts. No system installation, account, network plugin or printer.
+
+The runner extracts each verified AppImage, then invokes its bundled
+binary directly inside `bwrap --unshare-all` with a dedicated writable
+directory, cleared environment, read-only runtime and no host home.
+Each GUI uses a fresh 1600 × 1000, 96 dpi Xvfb display without a window
+manager. The seeded English profile selects the bundled BBL A1, 0.4 mm
+nozzle, 0.20 mm Standard and PLA Basic. The separate CLI test uses
+`--arrange 0 --orient 0 --info --export-3mf output.3mf input.3mf`
+with default CLI settings. It does not exercise the A1 preset.
+
+Run the entry point via `just`; `desktop.py` is an internal Xvfb
+driver. It uses window titles and fixed coordinates. Font, GTK,
+display or version changes can require recalibration. Inspect
+`gui/failure.png` and `gui/app.log` on timeout. A dialog that blocks
+the route fails the check. The suite never authorizes repair, upload,
+slicing or printing. Keep the results directory local: Save Project As
+creates vendor projects with settings, including built-in machine
+templates and source filenames. Never substitute them for the original
+geometry-only files. The checker rejects G-code file members.
+
+Two local runs (`out/slicers/suite1` and `out/slicers/nix1`) produced
+identical JSON reports. The latter used the optional shell with
+Nixpkgs `26.11pre1125864.2786a2a72088` and Python 3.13.18. Other
+distributions are untested. `just m55-summary` includes the archived
+route checks and negative controls for changed position, reversed
+winding, vertex loss and sliced content. It requires Python 3.12+
+and runs without desktop packages.
+
 ## Full replay and rollback
 
 Before switching from M5, freeze the **pair** `dist/studio` and

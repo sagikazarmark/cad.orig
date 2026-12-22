@@ -8,7 +8,8 @@ kernel workaround was required.
 
 |Observation|Contract / release / duplicate review|Disposition|
 |---|---|---|
-|Generic geometry might recenter or instances might remain linked|[Core and release importer branches](../3mf-compatibility.md), Bambu Studio v02.09.02.65 and OrcaSlicer v2.5.4. Core allows rearrangement. No observed GUI failure.|Compatibility risk. Distinct resources, centered default and a manual test card. No report.|
+|Generic geometry recenters on GUI import|[Desktop tests](../3mf-compatibility.md#desktop-results), Bambu Studio v02.09.02.65 and OrcaSlicer v2.5.4. Core allows rearrangement. Relative placement and independent position editing passed.|Recheck bed exclusions after import. No report.|
+|Third name missing from Orca's shared control metadata|The third build item references the second mesh. The source supplies only two resource names; the vendor project writer splits these into three top-level objects. No guarantee of synthesized names. All distinct PS1 names survived.|Retain distinct resources. No demonstrated contract breach.|
 |Three control encodings, native and worker output|Strict lib3mf 2.5.0 and direct OPC/XML agreed on resource counts and world transforms. PrusaSlicer 2.9.7 `--info` reports object-local bounds.|No unsupported world-position inference from that command. No reader defect.|
 |Library rotation, fixed obstacles, atlas arithmetic and packing quality|[Package source, licenses, release tags, issue/PR review and measurements](../packing-research.md). Rotation and placement policies differ by API. Checked outputs fit the tested numeric range.|Application requirements and heuristic tradeoffs. No demonstrated breach.|
 |Narrow Design bar overflow, native test match missing new formats|Reproduced after adding controls and variants here.|Local integration fixes `ad55ba4`, `02ee419`.|

@@ -1,7 +1,7 @@
 # M5.5 decision · 22 December 2026
 
 **Accept Prepare for private layout studies and geometry exchange on the
-tested paths. Hold vendor GUI compatibility, physical qualification and
+tested paths. Hold absolute GUI placement, physical qualification and
 distribution.** A successful export means the requested plate passed
 the documented geometry checks. Keep the editable project separately.
 
@@ -17,8 +17,8 @@ the documented geometry checks. Keep the editable project separately.
 |Validity|Require current source, exact root inventory, allowed rigid poses, seated production geometry, usable bed, height, exclusions and pair separation. Preserve invalid working positions for correction. Block incomplete all-plate export. Allow deliberate partial export of an independently valid nonempty plate. Preserve the four-specimen coupon restriction. No process or tool-motion guarantee.|
 |Persistence|Keep the existing transaction bridge. A plan commit upgrades the private file to v2 without advancing the design revision. V1 remains the output without plans. The frozen M5 CLI refused v2 and the old browser left the stored row unchanged. A source change requires review even after reverting the design. Keep a v1 backup for old readers.|
 |Core files|Accept separate named mesh resources and transformed build items. Strict lib3mf 2.5.0, direct XML/topology, legacy vertex comparisons and PrusaSlicer 2.9.7 information checks passed on PS1. One portable Core file per plate. Browser and native packages agree geometrically; byte hashes differ across targets. [World checks](evidence/geometry.json) · [Handoff hashes](evidence/SHA256SUMS).|
-|Bambu Studio|**Unverified.** Inspected v02.09.02.65 source. No installed GUI found. Generic imports can recenter. No observed prompt, absolute-placement or independent-edit claim.|
-|OrcaSlicer|**Unverified.** Inspected v2.5.4 source. No installed GUI found. Grouping and placement depend on import route. No observed result for editing just one identical object.|
+|Bambu Studio|Accept relative placement on the tested v02.09.02.65 A1 routes. The GUI recentered the edited group and allowed an independent drag of `part-004`. It displayed a geometry/color-only notice. [Desktop results](3mf-compatibility.md#desktop-results).|
+|OrcaSlicer|Accept relative placement on the tested v2.5.4 A1 routes. The GUI recentered the edited group and allowed an independent drag of `part-004`. Recheck clearances on import. [Desktop results](3mf-compatibility.md#desktop-results).|
 |Performance|Accept local editing at this scale. Both 20-run campaigns had sub-2-ms p95 for the measured bed edits. Exports took hundreds of ms. The two 1,000-interaction runs held live allocation counts and GPU uploads steady; JS and browser-reported disk usage increased. Investigate longer storage runs before claiming a plateau.|
 |Compatibility|Ordinary native row and single-object geometry are unchanged against frozen M5. Keep the existing assembly, loose file, manifest, bundle and prototype paths. No change to `projects/dioxus-viewport`, the IDB schema or the production dependency set.|
 |Privacy and distribution|Continue the [M1 hold](../m1/distribution.md). The geometry files omit project metadata and references; shape alone may disclose a design. The private project can retain STEP text, paths, names and trash. Synthetic examples and reproducible recipes are tracked locally. No upload, upstream filing, publication or deployment.|
@@ -61,10 +61,8 @@ a STEP reference and a private inactive document.
 
 ## Smallest next experiment
 
-On an offline machine with each stable GUI, run the [manual card](3mf-compatibility.md#manual-card--both-guis-unverified)
-on `distinct.3mf` then the edited A1 file. Compare Open with geometry
-import. Measure the asymmetric landmark and relative vectors, change
-only one repeated object, and capture the object tree before and after.
-If the edit is linked or the geometry moves, compare the shared and
-baked controls before considering another encoding. Keep any physical
-study, face-down picking, nesting, vendor project work and M6 separate.
+Use the [manual card](3mf-compatibility.md#manual-card) to test whether
+scaling only the second asymmetric key changes its sibling in each GUI.
+The independent drag establishes position editing. Linked mesh edits
+and custom-bed behavior still need separate tests. Keep physical studies,
+face-down picking, nesting, vendor project work and M6 separate.

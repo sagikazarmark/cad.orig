@@ -39,8 +39,8 @@ files (latest stable tags on review date):
   considers differing minimum Z. Plater 13417 / 9962 can prompt and
   combine; 13533 / 10004 seats objects, 13553 / 10020 centers a
   non-project 3MF as a group in the one-by-one path. These branches
-  predict possible common translation. Actual naming, grouping, auto
-  repair, relative poses and prompts remain unobserved.
+  predict possible common translation. See [desktop results](#desktop-results)
+  for observed behavior.
 * Both release trees `resources/profiles/BBL/machine/Bambu Lab A1 0.4 nozzle.json`
   specify 256 height and empty bed_exclude_area. Inherited
   `fdm_bbl_3dp_001_common.json` printable_area corners (0,0), (256,0),
@@ -57,10 +57,64 @@ coordinates and an inspectable transform. Keep internal geometry shared.
 One Core file per plate. A centered group reduces recentering risk only
 on the matching bed. No vendor project identity or plate claims.
 
-## Manual card · both GUIs unverified
+## Desktop results
 
-No installed executable found on PATH, Nix store, user downloads or
-Flatpak app roots. No GUI session or prompt responses to report.
+The [optional suite](testing.md#optional-real-slicer-integration) runs
+the release binaries in separate offline profiles. Both GUI saves
+confirm `Bambu Lab A1 0.4 nozzle`, 256 × 256 × 256 mm and an empty
+`bed_exclude_area`. Selecting the preset matters: the initial unconfigured
+default printer showed out-of-bounds warnings for the edited plate.
+
+On Linux x86-64, Bambu Studio 02.09.02.65 and OrcaSlicer 2.5.4 each
+opened all seven files via **File → Open Project** and **Add** into
+fresh empty projects. Neither required a multipart, repair or scaling
+decision. Bambu Studio displayed “The 3mf is not from Bambu Lab, load
+geometry data and color data only.” OrcaSlicer loaded the objects without
+that notice. Orca's stderr included a GTK warning for a theme icon.
+
+|Source file|Objects|CLI XY shift, both|GUI XY shift, both routes and apps (mm)|
+|---|---:|---:|---:|
+|Centered A1|5|0, 0|0, 0|
+|Edited A1|5|0, 0|0, −5.246|
+|150 mm plate 1 on A1|3|0, 0|+53, +53|
+|150 mm plate 2 on A1|2|0, 0|+53, +53|
+|Distinct, shared and baked keys|3 each|0, 0|+62.5, +71.5|
+
+The CLI and GUI have different placement behavior. With automatic
+orientation and arrangement disabled, CLI export kept the edited plate
+at its input coordinates. Both GUIs centered the bounding rectangle:
+the edited plate moved from center (128, 133.246) to (128, 128).
+**Recheck keepouts after import.** An unchanged relative layout can
+still cross a fixed bed exclusion after a common translation.
+
+Both GUIs also loaded the edited file at startup. After Save Project As,
+the driver selected `part-004` on the canvas, dragged it 40 screen pixels
+left and saved another copy. Bambu Studio moved it by (−18.077649,
++0.707107) mm, OrcaSlicer by (−17.655177, −0.000006) mm. In both, all
+four other meshes including the identical `part-005` stayed in place.
+This tests independent position editing. The different drag distances
+reflect screen input; they are not calibrated millimetre commands.
+
+|GUI|Default A1|Edited, selected|After drag|
+|---|---|---|---|
+|Bambu Studio|[Open](evidence/slicers/bambu/opena1.png)|[Before](evidence/slicers/bambu/selected.png)|[After](evidence/slicers/bambu/moved.png)|
+|OrcaSlicer|[Open](evidence/slicers/orca/opena1.png)|[Before](evidence/slicers/orca/selected.png)|[After](evidence/slicers/orca/moved.png)|
+
+[Recorded report](evidence/slicers/report.json) · [Checker](../../scripts/slicers55/check.py).
+The CLI reported manifold meshes with the expected facet counts.
+The checker resolves build and external component transforms in saved
+projects. It compares all world vertices after the stated shifts with
+a 0.001 mm tolerance, then checks oriented triangle connectivity,
+Z seating, object counts, names for distinct inputs and the GUI plate
+assignment. Largest residual: 0.00000526 mm. The three key controls
+matched exactly after translation. Both slicers wrote three top-level
+objects for the shared control. Bambu repeated `key-2`; Orca omitted
+the last object name in its saved metadata. All five distinct PS1
+names survived. Retain the distinct-resource writer.
+
+## Manual card
+
+For versions, profiles and edit types beyond the automated test:
 Use disposable offline profiles without accounts, printer or network.
 Select A1 0.4 mm and an empty plate. Record app version, OS, profile and
 screenshots of each route. Open each control separately, then repeat via
@@ -74,16 +128,6 @@ Repeat with the five-object A1 file and both singles, comparing world
 bounds in the evidence. Classify exact / same translation for all /
 relative change / linked edit separately. If poses differ try baked
 control, record differences; do not correct them to pass. Never slice.
-
-|Record separately for each file and route|Bambu Studio|OrcaSlicer|
-|---|---|---|
-|Release source inspected|v02.09.02.65|v2.5.4|
-|Observed OS, binary build, nozzle and plate|Unverified|Unverified|
-|Open / geometry import / project dialog and prompts|Unverified|Unverified|
-|Object tree, grouping, units, seating and repairs|Unverified|Unverified|
-|Bounds, common translation, relative vectors, angle|Unverified|Unverified|
-|Edit one of the identical bins; check the other|Unverified|Unverified|
-|Screenshots before/after, input SHA-256|Pending|Pending|
 
 Use the [local files and hashes](demo.md#local-files-and-cli). For the
 edited A1 test, the uncentered group is intentional. Measure each object's
