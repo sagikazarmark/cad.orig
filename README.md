@@ -1,5 +1,14 @@
 # Part Studio · Rust parametric CAD
 
+**M6.45 · private evaluation, release held** · [Build and inspect a plate](docs/m6.45/guide.md)
+· [Gate](docs/m6.45/plan.md) · [Decision and commands](docs/m6.45/decision.md)
+· [Rack studies](docs/m6.45/laboratory.md) · [Study card](docs/m6.45/study.md)
+· [Upstream](docs/m6.45/upstream/issues.md) · [Local evidence ZIP](Part-Studio-M6.45.zip)
+· [Extraction and hashes](docs/m6.45/archive.md)
+
+Use an empty profile. Keep backups before opting into a
+[surface cutter](docs/m6.45/holes.md): previous readers reject its variant.
+
 **M6.4 · private analytic tools** · [Walkthrough](docs/m6.4/guide.md)
 · [Gate](docs/m6.4/plan.md) · [Decision](docs/m6.4/decision.md)
 · [Local evidence ZIP](Part-Studio-M6.4.zip) · [Checks](docs/m6.4/archive.md)
