@@ -75,6 +75,13 @@ try{
         await menu();await p.check('#directional');await menu();
         const mapped=await shot('directional');
         assert.equal(mapped.targetBytes,high.targetBytes+4194304);
+        if(dpr===2){
+          await p.click('#edges');await shot('smooth');
+          await p.selectOption('#orientation','Top');await shot('top');
+          await p.click('#projection');await p.selectOption('#orientation','Isometric');
+          await shot('perspective');
+          await p.click('#projection');await p.click('#edges');await p.click('#fit');
+        }
       }
       await p.click('#multi');
       await p.waitForFunction(()=>document.querySelectorAll('canvas').length===3);
@@ -85,6 +92,7 @@ try{
       report.rows.push({dpr,backend,label:'three',f});
       await p.waitForTimeout(500);assert.deepEqual(await frames(),f);
       await p.click('#multi');await ready();
+      await menu();await button('Remember display on device');await menu();
       await menu();await button('Legacy reset');await menu();
     }
     assert.equal(await p.evaluate(()=>builds),jobs);

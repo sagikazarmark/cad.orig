@@ -515,6 +515,7 @@ fn history_bytes(_session: &Session) -> Option<String> {
 
 #[component]
 pub fn Inspector(mut editor: Editor, desk: crate::projects::Desk) -> Element {
+    let probe = cad_runtime::use_cad_engine();
     let doc = editor.doc();
     let state = editor.session.read();
     let item = doc
@@ -558,7 +559,7 @@ pub fn Inspector(mut editor: Editor, desk: crate::projects::Desk) -> Element {
     }
     let blocked = state.placing || state.invalid || state.action != Action::Idle;
     if state.action == Action::Component {
-        return rsx! {component::EditComponent{desk,occurrence:item.id.clone(),part:def.component.clone()}};
+        return rsx! {component::EditComponent{probe,desk,occurrence:item.id.clone(),part:def.component.clone()}};
     }
     let referenced = doc
         .instances

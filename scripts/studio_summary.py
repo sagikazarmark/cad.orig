@@ -13,7 +13,7 @@ for file in sorted(folder.rglob('view.json')):
     for row in v['traces']:
         times=row['times'][0]
         assert len(times)>70
-        print('multi',row['multi'],'meter',row['meter'],'orbit ms',stats(b-a for a,b in zip(times,times[1:])))
+        print('multi',row['multi'],'meter',row['meter'],row.get('gesture','orbit'),'ms',stats(b-a for a,b in zip(times,times[1:])))
     for name in ['legacy','Fast','Balanced','High','fine']:
         if name in v:
             print(name,[v[name].get(k) for k in ['pixels','samples','triangles','uploadMs','submitMs']])

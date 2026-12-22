@@ -13,10 +13,23 @@ p.on('pageerror',e=>errors.push(String(e)));
 p.on('dialog',d=>d.accept(d.defaultValue()));
 await p.addInitScript(()=>{
   Object.defineProperty(navigator,'gpu',{value:undefined});
-  window.live=window.created=window.jobs=0;
+  window.live=window.created=window.jobs=window.inFlight=window.displays=window.displayBytes=0;
   window.Worker=class extends Worker{
-    constructor(...args){super(...args);live++;created++;}
-    postMessage(d,...args){if(d.kind==='build')jobs++;super.postMessage(d,...args);}
+    constructor(...args){
+      super(...args);live++;created++;
+      this.addEventListener('message',e=>{
+        if(this.display){
+          inFlight--;
+          if(e.data.meta)displayBytes=JSON.parse(e.data.meta).capacity;
+        }
+      });
+    }
+    postMessage(d,...args){
+      if(d.kind==='build')jobs++;
+      if(d.kind==='display-v1'){displays++;this.display=true;inFlight++;}
+      if(this.display&&d.kind==='export')throw Error('display export');
+      super.postMessage(d,...args);
+    }
     terminate(){if(!this.dead)live--;this.dead=true;super.terminate();}
   };
 });
@@ -56,7 +69,8 @@ try{
       await raf();await raf();
       const e=engine(),f=frame(),d=el('[data-undo]')?.dataset;
       if(JSON.stringify(e.manifest.configuration)!==original||!ready()||!api.live_bytes())throw Error('wrong checkpoint');
-      await window.record({cycle,live,created,jobs,bytes:api.live_bytes(),allocations:api.live_count(),
+      await wait(()=>inFlight===0,'display drain');
+      await window.record({cycle,live,created,jobs,inFlight,displays,displayBytes,bytes:api.live_bytes(),allocations:api.live_count(),
         capacity:e.capacity,active:e.active,undo:d?.undo,redo:d?.redo,source:d?.source,entries:f.entries,
         resident:f.residentBytes,inactive:f.inactiveBytes,target:f.targetBytes,heap:performance.memory.usedJSHeapSize});
     };

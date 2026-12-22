@@ -23,7 +23,12 @@ impl Start {
 }
 
 #[component]
-pub(super) fn EditComponent(desk: Desk, occurrence: String, part: Design) -> Element {
+pub(super) fn EditComponent(
+    probe: CadEngine,
+    desk: Desk,
+    occurrence: String,
+    part: Design,
+) -> Element {
     let editor = desk.editor;
     let start = use_hook(move || Start {
         epoch: editor.session.peek().epoch,
@@ -107,7 +112,7 @@ pub(super) fn EditComponent(desk: Desk, occurrence: String, part: Design) -> Ele
             p{"Shared by "{copies.join(", ")}}
             button{id:"cancel-component",class:"btn btn-sm",onclick:move |_|editor.cancel(),"Cancel component edit"}
             if let Some(design)=preview(){
-                Review{desk,start:start.clone(),design,occurrence:occurrence.clone(),onback:move |_|preview.set(None)}
+                Review{probe,desk,start:start.clone(),design,occurrence:occurrence.clone(),onback:move |_|preview.set(None)}
             }else{
                 button{id:"shared-edit",class:"btn btn-sm",aria_pressed:fork()==Some(false),onclick:move |_|fork.set(Some(false)),"Shared definition · all {copies.len()}"}
                 button{id:"fork-edit",class:"btn btn-sm",disabled:copies.len()<2,aria_pressed:fork()==Some(true),onclick:move |_|fork.set(Some(true)),"Independent fork · {occurrence} only"}
@@ -135,9 +140,10 @@ pub(super) fn EditComponent(desk: Desk, occurrence: String, part: Design) -> Ele
     }
 }
 
-// Immutable proposal per mount, with its own disposable display worker.
+// Immutable proposal per mount; only the document's display worker can render it.
 #[component]
 fn Review(
+    probe: CadEngine,
     desk: Desk,
     start: Start,
     design: Design,
@@ -145,9 +151,11 @@ fn Review(
     onback: EventHandler<()>,
 ) -> Element {
     let editor = desk.editor;
-    let probe = cad_runtime::use_cad_engine();
     let crate::views::Settings { mut inspection, .. } = use_context();
-    use_drop(move || inspection.set(None));
+    use_drop(move || {
+        probe.clear_display();
+        inspection.set(None);
+    });
     let request = design.clone();
     use_effect(move || probe.display(request.clone(), false));
     let doc = parameters::decode::<Document>(&design.parameters).unwrap();
@@ -160,8 +168,9 @@ fn Review(
         .clone();
     let placements = doc.resolve().unwrap();
     let instances = doc.instances.clone();
+    let expected = design.clone();
     use_effect(move || {
-        if probe.display_ready()
+        if probe.showing(&expected, false)
             && let Some(scene) = probe.preview()
         {
             let mut bodies = scene.bodies().to_vec();
@@ -183,8 +192,8 @@ fn Review(
         }
         if !error().is_empty(){p{role:"alert","{error}"}}
         button{class:"btn btn-sm",onclick:move |_|onback.call(()),"Back to dimensions"}
-        button{id:"confirm-component",class:"btn btn-sm btn-primary",disabled:!probe.display_ready()||inspection.read().is_none(),onclick:move |_|{
-            if !start.current(desk)||!probe.display_ready(){error.set("Stale assembly revision".into());return;}
+        button{id:"confirm-component",class:"btn btn-sm btn-primary",disabled:!probe.showing(&design,false)||inspection.read().is_none(),onclick:move |_|{
+            if !start.current(desk)||!probe.showing(&design,false){error.set("Stale assembly revision".into());return;}
             if let Err(e)=editor.library.check_change(&design){error.set(e);return;}
             editor.cancel();
             editor.change(Change::Replace(doc.clone()));

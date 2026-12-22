@@ -32,7 +32,7 @@ const snap=async label=>{
   await canvas.screenshot({path:`${out}/${label}.png`});
   report[label]=(await frames())[0];
 };
-async function trace(meter,multi){
+async function trace(meter,multi,gesture='orbit'){
   const {x,y,width,height}=await canvas.boundingBox();
   await p.mouse.move(x+width/2,y+height/2);
   await p.waitForTimeout(1500);
@@ -47,9 +47,15 @@ async function trace(meter,multi){
       return {observer,times};
     });
   });
-  await p.mouse.down();
-  for(let i=0;i<180;i++)await p.mouse.move(x+width/2+90*Math.sin(i/23),y+height/2+35*Math.sin(i/14));
-  await p.mouse.up();
+  if(gesture==='zoom'){
+    for(let i=0;i<120;i++)await p.mouse.wheel(0,i%20<10?-20:20);
+  }else{
+    if(gesture==='pan')await p.keyboard.down('Shift');
+    await p.mouse.down();
+    for(let i=0;i<180;i++)await p.mouse.move(x+width/2+90*Math.sin(i/23),y+height/2+35*Math.sin(i/14));
+    await p.mouse.up();
+    if(gesture==='pan')await p.keyboard.up('Shift');
+  }
   const times=await p.evaluate(()=>samples.map(({observer,times})=>{observer.disconnect();return times;}));
   assert(times[0].length>70);
   if(meter){
@@ -57,7 +63,7 @@ async function trace(meter,multi){
     await p.screenshot({path:`${out}/fps-${multi}.png`});
     await p.locator('.fps').first().filter({hasText:'Idle'}).waitFor();
   }
-  report.traces.push({meter,multi,times,initial});
+  report.traces.push({meter,multi,times,initial,gesture});
 }
 try{
   await p.goto(server.root+'/studio/?parts&debug&model=solid-part');
@@ -79,6 +85,11 @@ try{
   }
   for(const multi of [false,true]){
     if(multi)await p.click('#multi');
+    if(process.env.GESTURES){
+      for(const gesture of ['pan','zoom']){
+        await trace(false,multi,gesture);await p.click('#reset-view');
+      }
+    }
     await trace(false,multi);
     if(mode!=='before'){
       await menu();await p.click('#meter');await menu();

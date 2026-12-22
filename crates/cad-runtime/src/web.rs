@@ -33,8 +33,38 @@ impl CadEngine {
     pub fn display(&self, design: Design, fine: bool) {
         self.update(|d| {
             d.display = Some(fine);
-            d.scheduler.generate(Some(design), now());
+            if d.scheduler.failed() {
+                d.scheduler.restart(now());
+            }
+            if d.scheduler.latest.is_none() {
+                d.scheduler.commit(design, now());
+            } else {
+                d.scheduler.generate(Some(design), now());
+            }
         });
+    }
+
+    /// Cancel the draft and release its scene without repeatedly spawning
+    /// workers. Outstanding replies are stale by revision. Display-only
+    /// status is sticky until the owning document scope drops.
+    pub fn clear_display(&self) {
+        self.update(|d| {
+            if d.display.is_some() {
+                d.scheduler.generate(None, now());
+                d.scheduler.preview = None;
+                d.scheduler.manifest = Value::Null;
+            }
+        });
+    }
+
+    pub fn showing(&self, design: &Design, fine: bool) -> bool {
+        let d = self.driver.read();
+        d.display == Some(fine)
+            && d.scheduler.can_export()
+            && d.scheduler
+                .latest
+                .as_ref()
+                .is_some_and(|i| i.design == *design)
     }
 
     pub fn display_ready(&self) -> bool {
@@ -111,7 +141,7 @@ impl CadEngine {
         json!({
             "epoch": s.epoch(), "revision": s.revision(), "failure":s.failure(),
             "accepted": s.accepted(), "diagnostics": s.diagnostics(),
-            "active": s.active(), "status": s.status(), "can_export": s.can_export(),
+            "active": s.active(), "status": s.status(), "can_export": d.display.is_none() && s.can_export(),
             "manifest": s.manifest(), "timings": s.manifest().get("timings_ms"),
             "capacity": m.capacity, "initialCapacity": m.initial_capacity,
             "ready": m.ready, "worker": m.worker, "coupon": m.coupon,

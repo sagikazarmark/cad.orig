@@ -605,6 +605,7 @@ pub fn Workspace(
     let initial = blank().then(|| initial_values(&f.fields));
     let mut collapsed = use_signal(|| false);
     let mut preview = use_signal(|| false);
+    let probe = cad_runtime::use_cad_engine();
     let mut isolate = use_signal(|| false);
     let mut fine = use_signal(|| false);
     let mut composing = use_signal(|| false);
@@ -766,7 +767,7 @@ pub fn Workspace(
                         label{class:"text-xs",input{id:"isolate",r#type:"checkbox",checked:isolate(),onchange:move |e|isolate.set(e.checked())}" Isolate selection · downloads use output"}
                     }
                     if let Some((design,label))=trial{
-                        Trial{design,label,fine:fine()}
+                        Trial{probe,design,label,fine:fine()}
                     }
                     label{class:"text-xs",input{id:"fine",r#type:"checkbox",checked:fine(),onchange:move |e|fine.set(e.checked())}" Fine display mesh · 0.025 mm / 0.12 rad"}
                 }
@@ -958,21 +959,31 @@ pub fn Workspace(
 
 // Its own scheduler, worker and Job. The only output is a display mesh.
 #[component]
-fn Trial(design: parameters::Design, label: String, fine: bool) -> Element {
-    let probe = cad_runtime::use_cad_engine();
+fn Trial(
+    probe: cad_runtime::CadEngine,
+    design: parameters::Design,
+    label: String,
+    fine: bool,
+) -> Element {
     let crate::views::Settings { mut inspection, .. } = use_context();
-    use_drop(move || inspection.set(None));
+    use_drop(move || {
+        probe.clear_display();
+        inspection.set(None);
+    });
     use_effect(use_reactive((&design, &fine), move |(design, fine)| {
         inspection.set(None);
         probe.display(design, fine);
     }));
-    use_effect(use_reactive(&label, move |label| {
-        if probe.display_ready()
-            && let Some(scene) = probe.preview()
-        {
-            inspection.set(Some((dioxus_viewport::Geometry(scene), label)));
-        }
-    }));
+    use_effect(use_reactive(
+        (&label, &design, &fine),
+        move |(label, design, fine)| {
+            if probe.showing(&design, fine)
+                && let Some(scene) = probe.preview()
+            {
+                inspection.set(Some((dioxus_viewport::Geometry(scene), label)));
+            }
+        },
+    ));
     rsx! {small{role:"status","{label}: {probe.status()}"}}
 }
 
