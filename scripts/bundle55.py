@@ -109,6 +109,9 @@ def build(tmp):
             assert not any(token in data for token in [b"/home/",b"/tmp/",b"ISO-10303",b"printer_settings_id"])
     manifest="".join(f"{sha256(data).hexdigest()}  {name}\n" for name,data in sorted(files.items()))
     files["SHA256SUMS"]=manifest.encode()
+    # Fail before creating any handoff if even a text report contains an
+    # unreviewed addition. The allowlist is separate from the generated ZIP.
+    assert files["SHA256SUMS"]==(docs/"evidence/members.sha256").read_bytes()
     archive=tmp/"handoff.zip"
     with ZipFile(archive,"w") as z:
         for name,data in sorted(files.items()):

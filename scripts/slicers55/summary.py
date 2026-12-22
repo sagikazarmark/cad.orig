@@ -5,13 +5,14 @@ from pathlib import Path
 import subprocess
 import sys
 from check import check, compare, read, EPS
-from run import CASES, INPUT, RELEASES
+from run import CASES, INPUT, RELEASES, verify
 
 if not __debug__:
     raise SystemExit("Require assertions")
 gui, custom, dest=map(Path,sys.argv[1:])
 dest.mkdir(exist_ok=True,parents=True)
 observations=check(gui)
+hashes={f:h for h,f in (line.split() for line in Path("docs/m5.5/evidence/SHA256SUMS").read_text().splitlines())}
 cad=Path(os.environ.get("CARGO_TARGET_DIR","target"))/"release/cad"
 for app in RELEASES:
     report=observations[app]
@@ -23,6 +24,7 @@ for app in RELEASES:
         name="small" if small else case
         plate=int(case[-1]) if small else 1
         model=INPUT/f"prepare-{name}.cadproject.json"
+        verify(model,hashes[model.name])
         result=json.loads(subprocess.check_output([cad,"prepare","predict",model,"--plate",str(plate),"--json"]))
         prediction=result["prediction"]
         assert prediction["status"]=="no_risk_detected"
@@ -31,7 +33,6 @@ for app in RELEASES:
         row["matching_bed_prediction_mm"]=[round(d,6) for d in estimate]
         source,_=read(INPUT/CASES[case])
         for route in ("open","add"):
-            obs=row[route]
             if small:
                 obs=compare(source,custom/app/(route+case+".3mf"),True,bed=150)
                 assert obs==measured[case][route]
