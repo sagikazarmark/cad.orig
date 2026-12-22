@@ -1,0 +1,65 @@
+{
+  "valid": true,
+  "partial": false,
+  "diagnostics": [],
+  "bed_mm": [
+    256.0,
+    256.0,
+    256.0
+  ],
+  "prediction": {
+    "status": "no_risk_detected",
+    "source_errors": [],
+    "plates": [
+      {
+        "plate": 1,
+        "shift_mm": [
+          0.0,
+          0.0
+        ],
+        "violations": []
+      }
+    ]
+  },
+  "requested": 1,
+  "excluded": 0,
+  "unplaced": 0,
+  "plates": [
+    {
+      "plate": 1,
+      "quantity": 1
+    }
+  ],
+  "copies": [
+    {
+      "copy": 1,
+      "included": true,
+      "plate": 1,
+      "turn": 0,
+      "locked": false,
+      "xy_mm": [
+        78.0,
+        98.0
+      ],
+      "size_mm": [
+        100.0,
+        60.0,
+        5.0
+      ],
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        128.0,
+        128.0,
+        0.0
+      ]
+    }
+  ]
+}

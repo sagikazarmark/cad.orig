@@ -1,0 +1,490 @@
+{
+  "bracket": [
+    {
+      "revision": 1,
+      "affected": [
+        "angle",
+        "base",
+        "block",
+        "depth",
+        "diameter",
+        "drill",
+        "extra",
+        "foot",
+        "half",
+        "height",
+        "horizontal",
+        "joined",
+        "length",
+        "mount",
+        "size",
+        "thickness",
+        "turned",
+        "upright",
+        "vertical",
+        "web",
+        "web_x",
+        "width",
+        "x",
+        "y",
+        "z",
+        "zero"
+      ],
+      "signature": "9878a82c3d3b0686fad71ee5b332e1ad7460cd166122e8df6c7117590c801f59",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "drill",
+          "turned",
+          "upright",
+          "base",
+          "vertical",
+          "horizontal",
+          "foot",
+          "web",
+          "joined",
+          "mount"
+        ],
+        "kernel_calls": 11
+      },
+      "build": {
+        "Ok": 18803.650459150627
+      }
+    }
+  ],
+  "case": [
+    {
+      "revision": 1,
+      "affected": [
+        "block",
+        "depth",
+        "floor",
+        "height",
+        "inner",
+        "inner_d",
+        "inner_h",
+        "inner_w",
+        "open",
+        "outer",
+        "pocket",
+        "size",
+        "wall",
+        "width",
+        "zero"
+      ],
+      "signature": "fa25508a4a8e2421ca9b4ab143b15bc3c775a5130e0682a5c582db61af424220",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "inner",
+          "outer",
+          "pocket",
+          "open"
+        ],
+        "kernel_calls": 4
+      },
+      "build": {
+        "Ok": 25608.0
+      }
+    }
+  ],
+  "common": [
+    {
+      "revision": 1,
+      "affected": [
+        "a",
+        "b",
+        "block",
+        "overlap",
+        "shift",
+        "side",
+        "size",
+        "zero"
+      ],
+      "signature": "60bb053821a72a8c860886a4a3a20e3f9135ffda8524b614b8a05d559efcac82",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "a",
+          "b",
+          "overlap"
+        ],
+        "kernel_calls": 3
+      },
+      "build": {
+        "Ok": 499.9999999999999
+      }
+    }
+  ],
+  "key": [
+    {
+      "revision": 1,
+      "affected": [
+        "angle",
+        "block",
+        "body",
+        "bore",
+        "depth",
+        "diameter",
+        "drill",
+        "extra",
+        "height",
+        "key",
+        "length",
+        "offset",
+        "size",
+        "width",
+        "x",
+        "y"
+      ],
+      "signature": "b37c415492cd4da2e30444f0ea12c8eb1d77adcd1ba7726ab09a6be5ec180d57",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "drill",
+          "body",
+          "offset",
+          "bore",
+          "key"
+        ],
+        "kernel_calls": 5
+      },
+      "build": {
+        "Ok": 4737.168146928205
+      }
+    }
+  ],
+  "plate": [
+    {
+      "revision": 1,
+      "affected": [
+        "array",
+        "blank",
+        "block",
+        "depth",
+        "diameter",
+        "drill_h",
+        "extra",
+        "first",
+        "holes",
+        "inset",
+        "px",
+        "py",
+        "radius",
+        "size",
+        "thickness",
+        "tool",
+        "two",
+        "width",
+        "x",
+        "y"
+      ],
+      "signature": "cd046df21e867ea001828ecd9564b97bd237ea11cd4303b549215c78217ceb7d",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "tool",
+          "blank",
+          "first",
+          "array",
+          "holes"
+        ],
+        "kernel_calls": 19
+      },
+      "build": {
+        "Ok": 29613.241156111213
+      }
+    }
+  ],
+  "ring": [
+    {
+      "revision": 1,
+      "affected": [
+        "block",
+        "bore",
+        "disc",
+        "extra",
+        "height",
+        "inner",
+        "length",
+        "outer",
+        "ring",
+        "size",
+        "tool",
+        "zero"
+      ],
+      "signature": "95abbe56303db4d6f1dbb796168516a83cb5863a9c3b28f4fdf05bb4059581c8",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "disc",
+          "tool",
+          "bore",
+          "ring"
+        ],
+        "kernel_calls": 4
+      },
+      "build": {
+        "Ok": 1413.7166941154069
+      }
+    }
+  ],
+  "plate.edits": [
+    {
+      "revision": 1,
+      "affected": [
+        "array",
+        "blank",
+        "first",
+        "holes",
+        "px",
+        "width",
+        "x"
+      ],
+      "signature": "9725612378b0b01a06da4b03c61b86020c4d5c81d21e04eefaa846ebe8ff8cd2",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "tool",
+          "blank",
+          "first",
+          "array",
+          "holes"
+        ],
+        "kernel_calls": 19
+      },
+      "build": {
+        "Ok": 35613.24115611122
+      }
+    },
+    {
+      "revision": 2,
+      "affected": [
+        "array",
+        "diameter",
+        "first",
+        "holes",
+        "tool"
+      ],
+      "signature": "540b41cbf539aa0a7b8b64dec3c7fd6adba9ed5a1b03b972565ed57dfa7cde46",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "tool",
+          "blank",
+          "first",
+          "array",
+          "holes"
+        ],
+        "kernel_calls": 19
+      },
+      "build": {
+        "Ok": 35365.84073464103
+      }
+    },
+    {
+      "revision": 3,
+      "affected": [
+        "holes"
+      ],
+      "signature": "7d48003dfc196ab897969aa528a4d3dfbf7343230a5f1f5032f87d6122229983",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "blank",
+          "holes"
+        ],
+        "kernel_calls": 9
+      },
+      "build": {
+        "Ok": 35931.32741228719
+      }
+    },
+    {
+      "revision": 4,
+      "affected": [
+        "holes"
+      ],
+      "signature": "540b41cbf539aa0a7b8b64dec3c7fd6adba9ed5a1b03b972565ed57dfa7cde46",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "tool",
+          "blank",
+          "first",
+          "array",
+          "holes"
+        ],
+        "kernel_calls": 19
+      },
+      "build": {
+        "Ok": 35365.84073464103
+      }
+    },
+    {
+      "revision": 5,
+      "affected": [],
+      "signature": "540b41cbf539aa0a7b8b64dec3c7fd6adba9ed5a1b03b972565ed57dfa7cde46",
+      "geometry_changed": false,
+      "work": {
+        "evaluated": [],
+        "kernel_calls": 0
+      },
+      "build": {
+        "Ok": 35365.84073464103
+      }
+    },
+    {
+      "revision": 6,
+      "affected": [],
+      "signature": "540b41cbf539aa0a7b8b64dec3c7fd6adba9ed5a1b03b972565ed57dfa7cde46",
+      "geometry_changed": false,
+      "work": {
+        "evaluated": [],
+        "kernel_calls": 0
+      },
+      "build": {
+        "Ok": 35365.84073464103
+      }
+    },
+    {
+      "revision": 7,
+      "affected": [],
+      "signature": "540b41cbf539aa0a7b8b64dec3c7fd6adba9ed5a1b03b972565ed57dfa7cde46",
+      "geometry_changed": false,
+      "work": {
+        "evaluated": [],
+        "kernel_calls": 0
+      },
+      "build": {
+        "Ok": 35365.84073464103
+      }
+    },
+    {
+      "revision": 8,
+      "affected": [],
+      "signature": "540b41cbf539aa0a7b8b64dec3c7fd6adba9ed5a1b03b972565ed57dfa7cde46",
+      "geometry_changed": false,
+      "work": {
+        "evaluated": [],
+        "kernel_calls": 0
+      },
+      "build": {
+        "Ok": 35365.84073464103
+      }
+    }
+  ],
+  "case.edits": [
+    {
+      "revision": 1,
+      "affected": [
+        "inner",
+        "inner_w",
+        "open",
+        "outer",
+        "pocket",
+        "width"
+      ],
+      "signature": "23234378d4f4cdc8e31d8f6c593a6b581d194f15cd7039ccaab9fa898ca2f78c",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "inner",
+          "outer",
+          "pocket",
+          "open"
+        ],
+        "kernel_calls": 4
+      },
+      "build": {
+        "Ok": 28188.0
+      }
+    },
+    {
+      "revision": 2,
+      "affected": [
+        "inner",
+        "inner_d",
+        "inner_w",
+        "open",
+        "pocket",
+        "wall"
+      ],
+      "signature": "3fb3a405bd395472b831ba0e42c258cf47bd43b61a77e99f1b89596d2c14a830",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "inner",
+          "outer",
+          "pocket",
+          "open"
+        ],
+        "kernel_calls": 4
+      },
+      "build": {
+        "Ok": 35208.0
+      }
+    }
+  ],
+  "bracket.edits": [
+    {
+      "revision": 1,
+      "affected": [
+        "diameter",
+        "drill",
+        "horizontal",
+        "mount",
+        "turned",
+        "vertical"
+      ],
+      "signature": "d2d1ca4add1a7bcbfacbac3f79f2e0167d08fe1c65479ff9635cda69b24b4a3e",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "drill",
+          "turned",
+          "upright",
+          "base",
+          "vertical",
+          "horizontal",
+          "foot",
+          "web",
+          "joined",
+          "mount"
+        ],
+        "kernel_calls": 11
+      },
+      "build": {
+        "Ok": 18717.256661176914
+      }
+    },
+    {
+      "revision": 2,
+      "affected": [
+        "mount",
+        "vertical",
+        "x"
+      ],
+      "signature": "2f32ea4d604210c44131e1524b36074cf3bcccf733ed58099820242ecd213ab0",
+      "geometry_changed": true,
+      "work": {
+        "evaluated": [
+          "drill",
+          "turned",
+          "upright",
+          "base",
+          "vertical",
+          "horizontal",
+          "foot",
+          "web",
+          "joined",
+          "mount"
+        ],
+        "kernel_calls": 11
+      },
+      "build": {
+        "Ok": 18717.256661176914
+      }
+    }
+  ]
+}
