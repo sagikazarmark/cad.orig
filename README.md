@@ -1,5 +1,9 @@
 # Part Studio · Rust parametric CAD
 
+**M6.25 · private editor and viewport** · [Walkthrough](docs/m6.25/guide.md)
+· [Gate](docs/m6.25/plan.md) · [Decision](docs/m6.25/decision.md)
+· [Study card](docs/m6.25/card.md) · [Upstream](docs/m6.25/upstream/issues.md)
+
 **M6.2 · private opt-in editor** · [Build a plate from blank](docs/m6.2/tutorial.md)
 · [Editor](docs/m6.2/editor.md) · [Verification](docs/m6.2/testing.md)
 · [Decision](docs/m6.2/decision.md) · [Local evidence ZIP](Part-Studio-M6.2.zip)
