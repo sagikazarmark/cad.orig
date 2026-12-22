@@ -2,6 +2,36 @@ use super::*;
 use cad_kit::{Assembly, Build, BuildFailure, Part};
 use cadrum::{DVec3 as V, Edge, Solid};
 
+fn obround(w: f64, l: f64, h: f64) -> Result<Solid, cadrum::Error> {
+    let c = V::Y * ((l - w) / 2.);
+    let r = V::X * (w / 2.);
+    let tip = V::Y * (l / 2.);
+    let wire = [
+        Edge::line(r - c, r + c)?,
+        Edge::arc_3pts(r + c, tip, c - r)?,
+        Edge::line(c - r, -r - c)?,
+        Edge::arc_3pts(-r - c, -tip, r - c)?,
+    ];
+    Solid::extrude(&wire, V::Z * h)
+}
+
+fn profile(d: f64, head: f64, h: f64, depth: f64, taper: bool) -> Result<Solid, cadrum::Error> {
+    let a = V::X * (d / 2.);
+    let b = V::X * (head / 2.);
+    let top = V::Z * h;
+    let shoulder = V::Z * (h - depth);
+    let mut points = vec![V::ZERO, a, a + shoulder];
+    if !taper {
+        points.push(b + shoulder);
+    }
+    points.extend([b + top, top, V::ZERO]);
+    let edges = points
+        .windows(2)
+        .map(|p| Edge::line(p[0], p[1]))
+        .collect::<Result<Vec<_>, _>>()?;
+    Solid::revolve(&edges, V::ZERO, V::Z, std::f64::consts::TAU)
+}
+
 fn rounded(w: f64, d: f64, h: f64, r: f64) -> Result<Solid, cadrum::Error> {
     let c = V::new(w / 2. - r, d / 2. - r, 0.);
     let mut wire = vec![];
@@ -77,6 +107,39 @@ impl Document {
                 Cylinder { diameter, height } => {
                     trace.kernel_calls += 1;
                     Solid::cylinder(v(diameter) / 2., V::Z * v(height))
+                }
+                Obround {
+                    width,
+                    length,
+                    height,
+                } => {
+                    trace.kernel_calls += 5;
+                    obround(v(width), v(length), v(height)).map_err(kernel)?
+                }
+                Stepped {
+                    diameter,
+                    head,
+                    height,
+                    recess,
+                }
+                | Tapered {
+                    diameter,
+                    head,
+                    height,
+                    recess,
+                } => {
+                    let taper = matches!(f.op, Tapered { .. });
+                    trace.kernel_calls += if taper { 6 } else { 7 };
+                    profile(v(diameter), v(head), v(height), v(recess), taper).map_err(kernel)?
+                }
+                Mirror {
+                    input,
+                    axis,
+                    offset,
+                } => {
+                    trace.kernel_calls += 1;
+                    let normal = [V::X, V::Y, V::Z][*axis as usize];
+                    one(input).mirror(normal * v(offset), normal)
                 }
                 Translate { input, x, y, z } => {
                     trace.kernel_calls += 1;

@@ -19,7 +19,10 @@ impl Operation {
     pub fn links(&self) -> Vec<&Link> {
         use Operation::*;
         match self {
-            Translate { input, .. } | Rotate { input, .. } | RectangularPattern { input, .. } => {
+            Translate { input, .. }
+            | Mirror { input, .. }
+            | Rotate { input, .. }
+            | RectangularPattern { input, .. } => {
                 vec![input]
             }
             Difference { target, cutters } => std::iter::once(target).chain(cutters).collect(),
@@ -43,6 +46,24 @@ impl Operation {
                 radius,
             } => vec![width, depth, height, radius],
             Cylinder { diameter, height } => vec![diameter, height],
+            Obround {
+                width,
+                length,
+                height,
+            } => vec![width, length, height],
+            Stepped {
+                diameter,
+                head,
+                height,
+                recess,
+            }
+            | Tapered {
+                diameter,
+                head,
+                height,
+                recess,
+            } => vec![diameter, head, height, recess],
+            Mirror { offset, .. } => vec![offset],
             Translate { x, y, z, .. } => vec![x, y, z],
             Rotate { angle, .. } => return vec![(angle, Deg)],
             RectangularPattern {
@@ -170,6 +191,49 @@ impl Budget {
                 solid((w + d) / 2. + h)
             }
             Cylinder { diameter, height } => solid(span(diameter)? / 2. + span(height)?),
+            Obround {
+                width,
+                length,
+                height,
+            } => {
+                let (w, l, h) = (span(width)?, span(length)?, span(height)?);
+                if l <= w + 0.01 {
+                    return Err(err(
+                        "shape.obround",
+                        format!("width {w}, length {l}"),
+                        "make overall length exceed width by more than 0.01 mm",
+                    ));
+                }
+                solid(l / 2. + h)
+            }
+            Stepped {
+                diameter,
+                head,
+                height,
+                recess,
+            }
+            | Tapered {
+                diameter,
+                head,
+                height,
+                recess,
+            } => {
+                let (a, b, h, r) = (span(diameter)?, span(head)?, span(height)?, span(recess)?);
+                if b <= a + 0.02 || h < r + 0.1 {
+                    return Err(err(
+                        "shape.profile",
+                        format!("diameters {a}, {b}; height {h}, recess {r}"),
+                        "increase head diameter by more than 0.02 mm and leave at least 0.1 mm of shaft",
+                    ));
+                }
+                solid(b / 2. + h)
+            }
+            Mirror { input, offset, .. } => {
+                self.transforms += 1;
+                let mut b = bounds[&input.id];
+                b.reach += 2. * v(offset).abs();
+                b
+            }
             Translate { input, x, y, z } => {
                 self.transforms += 1;
                 let mut b = bounds[&input.id];

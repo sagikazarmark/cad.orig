@@ -32,6 +32,108 @@ fn link(id: &str) -> Link {
 }
 
 #[test]
+fn analytic_profiles_and_reflections() {
+    use Operation::*;
+    let mut doc = Document::default();
+    for (name, value) in [
+        ("d", 4.),
+        ("head", 8.),
+        ("h", 8.),
+        ("r", 3.),
+        ("w", 5.),
+        ("l", 12.),
+        ("plane", 1.),
+        ("nine", 9.),
+        ("zero", 0.),
+    ] {
+        doc.parameters.push(Parameter {
+            id: name.into(),
+            symbol: name.into(),
+            label: name.into(),
+            expr: Expr::Literal {
+                unit: Unit::Mm,
+                value,
+            },
+        });
+    }
+    let step = Stepped {
+        diameter: "d".into(),
+        head: "head".into(),
+        height: "h".into(),
+        recess: "r".into(),
+    };
+    let taper = Tapered {
+        diameter: "d".into(),
+        head: "head".into(),
+        height: "h".into(),
+        recess: "r".into(),
+    };
+    let slot = Obround {
+        width: "w".into(),
+        length: "l".into(),
+        height: "h".into(),
+    };
+    let pi = std::f64::consts::PI;
+    for (op, volume) in [
+        (step, 68. * pi),
+        (taper, 48. * pi),
+        (slot, 8. * (35. + 6.25 * pi)),
+    ] {
+        doc.history[0].op = op;
+        doc.compile().unwrap();
+        let mut bad = doc.clone();
+        if matches!(bad.history[0].op, Obround { .. }) {
+            set(&mut bad, "l", 5.01);
+            assert_eq!(bad.compile().unwrap_err().code, "shape.obround");
+        } else {
+            set(&mut bad, "r", 8.);
+            assert_eq!(bad.compile().unwrap_err().code, "shape.profile");
+            set(&mut bad, "r", 2.);
+            set(&mut bad, "head", 3.);
+            assert_eq!(bad.compile().unwrap_err().code, "shape.profile");
+        }
+        let mut mirrored = doc.clone();
+        for (id, op) in [
+            (
+                "move",
+                Translate {
+                    input: link("block"),
+                    x: "nine".into(),
+                    y: "zero".into(),
+                    z: "zero".into(),
+                },
+            ),
+            (
+                "copy",
+                Mirror {
+                    input: link("move"),
+                    axis: Axis::X,
+                    offset: "plane".into(),
+                },
+            ),
+        ] {
+            mirrored.history.push(Feature {
+                id: id.into(),
+                label: id.into(),
+                suppressed: false,
+                op,
+            });
+        }
+        mirrored.root = link("copy");
+        let pose = mirrored.frame("copy.base").unwrap();
+        assert_eq!(pose.origin_mm, [-7., 0., 0.]);
+        assert_eq!(pose.axes()[0], [1., 0., 0.]);
+        #[cfg(feature = "kernel")]
+        for part in [&doc, &mirrored] {
+            let actual = Evaluation::default().evaluate(part, true).1.unwrap();
+            assert!((actual - volume).abs() < 1e-7, "{actual} vs {volume}");
+        }
+        #[cfg(not(feature = "kernel"))]
+        assert!(volume > 0.);
+    }
+}
+
+#[test]
 fn analytic_frames_vanish_on_bypass() {
     let mut d = plate();
     let key = "holes.tool/array/1/1";

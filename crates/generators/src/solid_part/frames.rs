@@ -58,8 +58,23 @@ impl Document {
                 }
             };
             match &f.op {
-                Cylinder { .. } | Box { .. } | RoundedBox { .. } => {
-                    rows.push((String::new(), Rigid::default()))
+                Cylinder { .. }
+                | Box { .. }
+                | RoundedBox { .. }
+                | Obround { .. }
+                | Stepped { .. }
+                | Tapered { .. } => rows.push((String::new(), Rigid::default())),
+                Mirror {
+                    input,
+                    axis,
+                    offset,
+                } => {
+                    for (key, frame) in &placements[&input.id] {
+                        rows.push((
+                            key.clone(),
+                            frame.reflected(*axis as usize, v(offset)).unwrap(),
+                        ));
+                    }
                 }
                 Translate { input, x, y, z } => place(input, "", [v(x), v(y), v(z)], [0.; 3]),
                 Rotate { input, axis, angle } => {

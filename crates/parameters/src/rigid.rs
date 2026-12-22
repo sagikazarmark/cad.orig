@@ -10,6 +10,32 @@ pub struct Rigid {
 }
 
 impl Rigid {
+    /// Reflect a construction frame about a principal plane, then reverse
+    /// its local X to keep a right-handed coordinate system.
+    pub fn reflected(self, axis: usize, offset: f64) -> Option<Self> {
+        if axis >= 3 || !offset.is_finite() {
+            return None;
+        }
+        let reflect = |mut v: DVec3| {
+            v[axis] = -v[axis];
+            v
+        };
+        let mut translation = reflect(self.translation);
+        translation[axis] += 2. * offset;
+        if !translation.is_finite() {
+            return None;
+        }
+        let basis = glam::DMat3::from_cols(
+            -reflect(self.rotation * DVec3::X),
+            reflect(self.rotation * DVec3::Y),
+            reflect(self.rotation * DVec3::Z),
+        );
+        Some(Self {
+            translation,
+            rotation: DQuat::from_mat3(&basis).normalize(),
+        })
+    }
+
     /// Extrinsic X, then Y, then Z in degrees; translate last.
     pub fn from_xyz(translation: [f64; 3], rotation_degrees: [f64; 3]) -> Option<Self> {
         if !translation

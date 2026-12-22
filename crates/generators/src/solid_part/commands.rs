@@ -197,6 +197,7 @@ impl Document {
                 let dest = match (&mut self.feature(&id)?.op, port) {
                     (
                         Translate { input, .. }
+                        | Mirror { input, .. }
                         | Rotate { input, .. }
                         | RectangularPattern { input, .. },
                         Port::Input,

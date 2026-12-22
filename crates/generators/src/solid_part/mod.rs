@@ -99,6 +99,30 @@ pub enum Operation {
         diameter: String,
         height: String,
     },
+    /// Y-major capsule, length is overall including the two half circles.
+    Obround {
+        width: String,
+        length: String,
+        height: String,
+    },
+    /// Enlarged profile at +Z. Depth includes any cutter overrun.
+    Stepped {
+        diameter: String,
+        head: String,
+        height: String,
+        recess: String,
+    },
+    Tapered {
+        diameter: String,
+        head: String,
+        height: String,
+        recess: String,
+    },
+    Mirror {
+        input: Link,
+        axis: Axis,
+        offset: String,
+    },
     Translate {
         input: Link,
         x: String,
