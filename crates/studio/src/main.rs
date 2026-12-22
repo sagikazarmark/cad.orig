@@ -188,12 +188,20 @@ fn app() -> Element {
         Scene::new(bodies).ok().map(Geometry::from)
     });
     let parts = manifest["parts"].as_array().cloned().unwrap_or_default();
-    let status = engine.status();
+    let mut status = engine.status();
     let ready = !pending
         && engine.can_export()
         && valid
         && manifest["configuration"] == serde_json::json!(&current);
     let failure = engine.failure();
+    if modeling && failure == Some(FailureKind::Modeling) {
+        status = match status.rsplit_once(" · last valid ") {
+            Some((_, revision)) => {
+                format!("Build failed · showing last valid {revision} · see Inspector")
+            }
+            None => "Build failed · no preview · see Inspector".into(),
+        };
+    }
     use_effect(move || {
         if submitted.read().is_some() && (engine.failure().is_some() || engine.can_export()) {
             submitted.set(None);
@@ -267,6 +275,7 @@ fn app() -> Element {
             },
             header {
                 inert:(busy||pending).then_some(""),
+                class:if blank(){"blank"},
                 class: "col-span-full flex flex-wrap items-center gap-2 border-b border-base-300 px-4 py-2.5 md:gap-5 md:px-5",
                 div { class: "brand flex items-center gap-2 text-base font-bold tracking-tight md:text-xl",
                     svg {
@@ -276,6 +285,7 @@ fn app() -> Element {
                     }
                     span { class: "max-[375px]:sr-only", "Part Studio" }
                 }
+                if blank(){strong{"New solid part"}}
                 NativeSelect {
                     id: "model", aria_label: "Generator", class: "min-w-0 flex-1 font-semibold md:max-w-64",
                     options: models, value: model_value, binding:model_binding,
@@ -533,7 +543,7 @@ fn app() -> Element {
                     color: if ready { StatusColor::Success } else if failure.is_some() { StatusColor::Error } else { StatusColor::Warning },
                 }
                 output { role: "status", class: "wrap-anywhere", if blank(){"New part · nothing saved yet"}else{"{status}"} }
-                if failure.is_some() || debug {
+                if !blank() && (failure.is_some() || debug) {
                     Button { id: "restart", disabled:busy, size: ButtonSize::Xs, class: "shrink-0", onclick: move |_| engine.restart(), "Restart CAD" }
                 }
                 span { class: "units ml-auto hidden text-base-content/75 sm:inline", "Millimetres" }

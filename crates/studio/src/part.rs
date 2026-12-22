@@ -20,6 +20,15 @@ pub fn click(id: &str) {
 }
 fn focus(id: String) {
     let cb = Closure::once_into_js(move || {
+        if web_sys::window()
+            .unwrap()
+            .document()
+            .unwrap()
+            .active_element()
+            .is_some_and(|e| e.tag_name() == "INPUT" && e.id() != id)
+        {
+            return;
+        }
         if let Some(b) = element(&id) {
             let _ = b.focus();
         }
@@ -165,7 +174,11 @@ impl State {
         let mut first = None;
         if action.is_none() {
             let f = &self.form;
-            if f.kind == "Parameter" {
+            if f.options.replace {
+                let doc = self.session.as_ref().unwrap().document();
+                edits = replace(doc, &self.selected, &f.text)?;
+                next = f.text.clone();
+            } else if f.kind == "Parameter" {
                 let doc = self.session.as_ref().unwrap().document();
                 let id = self.selected.clone();
                 let old = doc.parameters.iter().find(|p| p.id == id).unwrap();
@@ -494,11 +507,15 @@ pub fn Workspace(
     let diagnostics = desk.editor.engine.failure() == Some(cad_runtime::FailureKind::Modeling);
     let id = s.selected.clone();
     let bound = f.options.existing || f.kind == "Parameter";
+    let initial = blank().then(|| initial_values(&f.fields));
     let mut collapsed = use_signal(|| false);
     rsx! {
         aside{class:"inputs border-r border-base-300 p-4",aria_label:"History and parameters",
             "data-command":if debug{s.receipt.as_str()}else{""},"data-revision":"{s.revision}","data-undo":"{undo}","data-redo":"{redo}",
             h2{class:"font-semibold text-lg",if blank(){"First solid"}else{"Part history"}}
+            if !blank() && !desk.editor.library.active(){
+                p{class:"text-xs","Session only · Projects → New local project to autosave."}
+            }
             fieldset{class:"flex flex-wrap gap-1 my-3",disabled:draft(),aria_label:"Add operation",
                 for kind in PRIMITIVES.into_iter().chain(OPERATIONS.into_iter().filter(|_|!blank())){
                     button{class:"btn btn-sm",onclick:move |_|ui.start(kind),"{kind}"}
@@ -517,7 +534,7 @@ pub fn Workspace(
                                 "{feature.label}" if doc.root.id==feature.id{" · Output"}
                                 if feature.suppressed{" · Suppressed"}
                                 if !plan.as_ref().unwrap().active.contains(&feature.id){" · Inactive"}
-                                small{class:"block",{kind(&feature.op)}
+                                small{class:"block",if kind(&feature.op)!=feature.label{{kind(&feature.op)}}
                                     if !feature.op.links().is_empty(){" ← "{names(doc,feature.op.links().iter().map(|l|l.id.clone()))}}
                                 }
                             }
@@ -527,7 +544,7 @@ pub fn Workspace(
                     for p in &doc.parameters{
                         {let id=p.id.clone();let display=doc.display_expression(&p.expr).unwrap();rsx!{
                             button{key:"{id}",id:"row-{id}",class:"part-row",aria_pressed:"{s.selected==id}",onclick:move |_|state.write().select(id.clone()),
-                                "{p.label} · {p.symbol} = {display}"
+                                if p.label!=p.symbol{"{p.label} · "} "{p.symbol} = {display}"
                             }
                         }}
                     }
@@ -550,26 +567,41 @@ pub fn Workspace(
                 if diagnostics && !blank(){
                     div{role:"alert",class:"rounded-box bg-error text-error-content p-2",
                         for error in serde_json::from_str::<serde_json::Value>(&desk.editor.engine.diagnostics()).unwrap()["diagnostics"].as_array().cloned().unwrap_or_default(){
-                            p{"{error[\"code\"]} · {error[\"message\"]}"}
+                            p{{diagnostic(doc,&error)}}
                         }
                         p{"Change the dimensions or operands, or use Undo. Export blocked."}
                     }
                 }
-                if !blank()||draft(){
+                if f.options.replace{
+                    if let Some(d)=doc{
+                        p{"Delete {f.label} and rewire every use: "{names(d,consumers(d,&id))} if d.root.id==id{" and printable output"}}
+                        label{"Replacement"
+                            select{id:"replacement",class:"select select-sm w-full",onchange:move |e|ui.change(|f|f.text=e.value()),
+                                option{value:"","Choose…"}
+                                for (i,feature) in d.history.iter().enumerate().filter(|(_,item)|item.id!=id){
+                                    option{value:"{feature.id}","{i+1}. {feature.label} · {feature.op.role():?}"}
+                                }
+                            }
+                        }
+                        small{"Patterns can only feed other patterns or cutter ports. Cycles are rejected."}
+                    }
+                }else if !blank()||draft(){
                     div{key:"{s.reset}",class:"grid gap-2 min-w-0",
                         strong{"{f.kind}"}
+                        if !f.fields.is_empty(){small{"Enter 20mm, a symbol or an expression. Bare numbers are scalar."}}
                         label{"Name" input{id:"part-label",class:"input input-sm w-full",value:"{f.label}",oninput:move |e|ui.change(|f|f.label=e.value())}}
                         if let Some(d)=doc && bound{
-                            small{"Used by: "{names(d,consumers(d,&id))} if d.root.id==id{" · Printable output"}}
-                            small{"Inputs: "{names(d,plan.as_ref().unwrap().dependencies[&id].iter().cloned())}}
+                            if d.root.id==id{small{"Printable output"}}
+                            if !consumers(d,&id).is_empty(){small{"Used by: "{names(d,consumers(d,&id))}}}
+                            if !plan.as_ref().unwrap().dependencies[&id].is_empty(){small{"Inputs: "{names(d,plan.as_ref().unwrap().dependencies[&id].iter().cloned())}}}
                         }
                         if f.kind=="Parameter"||f.kind=="Add parameter"{
                             label{"Symbol" input{id:"part-symbol",class:"input input-sm w-full",value:"{f.symbol}",oninput:move |e|ui.change(|f|f.symbol=e.value())}}
                             label{"Expression" input{id:"part-text",class:"input input-sm w-full",value:"{f.text}",oninput:move |e|ui.change(|f|f.text=e.value())}}
                             if let Some(d)=doc{
                                 {match d.parse_expression(&f.text).and_then(|e|d.evaluate_expression(&e)){
-                                    Ok((unit,value))=>rsx!{p{"= {value} {unit:?}"}},
-                                    Err(e)=>rsx!{p{role:"alert",class:"text-error",{explain(e)}}}
+                                    Ok((unit,value))=>rsx!{p{"= {value} "{suffix(unit)}}},
+                                    Err(e)=>rsx!{p{role:"alert",class:"bg-error text-error-content rounded-field p-2",{explain(e)}}}
                                 }}
                             }
                         }
@@ -626,17 +658,15 @@ pub fn Workspace(
                                 div{class:"grid min-w-0 gap-1",
                                     label{"{key}" input{id:"dim-{key}",class:"input input-sm w-full",list:"choices-{unit:?}",value:"{text}",oninput:move |e|ui.change(|f|f.fields[i].1=e.value())}}
                                     if let Some(d)=doc{
-                                        {match d.parse_expression(text).and_then(|e|d.evaluate_expression(&e)){
-                                            Ok((u,value)) if unit==u=>rsx!{small{"= {value} {u:?}"}},
-                                            Ok((u,_))=>rsx!{small{role:"alert","Expected {unit:?}, got {u:?}"}},
-                                            Err(e)=>rsx!{small{role:"alert",{explain(e)}}}
-                                        }}
+                                        {reading(unit,d.parse_expression(text).and_then(|e|d.evaluate_expression(&e)).map_err(explain))}
                                         if let Some(&(pid,_))=bindings.get(i){
                                             small{"Uses "{d.parameters.iter().find(|p|p.id==pid).unwrap().symbol.clone()}" → "{names(d,consumers(d,pid))}}
                                             label{class:"text-xs",input{r#type:"checkbox",id:"detach-{key}",class:"checkbox checkbox-xs",checked:f.options.detached.contains(&i),onchange:move |e|ui.change(|f|{
                                                 if e.checked(){f.options.detached.insert(i);}else{f.options.detached.remove(&i);}
                                             })}" Local copy"}
                                         }
+                                    }else if let Some(values)=&initial{
+                                        {reading(unit,values[i].clone())}
                                     }
                                 }
                             }}
@@ -666,19 +696,39 @@ pub fn Workspace(
                             if matches!(feature.op,Operation::Difference{..}){
                                 {let id=id.clone();let suppressed=!feature.suppressed;rsx!{button{class:"btn btn-sm",onclick:move |_|ui.edit(Edit::Suppress{id:id.clone(),suppressed}),if suppressed{"Suppress"}else{"Restore"}}}}
                             }
+                            if !consumers(doc.unwrap(),&id).is_empty()||doc.unwrap().root.id==id{
+                                button{class:"btn btn-sm",onclick:move |_|{
+                                    ui.change(|f|f.options.replace=true);focus("replacement".into());
+                                },"Rewire and delete…"}
+                            }
                         }
                         button{class:"btn btn-sm btn-outline",onclick:move |_|ui.edit(Edit::Delete{id:id.clone()}),"Delete"}
                     }
                 }
-                if !s.error.is_empty(){p{role:"alert",class:"text-error","{s.error}"}}
+                if !s.error.is_empty(){p{role:"alert",class:"bg-error text-error-content rounded-field p-2","{s.error}"}}
                 if draft()||blank(){
                     if draft(){button{id:"part-apply",class:"btn btn-primary btn-sm",onclick:move |_|ui.submit(None),"Apply"}}
                     button{id:"part-cancel",class:"btn btn-sm",onclick:move |_|ui.cancel(),"Cancel"}
                 }
-                p{role:"status",class:"text-xs","{s.notice}"}
+                if !blank(){p{role:"status",class:"text-xs","{s.notice}"}}
                 if !(desk.editor.message)().is_empty(){p{role:"alert","{desk.editor.message}"}}
             }
             {children}
         }
+    }
+}
+
+fn suffix(unit: Unit) -> &'static str {
+    match unit {
+        Unit::Mm => "mm",
+        Unit::Deg => "deg",
+        Unit::Scalar => "scalar",
+    }
+}
+fn reading(unit: Unit, value: Result<(Unit, f64), String>) -> Element {
+    match value {
+        Ok((u, value)) if unit == u => rsx! {small{"= {value} "{suffix(u)}}},
+        Ok((u, _)) => rsx! {small{role:"alert","Expected "{suffix(unit)}", got "{suffix(u)}}},
+        Err(error) => rsx! {small{role:"alert","{error}"}},
     }
 }

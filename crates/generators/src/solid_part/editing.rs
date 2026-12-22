@@ -32,6 +32,37 @@ pub fn explain(d: Diagnostic) -> String {
     format!("{} {} · {}", d.code, d.path, d.message)
 }
 
+/// First-primitive input has no graph yet. Evaluate in order using the
+/// same parser and evaluator, allowing references to earlier dimensions.
+pub fn initial_values(fields: &[(String, String)]) -> Vec<Result<(Unit, f64), String>> {
+    let mut doc = Document {
+        parameters: vec![],
+        history: vec![],
+        root: Link {
+            id: String::new(),
+            role: Role::Solid,
+        },
+    };
+    let mut values = BTreeMap::new();
+    fields
+        .iter()
+        .map(|(key, text)| {
+            let expr = doc.parse_expression(text).map_err(explain)?;
+            let value = expr.eval(&values, "/expr", key).map_err(explain)?;
+            if !matches!(expr, Expr::Ref { .. }) {
+                doc.parameters.push(Parameter {
+                    id: key.clone(),
+                    symbol: key.clone(),
+                    label: key.clone(),
+                    expr,
+                });
+                values.insert(key.clone(), value);
+            }
+            Ok(value)
+        })
+        .collect()
+}
+
 /// Caller holds exclusive access through publication; never await a save here.
 pub fn accept(
     expected: &Authority,
@@ -117,6 +148,43 @@ mod tests {
             },
         )
     }
+    #[test]
+    fn inline_dimensions_preserve_types_and_session_budget() {
+        let fields = [
+            ("width", "20mm"),
+            ("depth", "width / 2"),
+            ("height", "5"),
+            ("incomplete", "width /"),
+        ]
+        .map(|(k, v)| (k.to_owned(), v.to_owned()));
+        let values = initial_values(&fields);
+        assert_eq!(
+            values[..3],
+            [
+                Ok((Unit::Mm, 20.)),
+                Ok((Unit::Mm, 10.)),
+                Ok((Unit::Scalar, 5.))
+            ]
+        );
+        assert!(values[3].as_ref().unwrap_err().contains("byte"));
+        let mut s = Session::new(Document::default()).unwrap();
+        for i in 0..128 {
+            s.apply(Command {
+                expected_revision: i,
+                action: Action::Batch {
+                    edits: vec![Edit::Formula {
+                        id: "size".into(),
+                        text: format!("{}mm", i + 1),
+                    }],
+                },
+            })
+            .unwrap();
+        }
+        assert_eq!(s.history_lengths(), (64, 0));
+        assert!(!s.reserved("new"));
+        assert_eq!(s.document().parameters.len(), 1);
+    }
+
     #[test]
     fn first_is_a_valid_non_undoable_baseline_and_add_is_atomic() {
         let mut p = project();

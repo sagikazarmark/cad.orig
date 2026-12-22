@@ -1,6 +1,30 @@
 use super::*;
 use std::collections::BTreeSet;
 
+pub fn diagnostic(doc: Option<&Document>, error: &serde_json::Value) -> String {
+    let code = error["code"].as_str().unwrap_or("Build failed");
+    let message = error["message"].as_str().unwrap_or_default();
+    if let Some((id, _)) = message.split_once(':')
+        && let Some(f) = doc.and_then(|d| d.history.iter().find(|f| f.id == id))
+    {
+        let inputs =
+            f.op.links()
+                .iter()
+                .map(|l| l.id.as_str())
+                .collect::<Vec<_>>()
+                .join(", ");
+        let reason = match code {
+            "build.empty" => "No solid remains. Check the overlap.",
+            "build.multiple" => "The operation produced separate solids.",
+            "build.cut" => "This tool removes no material.",
+            "build.overlap" => "The solids need a positive overlap.",
+            _ => message,
+        };
+        return format!("{code} · {} ({id}) · inputs: {inputs}. {reason}", f.label);
+    }
+    format!("{code} · {message}")
+}
+
 pub const OPERATIONS: [&str; 7] = [
     "Translate",
     "Rotate",
@@ -136,6 +160,7 @@ pub fn operation(
 
 #[derive(Clone, Default)]
 pub struct Options {
+    pub replace: bool,
     pub existing: bool,
     pub output: bool,
     pub axis: Option<Axis>,
@@ -143,6 +168,31 @@ pub struct Options {
     pub detached: BTreeSet<usize>,
     pub cutter: String,
     pub pattern: bool,
+}
+
+/// One explicit replacement for all displayed uses, including repeated ports.
+pub fn replace(doc: &Document, id: &str, replacement: &str) -> Result<Vec<Edit>, String> {
+    let source = link(doc, replacement)?;
+    if source.id == id {
+        return Err("Choose a different feature".into());
+    }
+    let mut edits = vec![];
+    for feature in &doc.history {
+        for (i, input) in feature.op.links().iter().enumerate() {
+            if input.id == id {
+                edits.push(Edit::Rewire {
+                    id: feature.id.clone(),
+                    port: port(kind(&feature.op), i).0,
+                    source: source.clone(),
+                });
+            }
+        }
+    }
+    if doc.root.id == id {
+        edits.push(Edit::Root { source });
+    }
+    edits.push(Edit::Delete { id: id.into() });
+    Ok(edits)
 }
 
 pub fn insert(
