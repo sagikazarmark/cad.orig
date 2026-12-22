@@ -8,7 +8,10 @@ review [design attribution and redistribution blockers](docs/m1/distribution.md)
 before sharing. These are unqualified mechanical designs. Check the fit tray,
 clearance coupon and fasteners before committing to a full print.
 
-[Prepare plates and export 3MF](docs/m5.5/demo.md) ·
+[Prepare plates and export 3MF](docs/m5-followups/testing.md#five-minute-replay) ·
+[Import risk](docs/m5-followups/compatibility.md) ·
+[Stabilization decision](docs/m5-followups/decision.md) ·
+[Original M5.5 demo](docs/m5.5/demo.md) ·
 [M5.5 decisions](docs/m5.5/decision.md) · [Verification](docs/m5.5/testing.md) ·
 [Gridfinity bin, baseplate and layout](docs/m5/demo.md) ·
 [M5 decision](docs/m5/decision.md) · [PS1 dimensions](docs/m5/profile.md) ·
@@ -54,7 +57,7 @@ before hosting.
 
 |Open on localhost|Try|
 |---|---|
-|[Prepare · experimental](http://127.0.0.1:8785/studio/?model=gridfinity-layout)|**Prepare → Arrange all** puts the five PS1 objects on one nominal A1 bed. [Two-plate project](examples/prepare-small.cadproject.json). **Save plan** upgrades a private project to v2. Back up v1 first. [Slicer GUI checks pending](docs/m5.5/3mf-compatibility.md).|
+|[Prepare · experimental](http://127.0.0.1:8785/studio/?model=gridfinity-layout)|**Prepare → Arrange all** puts the five PS1 objects on one nominal A1 bed. [Two-plate project](examples/prepare-small.cadproject.json). **Save plan** upgrades a private project to v2. Back up v1 first. **Preview import** estimates [slicer recentering](docs/m5-followups/compatibility.md).|
 |[Gridfinity layout · experimental](http://127.0.0.1:8785/studio/?model=gridfinity-layout)|Remove c, move d left, undo twice. Try **Create** for a standalone bin or plate. [Example project](examples/gridfinity.cadproject.json) · [Quantities](examples/gridfinity-bom.json).|
 |[Modular subrack · experimental](http://127.0.0.1:8785/studio/?model=modular-subrack)|Move B by 5 mm, swap and repack, change the fit, then select **Fit coupon** for the short test plate. Full-width parts exceed A1.|
 |[Assembly · experimental](http://127.0.0.1:8785/studio/?model=assembly&multi)|Select the left spacer, change its thickness and watch both copies update. Choose **Make independent** to change one.|
