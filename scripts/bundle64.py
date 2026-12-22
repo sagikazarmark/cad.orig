@@ -33,7 +33,7 @@ for sub in ['before/adapter','m625/adapter','m63/adapter','m64/adapter','m64/pro
         assert p.resolve().is_relative_to(src.resolve())
         add(p,'evidence/'+str(p.relative_to(src)))
 for f in ['before/bench.json','m625/bench.json','m625/history.json','m625/soak.json','m625/firefox.json',
-          'm63/poses.json','m64/poses.json','m64/bench.json','m64/firefox.json','m64/drafts.json',
+          'm63/poses.json','m64/poses.json','m64/bench.json','m64/history.json','m64/firefox.json','m64/drafts.json',
           'editor/geometry.json','editor/restart.json','gates.json']:
     add(src/f,'evidence/'+f)
 files['README.txt']=b"""Private synthetic evidence only. Keep local. No deployment, printing or distribution.

@@ -36,6 +36,15 @@ def live(tmp):
     member='f12' if (folder/'slots.json').exists() else 'f8'
     name=next(f['key'] for f in frames(path)[0]['frames'] if f'.tool/{member}/1/1:' in f['key'])
     pair=snap('pair','attach',path,second,'first',name,'part:v1:datum.xy')
+    raised=json.loads(pair.read_text())
+    raised['parameters']['instances'][1]['translation'][2]=10
+    assembly2=folder/'raised.json'
+    assembly2.write_text(json.dumps(raised,indent=2))
+    for label,model in [('raised',assembly2),('overlap',folder/'attached.json')]:
+        (folder/(label+'.interference.json')).write_bytes(cmd('--json','interference',model))
+    cmd('generate',assembly2,'--format','step,3mf','--out',tmp/'raised')
+    for ext in ['step','3mf']:
+        (folder/('raised.'+ext)).write_bytes((tmp/'raised'/('assembly.'+ext)).read_bytes())
     changed=snap('resize','replace',pair,'body',folder/'detached.json')
     snap('cycle','attach',pair,'first',second,name,'part:v1:datum.xy',ok=False)
     snap('missing','replace',pair,'body',folder/'stock.json',ok=False)
@@ -70,3 +79,21 @@ for name in ['assembly','cli']:
     v.close(pose,(*v.IDENTITY[:9],75,65,0),.05)
     v.stl(files.read(name+'.stl'),[v.apply(pose,p) for p in points],faces)
     print(name,key,expected,'verified')
+for label,status in [('raised','separation'),('overlap','overlap')]:
+    finding,=load(label+'.interference')['pairs']
+    assert finding['status']==status
+    if status=='overlap':assert finding['volume_mm3']>0
+solids=sorted(v.step(files,'raised.step',2),key=lambda obj:v.box(obj)[2])
+for solid,(x,y,z) in zip(solids,[(10,20,30),(-20,87,39)],strict=True):
+    v.close(v.box(solid),(x-65,y-75,z,x+65,y+75,z+6),.0001)
+    assert abs(v.measure(solid)['volume_mm3']-expected)<.001
+    feet=sorted(c for c in v.surfaces(solid)[1]['z'] if abs(c[2]-6.85)<1e-5)
+    for c,point in zip(feet,sorted((x-dy,y+dx) for dx in [-47.5,47.5] for dy in [-44.95,45.9]),strict=True):
+        v.close(c[:2],point,.0001)
+meshes,items,_=v.package(files.read('raised.3mf'),r.wrapper)
+assert len(items)==2 and len(meshes)==2
+for part,pose in items:
+    points,faces=meshes[part]
+    assert abs(v.mesh_volume(points,faces)/expected-1)<.002
+    assert abs(v.bounds([v.apply(pose,p) for p in points])[2])<.05
+print('world STEP, interference and separate print placement verified')

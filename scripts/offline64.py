@@ -39,12 +39,12 @@ for phase in ('before','m625','m63','m64'):
         if '--geometry' in sys.argv:print(run('snapshot63.py',path,'--offline').decode())
     if '--geometry' in sys.argv:assert json.loads(run('adapter.py',path,'--offline'))==report
     print(phase,len(log),'steps',volume,'mm3')
-for mode in ('history','soak'):
-    samples=load(data/'m625'/(mode+'.json'))['checkpoints']
+for phase,mode in [('m625','history'),('m625','soak'),('m64','history')]:
+    samples=load(data/phase/(mode+'.json'))['checkpoints']
     assert samples[-1]['cycle']>=1000
     for field in ('bytes','allocations','resident','entries'):
         assert samples[-1][field]<=samples[0][field]*1.01
-    print(mode,samples[-1]['cycle'],'cycles',samples[-1]['bytes'],'bytes')
+    print(phase,mode,samples[-1]['cycle'],'cycles',samples[-1]['bytes'],'bytes')
 if '--geometry' in sys.argv:
     path=data/'m64/profiles'
     assert json.loads(run('profiles64.py',path,'--offline'))==load(path/'geometry.json')
