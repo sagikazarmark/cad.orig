@@ -25,6 +25,15 @@ diameter also changes the bore. Try `case.edits.json` or `bracket.edits.json`
 with the corresponding source.
 
 ```sh
+"$cad" solid replay "$s/ring.edits.json" --source "$work/ring/design.json" --evaluate --out "$work/bigger"
+"$cad" solid expression "$work/bigger/design.json" 'inner'
+"$cad" generate "$work/bigger/design.json" --format step,stl,3mf --out "$work/ring-parts"
+```
+
+Changing only `outer` to 24 gives a Ø12 bore. The height stays 6.
+The predicted volume is `π × (12² − 6²) × 6 = 648π` mm³.
+
+```sh
 plate=$work/plate/design.json
 "$cad" solid expression "$plate" 'width / 2 - inset'
 "$cad" solid explain "$plate"

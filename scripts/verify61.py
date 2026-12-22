@@ -41,10 +41,13 @@ def spec(name):
         width=10 if name=="same" else 5
         b=(x,-5,0,x+width,5,10)
         volume=100*width
-    elif name=="ring":
-        b=(-10,-10,0,10,10,6)
-        volume=450*pi
-        axes=[("z",0,0,r,0,6) for r in [5,10]]
+    elif name in ("ring","bigger"):
+        outer=10 if name=="ring" else 12
+        b=(-outer,-outer,0,outer,outer,6)
+        volume=(450 if name=="ring" else 648)*pi
+        axes=[("z",0,0,r,0,6) for r in [outer/2,outer]]
+        for z in (.001,3,5.999):
+            probes.extend([((outer*.75,0,z),True),((outer/2-.001,0,z),False)])
     else:
         assert name in ("plate","wide","diameter","suppressed","restored","swapped","renamed","undo","redo","row","nested")
         w=100 if name in ("plate","row","nested") else 120
@@ -57,7 +60,7 @@ def spec(name):
             if count==4 or (count==2 and j==-1):
                 axes.append(("z",i*(w/2-8),22*j,r,0,5))
     for axis,x,y,r,lo,hi in axes:
-        if r>=4 and name!="ring" or r==10: continue
+        if r>=4 and name not in ("ring","bigger") or r>=10: continue
         for h in (lo+.001,(lo+hi)/2,hi-.001):
             probes.append(((x,y,h) if axis=="z" else (h,x,y),False))
     return b,volume,sorted(axes),probes
@@ -77,6 +80,30 @@ def rims(points,axes):
             assert len(angles)>=12,(axis,x,y,r,z)
             gaps=[b-a for a,b in zip(angles,angles[1:]+[angles[0]+2*pi])]
             assert (max(gaps)<.16 if r!=4 else abs(max(gaps)-1.5*pi)<.02),(axis,x,y,r,z,max(gaps))
+
+def case_sections(name,points,faces):
+    """Check all four wall thicknesses and floor directly on the mesh."""
+    w=80 if name=="case" else 90
+    t=3 if name=="walls" else 2
+    def section(axis,level):
+        hits=[]
+        for face in faces:
+            for i,j in zip(face,(*face[1:],face[0])):
+                a,b=points[i],points[j]
+                if min(a[axis],b[axis])<level<max(a[axis],b[axis]):
+                    u=(level-a[axis])/(b[axis]-a[axis])
+                    hits.append(tuple(x+u*(y-x) for x,y in zip(a,b)))
+        return hits
+    # Non-vertex cuts avoid counting a shared vertex as a crossing.
+    for z in (2.91,3.09,15.3,29.89):
+        section_xy=section(2,z)
+        distances=[min(w/2-abs(x),25-abs(y)) for x,y,_ in section_xy]
+        assert distances and all(abs(d)<.05 or (z>3 and abs(d-t)<.05) for d in distances)
+        if z>3:
+            inner=[p for p,d in zip(section_xy,distances) if abs(d-t)<.05]
+            v.close(v.bounds(inner),(-w/2+t,-25+t,z,w/2-t,25-t,z),.05)
+    floor=[z for x,y,z in section(0,.37) if abs(y)<20]
+    assert floor and abs(max(floor)-3)<.05 and abs(min(floor))<.05
 
 class Directory:
     def __init__(self,path):self.path=path
@@ -103,6 +130,8 @@ def check(folder,name):
     v.close(pose,(*v.IDENTITY[:9],max(0,-b[0]),max(0,-b[1]),-b[2]),.05)
     points,faces=meshes[part]
     v.close(v.bounds(points),b,.05)
+    if name in ("case","wider","walls"):
+        case_sections(name,points,faces)
     rims(points,axes)
     stl=files.read(name+".stl")
     for token in [b"solid-part",b"Overall width",b"history",b"parameters",b"configuration"]:
@@ -133,7 +162,7 @@ def verify(target):
         if name=="wide":
             reject(axes_check,results[name]["cylinders"],spec("diameter")[2])
             reject(rims,points,spec("diameter")[2])
-    assert len(results)==23
+    assert len(results)==24
     meshes,items,_=v.package((folder/"planned.3mf").read_bytes(),wrapper)
     (part,pose),=items
     assert part=="part-001" and len(meshes)==1

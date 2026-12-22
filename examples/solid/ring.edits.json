@@ -1,0 +1,12 @@
+[
+  {
+    "expected_revision": 0,
+    "action": {
+      "batch": {
+        "edits": [
+          {"formula": {"id": "outer", "text": "24mm"}}
+        ]
+      }
+    }
+  }
+]

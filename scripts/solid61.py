@@ -5,6 +5,10 @@ import json, os, subprocess, sys
 root = Path(sys.argv[1])
 samples = Path("examples/solid")
 cad = Path(os.environ.get("CARGO_TARGET_DIR","target"))/"release/cad"
+edits_by_design={
+    "plate":["wide","diameter","suppressed","restored","swapped","renamed","undo","redo"],
+    "case":["wider","walls"],"bracket":["larger","moved"],"ring":["bigger"],
+}
 
 def save(path, data):
     with path.open("x") as f:
@@ -33,8 +37,7 @@ def variants():
         save(docs/(name+".json"),d)
         traces[name]=result["changes"]
         assert "Ok" in traces[name][0]["build"]
-    for name,names in {"plate":["wide","diameter","suppressed","restored","swapped","renamed","undo","redo"],
-                       "case":["wider","walls"],"bracket":["larger","moved"]}.items():
+    for name,names in edits_by_design.items():
         edits=read(samples/(name+".edits.json"))
         for i,key in enumerate(names,1):
             transcript=root/(key+".edits")
@@ -127,9 +130,7 @@ def native():
     docs=root/"designs"
     traces=read(root/"replay.json")
     evaluated={name:rows[-1] for name,rows in traces.items() if not name.endswith(".edits")}
-    for name in ("plate","case","bracket"):
-        names={"plate":"wide diameter suppressed restored swapped renamed undo redo",
-               "case":"wider walls","bracket":"larger moved"}[name].split()
+    for name,names in edits_by_design.items():
         evaluated.update(zip(names,traces[name+".edits"],strict=True))
     for file in sorted(docs.glob("*.json")):
         name=file.stem
@@ -144,10 +145,14 @@ def native():
         for ext in ["step","stl","3mf"]:
             (target/(name+"."+ext)).write_bytes((out/"parts"/("root."+ext)).read_bytes())
         run("inspect",target/(name+".step"))
+    diagnostics={}
     for name,code in read(root/"errors.json").items():
         result=run("generate",root/(name+".invalid"),"--out",root/("no-"+name),fail=True)
-        assert code in result,(name,result)
+        diagnostic=json.loads(result)["diagnostics"][0]
+        assert diagnostic["code"]==code and not diagnostic["warning"],(name,result)
+        diagnostics[name]=diagnostic
         assert not list((root/("no-"+name)).glob("**/*"))
+    save(root/"diagnostics.json",diagnostics)
     run("project","pack",docs/"plate.json",root/"bad/design.json","--out",root/"v1")
     v1=root/"v1/project.cadproject.json"
     p=read(v1)

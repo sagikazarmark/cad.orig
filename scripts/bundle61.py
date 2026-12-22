@@ -11,7 +11,7 @@ assert __debug__
 root,archive=map(Path,sys.argv[1:])
 files={}
 # No recursive archiving: this directory also holds disposable browser profiles.
-states="bracket case common diameter key larger long moved nested plate redo renamed restored ring row same suppressed swapped turn undo walls wide wider".split()
+states="bigger bracket case common diameter key larger long moved nested plate redo renamed restored ring row same suppressed swapped turn undo walls wide wider".split()
 for state in states:
     path=f"designs/{state}.json"
     files[path]=(root/path).read_bytes()
@@ -22,14 +22,14 @@ for name in json.loads((root/"errors.json").read_text()):
     assert name.replace("-","").isalpha()
     files[f"negative/{name}.json"]=(root/(name+".invalid")).read_bytes()
 examples=[f"{s}{suffix}" for s in "bracket case common key plate ring".split() for suffix in ("",".replay")]
-examples.extend(f"{s}.edits" for s in ("bracket","case","plate"))
+examples.extend(f"{s}.edits" for s in ("bracket","case","plate","ring"))
 examples.extend(f"{s}.apply" for s in "disjoint nested repair row turn width".split())
 for name in examples+["invalid/cycle","invalid/duplicate","invalid/future"]:
     path=Path(f"examples/solid/{name}.json")
     files[str(path)]=path.read_bytes()
-for name in ("replay","worker","native","geometry","placement","errors","limits"):
+for name in ("replay","worker","native","geometry","placement","errors","limits","diagnostics"):
     files[f"evidence/{name}.json"]=(root/f"{name}.json").read_bytes()
-for name in ("schema.json","tutorial.md","commands.md","document.md","evaluation.md","testing.md","measurements.md","decision.md","plan.md","upstream/issues.md"):
+for name in ("schema.json","tutorial.md","commands.md","document.md","evaluation.md","editor-handoff.md","testing.md","measurements.md","decision.md","plan.md","upstream/issues.md"):
     files["docs/m6.1/"+name]=(Path("docs/m6.1")/name).read_bytes()
 for name in ("summary61.py","verify61.py","verify1.py"):
     files["scripts/"+name]=(Path("scripts")/name).read_bytes()
