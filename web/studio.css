@@ -14,6 +14,18 @@
   scrollbar-width: thin;
 }
 .studio .actions { flex-wrap:wrap; }
+.modeling .part-row { display:block; width:100%; text-align:left; padding:.45rem; border-radius:.4rem; overflow-wrap:anywhere; cursor:pointer; }
+.modeling .part-row:hover { background:var(--color-base-200); }
+.modeling .part-row[aria-pressed=true] { background:var(--color-primary); color:var(--color-primary-content); }
+.modeling .output label { min-width:0; }
+@media(min-width:741px){
+  .modeling > article { grid-column:2; grid-row:2; }
+  .modeling > .output { grid-column:2; grid-row:3; max-height:40dvh; }
+}
+@media(min-width:1051px){
+  .studio.modeling { grid-template-columns:clamp(265px,22vw,340px) minmax(0,1fr) clamp(285px,23vw,370px); }
+  .modeling > .output { grid-column:3; grid-row:2; max-height:none; }
+}
 
 .studio .stage {
   display: grid;

@@ -2,6 +2,7 @@ mod assembly;
 mod files;
 #[cfg(feature = "profile-memory")]
 mod memory;
+mod part;
 mod prepare;
 mod projects;
 mod views;
@@ -47,11 +48,16 @@ fn app() -> Element {
     let catalog = use_hook(generators::catalog);
     let debug = use_hook(|| query().has("debug"));
     let engine = use_cad_engine();
+    let parts_enabled = use_hook(|| query().has("parts"));
+    let mut blank = use_signal(|| parts_enabled && query().has("new"));
+    let draft = use_signal(|| false);
     let mut design = use_signal(|| {
         let id = query().get("model").unwrap_or_default();
         let spec = catalog.iter().find(|s| s.id == id).unwrap_or(&catalog[0]);
         let d = spec.defaults.clone();
-        engine.generate(Some(d.clone()));
+        if !blank() {
+            engine.generate(Some(d.clone()));
+        }
         d
     });
     let model = use_memo(move || Some(design.read().model.clone()));
@@ -99,13 +105,14 @@ fn app() -> Element {
         revision_key,
         original,
     };
-    use_hook(move || desk.list(!query().has("model")));
+    use_hook(move || desk.list(!query().has("model") && !blank()));
     let removing = use_memo(move || library.deleting());
     let form_session = revision_key();
     let mut edit = move |next: Design, committed: bool| {
         import_id += 1;
         message.set(String::new());
-        if *design.peek() == next {
+        let opening = next.model == "solid-part" || design.peek().model == "solid-part";
+        if *design.peek() == next && !opening {
             return;
         }
         if design.peek().model != next.model {
@@ -120,7 +127,10 @@ fn app() -> Element {
             message.set(e);
             return;
         }
-        if valid && committed {
+        if valid && opening {
+            revision_key += 1;
+            engine.open(next.clone());
+        } else if valid && committed {
             engine.commit(next.clone());
         } else {
             engine.generate(valid.then(|| next.clone()));
@@ -128,6 +138,8 @@ fn app() -> Element {
         design.set(next);
     };
     let current = design();
+    let modeling = parts_enabled && (blank() || current.model == "solid-part");
+    let pending = draft() || blank();
     let assembling = current.model == "assembly";
     let custom = assembly::custom(&current.model);
     let rack = custom == Some(Custom::Rack);
@@ -177,8 +189,10 @@ fn app() -> Element {
     });
     let parts = manifest["parts"].as_array().cloned().unwrap_or_default();
     let status = engine.status();
-    let ready =
-        engine.can_export() && valid && manifest["configuration"] == serde_json::json!(&current);
+    let ready = !pending
+        && engine.can_export()
+        && valid
+        && manifest["configuration"] == serde_json::json!(&current);
     let failure = engine.failure();
     use_effect(move || {
         if submitted.read().is_some() && (engine.failure().is_some() || engine.can_export()) {
@@ -237,12 +251,16 @@ fn app() -> Element {
         main {
             inert:(removing()||preparing()).then_some(""),
             class: "studio bg-base-100 text-base-content text-sm",
+            class:if modeling{"modeling"},
             "data-theme": theme, "data-engine": info,
             onkeydown:move |event| {
-                if event.key()==Key::Escape && !event.is_composing() {creating.set(false);editor.cancel(); editor.cancel_layout();}
+                if event.key()==Key::Escape && !event.is_composing() {
+                    if modeling {part::click("part-cancel");} else {editor.cancel(); editor.cancel_layout();}
+                    creating.set(false);
+                }
             },
             header {
-                inert:busy.then_some(""),
+                inert:(busy||pending).then_some(""),
                 class: "col-span-full flex flex-wrap items-center gap-2 border-b border-base-300 px-4 py-2.5 md:gap-5 md:px-5",
                 div { class: "brand flex items-center gap-2 text-base font-bold tracking-tight md:text-xl",
                     svg {
@@ -263,13 +281,21 @@ fn app() -> Element {
                         }
                     },
                 }
-                projects::Switcher{desk,valid}
+                projects::Switcher{desk,valid:valid&&!pending}
                 div { class: "actions ml-auto flex w-full items-center gap-2 md:w-auto",
+                    if parts_enabled {
+                        button{id:"new-part",class:"btn btn-sm btn-primary",disabled:!valid,onclick:move |_|{
+                            import_id+=1;
+                            creating.set(false);
+                            blank.set(true);
+                            engine.set_draft(true);
+                        },"New Part"}
+                    }
                     button{id:"prepare",class:"btn btn-sm",disabled:!ready||busy,onclick:move |_|{
                         if engine.stock().is_none(){engine.export(cad_runtime::ExportFormat::Stock,None);}
                         preparing.set(true);
                     },"Prepare"}
-                    button{id:"create",class:"btn btn-sm btn-primary",aria_expanded:"{creating}",onclick:move |_|creating.toggle(),"Create"}
+                    if !modeling || creating(){button{id:"create",class:"btn btn-sm btn-primary",aria_expanded:"{creating}",onclick:move |_|creating.toggle(),"Create"}}
                     Label {
                         html_for: "import", appearance: LabelAppearance::None,
                         class: "file btn btn-sm relative overflow-hidden focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary",
@@ -336,6 +362,11 @@ fn app() -> Element {
                     }
                 }
             }
+            if modeling && !creating(){
+                part::Workspace{key:"part-{form_session}",desk,blank,draft,debug,
+                    if !blank(){views::ExportPanel { engine, ready, parts:parts.clone(), target, embedded:false, layout:false, coupon:false, field:false }}
+                }
+            } else {
             aside { class: "inputs border-r border-base-300 p-4", aria_labelledby: "parameters",
                 if creating(){
                     section{class:"grid gap-2 mb-4 rounded-box border border-base-300 p-2",
@@ -402,7 +433,15 @@ fn app() -> Element {
                     }
                 }
             }
+            }
             article { class: "flex min-h-0 min-w-0 flex-col bg-base-200", aria_label: "Model preview",
+                if blank(){
+                    div {class:"grid flex-1 place-content-center gap-3 text-center p-6",
+                        h1{class:"text-2xl font-bold","New part"}
+                        p{"Choose a primitive. Its base starts at the XY origin and grows along +Z."}
+                        p{"Use lengths like 20mm. Apply to create the first solid."}
+                    }
+                }else{
                 div {inert:busy.then_some(""),views::Controls { camera, generation, edges, perspective, multi }}
                 if let Some(g) = awaiting.or(mesh()) {
                     // Dioxus diffs keys in fragments. Reset must replace every
@@ -442,6 +481,8 @@ fn app() -> Element {
                     span { class: "hidden pointer-coarse:inline", "Drag to orbit · Tap a face to select" }
                 }
             }
+                }
+            if !modeling || creating(){
             aside { class: "output border-l border-base-300 p-4", aria_label: "Assembly and export",
                 div { inert:busy.then_some(""),class: "grid min-w-0 content-start gap-2",
                     div { class: "flex flex-wrap items-center justify-between gap-2",
@@ -478,13 +519,14 @@ fn app() -> Element {
                 }
                 views::ExportPanel { engine, ready, parts, target, embedded, layout, coupon, field:rack&&!coupon }
             }
+            }
             footer {
                 class: "col-span-full flex max-h-28 min-h-[42px] items-center gap-2 overflow-auto border-y border-base-300 bg-base-100 px-4 py-2 text-xs",
                 Status {
                     class: "shrink-0", aria_hidden: "true",
                     color: if ready { StatusColor::Success } else if failure.is_some() { StatusColor::Error } else { StatusColor::Warning },
                 }
-                output { role: "status", class: "wrap-anywhere", "{status}" }
+                output { role: "status", class: "wrap-anywhere", if blank(){"New part · nothing saved yet"}else{"{status}"} }
                 if failure.is_some() || debug {
                     Button { id: "restart", disabled:busy, size: ButtonSize::Xs, class: "shrink-0", onclick: move |_| engine.restart(), "Restart CAD" }
                 }

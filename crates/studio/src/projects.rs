@@ -22,7 +22,7 @@ fn delay(ms: i32) -> js_sys::Promise {
         }
     })
 }
-fn new_id() -> String {
+pub(super) fn new_id() -> String {
     let mut bytes = [0; 16];
     web_sys::window()
         .unwrap()
@@ -36,6 +36,7 @@ fn project_route() -> Result<(), JsValue> {
     let w = web_sys::window().unwrap();
     let url = web_sys::Url::new(&w.location().href()?)?;
     url.search_params().delete("model");
+    url.search_params().delete("new");
     w.history()?
         .replace_state_with_url(&JsValue::NULL, "", Some(&url.href()))
 }
@@ -394,6 +395,46 @@ pub struct Desk {
 }
 
 impl Desk {
+    pub fn authority(self) -> generators::solid_part::editing::Authority {
+        generators::solid_part::editing::Authority::capture(
+            *self.revision_key.peek(),
+            self.library().0.peek().project.as_ref(),
+        )
+    }
+
+    pub fn part(
+        mut self,
+        expected: &generators::solid_part::editing::Authority,
+        request: generators::solid_part::editing::Request<'_>,
+    ) -> Result<generators::solid_part::editing::Accepted, String> {
+        use generators::solid_part::editing::{Request, accept};
+        let first = matches!(request, Request::First(..));
+        let mut state = self.library().0;
+        let accepted = {
+            let mut s = state.write();
+            if s.deleting {
+                return Err("Project is being removed".into());
+            }
+            accept(expected, *self.revision_key.peek(), &mut s.project, request)?
+        };
+        if first {
+            self.editor.reset();
+            self.hidden.set(vec![]);
+            self.original.set(None);
+            self.editor.target.set(Some(String::new()));
+            self.editor.engine.open(accepted.design.clone());
+        } else {
+            self.editor.selection.set(None);
+            self.editor.engine.set_draft(false);
+            self.editor.engine.commit(accepted.design.clone());
+        }
+        self.editor.import_id += 1;
+        self.editor.design.set(accepted.design.clone());
+        if self.library().active() {
+            self.library().changed(false);
+        }
+        Ok(accepted)
+    }
     fn library(self) -> Library {
         self.editor.library
     }
@@ -447,7 +488,7 @@ impl Desk {
         self.editor.message.set(String::new());
         self.editor.target.set(Some(String::new()));
         // Even equal inputs in different documents get distinct worker tickets.
-        self.editor.engine.commit(design.clone());
+        self.editor.engine.open(design.clone());
         self.editor.design.set(design);
     }
     fn install(self, p: Project, local: bool, head: Option<JsValue>) {
