@@ -1,7 +1,7 @@
 //! A small LRU per execution context. No OCCT handle escapes from storage.
 use crate::{Part, Quality};
 use anyhow::Result;
-use cadrum::{Mesh, Solid};
+use cadrum::Mesh;
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::{collections::VecDeque, rc::Rc, sync::Arc};
@@ -119,7 +119,7 @@ impl BuildCache {
         }
 
         self.counters.mesh_misses += 1;
-        let mut mesh = Solid::mesh([&part.solid], quality.tessellation())?;
+        let mut mesh = part.mesh(quality)?;
         // Preview uses Part::color. No need to retain OCCT's face colours.
         mesh.colormap = Default::default();
         let mesh = Rc::new(mesh);
@@ -176,7 +176,7 @@ mod tests {
         Ok(Part::new(
             "block",
             "Block",
-            Solid::cube(V::ZERO, V::ONE),
+            cadrum::Solid::cube(V::ZERO, V::ONE),
             [1.; 3],
         ))
     }

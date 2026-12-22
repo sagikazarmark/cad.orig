@@ -23,7 +23,7 @@ impl Job {
                     .parts
                     .iter()
                     .map(|p| {
-                        Solid::mesh([&p.solid], Quality::Manufacturing.tessellation())
+                        p.mesh(Quality::Manufacturing)
                             .with_context(|| format!("tessellating {}", p.id))
                     })
                     .collect::<Result<Vec<_>>>()?;

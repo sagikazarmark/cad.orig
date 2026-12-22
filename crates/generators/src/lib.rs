@@ -4,10 +4,13 @@ pub mod assembly;
 mod enclosure;
 mod gauge;
 pub mod gridfinity;
+mod input;
+pub use input::preflight;
 mod packing;
 pub mod prepare;
 pub mod project;
 mod rack;
+pub mod solid_part;
 pub mod subrack;
 mod washer;
 
@@ -72,6 +75,7 @@ fn entries() -> Vec<Entry> {
         entry::<enclosure::Enclosure>(),
         entry::<gauge::Gauge>(),
         entry::<washer::Washer>(),
+        entry::<solid_part::Document>().ordered("history", "history_order"),
         entry::<subrack::Subrack>()
             .family("Rack")
             .ordered("bays", "bay_order")

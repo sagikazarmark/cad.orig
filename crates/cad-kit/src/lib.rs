@@ -16,6 +16,16 @@ mod packet;
 pub use cache::BuildCache;
 pub use packet::packet;
 
+/// Preserve generator-specific paths and repairs through the fallible Build adapter.
+#[derive(Debug)]
+pub struct BuildFailure(pub Diagnostic);
+impl std::fmt::Display for BuildFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0.message)
+    }
+}
+impl std::error::Error for BuildFailure {}
+
 pub trait Build: Parameters {
     /// Build from checked inputs. Use `Job::generate` for untrusted designs:
     /// it enforces both schema limits and semantic rules before calling this.
@@ -70,6 +80,7 @@ impl Pose {
 
 #[derive(Clone)]
 pub struct Part {
+    triangle_limit: Option<usize>,
     pub id: String,
     pub name: String,
     pub color: [f32; 3],
@@ -95,8 +106,24 @@ impl std::ops::Deref for Part {
 }
 
 impl Part {
+    pub fn with_triangle_limit(mut self, n: usize) -> Self {
+        self.triangle_limit = Some(n);
+        self
+    }
+    pub fn mesh(&self, quality: Quality) -> Result<cadrum::Mesh> {
+        let mesh = Solid::mesh([&self.solid], quality.tessellation())?;
+        if let Some(max) = self.triangle_limit {
+            ensure!(
+                !mesh.indices.is_empty() && mesh.indices.len() / 3 <= max,
+                "Expected 1–{max} triangles, got {}; simplify the solid",
+                mesh.indices.len() / 3
+            );
+        }
+        Ok(mesh)
+    }
     pub fn new(id: &str, name: &str, solid: Solid, color: [f32; 3]) -> Self {
         Self {
+            triangle_limit: None,
             id: id.into(),
             name: name.into(),
             color,
@@ -300,6 +327,9 @@ impl Job {
                 scene,
             })
         };
-        run().map_err(|e| vec![Diagnostic::error("", "geometry.build", format!("{e:#}"))])
+        run().map_err(|e| match e.downcast_ref::<BuildFailure>() {
+            Some(f) => vec![f.0.clone()],
+            None => vec![Diagnostic::error("", "geometry.build", format!("{e:#}"))],
+        })
     }
 }

@@ -2,7 +2,7 @@
 use super::*;
 use anyhow::{Context, Result, ensure};
 use cad_kit::{Job, Quality};
-use cadrum::{DVec3, Mesh, Solid};
+use cadrum::{DVec3, Mesh};
 use sha2::{Digest, Sha256};
 
 /// Private worker requests ride the existing ticketed binary transfer.
@@ -62,7 +62,8 @@ impl Material {
                 templates.push(None);
                 continue;
             }
-            let mesh = Solid::mesh([&part.solid], Quality::Manufacturing.tessellation())
+            let mesh = part
+                .mesh(Quality::Manufacturing)
                 .context("Manufacturing mesh")?;
             let mut low = DVec3::splat(f64::INFINITY);
             let mut high = -low;

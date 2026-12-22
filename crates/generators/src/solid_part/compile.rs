@@ -1,0 +1,509 @@
+use super::*;
+use sha2::{Digest, Sha256};
+
+type Graph = BTreeMap<String, BTreeSet<String>>;
+
+#[derive(Debug, Serialize)]
+pub struct Explanation {
+    pub dependencies: Graph,
+    pub order: Vec<String>,
+    pub values: Values,
+    pub active: Vec<String>,
+    pub signature: String,
+    pub placements: usize,
+    pub transforms: usize,
+    pub booleans: usize,
+}
+
+impl Operation {
+    pub(super) fn links(&self) -> Vec<&Link> {
+        use Operation::*;
+        match self {
+            Translate { input, .. } | Rotate { input, .. } | RectangularPattern { input, .. } => {
+                vec![input]
+            }
+            Difference { target, cutters } => std::iter::once(target).chain(cutters).collect(),
+            Union { left, right } | Intersection { left, right } => vec![left, right],
+            _ => vec![],
+        }
+    }
+    fn properties(&self) -> Vec<(&str, Unit)> {
+        use Operation::*;
+        use Unit::*;
+        let mm: Vec<&String> = match self {
+            Box {
+                width,
+                depth,
+                height,
+            } => vec![width, depth, height],
+            RoundedBox {
+                width,
+                depth,
+                height,
+                radius,
+            } => vec![width, depth, height, radius],
+            Cylinder { diameter, height } => vec![diameter, height],
+            Translate { x, y, z, .. } => vec![x, y, z],
+            Rotate { angle, .. } => return vec![(angle, Deg)],
+            RectangularPattern {
+                pitch_x,
+                pitch_y,
+                count_x,
+                count_y,
+                ..
+            } => {
+                return vec![
+                    (pitch_x, Mm),
+                    (pitch_y, Mm),
+                    (count_x, Scalar),
+                    (count_y, Scalar),
+                ];
+            }
+            _ => vec![],
+        };
+        mm.into_iter().map(|s| (s.as_str(), Mm)).collect()
+    }
+    fn role(&self) -> Role {
+        if matches!(self, Self::RectangularPattern { .. }) {
+            Role::Pattern
+        } else {
+            Role::Solid
+        }
+    }
+}
+
+fn name(s: &str) -> bool {
+    (1..=32).contains(&s.len()) && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+}
+fn sorted(graph: &Graph, paths: &BTreeMap<String, String>) -> Check<Vec<String>> {
+    let mut result = vec![];
+    let mut remaining = graph.clone();
+    while !remaining.is_empty() {
+        let Some((id, _)) = remaining.iter().find(|(_, refs)| refs.is_empty()) else {
+            let mut chain = vec![];
+            let mut node = remaining.first_key_value().unwrap().0;
+            while !chain.contains(node) {
+                chain.push(node.clone());
+                node = remaining[node].first().unwrap();
+            }
+            chain.push(node.clone());
+            return Err(issue(
+                "graph.cycle",
+                &paths[node],
+                node,
+                chain.join(" → "),
+                "break the cycle by changing a reference",
+            ));
+        };
+        let id = id.clone();
+        remaining.remove(&id);
+        for refs in remaining.values_mut() {
+            refs.remove(&id);
+        }
+        result.push(id);
+    }
+    Ok(result)
+}
+
+#[derive(Clone, Copy)]
+struct Bound {
+    count: usize,
+    // Conservative maximum distance from the part origin, invariant under rotation.
+    reach: f64,
+    leaves: usize,
+}
+#[derive(Default)]
+struct Budget {
+    placements: usize,
+    transforms: usize,
+    booleans: usize,
+}
+impl Budget {
+    fn check(
+        &mut self,
+        f: &Feature,
+        path: &str,
+        values: &Values,
+        bounds: &BTreeMap<String, Bound>,
+    ) -> Check<Bound> {
+        use Operation::*;
+        let err = |code, actual: String, repair: &str| issue(code, path, &f.id, actual, repair);
+        let v = |id: &String| values[id].1;
+        let span = |id: &String| -> Check<f64> {
+            let n = v(id);
+            if !(0.1..=1000.).contains(&n) {
+                return Err(err(
+                    "shape.span",
+                    format!("{id}={n}"),
+                    "set dimensions to 0.1–1000 mm",
+                ));
+            }
+            Ok(n)
+        };
+        let solid = |reach| Bound {
+            count: 1,
+            reach,
+            leaves: 1,
+        };
+        let b = match &f.op {
+            Box {
+                width,
+                depth,
+                height,
+            }
+            | RoundedBox {
+                width,
+                depth,
+                height,
+                ..
+            } => {
+                let (w, d, h) = (span(width)?, span(depth)?, span(height)?);
+                if let RoundedBox { radius, .. } = &f.op
+                    && (v(radius) < 0.05 || 2. * v(radius) + 0.01 >= w.min(d))
+                {
+                    return Err(err(
+                        "shape.radius",
+                        format!("{radius}={} for {w}×{d}", v(radius)),
+                        "use R≥0.05 mm with straight runs >0.01 mm",
+                    ));
+                }
+                solid((w + d) / 2. + h)
+            }
+            Cylinder { diameter, height } => solid(span(diameter)? / 2. + span(height)?),
+            Translate { input, x, y, z } => {
+                self.transforms += 1;
+                let mut b = bounds[&input.id];
+                b.reach += v(x).abs() + v(y).abs() + v(z).abs();
+                b
+            }
+            Rotate { input, angle, .. } => {
+                if v(angle).abs() > 3600. {
+                    return Err(err(
+                        "shape.angle",
+                        format!("{angle}={}", v(angle)),
+                        "use ±3600 degrees or less",
+                    ));
+                }
+                self.transforms += 1;
+                bounds[&input.id]
+            }
+            RectangularPattern {
+                input,
+                count_x,
+                count_y,
+                pitch_x,
+                pitch_y,
+            } => {
+                let mut b = bounds[&input.id];
+                for (n, p) in [(count_x, pitch_x), (count_y, pitch_y)] {
+                    let k = v(n);
+                    if !(1.0..=16.).contains(&k) || k.fract() != 0. || (k > 1. && v(p).abs() < 0.1)
+                    {
+                        return Err(err(
+                            "pattern.range",
+                            format!("{n}={k}, {p}={}", v(p)),
+                            "use counts 1–16 and pitch magnitude ≥0.1 mm on repeated axes",
+                        ));
+                    }
+                    b.count = b
+                        .count
+                        .checked_mul(k as usize)
+                        .filter(|&x| x <= 64)
+                        .ok_or_else(|| {
+                            err(
+                                "budget.pattern",
+                                format!("{} × {k}", b.count),
+                                "reduce nested expansion to 64 placements",
+                            )
+                        })?;
+                    b.reach += (k - 1.) * v(p).abs();
+                }
+                self.placements += b.count;
+                self.transforms += b.count;
+                b
+            }
+            Union { left, right } | Intersection { left, right } => {
+                self.booleans += 1;
+                let (a, b) = (bounds[&left.id], bounds[&right.id]);
+                Bound {
+                    count: 1,
+                    reach: a.reach.max(b.reach),
+                    leaves: a.leaves + b.leaves,
+                }
+            }
+            Difference { target, cutters } => {
+                let mut b = bounds[&target.id];
+                for c in cutters {
+                    let tool = bounds[&c.id];
+                    self.booleans += tool.count;
+                    b.leaves += tool.count * tool.leaves;
+                }
+                if f.suppressed { bounds[&target.id] } else { b }
+            }
+        };
+        // Every parent has already passed these limits. Even 32 tools ×
+        // 64 placements × 128 leaves fits usize on the worker.
+        if self.placements > 64
+            || self.transforms > 96
+            || self.booleans > 32
+            || b.reach > 2000.
+            || b.leaves > 128
+        {
+            return Err(err(
+                "budget.work",
+                format!(
+                    "placements {}, transforms {}, Booleans {}, reach {}, leaves {}",
+                    self.placements, self.transforms, self.booleans, b.reach, b.leaves
+                ),
+                "reduce to 64 placements, 96 transforms, 32 Booleans, 2000 mm reach and 128 expanded primitive operands",
+            ));
+        }
+        Ok(b)
+    }
+}
+
+impl Document {
+    pub fn compile(&self) -> Check<Explanation> {
+        if self.parameters.len() > 64 || !(1..=32).contains(&self.history.len()) {
+            return Err(issue(
+                "budget.source",
+                "",
+                "document",
+                format!(
+                    "{} parameters and {} features",
+                    self.parameters.len(),
+                    self.history.len()
+                ),
+                "use ≤64 parameters and 1–32 features",
+            ));
+        }
+        let mut paths = BTreeMap::new();
+        let mut graph = Graph::new();
+        let mut symbols = BTreeSet::new();
+        let mut work = 0;
+        let params: BTreeMap<_, _> = self.parameters.iter().map(|p| (&p.id, p)).collect();
+        let ops: BTreeMap<_, _> = self.history.iter().map(|f| (&f.id, f)).collect();
+        for (prefix, i, id, label) in self
+            .parameters
+            .iter()
+            .enumerate()
+            .map(|(i, p)| ("parameters", i, &p.id, &p.label))
+            .chain(
+                self.history
+                    .iter()
+                    .enumerate()
+                    .map(|(i, f)| ("history", i, &f.id, &f.label)),
+            )
+        {
+            let path = format!("/{prefix}/{i}");
+            if !name(id) || paths.insert(id.clone(), path.clone()).is_some() {
+                return Err(issue(
+                    "doc.id",
+                    &format!("{path}/id"),
+                    id,
+                    "invalid or duplicate ID",
+                    "choose a unique 1–32 byte ASCII identifier",
+                ));
+            }
+            if label.trim().is_empty() || label.len() > 128 || label.chars().any(char::is_control) {
+                return Err(issue(
+                    "doc.label",
+                    &format!("{path}/label"),
+                    id,
+                    label.len(),
+                    "use 1–128 printable UTF-8 bytes",
+                ));
+            }
+        }
+        for p in &self.parameters {
+            let path = &paths[&p.id];
+            if !name(&p.symbol)
+                || p.symbol.as_bytes()[0].is_ascii_digit()
+                || !symbols.insert(&p.symbol)
+            {
+                return Err(issue(
+                    "param.symbol",
+                    &format!("{path}/symbol"),
+                    &p.id,
+                    &p.symbol,
+                    "choose a unique ASCII identifier beginning with a letter or _",
+                ));
+            }
+            let refs = graph.entry(p.id.clone()).or_default();
+            p.expr.inspect(refs, 1, &mut work).map_err(|why| {
+                issue(
+                    "budget.expression",
+                    path,
+                    &p.id,
+                    format!("node {work} or depth >16"),
+                    why,
+                )
+            })?;
+            for r in refs.iter() {
+                if !params.contains_key(r) {
+                    return Err(issue(
+                        "param.missing",
+                        &format!("{path}/expr"),
+                        &p.id,
+                        r,
+                        "restore the referenced parameter",
+                    ));
+                }
+            }
+        }
+        for f in &self.history {
+            let path = format!("{}/op", paths[&f.id]);
+            if f.suppressed && !matches!(f.op, Operation::Difference { .. }) {
+                return Err(issue(
+                    "feature.suppressed",
+                    &path,
+                    &f.id,
+                    "no typed bypass",
+                    "restore this feature; only Difference can bypass to target",
+                ));
+            }
+            if let Operation::Difference { cutters, .. } = &f.op
+                && !(1..=32).contains(&cutters.len())
+            {
+                return Err(issue(
+                    "budget.cutters",
+                    &path,
+                    &f.id,
+                    cutters.len(),
+                    "specify 1–32 cutters",
+                ));
+            }
+            let refs = graph.entry(f.id.clone()).or_default();
+            for (i, l) in f.op.links().iter().enumerate() {
+                let producer = ops.get(&l.id).ok_or_else(|| {
+                    issue(
+                        "ref.missing",
+                        &path,
+                        &f.id,
+                        &l.id,
+                        "restore or explicitly rewire the producer",
+                    )
+                })?;
+                let collection = matches!(f.op, Operation::RectangularPattern { .. })
+                    || i > 0 && matches!(f.op, Operation::Difference { .. });
+                if producer.op.role() != l.role || (!collection && l.role != Role::Solid) {
+                    return Err(issue(
+                        "port.type",
+                        &path,
+                        &f.id,
+                        format!("{}.{:?} from {:?}", l.id, l.role, producer.op.role()),
+                        "match the producer; patterns feed only cutters or patterns",
+                    ));
+                }
+                refs.insert(l.id.clone());
+            }
+            for (id, _) in f.op.properties() {
+                if !params.contains_key(&id.to_string()) {
+                    return Err(issue(
+                        "param.missing",
+                        &path,
+                        &f.id,
+                        id,
+                        "bind an existing parameter value",
+                    ));
+                }
+                refs.insert(id.into());
+            }
+        }
+        if self.root.role != Role::Solid
+            || ops
+                .get(&self.root.id)
+                .is_none_or(|f| f.op.role() != Role::Solid)
+        {
+            return Err(issue(
+                "root.invalid",
+                "/root",
+                &self.root.id,
+                format!("{:?}", self.root.role),
+                "select an existing solid output",
+            ));
+        }
+        let order = sorted(&graph, &paths)?;
+        let mut values = Values::new();
+        let mut bounds = BTreeMap::new();
+        let mut budget = Budget::default();
+        for id in &order {
+            let path = &paths[id];
+            if let Some(p) = params.get(id) {
+                values.insert(
+                    id.clone(),
+                    p.expr.eval(&values, &format!("{path}/expr"), id)?,
+                );
+            } else {
+                let f = ops[id];
+                for (r, unit) in f.op.properties() {
+                    if values[r].0 != unit {
+                        return Err(issue(
+                            "param.units",
+                            path,
+                            id,
+                            format!("{r}={:?}", values[r].0),
+                            &format!("supply {unit:?}"),
+                        ));
+                    }
+                }
+                bounds.insert(id.clone(), budget.check(f, path, &values, &bounds)?);
+            }
+        }
+        if serde_json::to_vec_pretty(&Design::new(self)).unwrap().len() > 1_048_576 {
+            return Err(issue(
+                "budget.bytes",
+                "",
+                "document",
+                "over 1 MiB",
+                "shorten the pretty Design",
+            ));
+        }
+        let mut live = BTreeSet::from([&self.root.id]);
+        for id in order.iter().rev() {
+            if live.contains(id) {
+                let f = ops[id];
+                for l in
+                    f.op.links()
+                        .into_iter()
+                        .take(if f.suppressed { 1 } else { usize::MAX })
+                {
+                    live.insert(&l.id);
+                }
+            }
+        }
+        let active: Vec<_> = order
+            .iter()
+            .filter(|id| live.contains(id))
+            .cloned()
+            .collect();
+        let mut hash = Sha256::new();
+        hash.update(b"solid-part/1");
+        hash.update(serde_json::to_vec(&self.root).unwrap());
+        for id in &active {
+            let f = ops[id];
+            if let Operation::Difference { target, .. } = &f.op
+                && f.suppressed
+            {
+                hash.update(serde_json::to_vec(&(id, "bypass", target)).unwrap());
+            } else {
+                let inputs: Vec<_> =
+                    f.op.properties()
+                        .iter()
+                        .map(|(r, _)| values[*r].1.to_bits())
+                        .collect();
+                hash.update(serde_json::to_vec(&(id, &f.op, inputs)).unwrap());
+            }
+        }
+        Ok(Explanation {
+            dependencies: graph,
+            order,
+            values,
+            active,
+            signature: format!("{:x}", hash.finalize()),
+            placements: budget.placements,
+            booleans: budget.booleans,
+            transforms: budget.transforms,
+        })
+    }
+}
