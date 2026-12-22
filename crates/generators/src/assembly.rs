@@ -492,6 +492,19 @@ mod kernel {
                         "assembly/step/v1",
                         &def.component.parameters["sha256"],
                     ))?
+                } else if def.component.model == crate::solid_part::Document::ID {
+                    // Serialized documents routinely exceed the 4096-byte
+                    // key budget. Use the same evaluated signature as standalone
+                    // evaluation, scoped to this recipe and component version.
+                    let part = parameters::decode::<crate::solid_part::Document>(
+                        &def.component.parameters,
+                    )
+                    .map_err(cad_kit::BuildFailure)?;
+                    format!(
+                        "assembly/part/{}/{}",
+                        def.component.model_version,
+                        part.compile().map_err(cad_kit::BuildFailure)?.signature
+                    )
                 } else {
                     serde_json::to_string(&("assembly/solid/v1", &def.component))?
                 };

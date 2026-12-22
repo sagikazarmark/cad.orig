@@ -21,6 +21,7 @@ fn part_snapshot_cache_is_local_to_shape_and_export_matches_cold() {
     let first = build(&Design::new(&doc), &mut cache);
     assert_eq!(first.manifest["cache"]["solid_builds"], 1);
     doc.instances[1].rotation[2] = 90.;
+    doc.definitions[0].component.parameters["parameters"][0]["label"] = json!("Renamed");
     let moved = build(&Design::new(&doc), &mut cache);
     assert_eq!(moved.manifest["cache"]["solid_hits"], 1);
     let mut other = part.clone();
@@ -31,7 +32,11 @@ fn part_snapshot_cache_is_local_to_shape_and_export_matches_cold() {
     assert_eq!(hot.manifest["cache"]["solid_builds"], 1);
     assert_eq!(hot.scene.encode(), cold.scene.encode());
     assert!(hot.export("stl", None).unwrap() == cold.export("stl", None).unwrap());
-    assert_eq!(doc.definitions[0].component, part);
+    assert_eq!(
+        doc.definitions[0].component.parameters["parameters"][0]["label"],
+        "Renamed"
+    );
+    assert_eq!(part.parameters["parameters"][0]["label"], "Side");
 }
 
 #[test]

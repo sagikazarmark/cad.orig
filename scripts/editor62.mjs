@@ -232,6 +232,59 @@ async function adapter(){
   await press('prepare');await press('arrange');await press('save-plan');await saved();
   await download('export-plate','arranged.3mf');
   await click(button('← Design'));await backup('arranged');
+  if(process.env.SNAPSHOTS)await snapshots();
+}
+async function snapshots(){
+  const state=async name=>{
+    await ready();
+    const m=(await engine()).manifest;
+    write(name+'.manifest.json',m);
+    await download('save',name+'.json');
+    await shot(name);
+    return m;
+  };
+  await press('assembly-snapshot');
+  await loc('#extract-part').waitFor();
+  const initial=await state('assembly');
+  assert.equal(initial.instances.length,1);
+  for(const ext of ['step','stl','3mf']){
+    await choose('format',ext);await download('export','assembly.'+ext);await ready();
+  }
+  await click(button('Duplicate'));
+  const shared=await state('shared');
+  assert.equal(shared.parts.length,1);
+  assert.equal(shared.instances.length,2);
+  await press('extract-part');
+  await loc('#row-p1').waitFor();await ready();
+  await press('row-p1');await fill('part-text','140mm');await apply();
+  await download('save','detached.json');await saved();
+  await press('projects');await loc('[data-document]').nth(1).click();
+  await press('close-projects');await loc('#replace-1').waitFor();await ready();
+  await press('replace-1');
+  const replaced=await state('updated');
+  assert(replaced.parts[0].volume_mm3<initial.parts[0].volume_mm3);
+  await click(button('Undo'));await ready();
+  assert.equal((await engine()).manifest.parts[0].volume_mm3,initial.parts[0].volume_mm3);
+  await click(button('Redo'));await ready();
+  await click(button('Make independent'));await ready();
+  await press('replace-0');const fork=await state('fork');
+  assert.equal(fork.parts.length,2);
+  assert(fork.parts[0].volume_mm3!==fork.parts[1].volume_mm3);
+  await click(button('Attach'));
+  await choose('child-anchor','part:v1:datum.xy');
+  const key=await loc('#parent-anchor').evaluate(el=>[...el.options].find(o=>o.value.includes('.tool/f8/1/1:'))?.value);
+  assert(key);await choose('parent-anchor',key);
+  await click(button('Preview alignment'));await button('Confirm attachment').waitFor();
+  assert(await loc('#export').isDisabled());
+  await click(button('Confirm attachment'));
+  const attached=await state('attached');
+  // Parent is the 140-wide copy at x=20; local tool x=62.
+  assert.deepEqual(attached.instances[0].pose.translation,[82,30,-1]);
+  await click(button('Detach in place'));
+  const free=await state('free');
+  assert.deepEqual(attached.instances[0].pose,free.instances[0].pose);
+  await backup('snapshots');await open();await saved();await ready();
+  assert.deepEqual((await engine()).manifest.configuration,free.configuration);
 }
 async function slice(){
   await open('&new');

@@ -349,3 +349,8 @@ studio-motion dir:
 
 studio-summary dir:
     python3 scripts/studio_summary.py "{{dir}}"
+
+studio-snapshots dir:
+    SNAPSHOTS=1 just studio-adapter "{{dir}}"
+    "${PYTHON:-python3}" scripts/snapshot63.py "{{dir}}/adapter"
+    node scripts/measure63.mjs "{{dir}}/poses.json" "{{dir}}/adapter/assembly.json"
