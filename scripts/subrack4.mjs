@@ -65,10 +65,10 @@ async function start(){
 async function download(id,file){
   const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#'+id)]);
   if(file)await dl.saveAs(`${root}/${file}`);
-  if(mode==='bench'){
+  if(mode==='bench'||mode==='rack'){
     const t=await p.evaluate(()=>probe.anchor-probe.input);
     assert(t>0);
-    log.samples.push({action:id==='prototype'?'coupon ZIP':'STEP',ms:t});
+    log.samples.push({action:id==='prototype'?'coupon ZIP':'STEP',ms:t,...(mode==='rack'?{export_worker:(await engine()).artifact.ms}:{})});
   }
   await p.waitForFunction(()=>probe.engine().can_export);
 }
@@ -275,7 +275,7 @@ try{
     const orig=HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click=function(){probe.anchor=performance.now();return orig.call(this);};
   });
-  await ({tour,bench,soak})[mode]();
+  await ({tour,bench,soak,rack:bench})[mode]();
   assert.deepEqual(errors,[]);
   log.finished=new Date().toISOString();
   save();
