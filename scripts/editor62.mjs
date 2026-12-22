@@ -10,6 +10,22 @@ const server=await serve(process.env.DIST||'dist');
 const browser=await chromium.launch({executablePath:process.env.CHROME,args});
 const context=await browser.newContext({viewport:{width:1440,height:960}});
 await context.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
+// The historical creation window ends before responsive captures and storage.
+// Keep a second, independent trace across page closes for the full tour.
+const tour=process.env.TOUR==='1',pages=[];
+if(tour)await context.addInitScript(()=>{
+  const positions=new WeakMap();
+  window.tourEvents=[];
+  for(const k of ['click','input','change','keydown','scroll','focusin'])document.addEventListener(k,e=>{
+    const el=e.target===document?document.scrollingElement:e.target;
+    const distance=k==='scroll'?Math.abs(el.scrollTop-(positions.get(el)||0)):0;
+    if(k==='scroll')positions.set(el,el.scrollTop);
+    window.tourEvents.push({k,id:el.id||el.tagName,distance,ms:performance.now()});
+  },true);
+});
+async function recordPage(){
+  if(tour&&p)pages.push(await p.evaluate(()=>window.tourEvents));
+}
 let p;
 let narrow=false;
 const loc=s=>p.locator(s);
@@ -42,6 +58,7 @@ const engine=()=>p.evaluate(()=>JSON.parse(document.querySelector('main').datase
 const ready=()=>p.waitForFunction(()=>JSON.parse(document.querySelector('main')?.dataset.engine||'{}').can_export);
 const saved=()=>p.waitForFunction(()=>document.querySelector('#save-status')?.textContent==='Saved locally');
 async function open(route=''){
+  await recordPage();
   await p?.close();
   p=await context.newPage();
   if(narrow)await p.setViewportSize({width:390,height:844});
@@ -636,6 +653,7 @@ try{
   else if(['wide','narrow'].includes(mode))await handoff();
   else if(mode==='faults')await faults();
   else throw Error(mode);
+  if(tour){await recordPage();write('tour.json',pages);}
   console.log(mode,browser.version(),'passed');
 }catch(e){
   console.error((await loc('body').innerText()).slice(0,1500));

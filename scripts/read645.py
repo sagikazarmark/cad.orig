@@ -185,28 +185,67 @@ def assembly(nuc):
                 x=(bounds[0]+bounds[3])/2
                 y=(bounds[1]+bounds[4])/2
                 for a,b in signs:
+                    foot=(x+a*47.5,y+.475+b*90.85/2,6.85,0,6)
+                    assert any(math.dist(axis,foot)<.0001 for axis in axes)
                     for dy in (-3.5,3.5):
                         assert any(math.dist(axis,(x+a*(bounds[3]-x-8),y+30*b+dy,2.5,0,6))<.0001 for axis in axes)
+            elif bounds[4]-bounds[1]==12:
+                x=(bounds[0]+bounds[3])/2
+                y=(bounds[1]+bounds[4])/2
+                cylinders=sorted(v.surfaces(obj)[1]['z'])
+                for axis,center in zip(cylinders,[bounds[0]+10,bounds[3]-10],strict=True):
+                    v.close(axis,(center,y,2,0,6),.0001)
+                classifier=r.BRepClass3d_SolidClassifier(obj)
+                for sign,inside in [(-1,False),(1,True)]:
+                    classifier.Perform(v.gp_Pnt(x+sign*(bounds[3]-x-1),y,9),1e-7)
+                    assert classifier.State()==(r.TopAbs_IN if inside else r.TopAbs_OUT)
         meshes,items,_=v.package(files.read(label+'.3mf'),r.wrapper)
         assert len(items)==len(meshes)==len(expected)
         stl=files.read(label+'.stl')
         cursor=84
-        remaining=[vol for _,vol in expected]
-        for key,pose in items:
+        left=0
+        for (key,pose),(bounds,target) in zip(items,expected,strict=True):
             pts,faces=meshes[key]
             vol=v.mesh_volume(pts,faces)
-            match,=[x for x in remaining if abs(vol/x-1)<.002]
-            remaining.remove(match)
+            assert abs(vol/target-1)<.002
+            width,depth,height=[bounds[i+3]-bounds[i] for i in range(3)]
+            v.close(pose,(*v.IDENTITY[:9],left+width/2,depth/2,0),.05)
             placed=[v.apply(pose,p) for p in pts]
-            assert abs(v.bounds(placed)[2])<.05
+            v.close(v.bounds(placed),(left,0,0,left+width,depth,height),.05)
+            left+=width+5
             end=cursor+50*len(faces)
             v.stl(stl[:80]+struct.pack('<I',len(faces))+stl[cursor:end],placed,faces)
             cursor=end
         assert cursor==len(stl)
     return expected
 
+def prefixes():
+    # adapter.py checks the round cut onwards. Include unchanged stock
+    # during naming and the feet-only state in this milestone's readback.
+    for folder in (root,native):
+        files=r.Directory(folder)
+        for row in load(root/'adapter.log.json'):
+            name=row['name']
+            if name=='round':break
+            solid,=v.step(files,name+'.step',1)
+            assert len(list(v.shapes(solid,r.TopAbs_SHELL)))==1
+            volume=5*(140*130-25*(4-pi)-(pi*13.7**2 if name=='feet' else 0))
+            assert abs(v.measure(solid)['volume_mm3']-volume)<.001
+            axes=[(a*65,b*60,5,0,5) for a,b in signs]
+            if name=='feet':axes.extend((a*47.5,b*45.4,6.85,0,5) for a,b in signs)
+            for a,b in zip(sorted(axes),sorted(v.surfaces(solid)[1]['z']),strict=True):v.close(a,b,.0001)
+            meshes,items,_=v.package(files.read(name+'.3mf'),r.wrapper)
+            (key,pose),=items
+            v.close(pose,(*v.IDENTITY[:9],70,65,0),.05)
+            pts,faces=meshes[key]
+            placed=[v.apply(pose,p) for p in pts]
+            assert abs(v.mesh_volume(pts,faces)/volume-1)<.002
+            assert abs(v.stl(files.read(name+'.stl'),placed,faces)/volume-1)<.002
+
 if task=='nuc':
     print(json.dumps(assembly(True)))
+elif task=='prefixes':
+    prefixes()
 else:
     if not offline:replay('rack')
     report={}

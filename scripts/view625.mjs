@@ -7,7 +7,8 @@ const [out,part,mode]=process.argv.slice(2);
 fs.mkdirSync(out,{recursive:true});
 const server=await serve(process.env.DIST||'dist');
 const browser=await chromium.launch({executablePath:process.env.CHROME,args});
-const p=await browser.newPage({viewport:{width:1280,height:800}});
+const retina=process.env.RETINA==='1';
+const p=await browser.newPage(retina?{viewport:{width:2050,height:1040},deviceScaleFactor:2}:{viewport:{width:1280,height:800}});
 p.setDefaultTimeout(9000);
 const errors=[];
 p.on('pageerror',e=>errors.push(String(e)));
@@ -71,6 +72,10 @@ try{
   await p.locator('#import').setInputFiles(part);
   await p.locator('#row-f9').waitFor();
   await ready();
+  if(retina){
+    await p.addStyleTag({content:'.studio.modeling .stage{width:1200px;height:800px;flex:none}'});
+    await p.waitForFunction(()=>document.querySelector('canvas').getBoundingClientRect().width===1200);
+  }
   report.adapter=await p.locator('.adapter').first().textContent();
   const jobs=await p.evaluate(()=>builds);
   await snap('legacy');
@@ -82,6 +87,11 @@ try{
       await menu();await p.click('#'+id);await menu();await snap(id);
     }
     await menu();await p.getByText('Legacy reset').click();await menu();
+  }
+  if(process.env.HIGH){
+    await menu();await p.getByRole('button',{name:'High',exact:true}).click();
+    if(process.env.SHADOW)await p.check('#directional');
+    await menu();
   }
   for(const multi of [false,true]){
     if(multi)await p.click('#multi');

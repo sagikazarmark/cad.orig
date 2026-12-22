@@ -381,18 +381,20 @@ studio-rack dir:
     set -eu
     for task in holes vesa case hex carrier ear rail; do
         path="{{dir}}/final/$task"
-        node scripts/editor62.mjs "$path" rack "$task"
+        TOUR=1 node scripts/editor62.mjs "$path" rack "$task"
         "${PYTHON:-python3}" scripts/read645.py "$path" "$task" > "$path/validation.json"
     done
 
 studio-journey dir:
     TABLE=1 just studio-adapter "{{dir}}/round"
     TABLE=1 just studio-profiles "{{dir}}/rerun"
-    TABLE=1 SLOTS=1 SNAPSHOTS=1 CONTEXT=1 just studio-adapter "{{dir}}/context"
+    TOUR=1 TABLE=1 SLOTS=1 SNAPSHOTS=1 CONTEXT=1 just studio-adapter "{{dir}}/context"
     "${PYTHON:-python3}" scripts/read645.py "{{dir}}/context/adapter" nuc > "{{dir}}/context/adapter/validation.json"
     node scripts/context645.mjs "{{dir}}/context-check.json" "{{dir}}/rerun/adapter/attached.json"
+    node scripts/conflict645.mjs "{{dir}}/conflict.json" "{{dir}}/context/adapter/assembly.json"
 
 studio-inspect dir:
+    SOFTWARE=1 node scripts/recovery645.mjs "{{dir}}/recovery.json"
     SHADOW=1 node scripts/retina645.mjs "{{dir}}/stress/gl" "{{dir}}/context/adapter/slots.json"
     SOFTWARE=1 WEBGPU=1 SHADOW=1 node scripts/retina645.mjs "{{dir}}/stress/gpu" "{{dir}}/context/adapter/slots.json"
     GESTURES=1 node scripts/view625.mjs "{{dir}}/after/gl" "{{dir}}/round/adapter/thick.json"
@@ -402,6 +404,8 @@ studio-cycles dir:
     sh scripts/profile35.sh "{{dir}}/counted" "${DIST:-dist}"
     DIST="{{dir}}/counted" node scripts/cycles645.mjs "{{dir}}/retained-preview.json" preview
     DIST="{{dir}}/counted" node scripts/cycles645.mjs "{{dir}}/retained-assembly.json" assembly "{{dir}}/final/rail/shared.json"
+    DIST="{{dir}}/counted" CYCLES=1500 node scripts/cycles645.mjs "{{dir}}/extended-preview.json" preview
+    DIST="{{dir}}/counted" CYCLES=1500 node scripts/cycles645.mjs "{{dir}}/extended-assembly.json" assembly "{{dir}}/final/rail/shared.json"
 
 studio-pack645 dir archive:
     "${PYTHON:-python3}" -B scripts/bundle645.py "{{dir}}" "{{archive}}"
