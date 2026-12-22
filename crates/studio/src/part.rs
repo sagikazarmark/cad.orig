@@ -237,6 +237,14 @@ impl State {
                     .as_ref()
                     .map(|item| item.op.properties())
                     .unwrap_or_default();
+                // A detached dimension can temporarily put the candidate over
+                // budget or contain an invalid expression. Only inspect the
+                // committed graph for sharing; validate the full batch below.
+                let original = old
+                    .as_ref()
+                    .map(|_| doc.compile())
+                    .transpose()
+                    .map_err(explain)?;
                 for (i, (key, value)) in f.fields.iter().enumerate() {
                     if let Some(&(id, _)) = bindings.get(i)
                         && !opts.detached.contains(&i)
@@ -250,7 +258,7 @@ impl State {
                             ids.push(id);
                             continue;
                         }
-                        if consumers(&doc, id).len() > 1
+                        if consumers(original.as_ref().unwrap(), id).len() > 1
                             || bindings.iter().filter(|b| b.0 == id).count() > 1
                         {
                             return Err(format!(
@@ -499,6 +507,7 @@ pub fn Workspace(
         .unwrap_or_default();
     let f = &s.form;
     let plan = doc.map(|d| d.compile().unwrap());
+    let uses = |key: &str| consumers(plan.as_ref().unwrap(), key);
     let selected = doc.and_then(|d| d.history.iter().find(|f| f.id == s.selected));
     let bindings = selected
         .filter(|_| f.options.existing)
@@ -513,6 +522,11 @@ pub fn Workspace(
         aside{class:"inputs border-r border-base-300 p-4",aria_label:"History and parameters",
             "data-command":if debug{s.receipt.as_str()}else{""},"data-revision":"{s.revision}","data-undo":"{undo}","data-redo":"{redo}",
             h2{class:"font-semibold text-lg",if blank(){"First solid"}else{"Part history"}}
+            if blank() && desk.editor.library.active(){
+                p{"Apply adds a new document to this project."}
+            }else if blank() && s.session.is_some(){
+                p{role:"status","Apply replaces your session-only part. Cancel to save it first."}
+            }
             if !blank() && !desk.editor.library.active(){
                 p{class:"text-xs","Session only · Projects → New local project to autosave."}
             }
@@ -552,7 +566,7 @@ pub fn Workspace(
                 details{class:"my-3 text-xs",
                     summary{class:"cursor-pointer","Tool frames · inspection only"}
                     for (key,frame) in doc.frames().unwrap().into_iter().filter(|(k,_)|k.contains(".tool/")){
-                        p{class:"wrap-anywhere","data-frame":"{key}","{key} · {frame.origin_mm:?} mm"}
+                        p{class:"wrap-anywhere","data-tool-frame":"{key}","{key} · {frame.origin_mm:?} mm"}
                     }
                 }
             }
@@ -574,7 +588,7 @@ pub fn Workspace(
                 }
                 if f.options.replace{
                     if let Some(d)=doc{
-                        p{"Delete {f.label} and rewire every use: "{names(d,consumers(d,&id))} if d.root.id==id{" and printable output"}}
+                        p{"Delete {f.label} and rewire every use: "{names(d,uses(&id))} if d.root.id==id{" and printable output"}}
                         label{"Replacement"
                             select{id:"replacement",class:"select select-sm w-full",onchange:move |e|ui.change(|f|f.text=e.value()),
                                 option{value:"","Choose…"}
@@ -592,7 +606,7 @@ pub fn Workspace(
                         label{"Name" input{id:"part-label",class:"input input-sm w-full",value:"{f.label}",oninput:move |e|ui.change(|f|f.label=e.value())}}
                         if let Some(d)=doc && bound{
                             if d.root.id==id{small{"Printable output"}}
-                            if !consumers(d,&id).is_empty(){small{"Used by: "{names(d,consumers(d,&id))}}}
+                            if !uses(&id).is_empty(){small{"Used by: "{names(d,uses(&id))}}}
                             if !plan.as_ref().unwrap().dependencies[&id].is_empty(){small{"Inputs: "{names(d,plan.as_ref().unwrap().dependencies[&id].iter().cloned())}}}
                         }
                         if f.kind=="Parameter"||f.kind=="Add parameter"{
@@ -660,7 +674,7 @@ pub fn Workspace(
                                     if let Some(d)=doc{
                                         {reading(unit,d.parse_expression(text).and_then(|e|d.evaluate_expression(&e)).map_err(explain))}
                                         if let Some(&(pid,_))=bindings.get(i){
-                                            small{"Uses "{d.parameters.iter().find(|p|p.id==pid).unwrap().symbol.clone()}" → "{names(d,consumers(d,pid))}}
+                                            small{"Uses "{d.parameters.iter().find(|p|p.id==pid).unwrap().symbol.clone()}" → "{names(d,uses(pid))}}
                                             label{class:"text-xs",input{r#type:"checkbox",id:"detach-{key}",class:"checkbox checkbox-xs",checked:f.options.detached.contains(&i),onchange:move |e|ui.change(|f|{
                                                 if e.checked(){f.options.detached.insert(i);}else{f.options.detached.remove(&i);}
                                             })}" Local copy"}
@@ -696,7 +710,7 @@ pub fn Workspace(
                             if matches!(feature.op,Operation::Difference{..}){
                                 {let id=id.clone();let suppressed=!feature.suppressed;rsx!{button{class:"btn btn-sm",onclick:move |_|ui.edit(Edit::Suppress{id:id.clone(),suppressed}),if suppressed{"Suppress"}else{"Restore"}}}}
                             }
-                            if !consumers(doc.unwrap(),&id).is_empty()||doc.unwrap().root.id==id{
+                            if !uses(&id).is_empty()||doc.unwrap().root.id==id{
                                 button{class:"btn btn-sm",onclick:move |_|{
                                     ui.change(|f|f.options.replace=true);focus("replacement".into());
                                 },"Rewire and delete…"}

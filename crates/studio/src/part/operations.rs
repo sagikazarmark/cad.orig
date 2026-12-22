@@ -50,8 +50,7 @@ pub fn kind(op: &Operation) -> &'static str {
     }
 }
 
-pub fn consumers(doc: &Document, id: &str) -> Vec<String> {
-    let plan = doc.compile().unwrap();
+pub fn consumers(plan: &Explanation, id: &str) -> Vec<String> {
     plan.dependencies
         .iter()
         .filter(|(_, inputs)| inputs.contains(id))

@@ -13,7 +13,7 @@ await context.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:und
 let p;
 let narrow=false;
 const loc=s=>p.locator(s);
-const button=name=>p.getByRole('button',{name,exact:true});
+const button=name=>p.getByRole('button',{name,exact:true}).and(loc('button:not(.part-row)'));
 let keyboard=false;
 const click=async l=>keyboard?l.press('Enter'):l.click();
 const press=id=>click(loc('#'+id));
@@ -36,7 +36,7 @@ async function open(route=''){
   p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,200));});
   p.setDefaultTimeout(7500);
   await p.goto(server.root+'/studio/?parts&debug'+route);
-  await loc('#projects').waitFor();
+  await loc('#projects').waitFor({state:'attached'});
 }
 async function download(id,file){
   const [dl]=await Promise.all([p.waitForEvent('download'),press(id)]);
@@ -91,7 +91,7 @@ async function capture(name,failure=false){
     await files(name);
   }
   log.push({name,command,volume:failure?null:e.manifest.parts[0].volume_mm3,
-    error:failure?e.diagnostics[0].code:null,frames:await loc('[data-frame]:not(section)').allTextContents()});
+    error:failure?e.diagnostics[0].code:null,frames:await loc('[data-tool-frame]').allTextContents()});
   write(mode+'.log.json',log);
   console.log(name,log.at(-1).volume);
 }
@@ -317,18 +317,29 @@ async function faults(){
   await click(button('Intersection'));await choose('port-1','f1');await apply();
   assert(Math.abs((await engine()).manifest.parts[0].volume_mm3-500)<.001);
   await press('row-f2');await click(button('Rewire and delete…'));
-  await choose('replacement','f1');await apply();
-  assert.equal((await engine()).manifest.configuration.parameters.history.length,2);
+  await choose('replacement','f1');await press('part-apply');
+  await p.waitForFunction(()=>JSON.parse(document.querySelector('main').dataset.engine).diagnostics?.[0]?.code==='build.kernel');
+  assert(await loc('#export').isDisabled());
   await press('part-undo');await ready();
   assert.equal((await engine()).manifest.configuration.parameters.history.length,3);
-  await press('row-f3');await choose('port-0','f1');await apply();
+  await press('row-f1');await make('Translate',{x:'2mm'});
+  await press('row-f2');await click(button('Rewire and delete…'));
+  await choose('replacement','f4');await apply();
+  assert(Math.abs((await engine()).manifest.parts[0].volume_mm3-800)<.001);
+  await press('part-undo');await ready();
+  await press('row-f3');await choose('port-0','f4');await apply();
   await press('part-undo');await ready();
   await press('row-f1');await click(button('Set output'));await ready();
   await make('Rectangular pattern',{pitch_x:'30mm',pitch_y:'20mm'});
   await press('row-f1');await click(button('Subtract'));await choose('cutter','Cylinder');
   await loc('#repeat').check();await press('part-cancel');await ready();
-  assert.equal((await engine()).manifest.configuration.parameters.history.length,4);
+  assert.equal((await engine()).manifest.configuration.parameters.history.length,5);
   await fixture('common');await saveLocal();
+  await press('row-a');await loc('#detach-width').check();
+  await fill('dim-width','1mm / 0');await fill('dim-height','12mm');
+  await press('part-apply');await loc('[role=alert]').first().waitFor();
+  assert.equal(await loc('.inputs').getAttribute('data-revision'),'0');
+  await press('part-cancel');await ready();
   await press('row-a');await fill('dim-width','11mm');await press('part-apply');
   await p.getByText(/uses shared/).waitFor();
   await loc('#detach-width').check();await apply();

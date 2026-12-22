@@ -311,7 +311,7 @@ fn app() -> Element {
                         if engine.stock().is_none(){engine.export(cad_runtime::ExportFormat::Stock,None);}
                         preparing.set(true);
                     },"Prepare"}
-                    if !modeling || creating(){button{id:"create",class:"btn btn-sm btn-primary",aria_expanded:"{creating}",onclick:move |_|creating.toggle(),"Create"}}
+                    if !modeling{button{id:"create",class:"btn btn-sm btn-primary",aria_expanded:"{creating}",onclick:move |_|creating.toggle(),"Create"}}
                     Label {
                         html_for: "import", appearance: LabelAppearance::None,
                         class: "file btn btn-sm relative overflow-hidden focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary",
@@ -378,7 +378,7 @@ fn app() -> Element {
                     }
                 }
             }
-            if modeling && !creating(){
+            if modeling{
                 part::Workspace{key:"part-{form_session}",desk,blank,draft,debug,
                     if !blank(){views::ExportPanel { engine, ready, parts:parts.clone(), target, embedded:false, layout:false, coupon:false, field:false }}
                 }
@@ -498,7 +498,7 @@ fn app() -> Element {
                 }
             }
                 }
-            if !modeling || creating(){
+            if !modeling{
             aside { class: "output border-l border-base-300 p-4", aria_label: "Assembly and export",
                 div { inert:busy.then_some(""),class: "grid min-w-0 content-start gap-2",
                     div { class: "flex flex-wrap items-center justify-between gap-2",
