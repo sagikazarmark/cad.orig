@@ -669,6 +669,13 @@ pub fn Workspace(
             },
                 h2{id:"properties",tabindex:"-1",class:"font-semibold text-lg","Inspector"}
                 if !blank(){
+                    if desk.editor.library.active(){
+                        button{class:"btn btn-sm",id:"assembly-snapshot",disabled:draft()||!desk.editor.engine.can_export(),onclick:move |_|{
+                            if let Ok(assembly)=generators::assembly::v2::Document::snapshot((desk.editor.design)()){
+                                desk.add(parameters::Design::new(&assembly));
+                            }
+                        },"New assembly from snapshot"}
+                    }
                     crate::assembly::Measure{editor:desk.editor,ready:desk.editor.engine.can_export()&&!draft()&&!isolate()&&!fine()}
                     label{class:"text-xs",input{id:"preview-draft",r#type:"checkbox",checked:preview(),onchange:move |e|preview.set(e.checked())}" Preview valid drafts · Apply to keep"}
                     if !draft() && selected.is_some_and(|f|f.op.role()==Role::Solid){

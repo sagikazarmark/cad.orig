@@ -280,6 +280,18 @@ impl Library {
         }
         Ok(())
     }
+    pub fn check_change(self, next: &Design) -> Result<(), String> {
+        let s = self.0.peek();
+        if s.deleting {
+            return Err("Project is being removed".into());
+        }
+        if let Some(mut p) = s.project.clone()
+            && p.current().design != *next
+        {
+            p.commit(next.clone())?;
+        }
+        Ok(())
+    }
     fn changed(mut self, now: bool) {
         let seq = {
             let mut s = self.0.write();

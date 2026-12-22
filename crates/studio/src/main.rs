@@ -432,7 +432,7 @@ fn app() -> Element {
                             },if source.model==generators::subrack::Subrack::ID{"Return to subrack"}else{"Return to layout"}}
                         }
                     }
-                    assembly::Inspector { editor }
+                    assembly::Inspector { editor,desk }
                 } else if custom==Some(Custom::Grid) {
                     assembly::Grid{key:"grid-{form_session}",editor,ready,onfork:fork}
                 } else if rack {

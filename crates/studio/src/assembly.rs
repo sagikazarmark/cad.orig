@@ -42,6 +42,7 @@ pub use subrack::Configurator;
 
 // Only history uses this representation. Keep the validated digest and frame
 // in the design; restore the original text before exposing it to any consumer.
+#[derive(Clone)]
 struct Snapshot {
     design: Design,
     selected: String,
@@ -301,6 +302,15 @@ impl Editor {
             let Some(snapshot) = (if redo { s.redo.pop() } else { s.undo.pop() }) else {
                 return;
             };
+            if let Err(e) = self.library.check_change(&snapshot.clone().restore().0) {
+                if redo {
+                    s.redo.push(snapshot)
+                } else {
+                    s.undo.push(snapshot)
+                }
+                self.message.set(e);
+                return;
+            }
             if redo {
                 s.undo.push(old);
             } else {
@@ -448,9 +458,7 @@ impl Editor {
             }
         }
         let next = Design::new(&doc);
-        if self.library.active()
-            && serde_json::to_vec_pretty(&next).unwrap().len() > generators::project::DESIGN_BYTES
-        {
+        if serde_json::to_vec_pretty(&next).unwrap().len() > generators::project::DESIGN_BYTES {
             self.message
                 .set("Edit exceeds standalone import limit".into());
             return;
@@ -467,6 +475,10 @@ impl Editor {
             return;
         }
         if next == *self.design.peek() {
+            return;
+        }
+        if let Err(e) = self.library.check_change(&next) {
+            self.message.set(e);
             return;
         }
         let before = self
@@ -501,7 +513,7 @@ fn history_bytes(_session: &Session) -> Option<String> {
 }
 
 #[component]
-pub fn Inspector(mut editor: Editor) -> Element {
+pub fn Inspector(mut editor: Editor, desk: crate::projects::Desk) -> Element {
     let doc = editor.doc();
     let state = editor.session.read();
     let item = doc
@@ -560,6 +572,10 @@ pub fn Inspector(mut editor: Editor) -> Element {
             Tools {editor}
             fieldset {disabled:blocked,class:"flex flex-wrap gap-2",
                 legend {class:"mb-2 font-semibold","Add component"}
+                for (i,(name,part)) in editor.library.snapshots(&["solid-part"]).into_iter().enumerate(){
+                    button{class:"btn btn-sm",id:"insert-{i}",onclick:move |_|editor.change(Change::Add(part.clone(),name.clone())),
+                        "+ Snapshot {i+1} · {name}"}
+                }
                 for s in &choices {
                     {let d=s.defaults.clone();let name=s.name.to_string();
                     rsx!{ Button {key:"{s.id}",size:ButtonSize::Sm,"data-add":s.id,
@@ -625,6 +641,31 @@ pub fn Inspector(mut editor: Editor) -> Element {
                 Button {size:ButtonSize::Sm,disabled:generators::assembly::reference_only(&def.component), aria_pressed:"{def.reference}",onclick:move |_|editor.change(Change::Reference),"Reference only"}
             }
             if referenced {p {class:"text-xs", "Detach children before removing this parent."}}
+            if def.component.model=="solid-part"{
+                fieldset{class:"grid gap-2",disabled:blocked,
+                    legend{"Part snapshot · {def.id} · {count} copies"}
+                    p{class:"text-xs","Extract to edit separately. Replacement changes every copy. Detach incompatible frames first."}
+                    {let part=def.component.clone();rsx!{
+                        button{class:"btn btn-sm",id:"extract-part",disabled:!editor.library.active(),onclick:move |_|desk.add(part.clone()),"Extract editable copy"}
+                    }}
+                    {let part=def.component.clone();rsx!{
+                        button{class:"btn btn-sm",onclick:move |_|{
+                            if crate::files::save_text("part.json",&serde_json::to_string_pretty(&part).unwrap()).is_err(){editor.message.set("Download failed".into())}
+                        },"Download snapshot"}
+                    }}
+                    for (i,(name,part)) in editor.library.snapshots(&["solid-part"]).into_iter().enumerate(){
+                        {let id=def.id.clone();rsx!{
+                            button{class:"btn btn-sm",id:"replace-{i}",disabled:part==def.component,onclick:move |_|{
+                                if editor.session.peek().epoch!=epoch || editor.pending(){return}
+                                match editor.doc().replaced(&id,part.clone()){
+                                    Ok(next)=>editor.change(Change::Replace(next)),
+                                    Err(e)=>editor.message.set(format!("{}: {}",e[0].path,e[0].message))
+                                }
+                            },"Replace {count} from {i+1} · {name}"}
+                        }}
+                    }
+                }
+            }
             if let Some(spec)=spec {fieldset {class:"grid min-w-0 gap-2 border-t border-base-300 pt-3",disabled:state.placing || state.action!=Action::Idle,
                 onfocusout:move |_|editor.session.write().gesture=None,
                 onpointerup:move |_|editor.session.write().gesture=None,
