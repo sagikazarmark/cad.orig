@@ -1,9 +1,13 @@
+// The historical four-way comparison exercises only the original Area score.
+#[cfg_attr(not(feature = "portfolio"), allow(dead_code))]
 #[path = "../../../crates/generators/src/packing.rs"]
 mod packing;
 #[cfg(feature = "portfolio")]
 pub mod portfolio;
 #[cfg(feature = "portfolio")]
 #[allow(dead_code, unexpected_cfgs)]
+// Formatted in its own crate, with its own submodule search paths.
+#[rustfmt::skip]
 #[path = "../../../crates/generators/src/prepare.rs"]
 mod prepare;
 use packing::{Rect, fit};

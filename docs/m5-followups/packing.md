@@ -25,8 +25,11 @@ and quantity limits. No new runtime dependency or serialized strategy.
 isolated native and wasm32 harness. [Measurements](evidence/packing.tsv)
 are median and nearest-rank p95 µs, 50 release trials per valid input,
 including plan clone and source checks, excluding kernel and rendering.
-Each trial equals reversed input after restoring vector order. Both targets
-match on every ID, plate, turn, XY, missing set and non-timing column.
+Each trial equals reversed input after restoring vector order. An isolated
+checker also verifies uninflated rectangles, masks, locks and inventory.
+Both targets match the [transcript](evidence/placements.tsv) on every
+ID, plate, turn, XY, missing set and non-timing column. Pose rows give
+case, method, copy, plate (0 for missing), quarter turns and XY in µm.
 Combined deterministic transcript SHA-256:
 `9f2ef0c05c41a1de54eb96be1a3305f2005fc6e189e1d3eacd8f4e06cb6b751a`.
 

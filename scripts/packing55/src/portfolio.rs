@@ -79,6 +79,51 @@ fn trial(s: &Stock, source: &Plan, portfolio: bool) -> Plan {
     p
 }
 
+// Independent of fit(), extent(), violations() and the portfolio rank.
+// Check final, uninflated coordinates against the original input inventory.
+fn verify(s: &Stock, input: &Plan, output: &Plan) {
+    let profile = &input.profile;
+    assert_eq!(&output.profile, profile);
+    let gap = profile.gap;
+    let mut placed = Vec::new();
+    for ((part, original), item) in s.parts.iter().zip(&input.copies).zip(&output.copies) {
+        let mut restored = item.clone();
+        restored.plate = original.plate;
+        restored.xy = original.xy;
+        restored.turn = original.turn;
+        assert_eq!(&restored, original);
+        assert_ne!(original.allowed & (1 << item.turn), 0);
+        if original.locked {
+            assert_eq!(item, original);
+        }
+        let Some(plate) = item.plate else { continue };
+        assert!(output.plates.contains(&plate));
+        let [left, bottom] = item.xy;
+        let [mut w, mut h, z] = part.size;
+        if item.turn % 2 == 1 {
+            std::mem::swap(&mut w, &mut h);
+        }
+        let (right, top) = (left + w, bottom + h);
+        assert!(left >= profile.edge && bottom >= profile.edge);
+        assert!(right + profile.edge <= profile.bed[0]);
+        assert!(top + profile.edge <= profile.bed[1] && z <= profile.bed[2]);
+        for &[x, y, a, b] in &profile.keepouts {
+            assert!(left >= x + a || bottom >= y + b || right <= x || top <= y);
+        }
+        for &(other, x, y, r, t) in &placed {
+            assert!(
+                plate != other
+                    || left >= r + gap
+                    || bottom >= t + gap
+                    || right + gap <= x
+                    || top + gap <= y
+            );
+        }
+        placed.push((plate, left, bottom, right, top));
+    }
+    assert_eq!(s.parts.len(), output.copies.len());
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn campaign() {
     let mut suite = cases();
@@ -111,6 +156,7 @@ pub extern "C" fn campaign() {
         for portfolio in [false, true] {
             let mut reference = trial(&s, &reversed, portfolio);
             reference.copies.reverse();
+            verify(&s, &p, &reference);
             let mut samples = [0.; 50];
             for sample in &mut samples {
                 #[cfg(not(target_arch = "wasm32"))]
