@@ -199,6 +199,24 @@ Fifteen of the 18 serial stages passed; only the forced, natural and hour
 memory checks returned 1. The reload control ran separately. All five
 serial trace hashes, 12 input hashes and eight collector hashes matched.
 
+The independent review `reviews/serial-1bd0a96.md` reproduced all four
+retention holds and verified the source, bundle and timing records. With
+**five** nonzero samples per end, forced cancel embedder rose 26.751%,
+mount JS 1.282% and motion backing 1.025%. The corresponding natural
+reload motion JS/embedded/backing changes were +4.132/+31.768/+53.693%.
+These use a wider window than the three-sample figures above. Neither
+comparison establishes unbounded retention.
+
+The reviewer found that the frozen checker allowed extra draws between
+phases and within motion batches. The mandatory parent `account646.py`
+supplement verified exact draw, context and buffer counts at every
+checkpoint, including the additional group per view in each resize batch.
+It rejected 14 alterations. These records distinguish aggregate counts;
+they cannot prove which pose was displayed for each input. Two inputs
+preceded each orbit's first submission (33.5–34.2 ms). At 30 Hz, 208
+submission intervals exceeded 40 ms. At 120 Hz, 100/250/99 gaps contained
+one/two/three inputs. Check startup and individual service on physical devices.
+
 ### Display and restore controls
 
 The separate 60-cycle restore control added 53,240 embedder bytes;

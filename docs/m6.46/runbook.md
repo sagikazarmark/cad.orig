@@ -355,6 +355,32 @@ collection. Compare idle, completed remount and cancellation through
 heap deltas independently. Never subtract snapshot sizes from the
 unmodified stress results.
 
+For 27E-03/05, generate a separate driver with
+`python3 -B scripts/endurance646.py generate "$viewer" "$stage/extended"`.
+Use an empty destination beside the installed Playwright dependencies.
+Keep both immutable sites and original receipts. From the frozen viewer
+run the following sequentially on an idle host:
+
+```sh
+export REVISION=1bd0a963286da67bb9b18b9eebfc40f5e483b0e6
+HEADED=1 xvfb-run -a node "$stage/extended/browser.mjs" demo/dist/public wgpu measure
+for reserve in 0 1; do
+  FORCE_GC=1 RESERVE=$reserve QUALIFY=hour TRACE="$run/logs/r27-extended-$reserve.jsonl" \
+    node "$stage/extended/browser.mjs" demo/dist/public wgpu
+done
+```
+
+The diagnostic changes only the test harness. It bounds DPR rounding
+error below 0.000001 and fractional crop alignment error below 0.001
+device pixel. It retains trusted event, backing, hover and pixel checks.
+Each layout run uses 100 cycles of four 15-second windows, a spacer in
+both layouts, buffered shift counts, footer movement and camera draw
+increments between scheduled actions. In the parent run `python3 -B
+scripts/endurance646.py check "$run/logs/r27-extended-0.jsonl"
+"$run/logs/r27-extended-1.jsonl"`. Inspect per-window deltas as well as
+the first 60, all 100 and final 25 cycles. A plateau after warmup does
+not remove an earlier growth flag.
+
 ## Disposable Studio comparison
 
 Use the parent source and its offline worker SDK, without credentials,
@@ -506,6 +532,10 @@ checkout. Keep both native logs, geometry reports, worker hashes, Studio
 recovery results, per-stage exit codes, both orders and the four UI/worker
 crossovers. This check uses distinct compilation targets. It cannot certify
 a new SDK build.
+Run `python3 -B scripts/crossover646.py "$run/compat27"` to check the
+worker transfer samples, four symlink targets, device identity, hit and
+cache invariants, and edit stages. Each crossover ran once. Treat the
+timing deltas as diagnostic and keep both orders of the six primary pairs.
 
 ## Demo review on loopback
 
