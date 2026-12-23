@@ -147,3 +147,15 @@ separate post-freeze demo and browser test change. It retains all three
 shipping packages unchanged. It does not inherit viewer qualification.
 Changing the component invalidates the current freeze and requires new
 installation, code and evidence reviews.
+
+## Post-freeze demo follow-up
+
+`7` = `cba1b86`, project tree `1f3de3db9bc61648650c62e4cd3380ee4bf89f93`.
+Use `reviews/{code,install}-cba1b86.md` for the two independent inspections.
+
+|IDs|Owner / gate|Disposition and verification|
+|---|---|---|
+|7C1,2|Demo L07/C02|Static callback change accepted. The one-shot synthetic move can race a frame, and the empty-label assertion after toggling cannot prove that the callback still works. Parent `hover646.mjs` requires fresh hits after toggling and placement/undo, with retries only for setup. Run on both viewers.|
+|7C3|Demo C02|OPEN low. A stationary label can outlive a change of canvas size. Resize and repick control in `hover646.mjs`. Check real pointer hit targets and rendered state before demo clearance.|
+|7I1|Integration P05|Medium. The old linked executable lacks the hover change. Rebuild the version-only consumer with the follow-up demo source and run the new browser test, comparing both regenerated locks.|
+|7I2–4|Packaging P05|PASS for reuse of archive bytes. Independent inspection matched all 35 original files and normalized metadata, 379 registry records per consumer and all embedded locks. Both demo source and test driver stay outside the crates. The reviewer did not rebuild the consumers.|

@@ -85,6 +85,37 @@ the viewer, static viewer, moving camera, placement churn and worker-only
 controls, with instrumentation disabled and GC policy varied. Retain the
 raw samples and allocation owners before clearing a growth flag.
 
+## Follow-up viewer
+
+Export `cba1b863525e80f40c913f7a6f8de36d5f2938a7:projects/dioxus-viewport`
+to a fresh `$run/followup`. Its `crates` and lock files must equal the
+frozen files. Only `demo/src/main.rs` and `tests/browser.mjs` differ.
+Repeat the browsers and registry rehearsal there, keeping the prior
+package archives, locks and logs available for comparison. Run the new
+browser test against the old viewer as a negative control. Check which
+assertion failed. Use the full revision in `REVISION` on each trace.
+
+Copy `scripts/{hover,retention}646.mjs` beside `browser05.mjs` in the
+disposable Studio tree. From there run the same driver against each
+viewer on an otherwise idle machine:
+
+```sh
+for build in viewport followup; do
+    site="$run/$build/demo/dist/public"
+    node scripts/retention646.mjs "$site" "$run/$build-placement.jsonl" placement
+    node scripts/hover646.mjs "$site"
+done
+```
+
+Keep both exit statuses even if a test fails. The placement control warms
+100 changes and alternates 5,000 moves and undos, checking the pivot. It
+samples WASM capacity without the draw probe. The hover control uses a
+settled solid pixel and bounded retries to acquire a hit. It sends no
+pointer events between hit and keyboard observation. It uses button
+activation without pointer movement, requires fresh hover after reopening
+the tools, and compares a stationary label with a new pick after resize.
+These synthetic checks do not replace physical input tests.
+
 ## Disposable Studio comparison
 
 Use the parent source and its offline worker SDK, without credentials,
