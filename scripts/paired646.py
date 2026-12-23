@@ -15,7 +15,7 @@ ORDER = ["load", "draft", "move", "swap", "fit", "frame", "return", "fork", "STE
 COUNTERS = ("builds", "hits", "misses", "uploads")
 
 
-def load_pair(directory):
+def load_pair(directory, extended=False):
     picks, bench = (json.loads((directory / f"{stem}.json").read_bytes()) for stem in ("picks", "bench"))
     assert picks["browser"] == bench["browser"] and bench["mode"] == "bench"
     assert picks["device"]["adapter"] == bench["display"]["adapter"]
@@ -46,12 +46,28 @@ def load_pair(directory):
             for key in ("worker", "dispatch", "solid", "mesh"):
                 series[f"{action}.{key}"].append(row[key])
             series[f"{action}.remainder"].append(row["ms"] - row["worker"] - row["dispatch"])
+            if extended:
+                assert row["input"]<=row["start"]<=row["received"]<=row["submitted"]
+                assert row["ms"]==row["submitted"]-row["input"]
+                assert row["dispatch"]==row["start"]-row["input"]
+                assert row["worker"]==row["received"]-row["start"]
+                for key in ("encoding","transfer","decode","upload","submit","packetBytes"):
+                    series[f"{action}.{key}"].append(row[key])
+                assert row["packetBytes"]>0
+                # Encoding and message transfer are within the worker round trip.
+                other=series[f"{action}.remainder"][-1]-sum(row[k] for k in ("decode","upload","submit"))
+                assert other>=-1e-6
+                series[f"{action}.other"].append(max(0,other))
     for action in ("width","device"):
         # Stage p95s need not come from the same observation. Retain the
         # dispatch, worker and residual of the actual p95 sample as well.
         index=sorted(range(20),key=series[action].__getitem__)[18]
         print(directory.name,action,"p95 trial",index+1,"total/dispatch/worker/remainder",
               *(round(series[action+suffix][index],3) for suffix in ("",".dispatch",".worker",".remainder")))
+        if extended:
+            print(directory.name,action,"same trial encoding/transfer/decode/upload/submit/other/packetBytes",
+                  *(round(series[f"{action}.{key}"][index],3)
+                    for key in ("encoding","transfer","decode","upload","submit","other","packetBytes")))
     for key, values in series.items():
         assert len(values) == 20 and all(math.isfinite(x) and x >= 0 for x in values), (directory,key)
     assets = (directory/"assets").read_text().splitlines()
@@ -91,13 +107,21 @@ def pairs(root,base_dir,candidate_dir,fixture):
     original = Path(__file__).with_name("gestures3.mjs").read_bytes()
     variant = original.replace(b"const rounds = smoke ? 3 : 30;", b"const rounds = smoke ? 3 : 40;")
     assert original!=variant
+    extended=(root/"1-base/bench-source.mjs").exists()
+    if extended:
+        variant=variant.replace(b"    t.commitMs = Math.max",
+            b"    t.accepted = current.frames.map(({revision,submitted}) => ({revision,submitted}));\n    t.commitMs = Math.max")
+        benchmark=Path(__file__).with_name("subrack4.mjs").read_bytes().replace(b"      mesh:e.timings.mesh,",
+            b"      input,start:e.start,received:e.received,submitted:f.submitted,encoding:e.encoding,transfer:e.transfer,decode:e.decode,packetBytes:e.bytes,upload:f.uploadMs,submit:f.submitMs,\n      mesh:e.timings.mesh,")
     for i in range(1,7):
         order = ["base","candidate"] if i%2 else ["candidate","base"]
         data = {}
         for side in order:
             prefix = f"{i}-{side}"
             names.extend(prefix+"-"+test for test in (["picks","bench","motion"] if i<=2 else ["picks","bench"]))
-            data[side], identity, records = load_pair(root/prefix)
+            if extended:
+                assert (root/prefix/"bench-source.mjs").read_bytes()==benchmark
+            data[side], identity, records = load_pair(root/prefix,extended)
             if control is None:
                 control = identity
             assert identity == control, f"{prefix} setup, pick or cache mismatch"
@@ -109,6 +133,10 @@ def pairs(root,base_dir,candidate_dir,fixture):
             assert assets.setdefault(side,records) == records, f"{prefix} changed assets"
         for key, base in data["base"].items():
             trial = data["candidate"][key]
+            if key.endswith(".packetBytes"):
+                assert trial==base
+                print("matched packet bytes",i,key,min(base),max(base))
+                continue
             for stat in (median,p95):
                 a,b = stat(base),stat(trial)
                 results[key,stat.__name__].append((a,b))

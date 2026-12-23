@@ -5,6 +5,8 @@ base=$(realpath "$1")
 candidate=$(realpath "$2")
 dest=$(realpath -m "$3")
 fixture=$(realpath "$4")
+stages=${5:-}
+[[ -z $stages || $stages = --stages ]]
 test "$base" != "$candidate"
 test -s "$fixture"
 mkdir -m 700 "$dest"
@@ -30,13 +32,33 @@ for n in 1 2 3 4 5 6; do
         mkdir "$RESULTS"
         find dist/{cad,studio} -type f -print0 | sort -z | xargs -0 sha256sum >"$RESULTS/assets"
         run "$n-$side-picks" timeout 120 node scripts/pick425.mjs
-        run "$n-$side-bench" timeout 600 node scripts/subrack4.mjs bench dist
+        if [[ $stages = --stages ]]; then
+            # Use existing debug fields from the accepted revision. Leave the
+            # historical collector and both compiled hosts untouched.
+            variant=$(mktemp --suffix=.mjs scripts/stages646.XXXXXXXX)
+            trap 'rm -f -- "$variant"' EXIT
+            sed '/const row={action,ms:f.submitted-input/a\
+      input,start:e.start,received:e.received,submitted:f.submitted,encoding:e.encoding,transfer:e.transfer,decode:e.decode,packetBytes:e.bytes,upload:f.uploadMs,submit:f.submitMs,' \
+                scripts/subrack4.mjs >"$variant"
+            grep -Fq 'packetBytes:e.bytes' "$variant"
+            cp "$variant" "$RESULTS/bench-source.mjs"
+            run "$n-$side-bench" timeout 600 node "$variant" bench dist
+            rm -f -- "$variant"
+            trap - EXIT
+        else
+            run "$n-$side-bench" timeout 600 node scripts/subrack4.mjs bench dist
+        fi
         if (( n <= 2 )); then
             # Keep the 30-round historical harness intact. Each kind has
             # 2 gestures x 4 active intervals per round, so use 40 here.
             variant=$(mktemp --suffix=.mjs scripts/motion646.XXXXXXXX)
             trap 'rm -f -- "$variant"' EXIT
             sed 's/const rounds = smoke ? 3 : 30;/const rounds = smoke ? 3 : 40;/' scripts/gestures3.mjs >"$variant"
+            if [[ $stages = --stages ]]; then
+                sed -i '/t.commitMs = Math.max/i\
+    t.accepted = current.frames.map(({revision,submitted}) => ({revision,submitted}));' "$variant"
+                grep -Fq 't.accepted = current.frames' "$variant"
+            fi
             grep -Fq 'const rounds = smoke ? 3 : 40;' "$variant"
             sha256sum "$variant" | cut -d' ' -f1 >"$RESULTS/motion-source"
             run "$n-$side-motion" timeout 360 node "$variant" dist

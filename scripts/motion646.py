@@ -16,7 +16,7 @@ def stats(values):
                 p95=sorted(values)[math.ceil(.95*len(values))-1], max=max(values))
 
 
-def analyze(data, summary):
+def analyze(data, summary, *, extended=False):
     assert data["pass"] and not data["errors"] and data["summary"] == summary
     assert not summary["smoke"] and len(data["gestures"]) == summary["gestures"] == 160
     assert summary["cancellations"] == ["Escape","pointercancel","lostpointercapture"]
@@ -40,6 +40,11 @@ def analyze(data, summary):
             assert g["build"]["at"] >= g["pointerup"] and len(g["views"]) == 3
             assert g["build"]["kind"]=="build" and not g["build"]["held"]
             assert g["build"]["revision"]==g["start"]+1
+            if extended or "accepted" in g:
+                accepted=g["accepted"]
+                assert len(accepted)==3 and all(f["revision"]==g["build"]["revision"]
+                    and f["submitted"]>=g["build"]["at"] for f in accepted)
+                assert g["commitMs"]==max(f["submitted"] for f in accepted)-g["pointerup"]
             assert [t["geometry"] for t in g["totals"]]==geometry
             assert not g["cache"]["solid_builds"] and not g["cache"]["mesh_misses"]
             times = [m["at"] for m in g["inputs"]]
@@ -78,7 +83,7 @@ def check(root):
             else:
                 assert setup == (summary["device"],summary["browser"])
             print(pair,side,summary["browser"],summary["device"])
-            for kind,key,values in analyze(data,summary):
+            for kind,key,values in analyze(data,summary,extended=(directory/"bench-source.mjs").exists()):
                 issues = []
                 if key.endswith("FrameMs") or key == "inputMs":
                     if values["n"] < 300 or values["p95"] > 33:
