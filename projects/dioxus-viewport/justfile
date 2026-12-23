@@ -100,8 +100,11 @@ browser-three-d: demo-three-d browser-deps
     node tests/browser.mjs demo/target/three-d/public three-d
 
 compare: demo-build demo-three-d browser-deps
-    node tests/browser.mjs demo/dist/public wgpu measure
-    node tests/browser.mjs demo/target/three-d/public three-d measure
+    #!/usr/bin/env bash
+    failed=0
+    node tests/browser.mjs demo/dist/public wgpu measure || failed=1
+    node tests/browser.mjs demo/target/three-d/public three-d measure || failed=1
+    exit "$failed"
 
 package:
     cargo package --locked --workspace --exclude dioxus-viewport-three-d --list

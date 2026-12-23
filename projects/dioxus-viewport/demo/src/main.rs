@@ -257,7 +257,9 @@ fn app() -> Element {
                             selection.set(current.0.pick(&camera,(ndc.x+1.)/2.,(1.-ndc.y)/2.));
                         },{format!("Pick at pivot {}",b.instance.0+1)}}
                     }
-                    if let Some(h)=hover(){span{{format!("Hover: copy {} · face {}",h.instance.0+1,h.face.0)}}}
+                    span { class:"hover-readout",
+                        if let Some(h)=hover() { {format!("Hover: copy {} · face {}",h.instance.0+1,h.face.0)} }
+                    }
                 }
             }
             if !error().is_empty() { p { role: "alert", "{error}" } }

@@ -90,23 +90,24 @@ try {
   if (benchmark) await measure(page,ready,root,backend);
   // Sample a solid interior pixel away from text, axes and handles.
   if (process.env.SNAPSHOT) await page.screenshot({path:process.env.SNAPSHOT});
-  const image = PNG.sync.read(await canvas.first().screenshot({scale:'css'}));
-  let point;
-  for (let y=65;y<image.height-65 && !point;y+=4) {
-    for (let x=60;x<image.width-60;x+=4) {
-      const i=4*(y*image.width+x);
-      if ([-5,0,5].every(dx=>[-5,0,5].every(dy=>{
-        const p=i+4*(dx+dy*image.width);
-        return image.data[p+1]-image.data[p]>55 && image.data[p+2]>120;
-      }))) {
-        if(await canvas.first().evaluate((c,[x,y])=>{
-          const b=c.getBoundingClientRect();
-          return document.elementFromPoint(b.x+x,b.y+y)===c;
-        },[x,y])){point={x,y};break;}
+  const solidPoint=async()=>{
+    const image = PNG.sync.read(await canvas.first().screenshot({scale:'css'}));
+    for (let y=65;y<image.height-65;y+=4) {
+      for (let x=60;x<image.width-60;x+=4) {
+        if ([-5,0,5].every(dx=>[-5,0,5].every(dy=>{
+          const p=4*((y+dy)*image.width+x+dx);
+          return image.data[p+1]-image.data[p]>55 && image.data[p+2]>120;
+        }))) {
+          if(await canvas.first().evaluate((c,[x,y])=>{
+            const b=c.getBoundingClientRect();
+            return document.elementFromPoint(b.x+x,b.y+y)===c;
+          },[x,y]))return {x,y};
+        }
       }
     }
-  }
-  assert(point,'missing shaded geometry');
+    assert.fail('missing shaded geometry');
+  };
+  const point=await solidPoint();
   await canvas.first().click({position:point,force:true});
   if (!triangle) {
     await page.waitForFunction(()=>document.querySelector('output').textContent.includes('Face'));
@@ -210,9 +211,10 @@ try {
     const settleHover=()=>first.evaluate(async()=>{
       for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
     });
-    const acquireHover=async()=>{
+    const acquireHover=async(sample=point)=>{
       await settleHover();
       assert.equal(await hoverLabel.count(),0,'stale hover before acquisition');
+      const before=await first.boundingBox();
       // The component intentionally skips moves during pending frames.
       // Retry only acquisition; no pointerleave or moves during invalidation.
       for(let attempt=0;attempt<4;attempt++){
@@ -220,9 +222,12 @@ try {
           const rect=c.getBoundingClientRect();
           c.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',
             clientX:rect.x+p.x,clientY:rect.y+p.y}));
-        },point);
+        },sample);
         await settleHover();
-        if(await hoverLabel.count())return;
+        if(await hoverLabel.count()){
+          assert.deepEqual(await first.boundingBox(),before,'hover moved its own target');
+          return;
+        }
       }
       assert.fail('no fresh hover on sample');
     };
@@ -245,9 +250,14 @@ try {
       await hoverLabel.waitFor({state:'detached'});
       await acquireHover();
     }
+    const fullWidth=await first.evaluate(c=>c.width);
     await first.evaluate(c=>c.closest('.views').style.width='75%');
     await hoverLabel.waitFor({state:'detached'});
+    await page.waitForFunction(w=>document.querySelector('canvas').width<w*.9,fullWidth);
+    await acquireHover(await solidPoint());
     await first.evaluate(c=>c.closest('.views').style.width='');
+    await page.waitForFunction(w=>document.querySelector('canvas').width===w,fullWidth);
+    await hoverLabel.waitFor({state:'detached'});
     await acquireHover();
     const directions=page.getByRole('combobox');
     for(let i=0;i<26;i++){
@@ -280,6 +290,25 @@ try {
     await page.waitForFunction(()=>document.querySelector('nav button').disabled);
     await page.mouse.up();
     await page.waitForFunction(()=>!document.querySelector('nav button').disabled);
+    const startEdit=async()=>{
+      const baseline=await pivot.innerText();
+      const grip=main.locator('[data-handle=tx]');
+      await grip.hover();
+      const b=await grip.boundingBox();
+      await page.mouse.down();
+      await page.waitForFunction(()=>document.querySelector('nav button').disabled);
+      await page.mouse.move(b.x+60,b.y+35,{steps:6});
+      await page.waitForFunction(p=>document.querySelector('#position').textContent!==p,baseline);
+      return baseline;
+    };
+    const committed=await startEdit();
+    await first.evaluate(c=>c.closest('.views').style.width='85%');
+    await page.waitForFunction(()=>!document.querySelector('nav button').disabled);
+    assert.equal(await pivot.innerText(),committed,'resize failed to roll back');
+    await page.mouse.up();
+    await first.evaluate(c=>c.closest('.views').style.width='');
+    await settleHover();
+    assert.equal(await pivot.innerText(),committed,'release recommitted after resize');
     await button('Undo move').click();
     await page.waitForFunction(value=>document.querySelector('#position').textContent===value,beforeMove);
     await button('View tools').click();
@@ -301,10 +330,7 @@ try {
     await previous.waitForElementState('hidden');
     await previous.dispose();
     await ready();
-    const oldPivot=await pivot.innerText();
-    await main.locator('[data-handle=tx]').hover();
-    await page.mouse.down();
-    await page.waitForFunction(()=>document.querySelector('nav button').disabled);
+    const oldPivot=await startEdit();
     await lose();
     await lost.waitFor();
     await page.mouse.up();

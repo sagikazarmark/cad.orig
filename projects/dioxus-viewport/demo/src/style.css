@@ -4,6 +4,7 @@ main { max-width:1680px; margin:auto; padding: 1.2rem 3vw }
 header, nav, footer { display:flex; gap:.55rem; flex-wrap:wrap; align-items:center; margin-bottom:1rem }
 h1 { margin:0 auto 0 0; font-size:1.55rem; letter-spacing:-.045em }
 h1 span, output { color:#77e9db }
+.hover-readout { flex:0 0 min(32ch,100%); min-width:0; height:1.5em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 button, .open { background:#202f41; border:1px solid #405263; border-radius:.5rem;
   padding:.48rem .82rem; font:inherit; font-weight:550; color:inherit; cursor:pointer }
 button:hover { border-color:#84eada }
