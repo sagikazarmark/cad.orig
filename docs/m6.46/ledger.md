@@ -243,10 +243,10 @@ Only `tests/trace.py` and `tests/trace_test.py` changed between them.
 ### Camera scheduling and callback delivery
 
 `16` = `737cc35`, `17` = `5cc5be3`, `18` = `5fd64c4`, `19` = `2e7d443`,
-`20` = `05d349e`, `21` = `ac82c0d`, `22` = `4908db3`. Each numbered
+`20` = `05d349e`, `21` = `ac82c0d`, `22` = `4908db3`, `23` = `ac64bc6`. Each numbered
 revision changes the shipping facade. Superseded waiting
 jobs were stopped before execution (143). Keep 14 for build and install,
-15 for the checker, and 16–21 for focused controls. Use the actual 22
+15 for the checker, and 16–22 for focused controls. Use the actual 23
 packages, serial measurements and disposable Studio hosts for decisions.
 No earlier hour, installation or pair qualifies this build.
 
@@ -271,3 +271,8 @@ No earlier hour, installation or pair qualifies this build.
 |20 UI-04|Studio C05|Medium. `ac82c0d` reserves a share of the configured target budget for Prepare. Use `budget646.mjs` with 128 MiB in both layouts and check the covered, perspective and restored states.|
 |20 UI-05|Demo and Studio C02|Low. `450bb9d` and `ac82c0d` supply unique accessible labels. Check Compare across presets and Studio in one and three views with and without Prepare.|
 |21 VP646-AC82-01|Input C04|Low. Scoped static pass with follow-up. `4908db3` rebases on canvas dimensions too. Pan with two contacts, reduce height, then move one contact horizontally. Require unchanged vertical pan and increasing zoom.|
+|22 QA-01,02|Studio QA T04|Medium coverage gap. `88a9a6f` enlarges all Design panels, requires measured pressure, compares fresh draw counts on both transitions and checks the restored allocations. Reentry source accepted.|
+|22 VP646-C01|Input C04|Medium, held revision 22. `f4c7890` retains the original span at both zoom limits. Round-trip a 100 px separation through each clamp at zoom ±2.8 with and without a resize.|
+|22 VP646-C02|Input C04|Medium. `f4c7890` computes zoom before pan. Double the separation and move both contacts 20 px. Require a 20 px displacement with and without a width change.|
+|22 VP646-C03|Input C04|Low. `f4c7890` rejects zero width and height and drops both captures. Collapse one axis at a time and send movement before the next refresh. Check both poses and capture.|
+|22 VP646-C04|Lab integration C04|Low. `ac64bc6` checks the three controlled selections against the current scene. Pick, change spacing and restore it. Require empty highlights and readout. Repeat while an independent panel's signal is unused.|

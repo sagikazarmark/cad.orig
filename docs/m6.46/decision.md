@@ -11,9 +11,9 @@ Original candidate `babd612654e7a486003a76d2c54c92f617941ca1`, project tree
 `5926162519a9563a9a977fe3e86e67739e2ed58d`. Baseline `f868699`.
 See [post-freeze work](#post-freeze-fixes-and-matched-controls) for the
 viewer and checker revisions. Current candidate:
-`4908db33f94bfc5f936f99eca83f28a49ca1c528`, project tree
-`22ee3f4b6c4b5eb82fd7aeb4f990c4140db7f503`, crate tree
-`54ab29c52e619fdc5d6ed1c74f47795e435748cc`. Its facade requires new
+`ac64bc6d1ee22653750c135139a19dc59dfbcb47`, project tree
+`8aa78237c74641f60a3c7157d60bd961c9a2cf8a`, crate tree
+`c9ef867691cc96fc8df16f47e2d3c5e842d37d57`. Its facade requires new
 packages and qualification. The results below retain their original scope.
 The [ledger](ledger.md) records owners, reproducible findings and remaining
 gates. The [runbook](runbook.md) distinguishes collection from acceptance.
@@ -545,11 +545,15 @@ markers during clipping, distinguishes the Compare canvases and rebases a
 pinch after a linked camera edit. `ac82c0d` names Studio canvases and
 reserves two or four budget shares while Prepare covers Design. This
 reserves room for the optional perspective surface even in bed view.
-`4908db3` also rebases a held pinch on CSS size changes, so earlier motion
-keeps its original scale. These changes apply to the existing host and
-the independent component as appropriate. The `4908db3` project export
+`4908db3` rebased the entire pinch on CSS size changes. Review found
+that this loses the original span at either zoom limit. `f4c7890` keeps
+the zoom reference through resize, rebases the pan origin when its scale
+changes and converts contact displacement at the effective zoom. A
+captured move on a collapsed surface releases both contacts. `ac64bc6`
+also clears stale shared and independent Lab selections on scene changes.
+The `ac64bc6` project export
 matched all 83 tracked files; its source manifest SHA-256 is
-`5272c7f1f0daf46ac5b2ad017be2b8e900fb0a6331fa59126665676def16d9a1`.
+`9e43e826ec2cab82c83b96a75f5abab39ef26362ea511de2cc3ef2b33fbb03a6`.
 Formatting, 18 synthetic checker tests, workflow lint and parity (seven
 identical modules, ten reviewed deltas) passed. Keep the four decisions
 on hold until fresh runtime, packaging, integration and review evidence
