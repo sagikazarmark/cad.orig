@@ -7,6 +7,23 @@ import {PNG} from 'pngjs';
 import {instrument, measure} from './measure.mjs';
 import {observe,qualify} from './qualification.mjs';
 
+// Chromium can change devicePixelRatio via CDP without notifying
+// resolution queries. Re-evaluate the same screen media type and require
+// the browser to deliver a real query transition at unchanged CSS size.
+async function changeScale(page,cdp,deviceScaleFactor,media){
+  await page.evaluate(()=>{
+    const query=matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+    if(!query.matches||!matchMedia('screen').matches)throw Error('invalid initial screen media');
+    window.scaleEvents=[];
+    query.addEventListener('change',e=>scaleEvents.push([e.isTrusted,e.matches,devicePixelRatio]),{once:true});
+  });
+  await cdp.send('Emulation.setDeviceMetricsOverride',{...page.viewportSize(),mobile:false,deviceScaleFactor});
+  await cdp.send('Emulation.setEmulatedMedia',{media});
+  await page.waitForFunction(()=>scaleEvents.length);
+  assert.deepEqual(await page.evaluate(()=>scaleEvents),[[true,false,deviceScaleFactor]]);
+  assert(await page.evaluate(()=>matchMedia('screen').matches));
+}
+
 const root = resolve(process.argv[2] ?? 'demo/dist/public');
 const triangle = process.argv[3] === 'triangle';
 const backend = process.argv[3] === 'three-d' ? 'three-d' : 'wgpu';
@@ -376,7 +393,6 @@ try {
         assert.equal(await hoverLabel.innerText(),label);
       }
       const cdp=await page.context().newCDPSession(page);
-      const {width,height}=page.viewportSize();
       const framing=()=>first.evaluate(c=>{
         const b=c.getBoundingClientRect();
         return {css:[b.width,b.height],w:c.width,h:c.height,dpr:devicePixelRatio};
@@ -384,7 +400,7 @@ try {
       const initial=await framing();
       for(const deviceScaleFactor of [initial.dpr===1.75?1:1.75,initial.dpr]){
         const before=await framing();
-        await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,mobile:false,deviceScaleFactor});
+        await changeScale(page,cdp,deviceScaleFactor,deviceScaleFactor===initial.dpr?'':'screen');
         await page.waitForFunction(w=>document.querySelector('canvas').width!==w,before.w);
         await settleHover();
         const after=await framing();

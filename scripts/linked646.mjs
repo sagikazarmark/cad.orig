@@ -167,7 +167,6 @@ try{
     }
     await clear(i);
   }
-  const {width,height}=page.viewportSize();
   let retained=false;
   for(const [i,dpr] of [[0,1.75],[1,1],[2,1.75]]){
     const before=await acquire(i);
@@ -176,7 +175,7 @@ try{
       return {css:[b.width,b.height],pixels:[c.width,c.height],dpr:devicePixelRatio,draws:window.draws[i]};
     },i);
     const first=await framing();
-    await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,mobile:false,deviceScaleFactor:dpr});
+    await changeScale(page,cdp,dpr,i===1?'':'screen');
     await page.waitForFunction(([i,w])=>document.querySelectorAll('canvas')[i].width!==w,[i,first.pixels[0]]);
     await settle();
     const second=await framing();
@@ -231,4 +230,21 @@ try{
 }finally{
   await browser.close();
   server.close();
+}
+
+// Chromium can change devicePixelRatio via CDP without notifying
+// resolution queries. Re-evaluate the same screen media type and require
+// the browser to deliver a real query transition at unchanged CSS size.
+async function changeScale(page,cdp,deviceScaleFactor,media){
+  await page.evaluate(()=>{
+    const query=matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+    if(!query.matches||!matchMedia('screen').matches)throw Error('invalid initial screen media');
+    window.scaleEvents=[];
+    query.addEventListener('change',e=>scaleEvents.push([e.isTrusted,e.matches,devicePixelRatio]),{once:true});
+  });
+  await cdp.send('Emulation.setDeviceMetricsOverride',{...page.viewportSize(),mobile:false,deviceScaleFactor});
+  await cdp.send('Emulation.setEmulatedMedia',{media});
+  await page.waitForFunction(()=>scaleEvents.length);
+  assert.deepEqual(await page.evaluate(()=>scaleEvents),[[true,false,deviceScaleFactor]]);
+  assert(await page.evaluate(()=>matchMedia('screen').matches));
 }
