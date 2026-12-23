@@ -8,5 +8,15 @@ WebGPU with WebGL2 fallback is the default. Disable defaults to choose
 `webgpu` or `webgl` alone. At least one is required for wasm32.
 Enable `stl` for binary STL import. Native builds expose data types only.
 
+Use the prelude's `Geometry` for an immutable scene. Supplying `camera`
+or `selection` shares the host's writable signal. Filtered views skip an
+absent hit without resetting the host. Clear hits on model replacement.
+On `Manipulation::Begin` capture the base pose and lock linked views.
+Apply each total delta to that base. Commit once on End and restore on
+Cancel. Always unlock. `onframe` reports CPU submission. `onerror` reports
+surface failures. Provide a keyboard alternative to pointer handles.
+For local use install Rust 1.100.1 with wasm32-unknown-unknown, Dioxus CLI
+0.7.10 and wasm-bindgen-cli 0.2.130. The declared Rust floor is 1.97.
+
 MIT OR Apache-2.0. Intentional contributions are dual licensed on these terms
 unless explicitly stated otherwise.

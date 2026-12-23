@@ -9,5 +9,14 @@ pixels and one pipeline per device/target format. See `src/tests.rs` for
 offscreen Vulkan readback. `Web` separately owns a canvas surface on wasm32.
 Default `webgpu`; enable `webgl` too for fallback or alone for WebGL2.
 
+The Web host divides 128–512 MiB by simultaneous views and reserves
+two generations. It limits each side to 4096 or the device maximum and
+area to four million pixels (six million when requesting MSAA, including
+unsupported requests). Four samples need color resolve and depth support.
+`Targets::bytes` estimates one generation, excluding geometry, drivers and
+browser compositor. Upload misses use a separate 512 MiB conservative
+payload ceiling before seam expansion. Temporary maps and active meshes
+can require additional memory. Simplify a rejected scene before retrying.
+
 MIT OR Apache-2.0. Intentional contributions are dual licensed on these terms
 unless explicitly stated otherwise.

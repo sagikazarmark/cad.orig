@@ -51,6 +51,21 @@ qualify mode trace: demo-build browser-deps
 verify-trace trace:
     python3 tests/trace.py {{quote(trace)}}
 
+attended: demo-build
+    python3 tests/attended.py serve
+
+blank-card:
+    python3 tests/attended.py blank
+
+verify-card card trace revision:
+    python3 tests/attended.py check {{quote(card)}} {{quote(trace)}} {{quote(revision)}}
+
+notices directory:
+    python3 tests/notices.py {{quote(directory)}}
+
+firefox: demo-build
+    python3 tests/attended.py firefox
+
 scale:
     cargo run --release --locked -p dioxus-viewport-core --features wire --example scale
 

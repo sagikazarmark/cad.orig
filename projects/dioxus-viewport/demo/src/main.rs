@@ -246,7 +246,7 @@ fn app() -> Element {
                                 anchor().zip(selection()).and_then(|(p,h)|Dimension::estimate(0,[p,h.position.map(f64::from)])).into_iter().collect()
                             }else{vec![]},
                             appearance:dioxus_viewport::Appearance{views:3,lights:studio().then_some([0.35,0.55,0.22,0.19]),..Default::default()},
-                            mesh: isolated().map_or_else(||mesh(),|pair|pair.0), camera: views[i], selection,
+                            mesh: isolated().map_or_else(&*mesh,|pair|pair.0), camera: views[i], selection,
                             ghost: isolated().filter(|_|context()).map(|pair|pair.1),
                             onready: move |info| {
                                 let mut backend = backends[i];

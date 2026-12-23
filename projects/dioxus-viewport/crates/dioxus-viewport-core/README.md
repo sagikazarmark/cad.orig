@@ -9,6 +9,11 @@ triangle indices, face groups and part/instance IDs are application-local.
 Change revision when replacing geometry. Check `Scene::contains_hit` before
 reusing selection. `stl` enables binary import; `wire` enables legacy
 serialization and tagged packet and scene codecs for trusted peers.
+The decoder rejects inputs over 128 MiB. This input limit does not bound
+expanded allocations. Binary STL accepts at most one million facets.
+Check application limits before reading a file. Recenter models if the
+world coordinate spacing is larger than 1% of a body's diagonal.
+`Streams::new` validates mutable packets and returns `Result`.
 
 MIT OR Apache-2.0. Intentional contributions are dual licensed on these terms
 unless explicitly stated otherwise.

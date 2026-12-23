@@ -28,7 +28,9 @@ classic rendering. Other presets light interpolated normals per fragment.
 a separate depth pass and consumes 4 MiB per active view. Clip, lighting
 and resolution are presentation settings. They never alter scene packets.
 
-In a new Web app next to this directory, add:
+In a new Web app next to this directory, copy `rust-toolchain.toml` to
+the app, install the pinned CLIs in [CONTRIBUTING](CONTRIBUTING.md)
+and add:
 
 ```toml
 [dependencies]
@@ -74,6 +76,26 @@ and sharp creases. Enable `stl` for `Mesh::binary_stl`.
   state. Share either signal across views. `Pose::fit` preserves orientation;
   `Pose::oriented` resets to a preset. Choose `Projection::Perspective` or
   the default orthographic view.
+- Focus the canvas with Tab. Arrow keys orbit, Shift and arrows pan,
+  plus/minus zoom, F fits and Home restores the initial orientation.
+  Two touch contacts pan and pinch. Escape cancels a handle. Set a distinct
+  `label` per view. Set `wheel_zoom: false` to leave wheel handling to a
+  scrolling page. Control/Meta wheel remains available for browser zoom.
+- `OrientationCube { camera }` uses a fixed reference diagram and a
+  keyboard selector with all 26 directions. The three front-facing polygons
+  are clickable. `grid: Plane::XY` draws through the world origin. XZ and YZ
+  are also available. Spacing refers to the plane at camera-centre scale;
+  expect foreshortening. Host labels and lines overlay the solids.
+- Supply `dimensions: Vec<Dimension>` in world coordinates. `estimate`
+  labels the distance between two mesh hits as approximate. Only editable
+  labels with `ondimension` accept clicks, forwarding the host's ID. Validate
+  the model revision before editing. Subscribe to `onhover` only if needed:
+  it performs synchronous picking. Clear hover and anchors on replacement.
+- For isolation build a separate scene of the retained bodies. Optional
+  `ghost` draws up to 4096 explicit feature edges from visible context
+  bodies as a dashed x-ray overlay. It cannot affect bounds, picking, depth,
+  shadows, the model or exports. Section clipping suppresses context and
+  annotations. Keep a separate authoritative scene for export and undo.
 - Build `Body::new(shared_arc, InstanceId(i), PartId(p))` for each copy.
   IDs are unsigned integers; instances must be unique. Keep mesh revision,
   part and face keys meaningful within a selection lifetime and clear
@@ -100,9 +122,10 @@ The Web component requires HTTPS or localhost for WebGPU. Default features
 try WebGPU first, then WebGL2 if adapter/device acquisition fails. With
 `default-features = false`, choose `webgpu` or `webgl`. No backend on
 wasm32 is an explicit build error. Each canvas owns its surface and cache;
-remount with a fresh key after context or device loss. Errors appear in
-the canvas container. A device failure after binding a canvas can require
-another draw to surface. For diagnostics only, `onready` reports backend
+idle WebGPU errors and WebGL loss disable input, cancel pending edits and
+show an alert. `onerror` also reports the failure. Retry creates a fresh
+canvas; reduced retry requests half scale with MSAA and shadows disabled.
+A remount clears this override. For diagnostics only, `onready` reports backend
 information, `onframe` reports CPU submission times and counters, and
 `uncached` disables cross-scene retention for a mount. Submission does
 not measure presentation.
