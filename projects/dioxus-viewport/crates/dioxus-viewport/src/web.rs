@@ -471,6 +471,44 @@ pub fn Viewport(
         }
     });
 
+    // Reserve the next frame before returning to a frame-paced input source.
+    // Waiting for the reactive effect lets the next input run first and fold
+    // into the pending draw on every other tick. The effect still owns the
+    // render state, so a burst replaces the input without queuing more draws.
+    let mut schedule = move || {
+        if pending.peek().is_some() {
+            return;
+        }
+        pending.set(Some(request_animation_frame(move |_| {
+            pending.set(None);
+            let Some((mesh, view, style, appearance, locked)) = latest.write().take() else {
+                return;
+            };
+            let result = surface
+                .write()
+                .as_mut()
+                .map(|s| s.render(mesh, view, style, appearance));
+            match result {
+                Some(Ok(Some((mut frame, drawn)))) => {
+                    if *screen.peek() != Some(drawn) {
+                        screen.set(Some(drawn));
+                    }
+                    frame.pick_ms = pick_time.write().take();
+                    frame.gesture = drag.peek().is_some() || active.peek().is_some() || locked;
+                    let report = callbacks.peek().1;
+                    if let Some(report) = report {
+                        report.call(frame);
+                    }
+                }
+                Some(Err(message)) => fail(message),
+                Some(Ok(None)) => {
+                    screen.set(None);
+                    stop();
+                }
+                _ => {}
+            }
+        })));
+    };
     use_effect(use_reactive(
         (
             &mesh,
@@ -535,41 +573,8 @@ pub fn Viewport(
                 whole_part,
                 edges,
             };
-            // Replace the input, never the scheduled frame. Cancelling RAF on
-            // every pointermove starves drawing during a continuous drag.
-            let scheduled = latest.peek().is_some();
             latest.set(Some((mesh, view, style, appearance, locked)));
-            if scheduled {
-                return;
-            }
-            pending.set(Some(request_animation_frame(move |_| {
-                let Some((mesh, view, style, appearance, locked)) = latest.write().take() else {
-                    return;
-                };
-                let result = surface
-                    .write()
-                    .as_mut()
-                    .map(|s| s.render(mesh, view, style, appearance));
-                match result {
-                    Some(Ok(Some((mut frame, drawn)))) => {
-                        if *screen.peek() != Some(drawn) {
-                            screen.set(Some(drawn));
-                        }
-                        frame.pick_ms = pick_time.write().take();
-                        frame.gesture = drag.peek().is_some() || active.peek().is_some() || locked;
-                        let report = callbacks.peek().1;
-                        if let Some(report) = report {
-                            report.call(frame);
-                        }
-                    }
-                    Some(Err(message)) => fail(message),
-                    Some(Ok(None)) => {
-                        screen.set(None);
-                        stop();
-                    }
-                    _ => {}
-                }
-            })));
+            schedule();
         },
     ));
     let drawn = screen();
@@ -600,7 +605,7 @@ pub fn Viewport(
         }
         if !*ready.peek()
             || locked
-            || latest.peek().is_some()
+            || pending.peek().is_some()
             || ev.ctrl_key()
             || ev.meta_key()
             || ev.alt_key()
@@ -641,6 +646,7 @@ pub fn Viewport(
                 e.prevent_default();
                 let unit = match wheel.delta_mode() { 1 => 16., 2 => drawn.map_or(500.,|s|s.size[1]), _ => 1. };
                 pose.write().wheel((wheel.delta_y()*unit) as f32);
+                schedule();
             },
             for (attempt,mesh) in [(epoch(),mesh.clone())] {
             canvas {
@@ -667,6 +673,7 @@ pub fn Viewport(
                     }
                     e.prevent_default();
                     pose.set(next);
+                    schedule();
                 },
                 onmounted: move |e| async move {
                     let Ok(canvas) = e.data().as_web_event().dyn_into::<HtmlCanvasElement>() else {
@@ -731,12 +738,15 @@ pub fn Viewport(
                     if let Some(d) = drag.write().as_mut() {
                         let mut next=*pose.peek();
                         d.move_to(&ev,&mut next);
-                        if *pose.peek()!=next {pose.set(next);}
+                        if *pose.peek()!=next {
+                            pose.set(next);
+                            schedule();
+                        }
                     } else if let Some(report)=onhover {
                         // This may be the last move. Never leave the previous
                         // hit visible if the submitted frame cannot be used.
                         let hit = if !inspection_only && appearance.clip_z.is_none()
-                            && latest.peek().is_none() && let Some(drawn)=drawn
+                            && pending.peek().is_none() && let Some(drawn)=drawn
                             && *screen.peek()==Some(drawn) {
                             surface.peek().as_ref().and_then(|s|s.hover(&ev,drawn))
                         } else { None };
@@ -761,7 +771,7 @@ pub fn Viewport(
                     if let Some(d) = drag.write().take()
                         && !inspection_only && appearance.clip_z.is_none()
                         && !d.pan && d.distance + (d.x-ev.client_x() as f32).hypot(d.y-ev.client_y() as f32) < 4.
-                        && latest.peek().is_none()
+                        && pending.peek().is_none()
                         && let Some(drawn) = drawn
                         && let Some(s) = &*surface.peek()
                         && s.geometry.as_ref() == Some(&mesh)

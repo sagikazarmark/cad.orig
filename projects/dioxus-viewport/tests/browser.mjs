@@ -134,6 +134,50 @@ try {
     await page.keyboard.press('ArrowLeft');
     assert(!original.equals(await first.screenshot()));
     await page.keyboard.press('Home');
+    // Ordering regression: a producer can request the next tick as soon as
+    // dispatch returns. A burst must draw once before that tick, then go idle.
+    // Check state transitions here; the long orbit measures wall-clock p95.
+    if(!gpu){
+      await page.mouse.move(box.x+30,box.y+30);
+      await page.mouse.down();
+      const cadence=await first.evaluate(async c=>{
+        const tick=()=>new Promise(requestAnimationFrame);
+        for(let i=0;i<4;i++)await tick();
+        const proto=WebGL2RenderingContext.prototype;
+        const originals=['drawElements','drawElementsInstanced'].map(k=>[k,proto[k]]);
+        const rect=c.getBoundingClientRect();
+        let draws=0,inside=false;
+        const frames=[];
+        for(const [name,draw] of originals)proto[name]=function(...args){
+          if(this.canvas===c&&!inside){
+            inside=true;
+            draws++;
+            queueMicrotask(()=>inside=false);
+          }
+          return draw.apply(this,args);
+        };
+        try{
+          for(let i=0;i<12;i++){
+            if(!c.hasPointerCapture(1))throw Error('missing orbit capture');
+            for(let j=1;j<=3;j++){
+              c.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',
+                pointerId:1,buttons:1,clientX:rect.left+30+6*i+2*j,clientY:rect.top+30}));
+            }
+            await tick();
+            frames.push(draws);
+          }
+          await tick();await tick();
+          return {frames,draws};
+        }finally{
+          for(const [name,draw] of originals)proto[name]=draw;
+        }
+      });
+      await page.mouse.up();
+      assert.deepEqual(cadence,{frames:Array.from({length:12},(_,i)=>i+1),draws:12},
+        'frame-paced camera bursts should draw once each without trailing work');
+      assert(!original.equals(await first.screenshot()),'camera did not orbit');
+      await page.keyboard.press('Home');
+    }
     const highlighted = async (index=0) => {
       const {data} = PNG.sync.read(await canvas.nth(index).screenshot());
       let pixels = 0;
