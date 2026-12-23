@@ -1,0 +1,193 @@
+# M6.46 · Dioxus Viewport · 23 December 2026
+
+|Decision|Verdict|What changes it|
+|---|---|---|
+|Independent component|**HOLD qualification**. Local evaluation with synthetic data is supported.|Resolve input and retention findings, finish the workload and physical matrix, rerun against one unchanged tree and obtain independent acceptance.|
+|Registry publication|**HOLD**|Clear component, rights, notices, review of locked and fresh dependencies, names, account controls, canonical URLs, CI and documentation. Require separate authority to publish.|
+|Studio migration|**HOLD**|Keep existing dependency paths. Clear component and host performance, retention, recovery, native export and compatibility gates. Review and approve a separate migration.|
+|Public demo|**HOLD**|Clear component and distribution rights, hover correctness, accessibility, actual platform and production artifact review. Confirm environment, route, rollback and separate deployment approval.|
+
+Candidate `babd612654e7a486003a76d2c54c92f617941ca1`, project tree
+`5926162519a9563a9a977fe3e86e67739e2ed58d`. Baseline `f868699`.
+The [ledger](ledger.md) records owners, reproducible findings and remaining
+gates. The [runbook](runbook.md) distinguishes collection from acceptance.
+The [consumer README](../../projects/dioxus-viewport/README.md) and
+[release rehearsal](../../projects/dioxus-viewport/RELEASE.md) live in the
+independent workspace. All work was local. No extraction, upstream filing,
+publication, tag, deployment, or change of Studio's dependency paths.
+
+## What was verified
+
+* **A01, R01.** Six baseline reviews and six rounds of three independent
+  reviews. The frozen install review passed; code and evidence reviews
+  held qualification. Generic fixes reached the original and copied trees.
+  Parity checks six identical modules and ten explicit deltas. The parent
+  lock SHA-256 is `bb6cb0e221c513898f458a0825507ac7abfed33c5707299de53c44784268096b`;
+  locked parent metadata compared byte-for-byte before and after staging.
+* **P01, P04, P05.** The baseline release graph depended on unpublished
+  three-d. The comparison host now uses a separate unpublished manifest.
+  There are three shipping crates. Verified the 81 exported project files,
+  35 originals inside the three archives, their generated locks and normalized
+  manifests. No path patch was used in the registry rehearsal. The
+  interruption before the facade failed for the expected name. The old
+  lock worked, then both freshly resolved clients built and rendered
+  offline on Chromium. A separate path consumer rendered too. All three
+  loopback `cargo publish --dry-run` calls aborted before upload. This
+  exercises a limited dependency snapshot. Live availability, propagation,
+  docs.rs, yanks and real registry permissions are untested.
+* Tested Rust 1.97.0 and pinned 1.100.1, which also matched the stable
+  distribution manifest at review. Both ran 32 isolated package/target
+  feature combinations including three intentional missing-backend
+  diagnostics on wasm, examples, default and all-feature docs, both demo
+  checks, and native tests. Pinned checks also included formatting, Clippy,
+  native and wasm builds, browser tours and packaging. Current stable was
+  represented by the same version; repeat fresh resolution under each
+  actual hosted toolchain and retain the generated locks. The independent
+  clean client resolved 381 packages, with different transitive versions
+  from the release lock. The default wasm graph has 145 distinct names.
+  Duplicate families were hashbrown, rustc-hash and syn. The default core
+  graph excludes Dioxus, GPU bindings and bincode. No three-d in either
+  the default or all-feature shipping facade.
+
+|Private `0.1.0` archive|Bytes|SHA-256|
+|---|---:|---|
+|dioxus-viewport-core|32,938|`6632b88ee4d4fa7527a946023c2de329cc7652c1ce8bcd8cda1612e03c6508d8`|
+|dioxus-viewport-wgpu|33,813|`84782e29cc47a16c95bb7e7c08be1a5f7a5df7332fa391164c4a663e4135bf00`|
+|dioxus-viewport|48,630|`7ce6ba6529dc4f8ba482a1e40d398bd932316d9b5da5a434316fea86f5d19540`|
+
+## Correctness, rendering and interaction
+
+* **T01–03.** A clean baseline failed winding, reconstructed STL normals
+  and frustum clipping. The five-test regression suite passed after fixes,
+  including a seeded independent plane oracle. The parent geometry suite
+  passed 14 cases. Keep the 128 MiB wire format restricted to trusted
+  peers. Encoded length alone cannot cap expanded allocations. Recheck
+  hostile size distributions, near ties, clipping, mutable packet inputs
+  and allocator failure before widening the trust boundary.
+* **C06–09.** The explicit Vulkan run on NVIDIA RTX 3060, driver 595.112.07,
+  passed both normally ignored tests. Coincident solids follow first-hit
+  order. The 101,568-triangle control updated a 192-byte uniform instead
+  of rewriting 7,312,896 shaded bytes. No performance inference from that
+  concurrent test. The five cache tests exercise content equality,
+  interleaving, eviction, retry and late size failure. Staging and target
+  reservations are estimates. Check aggregate view counts, real GPU
+  lifetime, MSAA renegotiation, collision-heavy workloads and device
+  limits on each supported adapter.
+* Matched 596 × 537 Chromium GL and WebGPU crops for seven Compare
+  settings were byte-identical to their respective earlier corrected
+  captures. Across backends the Legacy mean absolute RGB error was
+  0.26744 levels (historical 60.166). Right-hand crops ranged from
+  0.15969 to 0.37617. Local maximum differences reached 160. Preserve
+  edge, gamma, floor, shadow and geometry-mask reviews on physical devices.
+  The bounded CPU depth filter remains an experiment; it adds no renderer
+  API, GPU pass or default AO.
+* **C01–05, T04.** The linked viewer has 26 orientation directions, adaptive
+  grid and scale, camera controls, snap, mesh dimensions, undo, isolation
+  and bounded dashed context. Up to 4,096 context edges are projected
+  separately from the isolated solids. The context does not enter solid
+  picking, fit or export. Studio annotations focus the existing applied
+  root-box inputs. The test read 10.0 mm on each axis and scrolled the
+  compact list without a camera submission or revision change. An earlier
+  test checked leaders before the resized frame and failed; waiting for
+  the submitted size fixed the test. This covers focus and scrolling.
+  Complete a real edit, invalid input, restore and undo tour with users.
+* Chromium 157.0.8103.78 passed WebGL2 (ANGLE Vulkan NVIDIA), DPR 2,
+  WebGPU (Google SwiftShader), and experimental three-d tours. The
+  injected loss and retry checks include real browser context/device loss.
+  The separate nine-case touch control covers SVG contacts and cancellation;
+  its reduced move list kept two contacts active. Individual lift order,
+  pen, IME, focus, reduced motion, accessibility and linked callback swaps
+  remain open. Check the stale demo hover in 6C3 and the full host
+  lifecycle matrix before sign-off.
+* **H01/H02.** Firefox 160.0.1 on Xvfb mounted three llvmpipe WebGL2
+  views and was sent an orbit key. The server logged a favicon 404 and
+  Firefox warned about renderer diagnostics. This is a virtual smoke test.
+  No attended participant, physical monitor, real high-DPI transition,
+  hardware WebGPU presentation or Safari/Metal evidence. Use `just attended`,
+  the blank card and trace checker on each device. The blank control was
+  rejected. Manual review must verify focus and assistive feedback, display
+  rate, missed frames, contrast and recovery, with participant consent.
+
+## Integration boundary
+
+**S01.** Disposable trees staged from the same commit replaced core,
+renderer and facade together, including the Studio and counted-build
+optimization override. The UI, worker and native dependency trees agree on
+one scene type. The staged workspace reports an unused bincode dependency;
+reconcile the workspace manifest during any later migration. The two
+worker builds were reused after comparing worker source dependencies,
+script, profile, lock and generated bytes to the matching staging trees.
+Across 1,500 warm placement changes per worker, all 17 paired checkpoints
+matched transferred scene SHA-256s at equal revisions. Each sampled packet
+was 700,113 bytes, worker capacity 41,025,536 bytes. No warm solid rebuild
+or mesh miss. Separate worker tests reject invalid fields and oversized
+prototype export. The substituted Lab passed 12 configurations plus
+protocol mismatch, malformed response, trap, timeout and real context
+loss recovery. Native dependency inspection does not certify kernel tests,
+file round trips, complete export equality or every crossover. Run the
+full disposable suite before migration and discard the staged substitution
+to roll back.
+
+The separate 1,300-cancellation controls recorded 14 checkpoints per case.
+At 100 → 1,000 → 1,300, plain input nodes were 111 → 1,011 → 1,011,
+Studio `fill` nodes 1,415 → 2,315 → 2,315, and synthetic Studio input
+nodes 1,321 → 1,315 → 1,321. Listener counts were flat at 14, 54 and 54
+respectively after checkpoint 100. From 500 to 1,300 the collected JS
+heaps grew 1.10%, 0.94% and 1.08% respectively. The plain input
+reproduces the rising node count and plateau. This supports a browser
+edit-history contribution. It does not identify every heap owner.
+
+|Wasm payload|Raw bytes|gzip-9 bytes|
+|---|---:|---:|
+|Standalone viewer|2,539,896|960,673|
+|Experimental reference|644,356|263,981|
+|Studio original → substitution|9,807,670 → 9,808,724|3,318,622 → 3,319,941|
+|Worker original → substitution|23,483,183 → 23,482,921|6,798,975 → 6,799,660|
+
+Viewer WASM SHA-256 `c7d5ba6a2d5553416ffe045a453162054504a57a0bd9dc5b63c544d1923d6f48`.
+Qualification bundle `ef10b91189eb9fb972efa39e063950373319b5d997f12bb13580db1fa1c5f6af`;
+attended manifest `58a6641032970ebdd12d37cb5259048fa0718065973bb10a7288be36861640fa`.
+See the runbook for both hash definitions.
+
+## Distribution and maintenance
+
+* **P02/P03.** Both spellings of each crate returned 404 from the sparse
+  index, crates.io API and prospective owner's public repository endpoint.
+  A 404 confers no ownership. Confirm current naming and confusion policy,
+  team controls, canonical repository, documentation and homepage links.
+  Cargo warned about missing links. Obtain written authorization for
+  inherited Rust, WGSL and assets. The private notice inventory has 392
+  records, 233 distinct text blobs and 54 records without top-level texts,
+  including local and development packages. Source and review missing
+  texts and obligations against actual delivered artifacts, including
+  generated JS, bindgen snippets and CSS. Both declared license files
+  are in every release archive. See [NOTICES](../../projects/dioxus-viewport/NOTICES.md).
+* **I01.** Local actionlint, parity and historical summaries passed.
+  The parent workflow runs on matching push and PR paths. Nested workflows
+  only apply in a future independent repository. Hosted CI, timeouts,
+  tool paths and hosted docs require real runner receipts. Verify the
+  installed Binaryen, browser, compiler and adapter in those logs.
+* **I02.** A local semver check of 970 locked name/version pairs against
+  the RustSec snapshot (SHA-256 `bfb94257b4e5af9353ce7c0323928eb5b0ce8319da9f2c38d3b74fb357ba27a1`)
+  flagged 17 records across graphs. The optional trusted wire codec uses
+  unmaintained bincode 1.3.3. The experimental graph includes cgmath
+  0.18.0 (including an unsoundness advisory) and instant 0.1.13.
+  The parent graph adds six zip 4.6.1 advisories and eight other flags.
+  These matches do not establish reachability; the standalone default Web
+  tree excludes the flagged packages. Repeat with current indices, audit
+  npm and build tools separately and require explicit maintenance decisions.
+  Keep the original locks until coordinated upgrades can be tested.
+* Public read-only rechecks found [field #28](https://github.com/sagikazarmark/dioxus-field/issues/28),
+  [components #72](https://github.com/sagikazarmark/dioxus-daisyui-components/issues/72)
+  and [Dioform #152](https://github.com/sagikazarmark/dioform/issues/152)
+  open. [Dioxus #5921](https://github.com/DioxusLabs/dioxus/pull/5921)
+  was closed. Release endpoints reported Dioxus 0.7.12 and wgpu 31.0.1;
+  this candidate remains on 0.7.10 and 26.0.1 respectively. Follow
+  [wgpu #11501](https://github.com/gfx-rs/wgpu/issues/11501) for loss
+  during initialization. No independently confirmed new upstream defect.
+  Recent issue and PR review was bounded; recheck current releases, open
+  reproductions and duplicates before any filing.
+* **D01.** Keep deployment disabled. Require an audited static bundle,
+  protected deployment environment, tested route, caching, response
+  headers, prior-bundle restore and a separate owner decision. No user
+  assets are needed to repeat these checks.

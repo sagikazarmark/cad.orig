@@ -150,7 +150,36 @@ The base is the same revision with its original package paths. Historical
 M4.25 and M6.45 measurements remain separate. Compare each pair before
 pooling. Record selection, width and other edit timings, cache and upload
 invariants. Missing substage measurements need a new instrumented pair.
+For the first two pairs the collector makes a temporary copy of the
+gesture runner with 40 rounds instead of 30. Each of translation and
+rotation has 80 gestures and up to 320 within-gesture intervals per
+surface. Confirm the actual counts and timing in each `summary.json`
+and retain `gestures.json` for the event series. The original script is
+untouched. Record whether the cache counters, inverse drift and cancelled
+trials agree with the baseline.
 Run full `just disposable-integration` separately for the historical
 crossovers, native tests, export, recovery and soak suite. Restore by
 discarding only the new staged trees. Recheck parent metadata and lock,
 and keep all earlier reference and release evidence unchanged.
+
+## Private evidence
+
+The `babd612` revision identifies the viewer and the two host trees.
+Use the later parent checkout for the collectors and this document.
+`scripts/bundle646.py` accepts a manually reviewed, private directory
+and a **new** ZIP filename. Include the `SOURCE.txt` commit and tree,
+run notes, docs, packages, individual Cargo index records, license
+inventory, checked source hashes, both generated client locks, checks,
+timing and collector inputs. Exclude credentials, executable outputs,
+personal profiles and project data. Replace private paths in logs before
+packing. Keep browser JSONL unchanged and check the recorded hashes.
+
+```sh
+python3 -B scripts/bundle646.py "$run/reviewed" "$run/evidence.zip"
+python3 -B scripts/bundle646.py "$run/evidence.zip"
+```
+
+Verification checks every ZIP member in a fresh temporary directory.
+The ZIP digest is outside the ZIP. A successful integrity check certifies
+only the bytes and named cross-checks. Read every nonzero stage and every
+independent review before making a decision.
