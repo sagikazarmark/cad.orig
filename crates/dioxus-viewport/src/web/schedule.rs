@@ -31,6 +31,7 @@ impl Pending {
         draw: impl FnMut() -> Option<Report> + 'static,
     ) -> Self {
         let draw: Rc<Draw> = Rc::new(RefCell::new(draw));
+        let mut callback_frames = frames;
         let mut queues = frames.write();
         queues.0.retain(|b| b.frame.strong_count() > 0);
         let frame = if let Some(batch) = queues.0.iter_mut().find(|b| b.camera == camera) {
@@ -42,7 +43,7 @@ impl Pending {
                 // Release the queue before invoking any host callback. A new
                 // reservation from onframe belongs to the following refresh.
                 let batch = {
-                    let mut queues = frames.write();
+                    let mut queues = callback_frames.write();
                     let i = queues.0.iter().position(|b| b.camera == camera).unwrap();
                     queues.0.swap_remove(i)
                 };
