@@ -83,17 +83,23 @@ def check(files):
         for path in changes:
             assert digest(files["project/"+path]) == sources[path]
             assert digest(files["followup/"+path]) == followup[path]
-    if "logs/r8-source.tsv" in files:
+    for version in (8,9):
+        source = f"logs/r{version}-source.tsv"
+        if source not in files:
+            continue
         updated = {path:sha for sha,path in (line.split("\t") for line in
-                   files["logs/r8-source.tsv"].decode().splitlines())}
+                   files[source].decode().splitlines())}
         assert updated.keys() == sources.keys() | {"tests/trace_test.py"}
         changes = {path for path in updated if updated[path]!=sources.get(path)}
-        assert changes == {"demo/src/main.rs","tests/browser.mjs","tests/trace.py",
-                           "tests/trace_test.py","tests/qualification.mjs","tests/measure.mjs",
-                           "justfile","COMPARISON.md","RELEASE.md"}
+        expected = {"demo/src/main.rs","tests/browser.mjs","tests/trace.py",
+                    "tests/trace_test.py","tests/qualification.mjs","tests/measure.mjs",
+                    "justfile","COMPARISON.md","RELEASE.md"}
+        if version==9:
+            expected.add("demo/src/style.css")
+        assert changes == expected
         for path in changes:
-            assert digest(files["followup8/"+path]) == updated[path]
-    for version in (7,8):
+            assert digest(files[f"followup{version}/"+path]) == updated[path]
+    for version in (7,9):
         for client in ("linked","triangle"):
             lock=f"logs/r{version}-{client}.lock"
             if lock in files:
@@ -130,11 +136,11 @@ def check(files):
             json.loads(blob)
     if "timed/identity" in files:
         check_traces(files, rev, smoke[0]["bundle"])
-    if "timed8/identity" in files:
-        new_smoke = list(map(json.loads,files["logs/r8-smoke.jsonl"].splitlines()))
-        newer = "c86917e1e7ae07324afd8cfcf6251be9a080adb9"
+    if "timed9/identity" in files:
+        new_smoke = list(map(json.loads,files["logs/r9-smoke.jsonl"].splitlines()))
+        newer = "6f57a9c4efaee29e9ba474344b03b1cd237d002e"
         assert new_smoke[-1]["phase"]=="complete" and all(r["revision"]==newer for r in new_smoke)
-        check_traces(files,newer,new_smoke[0]["bundle"],"timed8",5)
+        check_traces(files,newer,new_smoke[0]["bundle"],"timed9",5)
     print("Verified package bytes, staged checksums, consumer locks and notice texts")
 
 

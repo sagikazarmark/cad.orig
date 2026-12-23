@@ -116,6 +116,16 @@ activation without pointer movement, requires fresh hover after reopening
 the tools, and compares a stationary label with a new pick after resize.
 These synthetic checks do not replace physical input tests.
 
+The final replay uses `6f57a9c4efaee29e9ba474344b03b1cd237d002e`
+(viewport tree `c8373bddebd1975ae3d49c26ac6a95245a5f48c8`). Export this
+revision separately. Its shipping crates match the earlier revisions.
+Repeat the serial commands with the matching revision and fresh paths.
+Use its `just test-traces` and `RELEASE.md` instructions. The parent
+sequence pins fresh navigation. Run the reload control separately with
+`QUALIFY_RELOAD=1 FORCE_GC=0`, retaining those flags for verification.
+To repeat the older collector and test behavior use the older revision
+of each driver (see `collectors6/` in the evidence).
+
 ## Disposable Studio comparison
 
 Use the parent source and its offline worker SDK, without credentials,
@@ -149,9 +159,11 @@ For the last command, copy the test beside `scripts/browser05.mjs` in
 the disposable copy if the parent lacks installed npm dependencies.
 Copy `scripts/touch646.mjs` there as well and run `node scripts/touch646.mjs
 "$run/viewport/demo/dist/public"`. This is a Chromium contact-routing
-test. When the protocol continues to report two contacts after a reduced
-move list, it tests moving either finger independently. Verify individual
-finger lifts and survivor orbit during the attended trial.
+test. The earlier driver reduced the move list and left two contacts down.
+The revised driver sends a synthetic DOM pointerup, checks the remaining
+pointer ID and verifies that the axes rotate when it moves. Cancellation
+uses the browser protocol. Verify native individual finger lifts and
+survivor orbit during the attended trial.
 After the viewer run and builds finish, from the parent:
 
 ```sh

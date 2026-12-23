@@ -173,3 +173,22 @@ checker in memory and independently examined the real serial traces.
 |Q5|QA L03|Medium. Reproduced 6E4 on real timestamps with 59 of 60 front submissions removed per churn window. Require both the frozen and parent checks; bring per-view checks into the independent suite at next freeze.|
 |Q6|Performance B01/B02|Medium. 60 Hz main-surface wheel CPU proxy passes. Camera delivery acknowledgments, physical presentation and long large-grid samples remain open.|
 |Q7|Release F01|Verified serial evidence: 81 tracked files, 12 assets, 18 terminal statuses, 660 rows, five digests and three native runs each for scale and occlusion. Accept the measured outcomes, including the three failed checks.|
+
+## Standalone regression fixes
+
+`8` = `c86917e`. Three static reviews preceded runtime tests. The queued
+build and replay for that revision were cancelled before startup (143)
+to include the second round of fixes in `9` = `6f57a9c`. No measurements
+are attributed to the intermediate viewer. The Python rechecks in both
+rounds use the historical `babd612` data.
+
+|IDs|Owner / gate|Disposition and verification|
+|---|---|---|
+|8C1,4|Demo C02|`0fc5094` reserves fixed space for hover text and asserts stable canvas position. Reacquire from the smaller canvas image before restoring full width.|
+|8C2|Input C04|Separate the two synthetic DOM `pointerup` orders from CDP cancellation. Check IDs and axis direction changes. Native individual finger lifts still require physical testing.|
+|8C3,5|Demo C05/L07|`0fc5094` moves the pivot before a resize or device loss. Require rollback, unlock and preserved undo. The 5,000-operation test covers placement alternation. End-of-run callback liveness on every view remains unproven.|
+|8I1–3|Packaging P05|All 82 exported files inspected and package contents unchanged. Refresh the linked client, both browser tours and the new single-navigation smoke on revision 9.|
+|8E1|QA L05|High. `4aa1d67` separates restore samples and the two idle cohorts. `test_comparable_growth` checks isolated +20,000-byte restore steps, >1% post-churn drift and sub-1% recurring growth.|
+|8E2|QA L03|High. `4aa1d67` requires 60 cycles, caps credited time, records maximum timer gap, final action and drain, and flags camera deficits. `test_cadence` rejects the stretched 122-window fixture, a delayed drain and missing camera submissions.|
+|8E3|Performance B01/B02|`4aa1d67` counts only active intervals, excludes deliberate delay and drain, checks capture and unrounded orbit p95. `test_pauses_and_drain_are_not_active` exercises 299/300 boundaries.|
+|8E4,5|QA L01/L03|`174742c` catches deficient linked views and continues after document alerts. `4aa1d67` binds navigation to `QUALIFY_RELOAD` when specified. Run both fresh and reload natural controls and keep both outcomes.|

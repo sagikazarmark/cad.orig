@@ -271,6 +271,49 @@ the recorded checks and metrics. In a separate negative control the
 viewer checker missed 3,540 removed front-view submissions. The parent
 supplement catches that failure. No such drop appeared in the real trace.
 
+## Post-freeze fixes and matched controls
+
+The three package trees remain unchanged. Two subsequent viewer builds
+have separate evidence. `cba1b86` reuses the callback and invalidates
+hover on camera or scene changes. The Chromium WebGL2, DPR 2, WebGPU,
+three-d and smoke checks passed on that build. Running its keyboard
+test against `babd612` timed out with the old hover still visible.
+
+The separate placement control ran without the draw probe, warmed 100
+changes, then verified the pivot after each of 5,000 moves and undos.
+The first build grew at each checkpoint. The callback fix held WASM
+capacity constant in this test. Both runs retained 595 DOM nodes and
+54 listeners at all six collected checkpoints.
+
+|WASM bytes|0|100|500|1,000|1,500|5,000|
+|---|---:|---:|---:|---:|---:|---:|
+|`babd612`|2,293,760|2,359,296|2,555,904|2,818,048|3,080,192|4,784,128|
+|`cba1b86`|2,228,224|2,228,224|2,228,224|2,228,224|2,228,224|2,228,224|
+
+From 500 to 5,000 the collected JS heap changes were +0.481% empty,
++0.149% with unavailable contexts, +0.119% static, +1.446% camera,
++0.146% old placement and +0.117% fixed placement. Camera growth from
+1,500 to 5,000 was +0.104%. Keep the earlier increase visible. The
+five original controls and fixed placement each used a separate browser.
+
+`c86917e` (project `76279a4e4b5bd205309f3d4012fa620b443f8fee`)
+also clears hover on section resize. Its standalone checker enforces
+each view's churn totals and continues through later batches after
+document-count alerts. On the archived hour the 3,540-draw mutation now
+fails at window 3 with `[60, 60, 1]`. All six synthetic test groups pass,
+including removal of one submission per window in any view. Reanalysis
+of all five original traces preserved both passes and all three holds;
+natural collection now reports the later placement increase too.
+
+The next review found further issues with pooled samples and timer waits.
+`6f57a9c` separates post-restore, post-motion idle and post-toggle idle
+growth, requires 60 complete cycles and checks gaps, drain and active
+intervals. Nine checker tests passed in the isolated export. The large-grid
+driver now uses 720 scheduled moves during a single capture. The demo
+reserves space for hover and its tour checks a fresh pick at reduced size
+and rollback after a nonzero edit. See the [runbook](runbook.md) for
+separate fresh and reload controls.
+
 ## Distribution and maintenance
 
 * **P02/P03.** Both spellings of each crate returned 404 from the sparse
