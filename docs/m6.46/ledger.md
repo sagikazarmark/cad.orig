@@ -52,3 +52,63 @@ refresh-relative checks per M3.5. Investigate >10% paired regressions and
 accumulating resource. Zero stale picks, late commits, leaked mounts or
 geometry uploads on camera-only frames. Inverse rigid pose error ≤1e-5
 per matrix entry and ≤1e-4 mm translation. Keep every slow sample.
+
+## Reconciliation · 2026-12-23 UTC
+
+The private evidence includes full reports with paths, reproduction commands,
+severity, negative results and limitations. A/R/G/W/P/M below mean the
+architecture, renderer, geometry, Web, packaging and measurement reviews
+of `f868699`, respectively. Numbers follow each report's finding order.
+The owner and affected gates are those in the row referenced above.
+“Fixed” applies to the reported defect; unverified portions of each gate
+remain open. No incoming review constitutes release approval.
+
+|Review IDs|Ledger|Disposition and reproduction|
+|---|---|---|
+|A1 R1 R2 G3|T02 T03|Fixed `fe75b98`: strict solid depth, first body wins; `just test-platform` overlap and order readback. Cosmetic edges retain separate bias.|
+|R3 G4|T01|`0a68490` and `20831c4`: reject spacing above 1% of the diagonal including a flat translated axis. `winding_and_precision`, `stl_normals_and_lengths`.|
+|R4 R5|C06|`fe75b98`: encode Classic on unorm, draw simulated floor as backdrop. Vulkan pixels and paired Compare captures. Additional physical image checks open.|
+|A2 W2|C05|`0b66c91`: suppress stale controlled hit locally. Parent must change revision on replacement. Dedicated filtered linked-view tour open.|
+|A3 R6 G5 W1|C05 C09|`0b66c91`, `20831c4`: publish geometry after draw, cancel pending frame and input on failure; idle and active real loss and fresh retry in `tests/browser.mjs`. Further failure stages open.|
+|A4 R7 G7|C08|`fe75b98`, `20831c4`: `invalid_and_thin_reservations`, explicit alert, hidden target release. Count remains the host's responsibility; driver memory open.|
+|A5 G1 G2 G8|T01|`0a68490`: f64 validation and normal reconstruction, fallible streams, bounded diagnostic copies, wrapping synthetic IDs. Baseline negative control and five regression tests. Wire remains trusted; encoded size does not bound decoded allocations.|
+|A6 R9 G6|T02|`0a68490`, `20831c4`: shared near-inclusive, far-exclusive rule; `fixed_camera_clips_packet_rays` and seeded plane oracle.|
+|R8|T03 L04|`b9f8a44`: bucket on lengths and sample IDs, always compare content, preflight missed payloads. Collision and eviction tests pass. Same-bucket adversarial comparisons and allocator overhead remain open.|
+|R10 M1|C08|`fe75b98`: retain pending counters over pipeline recreation; verify sample transitions and cumulative counts on more devices.|
+|W3 W5 W6|C04 C05|`0b66c91`: slop, modifier checks, unlocked wheel handling and current callback lookup. Right/Shift clicks and keys in browser tour; delegated listener behavior and exhaustive callback swaps open.|
+|W4|C01 C04 H02|`0b66c91`, `6b05961`: focusable canvas, keys and names, selector and numeric alternatives. Keyboard parity, assistive tech, non-color cues and attended evidence remain open.|
+|A7 P1|P01 P05|`12cefd5`, `69d2364`, `cb68254`: remove reference from release manifests, no package patches. `just package`, `just rehearse`; `demo/reference` and three-d stay unpublished.|
+|P2|P03|Blocked: matching source notices alone cannot grant inherited rights. `just notices` collects direct evidence for manual review.|
+|P3 P5|P04|`cffa7e9`: copy toolchain into path client, independent powerset checks and default docs. Hosted docs.rs and unconstrained fresh resolution on every compiler still open.|
+|P4 P6|I01 C08|Pixel ceiling corrected. CI version checks and local actionlint are partial: verify actual runner tool selection, Binaryen 133 and hosted logs.|
+|M2 M4|B01|`0b66c91`: reset on new gesture after idle, isolate selection samples before orbit, even median and raw values. Interactive idle boundary open.|
+|M3 M5 M6 M7 M8|B01 B02 L01–06|Open. `cffa7e9`, `f3137b8`, `cb68254` add demand streams, workload controls, shared/unique probe and replay checks. Preserve prior baselines. Do not equate synthetic demand, CPU submissions, presentation, or JS heap and WASM live allocations.|
+
+Architecture follow-ups: facade re-exports `Targets` (`3356631`).
+Native styling extensions and stable literal construction policy remain
+open before stabilization. A facade-only change cannot preserve Rust type
+identity. The disposable substitution must change core, renderer and
+facade together. `just viewport-parity` checks six identical source modules
+and ten reviewed diffs. The core has extra constructors and codec feature
+guards; Studio retains its fixture test. Core render owns shared stream
+preparation, style and counters in the copy; Studio keeps these private to
+view-wgpu. Backend checks, imports, prelude, test paths and historical
+comments account for remaining module differences. The reference renderer
+and demo are independent additions. See `module.diff` in private evidence.
+
+## First freeze `eae2cd1`
+
+Independent code review requested changes. Independent installation passed
+the clean sibling wasm check and registry resolution; distribution held.
+The stress reviewer reproduced all five heap alerts and held qualification.
+
+|ID|Owner / gate|Action and status|
+|---|---|---|
+|FC1,7|Core T01/T02|`20831c4`: propagate failed single-scene construction in Lab and packet replacement, check packet precision, exclusive far. Regressions include far-translated STL and fixed-frustum boundary.|
+|FC2|Web C04|`20831c4`: compute pinch centroid/span from a common starting pose. Actual device and reversed-order replay outstanding.|
+|FC3,6|Web C09|`20831c4`: drop hidden depth, MSAA and shadow targets; reduce surface to 1×1. Refuse unmonitorable WebGPU contexts explicitly. Hide/reveal and masked configuration cases in `cb68254`.|
+|FC4,5|Host C02/C05|`20831c4`: preserve undo when poses match. Stack distinct dimension targets and leaders; verify focus on current applied root box. Studio attended replay open.|
+|FI1,3|Rights P02/P03|Hold. Package README now includes both dependencies; verified canonical links and permission still missing.|
+|FI2,4,5|Packaging P04/P05|`cb68254` separates the default-only triangle lock from the linked app with STL and glam. Preserve independent byte comparison and fresh unconstrained sibling check.|
+|FE1,2,3|QA L01–05|`cb68254` bounds the otherwise growing benchmark timestamp array and records its length. Earlier traces remain diagnostic. JS attribution and controls still open.|
+|FE4,5,6,7|QA B01/B02 L01–06|`cb68254` adds trace identity, schema, watchdog, total and phase validation, canvas visibility transitions and rate checks. Presentation, terminal event identity, full workload matrix and negative controls remain gates.|

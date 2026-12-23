@@ -196,6 +196,9 @@ export async function qualify(page,mode,errors,root){
             q.requests.splice(0).forEach(resolve=>resolve(null));
             await q.ready(before);
           }
+          // A ResizeObserver delivery can schedule a follow-up submission
+          // after the appearance change already drew at the new size.
+          if(phase==='resize'){await q.frame();await q.frame();}
           if(document.querySelector('[role=alert]'))throw Error('unexpected error');
           return {delta:q.draws.map((v,i)=>v-before[i]),uploadDelta:probe.uploads-uploads};
         },{phase,count});

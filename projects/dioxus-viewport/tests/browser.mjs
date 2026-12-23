@@ -200,11 +200,14 @@ try {
     await button('Set mesh anchor').click();
     await button('Pick at pivot 2').click();
     await main.getByText(/mm \(mesh\)/).waitFor();
+    // The host returns the pivot readout to copy 1 on selection reset.
+    await button('Pick at pivot 1').click();
+    const beforeMove=await pivot.innerText();
     await button('Move +1 mm X').click();
-    const changed=await pivot.innerText();
+    await page.waitForFunction(value=>document.querySelector('#position').textContent!==value,beforeMove);
     await main.locator('[data-handle=tx]').click();
     await button('Undo move').click();
-    await page.waitForFunction(value=>document.querySelector('#position').textContent!==value,changed);
+    await page.waitForFunction(value=>document.querySelector('#position').textContent===value,beforeMove);
     await button('View tools').click();
     await button('Sample').click();
     await main.evaluate(s=>s.style.display='none');
