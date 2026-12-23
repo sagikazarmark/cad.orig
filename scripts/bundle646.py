@@ -12,6 +12,7 @@ import tomllib
 import zipfile
 
 from orbit646 import compare as compare_orbit
+import memory646
 
 RELEASE = 25
 REVISION = "a8fb34cf2ece188ba968680a22e7c026d62c7654"
@@ -206,6 +207,55 @@ def check_updated_traces(files, version, revision):
                (revision,bundle,5,"stress","reload") and r["gc"] is False for r in reload_rows)
 
 
+def check_diagnostics(files):
+    """Keep control results separate from the decision to release."""
+    prefix=f"logs/r{RELEASE}-"
+    for label, names in [
+        ("home-source", {"home646.mjs"}),
+        ("extra-sources", {"restore646.mjs","recovery05.mjs","browser05.mjs","check425.sh","memory646.py"}),
+    ]:
+        rows=[line.split() for line in files[prefix+label].decode().splitlines()]
+        assert len(rows)==len(names) and {path for _,path in rows}=={"scripts/"+name for name in names}
+        assert all(digest(files[path])==sha for sha,path in rows)
+    home=[line.split() for line in files[prefix+"home-runs"].decode().splitlines()]
+    assert [side for side,_ in home]==[f"orig{RELEASE}",f"host{RELEASE}"]
+    zero="Pose { yaw: 0.0, pitch: 0.0, pan: [0.0, 0.0], zoom: 0.0 }"
+    for side,status in home:
+        body=files[prefix+"home-"+side]
+        assert status.isdigit()
+        if status!="0":
+            print("HOLD",side,"keyboard test exit",status)
+            continue
+        data=json.loads(body)
+        assert data["triangles"]==111616 and data["pose"]==zero
+        trials=data["trials"]
+        assert [t["key"] for t in trials]==["Home","Enter","Space"]
+        assert all(t["from"]!=zero and t["to"]==zero for t in trials)
+        assert 0<trials[0]["frames"]<trials[1]["frames"]<trials[2]["frames"]
+    receipts=[row.split() for row in files[prefix+"extra-runs"].decode().splitlines()]
+    assert len(receipts)%2==0 and all(a[0]<=b[0] for a,b in zip(receipts,receipts[1:]))
+    statuses={}
+    for begin,end in zip(receipts[::2],receipts[1::2]):
+        assert begin[2]=="start" and begin[1]==end[1] and end[2].isdigit()
+        assert begin[1] not in statuses and "logs/"+begin[1] in files
+        statuses[begin[1]]=int(end[2])
+    assert {f"r{RELEASE}-{stage}" for stage in (
+        "wrappers","memory",f"orig{RELEASE}-recovery",f"host{RELEASE}-recovery",
+        "parent-test","parent-clippy","external")}==statuses.keys()
+    # Recompute from the archived JSONL using local code only. A complete
+    # diagnostic with a retention alert remains valid negative evidence.
+    timed=f"timed{RELEASE}/"
+    def rows(path):
+        blob=files[path]
+        assert digest(blob).encode() in files[prefix+"memory"],path
+        return list(map(json.loads,blob.splitlines()))
+    held=memory646.hour(rows(timed+"hour.jsonl"),files[timed+"identity"].decode().split())
+    for check in (memory646.visibility,memory646.owners,memory646.resources,memory646.wrappers):
+        held |= check(rows(prefix+check.__name__+".jsonl"))
+    assert statuses[f"r{RELEASE}-memory"]==int(held)
+    assert (b"HOLD for memory review" in files[prefix+"memory"])==held
+
+
 def check(files):
     rev,tree=files["SOURCE.txt"].decode().split()
     assert all(re.fullmatch("[a-f0-9]{40}",s) for s in (rev,tree))
@@ -342,6 +392,7 @@ def check(files):
             assert files[prefix+"SOURCE.txt"].decode().split()==[REVISION,PROJECT]
             archives.update(check_packages(files,updated,version,prefix))
             assert f"timed{version}/identity" in files and f"paired{version}/runs" in files
+            check_diagnostics(files)
     for version in (7,10,11):
         for client in ("linked","triangle"):
             lock=f"logs/r{version}-{client}.lock"

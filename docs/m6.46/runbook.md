@@ -235,6 +235,13 @@ versions. Class counts alone cannot establish what retains an object.
 Use version 10 for the earlier schema 5 data without GL counters or
 wrapper observations.
 
+Run `python3 -B scripts/memory_test646.py` before assembling the evidence.
+It exercises missing samples, unmatched GL deletions, wrapper and class
+growth, changed controls and inconsistent archive receipts using synthetic
+rows in memory. The release archive verifier repeats the analysis on the
+collected rows. It accepts a recorded memory HOLD only when it reproduces
+the alert and the corresponding exit status.
+
 ## Disposable Studio comparison
 
 Use the parent source and its offline worker SDK, without credentials,
