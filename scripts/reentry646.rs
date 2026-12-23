@@ -58,6 +58,8 @@ fn app() -> Element {
                             web_sys::window().unwrap().dispatch_event(&event).unwrap();
                         },
                         onselect:move |hit:Option<Hit>| {
+                            let event=web_sys::Event::new(&format!("host-select-{i}-{}",hit.is_some())).unwrap();
+                            web_sys::window().unwrap().dispatch_event(&event).unwrap();
                             if hit.is_some() {
                                 count+=1;
                                 let blur=web_sys::Event::new("blur").unwrap();

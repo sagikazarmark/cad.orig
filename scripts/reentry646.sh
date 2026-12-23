@@ -18,6 +18,6 @@ cat >site/index.html <<'HTML'
 <!doctype html><meta charset="utf-8"><div id="main"></div>
 <script type="module">import init from './reentry.js';await init();</script>
 HTML
-sha256sum site/*
+find site -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
 npm ci --offline --ignore-scripts --no-audit --no-fund
 timeout 90 node reentry646.mjs "$stage/site"

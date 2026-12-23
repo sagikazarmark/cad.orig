@@ -72,9 +72,10 @@ try{
               throw Error(`producer saw wrong step ${step}, leader ${leader}, view ${i}: ${JSON.stringify(seq)}`);
           }
         };
-        let next;
+        let next,firstReport;
         const onframe=()=>{
           const [i,...pose]=document.title.split(' ').map(Number);
+          firstReport??={view:i,draws:draws.slice()};
           seq[i].push(pose);
           if(i===leader&&seq[i].length===1){
             // Same JS stack as the first onframe, before the second report.
@@ -87,6 +88,8 @@ try{
           press(leader);
           await tick();
           check(1);
+          if(firstReport.view!==leader||draws.some((_,i)=>firstReport.draws[i]!==unit[i]))
+            throw Error('reports preceded linked submission or leader '+JSON.stringify(firstReport));
           if(!next)throw Error('missing nested producer');
           await next;
           check(2);
@@ -99,7 +102,7 @@ try{
           }
           await tick();check(12);
           await tick();check(12);
-          results.push({seq,unit,draws:draws.slice()});
+          results.push({seq,unit,firstReport,draws:draws.slice()});
         } finally {removeEventListener('host-frame',onframe);}
       }
       for(const [name,draw] of originals)gl[name]=draw;
@@ -109,43 +112,77 @@ try{
     },mode);
     console.log('linked Frame.pose and drain',JSON.stringify(poses));
   }
-  for(const phase of ['begin','move','restart']){
+  for(const [phase,restart] of [['begin'],['move'],['restart',0],['restart',1],['restart',2],['restart',3]]){
     if(mode!=='all'&&mode!==phase)continue;
-    await page.evaluate(phase=>{
+    const baseline=await readings();
+    await page.evaluate(({phase,restart})=>{
       window.log=[];
+      const canvases=[...document.querySelectorAll('canvas')];
+      const captured=()=>canvases.map(c=>c.hasPointerCapture(1));
       const listener=e=>{
         const kind=e.type.slice(5);
         log.push(kind);
-        if(kind===phase)dispatchEvent(new Event('blur'));
-        if(phase==='restart'&&kind==='begin'&&log.length===1){
+        const nested=phase==='restart'&&kind==='begin'&&log.length===1;
+        if(kind===phase||nested){
+          log.push(captured());
           dispatchEvent(new Event('blur'));
-          const target=document.querySelector('[data-handle=ty]');
+          log.push('returned',captured());
+        }
+        if(nested){
+          const target=document.querySelectorAll(restart<2?'[data-handle=ty]':'canvas')[restart%2];
           const box=target.getBoundingClientRect();
           target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'mouse',
             pointerId:1,isPrimary:true,button:0,buttons:1,clientX:box.x+box.width/2,clientY:box.y+box.height/2}));
+          log.push(captured());
         }
       };
-      const types=['host-begin','host-move','host-cancel','host-end'];
+      const types=['host-begin','host-move','host-cancel','host-end',
+        'host-select-0-true','host-select-1-true','host-select-0-false','host-select-1-false'];
       types.forEach(t=>addEventListener(t,listener));
       window.cleanup=()=>types.forEach(t=>removeEventListener(t,listener));
-    },phase);
+    },{phase,restart});
     const handle=page.locator('[data-handle=tx]').first();
     const box=await handle.boundingBox();
     await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
     await page.mouse.down();
     if(phase==='move')await page.mouse.move(box.x+40,box.y+box.height/2);
     assert.deepEqual(errors,[]);
-    assert(!await first.evaluate(c=>c.hasPointerCapture(1)));
+    assert(await page.locator('canvas').evaluateAll(cs=>cs.every(c=>!c.hasPointerCapture(1))));
     await page.mouse.up();
     await settle();
     const events=await page.evaluate(()=>{cleanup();return log;});
-    assert.deepEqual(events,phase==='move'?['begin','move','cancel']:['begin','cancel']);
-    console.log('nested blur',events);
+    assert.deepEqual(events,['begin',...(phase==='move'?['move']:[]),[true,false],'returned',[false,false],
+      ...(phase==='restart'?[[false,false]]:[]),'cancel']);
+    assert.deepEqual(await readings(),baseline);
+    if(phase==='restart'){
+      const target=page.locator(restart<2?'[data-handle=ty]':'canvas').nth(restart%2);
+      const rect=await target.boundingBox();
+      await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
+      await page.mouse.down();
+      assert(await page.locator('canvas').nth(restart%2).evaluate(c=>c.hasPointerCapture(1)));
+      await page.evaluate(()=>dispatchEvent(new Event('blur')));
+      await page.mouse.up();
+      await settle();
+    }
+    console.log('nested blur',restart,events);
   }
   if(mode==='all'||mode==='failure'){
     for(const leader of [0,1])for(const held of ['canvas','handle']){
       await page.reload();
       await ready();await settle();
+      if(leader===1){
+        const c=await first.boundingBox();
+        await page.mouse.click(c.x+c.width/2,c.y+c.height/2);
+        await settle();
+        assert.equal(await page.locator('#selected').innerText(),'true');
+      }
+      await page.evaluate(()=>{
+        window.selections=[];
+        for(const view of [0,1])for(const hit of [true,false]){
+          const name=`host-select-${view}-${hit}`;
+          addEventListener(name,()=>selections.push(name));
+        }
+      });
       const target=page.locator(held==='canvas'?'canvas':'[data-handle=tx]').nth(1);
       const box=await target.boundingBox();
       const x=Math.round(box.x+box.width/2),y=Math.round(box.y+box.height/2);
@@ -173,14 +210,19 @@ try{
           change();
         }
         for(let i=0;i<5;i++)await new Promise(requestAnimationFrame);
-        return {events,hits:document.querySelector('output').textContent,
+        return {events,selections,hits:document.querySelector('output').textContent,
           selected:document.querySelector('#selected').textContent,
           error:document.querySelector('[role=alert]')?.textContent};
       },{leader,x,y});
       await page.mouse.up();
+      await settle();
       assert.match(state.error,/invalid scale/);
-      assert.equal(state.hits,'0');
-      assert.equal(state.selected,'false');
+      assert.equal(state.hits,String(leader));
+      assert.equal(state.selected,String(leader===1));
+      assert.deepEqual(state.selections,[]);
+      assert.deepEqual(await page.evaluate(()=>selections),[]);
+      assert.equal(await page.locator('#selected').innerText(),state.selected);
+      assert.equal(await page.locator('output').innerText(),state.hits);
       const failed=held==='handle'?['host-cancel','host-error-1']:['host-error-1'];
       assert.deepEqual(state.events,leader===0?['released',...failed]:[...failed,'released']);
       assert.deepEqual(errors,[]);
@@ -196,6 +238,8 @@ try{
   }else{
     await page.evaluate(()=>{
       window.blurs=0;
+      window.atSelection=[];
+      addEventListener('host-select-0-true',()=>atSelection.push(document.querySelector('canvas').hasPointerCapture(1)));
       addEventListener('blur',e=>{if(!e.isTrusted)blurs++;});
     });
     const b=await first.boundingBox();
@@ -203,6 +247,8 @@ try{
     await settle();
     assert.deepEqual(errors,[]);
     assert.equal(await page.locator('output').innerText(),'1');
+    assert.equal(await page.locator('#selected').innerText(),'true');
+    assert.deepEqual(await page.evaluate(()=>atSelection),[false]);
     assert.equal(await page.evaluate(()=>window.blurs),1);
     assert(!await first.evaluate(c=>c.hasPointerCapture(1)));
     const [a,before]=await readings();
