@@ -42,6 +42,19 @@ impl PartialEq for Source {
 }
 
 impl Source {
+    // Narrow the search without rescanning all shared vertices on every
+    // reposition. Collisions only affect performance: always compare bytes.
+    fn bucket(&self) -> (usize, usize, usize, [u32; 3]) {
+        let p = &self.mesh;
+        let n = p.faces.len();
+        (
+            p.positions.len(),
+            n,
+            p.edges.len(),
+            [p.faces[0], p.faces[n / 2], p.faces[n - 1]],
+        )
+    }
+
     fn packet_bytes(&self) -> u64 {
         let p = &self.mesh;
         (p.units.capacity()
@@ -68,15 +81,21 @@ struct Run {
 fn groups(scene: &Scene) -> (Vec<Group>, Vec<Run>) {
     let mut groups: Vec<Group> = Vec::new();
     let mut runs: Vec<Run> = Vec::new();
+    let mut index = std::collections::HashMap::new();
     for b in scene.bodies().iter().filter(|b| b.visible) {
         let source = Source {
             mesh: b.mesh.clone(),
             tessellation: b.tessellation,
         };
-        let slot = groups
+        let bucket = index
+            .entry(source.bucket())
+            .or_insert_with(Vec::<usize>::new);
+        let slot = bucket
             .iter()
-            .position(|g| g.source == source)
+            .copied()
+            .find(|&slot| groups[slot].source == source)
             .unwrap_or_else(|| {
+                bucket.push(groups.len());
                 groups.push(Group {
                     source,
                     instances: vec![],
@@ -137,11 +156,43 @@ fn prepare<G: Clone>(
     // Validate the final stream sizes (including seam splits and generated
     // edges) for every miss before the first queue write.
     let mut staged = Vec::with_capacity(groups.len());
+    let mut index = std::collections::HashMap::new();
+    if !uncached {
+        for (slot, e) in previous.iter().enumerate() {
+            index
+                .entry(e.source.bucket())
+                .or_insert_with(Vec::new)
+                .push(slot);
+        }
+    }
+    // Conservative payload ceiling across misses. A face split may add
+    // three vertices per triangle and a generated wireframe up to three
+    // segments. This excludes allocator overhead and temporary lookup tables.
+    let mut remaining = 512 * 1024 * 1024u64;
     for group in groups {
         check_size("instances", &group.instances, limit)?;
-        if !uncached && let Some(i) = previous.iter().position(|e| e.source == group.source) {
+        if let Some(i) = index
+            .get(&group.source.bucket())
+            .into_iter()
+            .flatten()
+            .copied()
+            .find(|&i| previous[i].source == group.source)
+        {
             staged.push(Prepared::Reuse(i));
         } else {
+            let p = &group.source.mesh;
+            let n = p.triangles.len() as u64;
+            let lines = if p.edges.is_empty() {
+                3 * n
+            } else {
+                p.edges.len() as u64
+            };
+            let upper = 28 * (p.positions.len() as u64 + 3 * n) + 12 * n + 24 * lines;
+            remaining = remaining
+                .checked_sub(upper)
+                .ok_or("mesh staging estimate exceeds 512 MiB; simplify or split the scene")?;
+            check_size("positions", &p.positions, limit)?;
+            check_size("indices", &p.triangles, limit)?;
             let streams = Streams::new(&group.source.mesh);
             streams.check(limit)?;
             staged.push(Prepared::Upload(streams));
