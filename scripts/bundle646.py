@@ -125,7 +125,7 @@ def check_packages(files, sources, version, prefix):
             assert f"Staged: {Path(path).name} {sha}".encode() in files[logs+"install"]
             original=files["packages/"+Path(path).name]
             assert (original!=files[path])==(name=="dioxus-viewport")
-            if version==20:
+            if version==22:
                 previous=files["release14/packages/"+Path(path).name]
                 assert (previous!=files[path])==(name=="dioxus-viewport")
         with tarfile.open(fileobj=io.BytesIO(files[path])) as tar:
@@ -230,7 +230,7 @@ def check(files):
             assert digest(files["project/"+path]) == sources[path]
             assert digest(files["followup/"+path]) == followup[path]
     scheduler="crates/dioxus-viewport/src/web/schedule.rs"
-    for version in range(8,21):
+    for version in range(8,23):
         source = f"logs/r{version}-source.tsv"
         if source not in files:
             continue
@@ -254,6 +254,8 @@ def check(files):
             expected.add(scheduler)
         if version>=20:
             expected.add("crates/dioxus-viewport/src/web/overlay.rs")
+        if version>=21:
+            expected.add("demo/src/compare.rs")
         assert changes == expected
         for path in changes:
             assert digest(files[f"followup{version}/"+path]) == updated[path]
@@ -299,10 +301,20 @@ def check(files):
             assert digest(files[source])=="e87356aa60731c8a67e8ed1f8c1a021e227fe4364dcdf74efdcd4c2a0d071bd6"
             assert {p for p in updated if updated[p]!=guarded[p]}=={
                 "crates/dioxus-viewport/src/web/overlay.rs","crates/dioxus-viewport/src/web.rs"}
-            assert files["release20/SOURCE.txt"].decode().split()==[
-                "05d349efc83d21106fe0230dba987180426976ac","46d8438daff3a7bb025aa158473c31a2a697af19"]
-            archives.update(check_packages(files,updated,20,"release20/"))
-            assert "timed20/identity" in files and "paired20/runs" in files
+            edits=updated
+        if version==21:
+            assert digest(files[source])=="2c67464ea4c497d3eb12d6d25e47e1933253b94c5bc04f15d0cdba697fbcd748"
+            assert {p for p in updated if updated[p]!=edits[p]}=={
+                "crates/dioxus-viewport/src/web/overlay.rs","crates/dioxus-viewport/src/web.rs",
+                "demo/src/compare.rs","README.md","tests/browser.mjs"}
+            pinch=updated
+        if version==22:
+            assert digest(files[source])=="5272c7f1f0daf46ac5b2ad017be2b8e900fb0a6331fa59126665676def16d9a1"
+            assert {p for p in updated if updated[p]!=pinch[p]}=={"crates/dioxus-viewport/src/web.rs"}
+            assert files["release22/SOURCE.txt"].decode().split()==[
+                "4908db33f94bfc5f936f99eca83f28a49ca1c528","22ee3f4b6c4b5eb82fd7aeb4f990c4140db7f503"]
+            archives.update(check_packages(files,updated,22,"release22/"))
+            assert "timed22/identity" in files and "paired22/runs" in files
     for version in (7,10,11):
         for client in ("linked","triangle"):
             lock=f"logs/r{version}-{client}.lock"
@@ -313,7 +325,7 @@ def check(files):
         assert valid(name) and not name.endswith((".wasm",".exe",".so",".pem",".key"))
         if name.startswith("notices/") or name.endswith((".crate",".png",".ppm")) or blob.startswith(b"P6\n"):
             continue
-        if re.fullmatch(r"followup(?:1[0-9]|20)/tests/packages\.py",name):
+        if re.fullmatch(r"followup(?:1[0-9]|2[0-2])/tests/packages\.py",name):
             # The source itself checks this exact denylist of path prefixes.
             prefixes = b'("/' + b'home/", "/' + b'Users/", "/tmp/", "file://")'
             blob=blob.replace(prefixes,b'',1)
@@ -324,14 +336,14 @@ def check(files):
         check_traces(files, rev, smoke[0]["bundle"])
     if "paired/runs" in files:
         check_studio(files)
-    if "paired20/runs" in files:
-        assert files["logs/r20-host-source"].splitlines()[0]==b"05d349efc83d21106fe0230dba987180426976ac"
-        check_studio({name.replace("paired20/","paired/",1):blob for name,blob in files.items()
-                      if name.startswith(("paired20/","scripts/"))},extended=True)
+    if "paired22/runs" in files:
+        assert files["logs/r22-host-source"].splitlines()[0]==b"4908db33f94bfc5f936f99eca83f28a49ca1c528"
+        check_studio({name.replace("paired22/","paired/",1):blob for name,blob in files.items()
+                      if name.startswith(("paired22/","scripts/"))},extended=True)
     if "timed10/identity" in files:
         check_updated_traces(files,10,"b0baae7937c722e91625839884aa8311f0ce238d")
-    if "timed20/identity" in files:
-        check_updated_traces(files,20,"05d349efc83d21106fe0230dba987180426976ac")
+    if "timed22/identity" in files:
+        check_updated_traces(files,22,"4908db33f94bfc5f936f99eca83f28a49ca1c528")
     print("Verified package bytes, staged checksums, consumer locks and notice texts")
 
 
