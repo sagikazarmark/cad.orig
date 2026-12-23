@@ -557,7 +557,11 @@ against the accepted Lab gauge preview even when its panel is unmounted
 and forwards the Front and Top presets for keyboard Home.
 Independent static review found no release blocker at `7892d1d`. It
 flagged different Home and Reset poses on the Lab 64-gauge benchmark.
-`a8fb34c` aligns both with the benchmark's initial camera. The two
+`a8fb34c` aligns both with the benchmark's initial camera. Independent
+static review passed for linked input, recovery and Lab controls. It
+identified a test gap: an incorrect initial camera could still match
+both resets. The additional Lab test checks the known zero pose and
+focused keyboard activation. The two
 exports matched all 83 tracked project files; their common source
 manifest SHA-256 is
 `5a89ebbde93bcf2743d497a8e922bad39c08c2526d4a8ebcfc14702bd9d79c00`.

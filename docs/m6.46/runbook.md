@@ -255,6 +255,10 @@ within one 32 MiB share. The four-panel trial exercises redistribution.
 In each copy run `sh scripts/ui.sh webgl webgpu auto`
 and `SOFTWARE=1 RESULTS=out/quick/lab node scripts/test05.mjs` for Lab.
 Keep the observed adapter and the `browser.json` results per copy.
+Copy `scripts/home646.mjs` from the parent alongside `browser05.mjs`.
+Run `node scripts/home646.mjs` in each copy after timings. It checks
+the 111,616-triangle benchmark's zero camera pose on load and after
+Home, Enter and Space. Keep the two JSON results and script digest.
 In the candidate copy also run:
 
 ```sh
