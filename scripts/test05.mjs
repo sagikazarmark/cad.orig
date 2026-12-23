@@ -87,6 +87,7 @@ async function multi(p,url,test){
   await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(s=>JSON.parse(s.dataset.frame).hit));
   const hits=await frames(p);
   assert(hits.every(f=>JSON.stringify(f.hit)===JSON.stringify(hits[0].hit)&&f.uploads===1));
+  assert.match(await p.locator('.selection').innerText(),/^Face /);
   await p.screenshot({path:`${dir}/multi.png`});
   await p.mouse.down();await p.mouse.move(350,150,{steps:10});await p.mouse.up();
   await changed(p,hits[0].frames);
@@ -96,10 +97,24 @@ async function multi(p,url,test){
   await button(p,'Change spacing').click();
   await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(s=>JSON.parse(s.dataset.frame).revision===2));
   assert((await frames(p)).every(f=>!f.hit&&f.uploads===2));
+  assert.equal(await p.locator('.selection').innerText(),'None');
+  await button(p,'Change spacing').click();
+  await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(s=>JSON.parse(s.dataset.frame).revision===1));
+  assert((await frames(p)).every(f=>!f.hit));
+  assert.equal(await p.locator('.selection').innerText(),'None');
   await button(p,'Unlink selection').click();
   await click(p,(await pixels(p,1)).point,1);
   await p.waitForFunction(()=>JSON.parse(document.querySelectorAll('section')[1].dataset.frame).hit);
   assert.equal((await frames(p))[0].hit,null);
+  await button(p,'Link selection').click();
+  for(const revision of [2,1]){
+    await button(p,'Change spacing').click();
+    await p.waitForFunction(rev=>[...document.querySelectorAll('section')].every(s=>JSON.parse(s.dataset.frame).revision===rev),revision);
+  }
+  const count=(await frames(p))[1].frames;
+  await button(p,'Unlink selection').click();
+  await p.waitForFunction(n=>JSON.parse(document.querySelectorAll('section')[1].dataset.frame).frames>n,count);
+  assert((await frames(p)).every(f=>!f.hit));
   await button(p,'Hide blue').click();
   await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(s=>JSON.parse(s.dataset.frame).triangles===12));
   await button(p,'Show blue').click();

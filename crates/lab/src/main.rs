@@ -42,7 +42,7 @@ fn Viewer() -> Element {
     let mut mesh = use_signal(|| Geometry::from(Scene::single(Packet::fixed())));
     let mut error = use_signal(String::new);
     let mut request = use_signal(|| 0);
-    let selection = use_signal(|| None);
+    let mut selection = use_signal(|| None);
     rsx! {
         main {
             Panel { mesh: mesh(), selection }
@@ -63,6 +63,7 @@ fn Viewer() -> Element {
                                 .and_then(|mut p|{p.revision=id;Scene::try_single(p)}) {
                                 Ok(scene) => {
                                     error.set(String::new());
+                                    selection.set(None);
                                     mesh.set(scene.into());
                                 }
                                 Err(e) => error.set(e),
@@ -88,6 +89,17 @@ fn Multi() -> Element {
     let front = use_signal(|| None);
     let top = use_signal(|| None);
     let scene = use_memo(move || Geometry::from(scenes::assembly(second(), visible())));
+    // The host owns all three signals, including any currently unlinked
+    // or unmounted panel. Never revive an old hit when a revision returns.
+    use_effect(move || {
+        let current = scene();
+        for mut selection in [shared, front, top] {
+            let hit = *selection.peek();
+            if hit.is_some_and(|h| !current.0.contains_hit(h)) {
+                selection.set(None);
+            }
+        }
+    });
     rsx! {
         main {
             div {class:"multiple",
