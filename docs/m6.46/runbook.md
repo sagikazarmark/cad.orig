@@ -249,6 +249,17 @@ trials. Run those with `HEADED=1` and retain the actual display, device,
 browser and adapter. Playwright emulates focus. Neither a positive page
 focus sample nor a virtual display verifies foreground OS focus.
 
+For the separate virtual display replay, set `HEADED=1` and
+`CHROME_ARGS='--enable-unsafe-swiftshader --use-angle=swiftshader --force-device-scale-factor=1'`.
+Run each measurement under `xvfb-run -a -s '-screen 0 1600x1000x24 -dpi 96 -nolisten tcp'`.
+Keep the original default-Xvfb results, including the exact DPR failure.
+Use the same unmodified export. To check Firefox beyond initial mount,
+run `python3 -B "$parent/scripts/firefox646.py" "$run/firefox-tour.py"`
+from the exported viewer. Use that new file in place of `tests/attended.py`
+for `firefox` only. Require three ArrowRight/Home cycles with fresh draws,
+changed axes, exact restoration, unchanged secondary axes and no alerts.
+Preserve the console stream through shutdown.
+
 Run `node scripts/resources646.mjs "$site" "$run/resources.jsonl"`
 beside the other browser probes outside the timed workloads. With a
 fresh process per case it counts creation and deletion of WebGL objects
@@ -309,6 +320,16 @@ nonzero statuses on failure. `python3 -B scripts/history646.py "$run" 27`
 checks trial order, adapters, draws, recoveries, displacement and the
 idle identity control before reporting class paths. Preserve failed
 attempts separately if a probe needs to be corrected.
+
+To check the interpreter's own node table, run `node scripts/slots646.mjs
+"$site" "$run/logs/r27-slots.jsonl"` next to `browser05.mjs`, then repeat
+on the earlier bundle with a different output path. This exploratory
+test adds a weak reference to the interpreter in the loopback JavaScript
+response. It logs the original and modified response hashes. Keep it
+outside timed and unmodified runs. The script checks old context loss
+before recording a canvas in a weak map. A retired age of zero means
+the most recent replacement. Distinguish those canvases from pending
+mounts that never drew. Never clear a framework node slot from host code.
 
 Run `python3 -B scripts/memory_test646.py` before assembling the evidence.
 It exercises missing samples, unmatched GL deletions, wrapper and class

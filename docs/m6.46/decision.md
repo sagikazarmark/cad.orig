@@ -63,6 +63,72 @@ filesystem. Source and asset checks passed again after installation.
   index and retained bytes matched. Verify with `sha256sum -c packages.sha256`
   from the private output directory. Public publication remains blocked.
 
+Rust 1.97.0 also passed `just test-features test doc build-wasm`.
+The 32 invocations and the test counts matched the pinned run. They
+include three required missing-backend diagnostics on WebAssembly:
+renderer without a backend, bare facade, and facade with STL alone.
+All four compiler and standard library downloads matched the pinned
+distribution manifest. See `logs/r27-{msrv-tools,97,compiler-comparison}`.
+
+### Display and restore controls
+
+The separate high-density comparison recorded five observations per emulated
+scale on Chromium 157 and the NVIDIA adapter. Both High samples at each
+scale used 4× resolve and the same reduced dimensions:
+
+|DPR|High request|Actual|Target bytes of 83,886,080|
+|---:|---:|---:|---:|
+|2.25|1675×1506|1609×1447|83,816,028|
+|3|2234×2008|1610×1447|83,868,120|
+
+Fast stayed at the requested size in both trials. At 3, Scale only
+reached the separate four-million-pixel limit at 2109×1896. AA only
+fell to 1609×1447. These estimates cover configured render targets.
+The controls cannot measure driver storage or physical monitor quality.
+
+The first Xvfb wgpu orbit had 720 inputs, 719 submissions and 717 active
+intervals with p95 17.5 ms. The full tour **failed** after measurement.
+The trusted resolution event delivered 1.750000037252903 for a requested
+1.75, failing the exact equality assertion. Initial DPR was
+0.9999999767169356. The three-d tour completed (same counts, p95
+17.3 ms). Firefox 160.0.1 reported three llvmpipe WebGL2 views and no
+alerts. The original smoke only dispatched the key. It emitted a script
+timeout warning in generated callback glue, also seen on an earlier
+build. Retain the warning and check the response before closing Firefox.
+
+In the separate layout control, both `b0baae7` and `1bd0a96` completed
+four 200-cycle trials. Each restore required three new draws at the
+original dimensions after all backing sizes reached 1×1. In the two
+ordinary trials on `1bd0a96` the footer moved 564.78125 CSS px. Both
+recorded 400 live layout shifts and 150 buffered entries, reaching the
+buffered count by cycle 75. Holding space for the hidden viewer reduced
+the displacement and both counts to zero. The earlier viewer showed
+the same pattern.
+
+|`1bd0a96` trial order|Collected embedder bytes, change 5→60|100→200|
+|---|---:|---:|
+|Ordinary|+55,880|−472|
+|Reserved|+4,184|−536|
+|Reserved|+4,120|+1,512|
+|Ordinary|+54,856|−472|
+
+The early difference is consistent with the earlier census of 912
+shallow bytes per cycle (50,160 over 55 cycles). It supports bounded
+browser layout history as a contributor. The observations come from
+separate processes. Do not subtract these values from hour measurements
+or clear other growth alerts on this basis.
+
+On both viewers the three idle WebGL context identities remained stable
+through 40 steps and 60 further frames. Plain replacement kept three
+contexts. Remount and cancellation each showed four after one step,
+and still four after 40 steps and the drain. One context matched the
+initial set after the first step; none did after step two. At steps
+20 and 40 none matched the previous checkpoint. For `1bd0a96` the
+previously seen context at step two had a path through an object of
+class `j`, an array and a canvas. The generated Dioxus interpreter has
+that class name. A single shortest path in a heap snapshot does not
+identify every retaining reference or show when driver memory is freed.
+
 ## What was verified on the original candidate
 
 * **A01, R01.** Six baseline reviews and six rounds of three independent
