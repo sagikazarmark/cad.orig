@@ -321,7 +321,8 @@ try {
   }
   }
   assert.deepEqual(errors,[]);
-  console.log(browser.version(), triangle?'triangle':`demo ${backend}`,gpu?'WebGPU':'WebGL2','reload and local-only checks passed');
+  console.log(browser.version(), triangle?'triangle':`demo ${backend}`,gpu?'WebGPU':'WebGL2',
+    reload?'reload and local-only checks passed':'initial navigation and local-only checks passed');
 } finally {
   await browser?.close();
   server.close();

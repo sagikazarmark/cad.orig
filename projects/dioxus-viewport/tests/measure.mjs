@@ -107,26 +107,35 @@ export async function measure(page,ready,root,backend) {
   assert.equal(clicks.length,20);
   await page.mouse.move(box.x+30,box.y+30);
   await page.mouse.down();
-  await page.evaluate(async ()=>{
+  const result = await page.evaluate(async ()=>{
     probe.draws = [];
     const c = document.querySelector('canvas');
     const {x,y} = c.getBoundingClientRect();
-    for (let i=1;i<=90;i++) {
+    // Repeat the original path in both directions. Keep one continuous
+    // capture; never include release or another gesture in its intervals.
+    const inputs=[];
+    for (let i=1;i<=720;i++) {
       await new Promise(requestAnimationFrame);
+      const step=90-Math.abs(90-i%180);
+      inputs.push(performance.now());
       c.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:1,buttons:1,
-        clientX:x+30+i*3,clientY:y+30+i}));
+        clientX:x+30+step*3,clientY:y+30+step}));
     }
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    return {wasmBytes:probe.memory.buffer.byteLength,inputs,submits:probe.draws.slice(),uploads:probe.uploads};
   });
   await page.mouse.up();
   await settle();
-  const result = await page.evaluate(()=>({
-    wasmBytes:probe.memory.buffer.byteLength,
-    intervals:probe.draws.slice(1).map((t,i)=>t-probe.draws[i]), uploads:probe.uploads
-  }));
-  assert(result.intervals.length>30);
-  assert.equal(result.uploads,uploads,'geometry uploads during selection or orbit');
+  const intervals=times=>times.slice(1).map((t,i)=>t-times[i]);
+  const orbitMs=stats(intervals(result.submits));
   console.log(JSON.stringify({backend,raw,gzip,wasmBytes:result.wasmBytes,
-    startupMs:stats(starts),selectionMs:stats(clicks),orbitMs:stats(result.intervals)}));
+    startupMs:stats(starts),selectionMs:stats(clicks),orbitMs,
+    orbitInputMs:stats(intervals(result.inputs)),inputs:result.inputs,submits:result.submits}));
+  assert.equal(result.uploads,uploads,'geometry uploads during selection or orbit');
+  assert(orbitMs.n>=300,'insufficient within-gesture submissions');
+  assert(result.submits[0]>=result.inputs[0] && result.submits.at(-1)>=result.inputs.at(-1),
+    'orbit missing first or last response');
   await page.reload();
   await ready();
 }
