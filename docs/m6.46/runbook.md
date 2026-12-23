@@ -116,8 +116,8 @@ activation without pointer movement, requires fresh hover after reopening
 the tools, and compares a stationary label with a new pick after resize.
 These synthetic checks do not replace physical input tests.
 
-The final replay uses `6f57a9c4efaee29e9ba474344b03b1cd237d002e`
-(viewport tree `c8373bddebd1975ae3d49c26ac6a95245a5f48c8`). Export this
+The updated viewer replay uses `b0baae7937c722e91625839884aa8311f0ce238d`
+(viewport tree `41ab76716c1626b1161055230e46f762bf22c10f`). Export this
 revision separately. Its shipping crates match the earlier revisions.
 Repeat the serial commands with the matching revision and fresh paths.
 Use its `just test-traces` and `RELEASE.md` instructions. The parent
@@ -125,6 +125,16 @@ sequence pins fresh navigation. Run the reload control separately with
 `QUALIFY_RELOAD=1 FORCE_GC=0`, retaining those flags for verification.
 To repeat the older collector and test behavior use the older revision
 of each driver (see `collectors6/` in the evidence).
+
+`2447700393f23d9d612ba36ab9bcfc72c739c91e` (project tree
+`fb6d6574156e003c73873347f02f0644989928ab`) changes five files: the
+release guide, two Python packaging checks and two Python trace checks.
+Run its checker against the earlier traces with **their original**
+`REVISION`, `BUNDLE`, `QUALIFY`, `FORCE_GC` and `QUALIFY_RELOAD`.
+Preserve the previous checks too. For the repeat registry install, point
+`VIEWPORT_ARCHIVES` at the retained archive directory and `CARGO_TARGET_DIR`
+at its matching package target. Verify both locks, selected Rust versions
+and printed SHA-256 values against those archives.
 
 ## Disposable Studio comparison
 
@@ -171,6 +181,7 @@ bash scripts/hosts646.sh "$run/base" "$run/candidate" "$run/pairs" \
   "$run/candidate/out/rail/shared.json"
 python3 scripts/results646.py studio "$run/pairs"
 python3 -B scripts/motion646.py "$run/pairs"
+python3 -B scripts/paired646.py "$run/pairs"
 ```
 
 Copy `scripts/{worker,retention}646.mjs` into the candidate's `scripts`
@@ -180,14 +191,23 @@ directory and, from that tree, run separately after timings:
 node scripts/worker646.mjs "$run/base/dist" dist "$run/worker.jsonl"
 node scripts/retention646.mjs "$run/viewport/demo/dist/public" "$run/controls.jsonl"
 node scripts/visibility646.mjs "$run/viewport/demo/dist/public" "$run/visibility.jsonl"
+node scripts/owners646.mjs "$run/viewport/demo/dist/public" "$run/owners.jsonl"
 ```
 
-For the last command copy `scripts/visibility646.mjs` as well. It compares
+Copy `scripts/visibility646.mjs` and `scripts/owners646.mjs` as well.
+The visibility driver compares
 60 checkpoints after five warmups for the idle viewer, keyboard motion,
 plain canvas resize, plain GL resize, viewer hide/restore and edge toggles.
 Use collected `embedderHeapUsedSize` differences between successive rows
 in the same case. This accelerated control has different timing and no
 per-draw hooks. Its purpose is to separate the actions in the hour trace.
+The owner diagnostic uses a separate fresh browser per case and aggregates
+heap snapshot classes by count, shallow size and detached status, discarding
+the raw snapshots. It compares 0/20/100/200 cycles of idle, a single reload
+followed by idle, opening and closing tools, restoration, remounting and
+adapter cancellation followed by a fresh mount. Snapshotting changes GC
+and memory behavior. A growing class alone cannot identify its retaining
+path. Run both controls outside all timed measurements.
 
 Worker checks compare the transferred bytes at matched revisions. The
 five retention cases run in new Chromium processes without the GL probes.
@@ -215,6 +235,12 @@ calculating movement latency. Its last column marks insufficient samples,
 33 ms misses and paired regressions over 10%. An assertion means the
 evidence is incomplete or inconsistent; inspect the retained failure
 before interpreting any partial summary.
+`paired646.py` checks order, assets, device, pick identities, cache counts
+and 20 samples of each edit. It reports the actual p95 trial's dispatch,
+worker and remaining time, per-pair flags and differences by order. The
+remaining time includes unmeasured stages and scheduling. The script also
+checks the 16 checkpoints in each 1,500-cycle control. A review flag makes
+the command exit nonzero independently of the original producer status.
 Run full `just disposable-integration` separately for the historical
 crossovers, native tests, export, recovery and soak suite. Restore by
 discarding only the new staged trees. Recheck parent metadata and lock,

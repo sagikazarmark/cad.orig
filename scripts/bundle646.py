@@ -83,7 +83,7 @@ def check(files):
         for path in changes:
             assert digest(files["project/"+path]) == sources[path]
             assert digest(files["followup/"+path]) == followup[path]
-    for version in (8,9,10):
+    for version in (8,9,10,11):
         source = f"logs/r{version}-source.tsv"
         if source not in files:
             continue
@@ -101,7 +101,13 @@ def check(files):
         assert changes == expected
         for path in changes:
             assert digest(files[f"followup{version}/"+path]) == updated[path]
-    for version in (7,10):
+        if version==10:
+            measured = updated
+        if version==11:
+            assert "logs/r10-source.tsv" in files
+            assert {path for path in updated if measured[path]!=updated[path]} == {
+                "RELEASE.md","tests/trace.py","tests/trace_test.py","tests/packages.py","tests/registry.py"}
+    for version in (7,10,11):
         for client in ("linked","triangle"):
             lock=f"logs/r{version}-{client}.lock"
             if lock in files:
@@ -133,7 +139,7 @@ def check(files):
         assert valid(name) and not name.endswith((".wasm",".exe",".so",".pem",".key"))
         if name.startswith("notices/") or name.endswith((".crate",".png",".ppm")) or blob.startswith(b"P6\n"):
             continue
-        if name=="followup10/tests/packages.py":
+        if name in ("followup10/tests/packages.py","followup11/tests/packages.py"):
             # The source itself checks this exact denylist of path prefixes.
             blob=blob.replace(b'("/home/", "/Users/", "/tmp/", "file://")',b'',1)
         assert not re.search(rb"/(?:home|Users|dev/shm|nix/store)/|ghp_[A-Za-z0-9]{20}|github_pat_[A-Za-z0-9]{20}",blob),name

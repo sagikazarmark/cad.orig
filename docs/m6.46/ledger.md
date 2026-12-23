@@ -192,3 +192,26 @@ rounds use the historical `babd612` data.
 |8E2|QA L03|High. `4aa1d67` requires 60 cycles, caps credited time, records maximum timer gap, final action and drain, and flags camera deficits. `test_cadence` rejects the stretched 122-window fixture, a delayed drain and missing camera submissions.|
 |8E3|Performance B01/B02|`4aa1d67` counts only active intervals, excludes deliberate delay and drain, checks capture and unrounded orbit p95. `test_pauses_and_drain_are_not_active` exercises 299/300 boundaries.|
 |8E4,5|QA L01/L03|`174742c` catches deficient linked views and continues after document alerts. `4aa1d67` binds navigation to `QUALIFY_RELOAD` when specified. Run both fresh and reload natural controls and keep both outcomes.|
+
+### Later independent reviews and follow-up checks
+
+`9` = `6f57a9c` (three reviews, static and simulated). Its build, browser,
+touch and timing jobs were removed from the queue before startup (143).
+`10` = `b0baae7` (viewer tree `41ab76716c1626b1161055230e46f762bf22c10f`).
+`11` = `2447700` (tree `fb6d6574156e003c73873347f02f0644989928ab`).
+Only the release guide and Python test files differ between 10 and 11.
+Package and lock identities remain unchanged. The reports in `reviews/`
+are named by subject and abbreviated revision.
+
+|IDs|Owner / gate|Disposition and verification|
+|---|---|---|
+|9C1–3|Demo C02/C04|`b0baae7` scopes camera, resize, leave and loss invalidation by view. The tour compares an initial pick to hover, changes the two secondary cameras, checks Home against the original axes, loses Orbit with a stationary hit and reacquires after retry and global remount.|
+|9E1|QA L05|High. `9adeeb8` checks first-sample steps and monotone staircase growth. The 2M → 3M step and +300 every second sample now hold. See 10E4 for nonmonotone cases.|
+|9E2–4|QA B01/L03|`9adeeb8` requires both endpoints inside each stall segment, records every linked increment and checks possible action counts. The 299/300 interval control, compensating 0/2 toggles and impossible 300-action summary now fail as appropriate.|
+|9I1,2|Packaging P04/P05|`f6c2813` copies the toolchain pin, compares verbose compiler and Cargo versions across directories, requires complete source lists and matches each sibling checksum. All 41 archive entries passed. Removing the triangle example or changing the core checksum in a disposable facade archive was rejected.|
+|10C1,2|Input C02/C04|Low, open. A move over background while a draw is pending can skip a callback. A DPR-only resize can slightly change the rounded backing aspect with no CSS change. Test each with a stationary pointer; clear or recompute any stale hit.|
+|10C3|QA T04|Low, open. Acquire on Top and Front too. Verify survival through another view's leave, resize, loss, retry and Home; require invalidation on the source view.|
+|10E1,2|QA B01|High. `a7a9a01` rejects non-increasing input timestamps and checks service on each side of the stall. `test_stall_service` covers duplicate event times and 160 ms missing service before and after the gap.|
+|10E3,4|QA L03/L05|`a7a9a01` cross-checks the final action against count and maximum gap. Ordered-pair trends and two-sample rebound checks flag the noisy +300 staircase with an 8-byte dip and the 2M → 1M → 1.5M control in all three cohorts. Diagnostic flags require attribution.|
+|10I1–3|Packaging P04/P05|`2447700` checks the intended Rust version, retained archives and staged index. Optimized Python now exits before checks. Direct Nix Rust 1.100.1 with a 1.97.0 rustup override failed the new version check. Always bind the archive directory and exact target when repeating an install.|
+|S02a|Studio performance|`a1d03a7` checks six alternating pairs. No width p95 crossed +10%. Three device-edit p95s and four device residual p95s crossed +10%; see decision. Open: instrument handoff and submission separately. Gesture checks passed both orders.|

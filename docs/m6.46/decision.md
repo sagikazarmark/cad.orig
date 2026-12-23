@@ -7,8 +7,10 @@
 |Studio migration|**HOLD**|Keep existing dependency paths. Clear component and host performance, retention, recovery, native export and compatibility gates. Review and approve a separate migration.|
 |Public demo|**HOLD**|Clear component and distribution rights, hover correctness, accessibility, actual platform and production artifact review. Confirm environment, route, rollback and separate deployment approval.|
 
-Candidate `babd612654e7a486003a76d2c54c92f617941ca1`, project tree
+Original candidate `babd612654e7a486003a76d2c54c92f617941ca1`, project tree
 `5926162519a9563a9a977fe3e86e67739e2ed58d`. Baseline `f868699`.
+See [post-freeze work](#post-freeze-fixes-and-matched-controls) for the
+viewer and checker revisions. All use the same shipping crate sources.
 The [ledger](ledger.md) records owners, reproducible findings and remaining
 gates. The [runbook](runbook.md) distinguishes collection from acceptance.
 The [consumer README](../../projects/dioxus-viewport/README.md) and
@@ -137,6 +139,54 @@ heaps grew 1.10%, 0.94% and 1.08% respectively. The plain input
 reproduces the rising node count and plateau. This supports a browser
 edit-history contribution. It does not identify every heap owner.
 
+### Six paired Studio comparisons
+
+The original and substituted hosts used matching Chromium 157 WebGL2
+settings on the NVIDIA adapter. Each row represents 20 trials per host
+per action. AB runs the original first; BA runs the substitution first.
+Values are nearest-rank p95 in ms, original → substitution. The scripts
+verified all 12 sets of assets, identical pick identities and build,
+mesh and upload counters. Each width and device edit built one solid,
+missed one mesh and made five geometry uploads.
+
+|Pair|Width|Device|Pick release to all three submissions|
+|---|---:|---:|---:|
+|1 AB|58.2 → 64.0|34.6 → 37.3|14.7 → 7.6|
+|2 BA|55.1 → 54.0|35.6 → 46.6|10.9 → 7.9|
+|3 AB|63.9 → 67.0|37.7 → 43.9|8.2 → 8.2|
+|4 BA|53.8 → 54.8|36.0 → 37.0|13.1 → 7.6|
+|5 AB|61.8 → 55.2|38.7 → 46.8|11.2 → 8.4|
+|6 BA|63.2 → 62.8|40.5 → 40.9|16.2 → 8.7|
+
+**S02 remains on HOLD.** Width p95 stayed within the 10% regression
+limit in every pair. The largest increase was +9.97% in pair 1.
+Width worker p95 rose by 10.2% and 14.7% in pairs 1 and 3. Across the
+six pairs, the median of the device p95s rose from 36.85 to 42.40 ms.
+In pairs 2, 3 and 5, device p95 rose by 11.0, 6.2 and 8.1 ms. The
+corresponding observations spent 6.4, 0 and 0.8 ms more on the worker;
+the residual after dispatch and worker time rose by 4.6, 6.2 and
+7.3 ms. In four pairs the residual's own p95 rose over 10%. Separate
+packet transfer, decode, acceleration structure, upload, submission and
+frame scheduling costs before assigning cause. Preserve isolated flags
+for draft, move, swap, frame, fork, fork move, recover and coupon edits.
+Selection median regressed in pair 6 (5.75 → 7.50 ms). Tiny per-view
+submit changes also crossed 10%, including 0.3 → 0.4 ms in three
+main-view p95 comparisons. Keep the 0.1 ms timer increments visible.
+
+On pairs 1 and 2, each host recorded 80 translations and 80 rotations
+per pair. All 640 gestures reported five indexed inputs and matching
+bounds across the three views, with the last submissions before release.
+Each surface yielded 320 within-gesture intervals per condition.
+Substituted main/top/front translation p95s were 17.3/17.1/17.2 and
+17.1/17.0/17.0 ms; rotation 17.0/17.0/16.9 and 17.0/16.9/17.0 ms.
+Movement-to-all p95 was 5.0/4.9 ms for translation and 4.2/4.3 ms for
+rotation. Release-to-acceptance p95 ranged from 41.8 to 42.2 ms.
+No paired gesture flag, geometry upload during motion, warm solid build
+or mesh miss. These are short held-gesture intervals; physical
+presentation and sustained continuous gestures remain separate gates.
+
+### Frozen payloads
+
 |Wasm payload|Raw bytes|gzip-9 bytes|
 |---|---:|---:|
 |Standalone viewer|2,539,896|960,673|
@@ -168,7 +218,7 @@ out of the shipping pipeline until matched GPU cost and halo, edge,
 thin-wall and temporal stability tests support a change.
 
 **B01/B02.** Headless Chromium WebGL2 on the NVIDIA adapter, DPR 1,
-three views. Synthetic wheel input on the main surface, active intervals
+three views. Synthetic wheel input on the main surface, recorded intervals
 in ms, nearest-rank p95, all samples retained. Secondary views recorded
 zero submissions in these windows. The gap control delays input by 250 ms.
 
@@ -190,6 +240,10 @@ p95 was 14.1 / 15.3 ms (20 samples) and startup median was 123.6 / 80.6 ms
 gzip 984,598 / 278,435. The reference omits production features. Retain the
 [historical 4.25 results](../m4.25/measurements.md) and
 [6.45 holds](../m6.45/decision.md) separately.
+
+Recomputing with both endpoints inside active demand, excluding the gap
+and trailing drain, leaves 498/497/448/466/495 submission intervals in
+the five rows respectively. Active p95s were 50.1/17.1/16.8/29.0/17.2 ms.
 
 **L01/L02/L05: HOLD.** The forced-GC stress producer finished 19,100
 operations in 614.296 s (198 rows). Its checker returned 1. Setup and
@@ -273,8 +327,8 @@ supplement catches that failure. No such drop appeared in the real trace.
 
 ## Post-freeze fixes and matched controls
 
-The three package trees remain unchanged. Two subsequent viewer builds
-have separate evidence. `cba1b86` reuses the callback and invalidates
+The three package trees remain unchanged. Each viewer has separate
+evidence. `cba1b86` reuses the callback and invalidates
 hover on camera or scene changes. The Chromium WebGL2, DPR 2, WebGPU,
 three-d and smoke checks passed on that build. Running its keyboard
 test against `babd612` timed out with the old hover still visible.
@@ -296,6 +350,16 @@ From 500 to 5,000 the collected JS heap changes were +0.481% empty,
 1,500 to 5,000 was +0.104%. Keep the earlier increase visible. The
 five original controls and fixed placement each used a separate browser.
 
+The forced-GC repeat on `cba1b86` finished 19,100 operations in
+613.919 s. Across all 198 rows the only WASM growth came during initial
+cancellation setup. Placement and camera capacity stayed at 2,490,368
+bytes. Final draws, context and buffer totals matched `babd612`. Collected
+JS median changes were +1.62% cancellation, +1.02% loss, +1.91% remount,
++0.58% resize, +0.39% placement and +0.67% motion, using the same three
+checkpoint comparison. Cancellation embedder growth was +29.32% and
+camera backing storage grew +1.03%. The checker returned 1. This closes
+the observed placement capacity increase on this revision only.
+
 `c86917e` (project `76279a4e4b5bd205309f3d4012fa620b443f8fee`)
 also clears hover on section resize. Its standalone checker enforces
 each view's churn totals and continues through later batches after
@@ -313,6 +377,16 @@ driver now uses 720 scheduled moves during a single capture. The demo
 reserves space for hover and its tour checks a fresh pick at reduced size
 and rollback after a nonzero edit. See the [runbook](runbook.md) for
 separate fresh and reload controls.
+
+`c86917e` and `6f57a9c` received static reviews and checker tests. Their
+queued browser work was cancelled before launch. The next viewer,
+`b0baae7`, uses a stable callback per view, clears the source's readout
+on error and uses each view's preset for Home. Its schema 5 driver
+records individual edge-change deltas. The separate `2447700` checker
+and install update leaves that viewer and all collectors unchanged. All
+14 Python tests passed on the clean export. The stricter checker still
+passes the original smoke and motion traces and holds the two stress
+traces and hour. See the ledger for the specific failure controls.
 
 ## Distribution and maintenance
 
