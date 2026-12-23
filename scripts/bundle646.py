@@ -90,6 +90,78 @@ def check_studio(files):
     assert paths and [p+": OK" for p in paths]==files["paired/control-verified"].decode().splitlines()
 
 
+def check_packages(files, sources, version, prefix):
+    shipped={"dioxus-viewport"+suffix for suffix in ("","-core","-wgpu")}
+    archives={n:f"{prefix}packages/{n}-0.1.0.crate" for n in shipped}
+    checksums={n:digest(files[path]) for n,path in archives.items()}
+    logs=f"logs/r{version}-"
+    assert files[logs+"dry"].count(b"aborting upload due to dry run")==3
+    for name,path in archives.items():
+        sha=checksums[name]
+        assert sha.encode() in files[logs+"package"]
+        record=json.loads(files[f"{prefix}index/{name}"])
+        assert (record["name"],record["vers"],record["cksum"])==(name,"0.1.0",sha)
+        if version==14:
+            assert f"Staged: {Path(path).name} {sha}".encode() in files[logs+"install"]
+            original=files["packages/"+Path(path).name]
+            assert (original!=files[path])==(name=="dioxus-viewport")
+        with tarfile.open(fileobj=io.BytesIO(files[path])) as tar:
+            members=tar.getmembers()
+            assert len({m.name for m in members})==len(members)
+            crate=f"crates/{name}/"
+            expected={p.removeprefix(crate) for p in sources if p.startswith(crate)}
+            expected.update({"Cargo.toml.orig","Cargo.lock"})
+            assert {m.name.split("/",1)[1] for m in members}==expected
+            for entry in members:
+                root,leaf=entry.name.split("/",1)
+                assert root==name+"-0.1.0" and entry.isfile() and valid(leaf)
+                blob=tar.extractfile(entry).read()
+                if leaf in ("Cargo.toml","Cargo.toml.orig","Cargo.lock"):
+                    assert files[prefix+"manifests/"+entry.name]==blob
+                if leaf=="Cargo.toml":
+                    package=tomllib.loads(blob.decode())["package"]
+                    assert package["name"]==name and package["rust-version"]=="1.97"
+                elif leaf=="Cargo.lock":
+                    siblings=[p for p in tomllib.loads(blob.decode())["package"] if p["name"] in shipped-{name}]
+                    required={d["name"] for d in record["deps"] if d["name"] in shipped}
+                    assert {p["name"] for p in siblings}==required and len(siblings)==len(required)
+                    for pkg in siblings:
+                        assert pkg["source"].startswith("registry+") and pkg["checksum"]==checksums[pkg["name"]]
+                else:
+                    assert sources[crate+leaf.removesuffix(".orig")]==digest(blob)
+    for client in ("triangle","linked"):
+        lock=tomllib.loads(files[logs+client+".lock"].decode())
+        resolved=[p for p in lock["package"] if p["name"] in shipped]
+        assert len(resolved)==3 and {p["name"] for p in resolved}==shipped
+        for pkg in resolved:
+            assert pkg["source"].startswith("registry+") and pkg["checksum"]==checksums[pkg["name"]]
+        if version==14:
+            old=tomllib.loads(files[f"logs/r6-{client}.lock"].decode())
+            for pkg in old["package"]:
+                if pkg["name"]=="dioxus-viewport":
+                    pkg["checksum"]=checksums[pkg["name"]]
+            assert lock==old
+    return set(archives.values())
+
+
+def check_updated_traces(files, version, revision):
+    folder=f"timed{version}"
+    assert f"logs/r{version}-source.tsv" in files
+    smoke=list(map(json.loads,files[f"logs/r{version}-smoke.jsonl"].splitlines()))
+    bundle=smoke[0]["bundle"]
+    assert smoke[-1]["phase"]=="complete"
+    assert all((r["revision"],r["bundle"],r["schema"],r["mode"],r["navigation"])==
+               (revision,bundle,5,"smoke","navigate") for r in smoke)
+    check_traces(files,revision,bundle,folder,5)
+    for key in ("smoke","motion","stress","natural","hour"):
+        assert all(json.loads(line)["navigation"]=="navigate"
+                   for line in files[f"{folder}/{key}.jsonl"].splitlines())
+    reload_rows=list(map(json.loads,files[f"logs/r{version}-reload.jsonl"].splitlines()))
+    assert len(reload_rows)==198 and reload_rows[-1]["phase"]=="complete"
+    assert all((r["revision"],r["bundle"],r["schema"],r["mode"],r["navigation"])==
+               (revision,bundle,5,"stress","reload") and r["gc"] is False for r in reload_rows)
+
+
 def check(files):
     rev,tree=files["SOURCE.txt"].decode().split()
     assert all(re.fullmatch("[a-f0-9]{40}",s) for s in (rev,tree))
@@ -98,17 +170,14 @@ def check(files):
                  "logs/r6-97","logs/r6-check","logs/r6-parity","logs/r6-smoke.jsonl",
                  "logs/r6-sizes.tsv","scripts/sequence646.sh","tests/trace.py"):
         assert files[name],name
-    assert files["logs/r6-dry"].count(b"aborting upload due to dry run")==3
     smoke=list(map(json.loads,files["logs/r6-smoke.jsonl"].splitlines()))
     assert smoke[-1]["phase"]=="complete" and all(r["revision"]==rev and r["schema"]==4 for r in smoke)
     for row in json.loads(files["notices/inventory.json"]):
         for value in row["texts"].values():
             assert digest(files["notices/"+value])==value
-    shipped={"dioxus-viewport"+suffix for suffix in ("","-core","-wgpu")}
-    archives={n:f"packages/{n}-0.1.0.crate" for n in shipped}
-    assert set(archives.values())=={s for s in files if s.endswith(".crate")}
     sources={path:sha for sha,path in (line.split("\t") for line in
              files["logs/r6-source.tsv"].decode().splitlines())}
+    archives=check_packages(files,sources,6,"")
     for path in ("tests/trace.py","tests/browser.mjs","tests/qualification.mjs","tests/measure.mjs"):
         assert digest(files[path])==sources[path]
     if "logs/r7-source.tsv" in files:
@@ -120,7 +189,7 @@ def check(files):
         for path in changes:
             assert digest(files["project/"+path]) == sources[path]
             assert digest(files["followup/"+path]) == followup[path]
-    for version in (8,9,10,11):
+    for version in range(8,15):
         source = f"logs/r{version}-source.tsv"
         if source not in files:
             continue
@@ -135,6 +204,8 @@ def check(files):
             expected.add("demo/src/style.css")
         if version>=10:
             expected.update({"tests/packages.py","tests/registry.py"})
+        if version>=13:
+            expected.update({"README.md","crates/dioxus-viewport/src/web.rs"})
         assert changes == expected
         for path in changes:
             assert digest(files[f"followup{version}/"+path]) == updated[path]
@@ -144,39 +215,23 @@ def check(files):
             assert "logs/r10-source.tsv" in files
             assert {path for path in updated if measured[path]!=updated[path]} == {
                 "RELEASE.md","tests/trace.py","tests/trace_test.py","tests/packages.py","tests/registry.py"}
+        if version==14:
+            assert digest(files[source])=="668e2ed38800e2db1e9cdaf2d4e9277c0386149b3cf24d3aef059e5bf2e78287"
+            assert files["release14/SOURCE.txt"].decode().split()==[
+                "ab961aa2980ff43f1c66e787a19e94d28c05044b","b604c82e2c2862961f68cb628d6199a5b7efddab"]
+            archives.update(check_packages(files,updated,14,"release14/"))
+            assert "timed14/identity" in files
     for version in (7,10,11):
         for client in ("linked","triangle"):
             lock=f"logs/r{version}-{client}.lock"
             if lock in files:
                 assert files[lock]==files[f"logs/r6-{client}.lock"]
-    for name,path in archives.items():
-        sha=digest(files[path])
-        assert sha.encode() in files["logs/r6-package"]
-        record=json.loads(files[f"index/{name}"])
-        assert (record["name"],record["vers"],record["cksum"])==(name,"0.1.0",sha)
-        with tarfile.open(fileobj=io.BytesIO(files[path])) as tar:
-            members=tar.getmembers()
-            assert len({m.name for m in members})==len(members)
-            for entry in members:
-                root,leaf=entry.name.split("/",1)
-                assert root==name+"-0.1.0" and entry.isfile() and valid(leaf)
-                blob=tar.extractfile(entry).read()
-                if leaf=="Cargo.toml":
-                    package=tomllib.loads(blob.decode())["package"]
-                    assert package["name"]==name and package["rust-version"]=="1.97"
-                elif leaf!="Cargo.lock":
-                    assert sources[f"crates/{name}/{leaf.removesuffix('.orig')}"]==digest(blob)
-    for client in ("triangle","linked"):
-        lock=tomllib.loads(files[f"logs/r6-{client}.lock"].decode())
-        resolved=[p for p in lock["package"] if p["name"] in shipped]
-        assert len(resolved)==3 and {p["name"] for p in resolved}==shipped
-        for pkg in resolved:
-            assert pkg["source"].startswith("registry+") and pkg["checksum"]==digest(files[archives[pkg["name"]]])
+    assert archives=={s for s in files if s.endswith(".crate")}
     for name,blob in files.items():
         assert valid(name) and not name.endswith((".wasm",".exe",".so",".pem",".key"))
         if name.startswith("notices/") or name.endswith((".crate",".png",".ppm")) or blob.startswith(b"P6\n"):
             continue
-        if name in ("followup10/tests/packages.py","followup11/tests/packages.py"):
+        if re.fullmatch(r"followup1[0-4]/tests/packages\.py",name):
             # The source itself checks this exact denylist of path prefixes.
             prefixes = b'("/' + b'home/", "/' + b'Users/", "/tmp/", "file://")'
             blob=blob.replace(prefixes,b'',1)
@@ -188,21 +243,9 @@ def check(files):
     if "paired/runs" in files:
         check_studio(files)
     if "timed10/identity" in files:
-        assert "logs/r10-source.tsv" in files
-        new_smoke = list(map(json.loads,files["logs/r10-smoke.jsonl"].splitlines()))
-        newer = "b0baae7937c722e91625839884aa8311f0ce238d"
-        bundle = new_smoke[0]["bundle"]
-        assert new_smoke[-1]["phase"]=="complete"
-        assert all((r["revision"],r["bundle"],r["schema"],r["mode"],r["navigation"])==
-                   (newer,bundle,5,"smoke","navigate") for r in new_smoke)
-        check_traces(files,newer,bundle,"timed10",5)
-        for key in ("smoke","motion","stress","natural","hour"):
-            assert all(json.loads(line)["navigation"]=="navigate"
-                       for line in files[f"timed10/{key}.jsonl"].splitlines())
-        reload_rows = list(map(json.loads,files["logs/r10-reload.jsonl"].splitlines()))
-        assert len(reload_rows)==198 and reload_rows[-1]["phase"]=="complete"
-        assert all((r["revision"],r["bundle"],r["schema"],r["mode"],r["navigation"])==
-                   (newer,bundle,5,"stress","reload") and r["gc"] is False for r in reload_rows)
+        check_updated_traces(files,10,"b0baae7937c722e91625839884aa8311f0ce238d")
+    if "timed14/identity" in files:
+        check_updated_traces(files,14,"ab961aa2980ff43f1c66e787a19e94d28c05044b")
     print("Verified package bytes, staged checksums, consumer locks and notice texts")
 
 
