@@ -85,7 +85,7 @@ try{
     },mode);
     console.log('linked Frame.pose and drain',JSON.stringify(poses));
   }
-  for(const phase of ['begin','move']){
+  for(const phase of ['begin','move','restart']){
     if(mode!=='all'&&mode!==phase)continue;
     await page.evaluate(phase=>{
       window.log=[];
@@ -93,6 +93,13 @@ try{
         const kind=e.type.slice(5);
         log.push(kind);
         if(kind===phase)dispatchEvent(new Event('blur'));
+        if(phase==='restart'&&kind==='begin'&&log.length===1){
+          dispatchEvent(new Event('blur'));
+          const target=document.querySelector('[data-handle=ty]');
+          const box=target.getBoundingClientRect();
+          target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'mouse',
+            pointerId:1,isPrimary:true,button:0,buttons:1,clientX:box.x+box.width/2,clientY:box.y+box.height/2}));
+        }
       };
       const types=['host-begin','host-move','host-cancel','host-end'];
       types.forEach(t=>addEventListener(t,listener));
@@ -111,9 +118,56 @@ try{
     assert.deepEqual(events,phase==='move'?['begin','move','cancel']:['begin','cancel']);
     console.log('nested blur',events);
   }
+  if(mode==='all'||mode==='failure'){
+    for(const leader of [0,1])for(const held of ['canvas','handle']){
+      await page.reload();
+      await ready();await settle();
+      const target=page.locator(held==='canvas'?'canvas':'[data-handle=tx]').nth(1);
+      const box=await target.boundingBox();
+      const x=Math.round(box.x+box.width/2),y=Math.round(box.y+box.height/2);
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      const state=await page.evaluate(async({leader,x,y})=>{
+        const c=[...document.querySelectorAll('canvas')];
+        if(!c[1].hasPointerCapture(1))throw Error('missing held press');
+        const events=[];
+        for(const t of ['host-error-1','host-cancel','host-end','host-move'])
+          addEventListener(t,()=>events.push(t));
+        addEventListener('host-frame',()=>{
+          if(!document.title.startsWith('0 '))return;
+          events.push(c[1].hasPointerCapture(1)?'stale capture':'released');
+          c[1].dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'mouse',
+            isPrimary:true,pointerId:1,button:0,buttons:0,clientX:x,clientY:y}));
+        },{once:true});
+        const change=()=>c[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+        if(leader===0)change();
+        document.querySelector('#fail').click();
+        // Let the bad appearance reserve first, without advancing the clock
+        // to another refresh. A captured handle ignores its own arrow keys.
+        if(leader===1){
+          for(let i=0;i<20;i++)await Promise.resolve();
+          change();
+        }
+        for(let i=0;i<5;i++)await new Promise(requestAnimationFrame);
+        return {events,hits:document.querySelector('output').textContent,
+          selected:document.querySelector('#selected').textContent,
+          error:document.querySelector('[role=alert]')?.textContent};
+      },{leader,x,y});
+      await page.mouse.up();
+      assert.match(state.error,/invalid scale/);
+      assert.equal(state.hits,'0');
+      assert.equal(state.selected,'false');
+      const failed=held==='handle'?['host-cancel','host-error-1']:['host-error-1'];
+      assert.deepEqual(state.events,leader===0?['released',...failed]:[...failed,'released']);
+      assert.deepEqual(errors,[]);
+      console.log('failed sibling',leader,held,state.events);
+    }
+    await page.reload();
+    await ready();await settle();
+  }
   if(!['all','selection'].includes(mode)){
     if(['duplicate','missing'].includes(mode))throw Error('missed injected fault');
-    assert(['begin','move','frames'].includes(mode));
+    assert(['begin','move','restart','frames','failure'].includes(mode));
     assert.deepEqual(errors,[]);
   }else{
     await page.evaluate(()=>{

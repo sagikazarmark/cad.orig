@@ -1,6 +1,6 @@
 //! Temporary example for a disposable copy of the facade. See reentry646.mjs.
 use dioxus::prelude::*;
-use dioxus_viewport::{Frame, prelude::*};
+use dioxus_viewport::{Appearance, Frame, prelude::*};
 
 fn main() {
     dioxus::web::launch::launch_cfg(app, Default::default());
@@ -11,6 +11,8 @@ fn app() -> Element {
     let camera = use_signal(|| Pose::oriented(Orientation::Isometric));
     let mut second = use_signal(|| true);
     let mut count = use_signal(|| 0u32);
+    let mut invalid = use_signal(|| false);
+    let selection = use_signal(|| None::<Hit>);
     let readings = [(); 2].map(|_| use_signal(|| (0u32, 0f32)));
     let gizmo = Gizmo {
         origin: [45., 30., 19.],
@@ -19,11 +21,22 @@ fn app() -> Element {
     };
     rsx! {
         button { onclick:move |_|second.toggle(), "Toggle second" }
+        button { id:"fail", onclick:move |_|invalid.set(true), "Fail second" }
         output { "{count}" }
+        span { id:"selected", {selection().is_some().to_string()} }
         for i in 0..2 {
             if i==0 || second() {
                 section { key:"{i}", style:"width: 540px;height: 320px;",
-                    Viewport { mesh:mesh.clone(),camera,gizmo,
+                    Viewport { mesh:mesh.clone(),camera,gizmo,selection,
+                        appearance:Appearance{
+                            scale:if i==1 && invalid(){0.}else{1.},
+                            views:2,
+                            ..Default::default()
+                        },
+                        onerror:move |_:String| {
+                            let event=web_sys::Event::new(&format!("host-error-{i}")).unwrap();
+                            web_sys::window().unwrap().dispatch_event(&event).unwrap();
+                        },
                         onmanipulate:move |event:Manipulation| {
                             let name=match event {
                                 Manipulation::Begin=>"begin",
