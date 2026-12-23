@@ -254,7 +254,12 @@ fn position([x, y, w, h]: [i64; 4], bed: [i64; 3]) -> String {
 }
 
 #[component]
-pub(super) fn Workspace(data: Rc<str>, editor: Editor, mut preparing: Signal<bool>) -> Element {
+pub(super) fn Workspace(
+    data: Rc<str>,
+    editor: Editor,
+    mut preparing: Signal<bool>,
+    reserved_views: u32,
+) -> Element {
     let stock = use_hook(|| {
         serde_json::from_str::<Stock>(&data)
             .ok()
@@ -273,11 +278,17 @@ pub(super) fn Workspace(data: Rc<str>, editor: Editor, mut preparing: Signal<boo
             button{class:"btn",onclick:move |_|preparing.set(false),"Back to Design"}
         }};
     };
-    rsx! {PlanEditor{stock,editor,preparing}}
+    rsx! {PlanEditor{stock,editor,preparing,reserved_views}}
 }
 
 #[component]
-fn PlanEditor(stock: Rc<Stock>, editor: Editor, mut preparing: Signal<bool>) -> Element {
+fn PlanEditor(
+    stock: Rc<Stock>,
+    editor: Editor,
+    mut preparing: Signal<bool>,
+    reserved_views: u32,
+) -> Element {
+    let appearance = use_context::<crate::views::Settings>().appearance;
     let mut state = use_signal(|| Session::new((*stock).clone(), editor));
     let mut perspective = use_signal(|| false);
     let s = state.read();
@@ -464,6 +475,10 @@ fn PlanEditor(stock: Rc<Stock>, editor: Editor, mut preparing: Signal<bool>) -> 
                         div{class:"relative h-[60dvh] rounded-box bg-base-100",
                             if let Some(geometry)=s.geometry(editor){
                                 Viewport{mesh:geometry,projection:Projection::Perspective,show_edges:true,whole_part:true,
+                                    label:"Prepare perspective",
+                                    appearance:dioxus_viewport::Appearance{
+                                        views:reserved_views,budget_mib:appearance().budget_mib,..Default::default()
+                                    },
                                     onselect:move |h:Option<preview::Hit>|{
                                         if let Some(h)=h{
                                             let mut s=state.write();

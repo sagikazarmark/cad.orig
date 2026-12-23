@@ -216,6 +216,9 @@ fn app() -> Element {
     });
     let awaiting = submitted().filter(|_| failure.is_none() && !ready);
     let busy = editor.busy() || awaiting.is_some();
+    // Design remains mounted behind Prepare. Reserve its optional
+    // perspective surface before Prepare can allocate rendering targets.
+    let reserved_views = if multi() { 3 } else { 1 } + u32::from(preparing());
     let mut overlay = if assembling {
         editor.overlay(ready)
     } else {
@@ -484,7 +487,7 @@ fn app() -> Element {
                             key: "{epoch}", "data-theme": "dark",
                             class: "stage bg-base-300 text-base-content", class: if multi() { "three" },
                             views::Panel {
-                                views: if multi(){3}else{1},
+                                views: reserved_views,
                                 editor, overlay:overlay.clone(),
                                 mesh: g.clone(), camera, selection, whole: whole(), edges: edges(),
                                 perspective: perspective(), debug, onpick: move |h| editor.pick(h),
@@ -492,7 +495,7 @@ fn app() -> Element {
                             if multi() {
                                 for orientation in [Orientation::Top, Orientation::Front] {
                                     views::Panel {
-                                        views: 3,
+                                        views: reserved_views,
                                         editor, overlay:overlay.clone(),
                                         key: "{orientation:?}", mesh: g.clone(), orientation, selection,
                                         whole: whole(), edges: edges(), debug, onpick: move |h| editor.pick(h),
@@ -579,7 +582,7 @@ fn app() -> Element {
         if preparing(){
             div {class:"prepare fixed inset-0 z-50 overflow-auto bg-base-200 text-sm text-base-content","data-theme":theme,
                 if let Some(data)=engine.stock(){
-                    prepare::Workspace{data,editor,preparing}
+                    prepare::Workspace{data,editor,preparing,reserved_views}
                 }else{
                     div {class:"p-8",
                         button{class:"btn",onclick:move |_|preparing.set(false),"Back to Design"}

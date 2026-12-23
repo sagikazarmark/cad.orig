@@ -328,6 +328,7 @@ pub fn Panel(
                 }
             }
             Viewport {
+                label:if camera.is_some(){"Main view".to_owned()}else{format!("{orientation:?} view")},
                 dimensions:if temporary.is_none() && !overlay.locked && camera.is_some() && editor.engine.can_export(){
                     dimensions()
                 }else{Vec::new()},
