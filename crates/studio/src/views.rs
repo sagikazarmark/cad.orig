@@ -17,6 +17,7 @@ pub struct Settings {
     pub meter: Signal<bool>,
     pub inspection: Signal<Option<(Geometry, String)>>,
     pub marker: Signal<Option<Marker>>,
+    pub dimensions: Signal<Vec<dioxus_viewport::Dimension>>,
 }
 
 const PREF: &str = "studio.display.1";
@@ -237,6 +238,7 @@ pub fn Panel(
         meter,
         inspection,
         marker,
+        dimensions,
     } = use_context();
     let mut pacing = use_signal(Pacing::default);
     let mut idle = use_signal(|| None::<Timeout>);
@@ -326,6 +328,16 @@ pub fn Panel(
                 }
             }
             Viewport {
+                dimensions:if temporary.is_none() && !overlay.locked && camera.is_some() && editor.engine.can_export(){
+                    dimensions()
+                }else{Vec::new()},
+                ondimension:move |id:u32|{
+                    if let Some(key)=["width","depth","height"].get(id as usize)
+                        && dimensions.peek().iter().any(|d|d.id==id && d.editable)
+                        && editor.engine.can_export() {
+                        crate::part::focus(format!("dim-{key}"));
+                    }
+                },
                 appearance:Appearance{views,..appearance()},inspection_only:temporary.is_some(),
                 gizmo:overlay.gizmo, markers:overlay.markers, locked:overlay.locked,
                 onmanipulate:move |event|editor.manipulate(event,&base),

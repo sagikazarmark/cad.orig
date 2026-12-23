@@ -53,6 +53,7 @@ fn app() -> Element {
         meter: Signal::new(false),
         inspection: Signal::new(None),
         marker: Signal::new(None),
+        dimensions: Signal::new(Vec::new()),
     });
     let parts_enabled = use_hook(|| query().has("parts"));
     let mut blank = use_signal(|| parts_enabled && query().has("new"));

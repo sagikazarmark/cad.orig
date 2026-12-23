@@ -607,6 +607,7 @@ pub fn Workspace(
     let mut preview = use_signal(|| false);
     let probe = cad_runtime::use_cad_engine();
     let mut isolate = use_signal(|| false);
+    let mut show_dimensions = use_signal(|| false);
     let mut fine = use_signal(|| false);
     let mut composing = use_signal(|| false);
     let mut search = use_signal(String::new);
@@ -615,13 +616,58 @@ pub fn Workspace(
     let crate::views::Settings {
         mut inspection,
         mut marker,
+        mut dimensions,
         ..
     } = use_context();
     use_drop(move || {
         inspection.set(None);
+        dimensions.set(Vec::new());
         marker.set(None);
     });
     let revision = s.revision;
+    // The box kernel is centred in XY, with its bottom on Z=0.
+    let box_size = selected.and_then(|feature| {
+        if doc?.root.id != feature.id || feature.suppressed || f.kind != "Box" {
+            return None;
+        }
+        let Operation::Box {
+            width,
+            depth,
+            height,
+        } = &feature.op
+        else {
+            return None;
+        };
+        let values = &plan.as_ref()?.values;
+        Some([width, depth, height].map(|key| values[key].1))
+    });
+    let active_size = box_size.filter(|_| {
+        show_dimensions()
+            && !draft()
+            && !isolate()
+            && !fine()
+            && !composing()
+            && desk.editor.engine.can_export()
+    });
+    use_effect(use_reactive(&active_size, move |size| {
+        let labels = size
+            .map(|[w, d, h]| {
+                let a = [-w / 2., -d / 2., 0.];
+                let ends = [[w / 2., a[1], 0.], [a[0], d / 2., 0.], [a[0], a[1], h]];
+                ["Width", "Depth", "Height"]
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, name)| dioxus_viewport::Dimension {
+                        id: i as u32,
+                        anchors: [a, ends[i]],
+                        label: format!("{name} {} mm", [w, d, h][i]),
+                        editable: true,
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        dimensions.set(labels);
+    }));
     use_effect(use_reactive(&revision, move |_| {
         marker.set(None);
         isolate.set(false);
@@ -770,6 +816,9 @@ pub fn Workspace(
                         Trial{probe,design,label,fine:fine()}
                     }
                     label{class:"text-xs",input{id:"fine",r#type:"checkbox",checked:fine(),onchange:move |e|fine.set(e.checked())}" Fine display mesh · 0.025 mm / 0.12 rad"}
+                    if box_size.is_some(){
+                        label{input{r#type:"checkbox",checked:show_dimensions(),onchange:move |e|show_dimensions.set(e.checked())}" Show applied box dimensions · select a label to edit"}
+                    }
                 }
                 if diagnostics && !blank(){
                     div{role:"alert",class:"rounded-box bg-error text-error-content p-2",
