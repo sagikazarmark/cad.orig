@@ -49,7 +49,8 @@ try {
     args:process.env.CHROME_ARGS?.split(' ') ?? (gpu ?
       ['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--enable-features=Vulkan','--use-vulkan=swiftshader','--use-angle=vulkan']:
       ['--enable-unsafe-swiftshader','--use-angle=swiftshader'])});
-  const page = await browser.newPage({viewport:{width:1280,height:840},deviceScaleFactor:Number(process.env.DPR??1)});
+  const dpr=Number(process.env.DPR??1);
+  const page = await browser.newPage({viewport:{width:1280,height:840},deviceScaleFactor:dpr});
   const errors = [];
   page.setDefaultTimeout(10000);
   if (process.env.SNAPSHOT) page.on('console',msg=>console.log(msg.text()));
@@ -410,7 +411,9 @@ try {
         assert.equal(await hoverLabel.count(),0,'stale hover after display scale change');
         await acquireHover();
       }
-      await cdp.detach();
+      // Keep this session until browser.close(). Detaching here resets
+      // the emulated DPR to 1 until Playwright takes its next screenshot.
+      assert.equal((await framing()).dpr,dpr);
     }
     // A real captured move below the 4 px dead zone leaves the pose alone.
     // Clear on capture even if moving one pixel would pick the same face.
@@ -534,6 +537,22 @@ try {
       await page.locator('section small').filter({hasText:'CPU submit'}).nth(1).waitFor();
       await page.addStyleTag({content:'section small{visibility:hidden}'});
       assert.equal(await canvas.count(),2);
+      // At fractional DPR the same backing pixels can land at different
+      // subpixel offsets. Adjust only the gap for these test screenshots.
+      // Four CSS pixels are whole device pixels at every tested quarter step.
+      if(!Number.isInteger(dpr))await canvas.first().evaluate(c=>{
+        const panel=c.closest('section'),grid=panel.parentElement;
+        const w=panel.getBoundingClientRect().width;
+        const gap=parseFloat(getComputedStyle(grid).columnGap);
+        const before=c.getBoundingClientRect();
+        grid.style.gridTemplateColumns=`repeat(2,${w}px)`;
+        grid.style.columnGap=`${Math.floor((w+gap)/4)*4-w}px`;
+        const [a,b]=[...grid.querySelectorAll('canvas')].map(view=>view.getBoundingClientRect());
+        if(a.width!==before.width||a.height!==before.height||
+            a.width!==b.width||a.height!==b.height||a.top!==b.top||
+            !Number.isInteger(b.left-a.left)||!Number.isInteger((b.left-a.left)*devicePixelRatio))
+          throw Error('unaligned comparison crops');
+      });
       // Input and a producer RAF are registered in the same task. The next
       // input must not split two views sharing a camera across different poses.
       await button('Legacy').click();
@@ -563,6 +582,7 @@ try {
       for (const name of ['Legacy','Light only','Key shadows','Scale only','AA only','Fast','High']) {
         await button(name).click();
         await page.waitForTimeout(300);
+        assert.equal(await page.evaluate(()=>devicePixelRatio),dpr);
         assert.deepEqual(await canvas.evaluateAll(cs=>cs.map(c=>c.getAttribute('aria-label').split('.')[0])),
           ['Classic view',`Comparison: ${name}`]);
         const [left,right]=await Promise.all([0,1].map(i=>canvas.nth(i).screenshot(
