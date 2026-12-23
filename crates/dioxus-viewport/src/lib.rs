@@ -1,7 +1,9 @@
 //! A Dioxus Web host. Scene identity controls uploads; each mount owns its surface.
 pub use preview::{Hit, Orientation, Pose, Projection, Scene};
 pub use view_wgpu::{Counters, Metrics, Writes};
+mod controls;
 mod pacing;
+pub use controls::*;
 pub use pacing::{Pacing, Sample};
 pub use view_wgpu::Appearance;
 

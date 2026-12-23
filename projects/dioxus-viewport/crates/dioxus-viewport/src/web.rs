@@ -310,6 +310,9 @@ pub fn Viewport(
     gizmo: Option<Gizmo>,
     onmanipulate: Option<EventHandler<Manipulation>>,
     #[props(default)] markers: Vec<Marker>,
+    grid: Option<crate::Plane>,
+    #[props(default)] dimensions: Vec<crate::Dimension>,
+    ondimension: Option<EventHandler<u32>>,
     /// Set on all linked views from Begin through End/Cancel. Holds the last
     /// unlocked framing and suspends navigation, picking and new gestures.
     #[props(default)]
@@ -696,6 +699,7 @@ pub fn Viewport(
             }
             }
             if let Some(drawn) = drawn {
+                {overlay::annotations(drawn, grid, &dimensions, ondimension.filter(|_|!locked))}
                 {overlay::render(drawn, gizmo, &markers, start)}
             }
             if show_axes && ready() {

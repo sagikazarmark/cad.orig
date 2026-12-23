@@ -85,6 +85,12 @@ fn app() -> Element {
     let mut loading = use_signal(|| false);
     let mut error = use_signal(String::new);
     let mut epoch = use_signal(|| 0u32);
+    let mut grid = use_signal(|| None::<Plane>);
+    let mut tools = use_signal(|| false);
+    let mut perspective = use_signal(|| false);
+    let mut hover = use_signal(|| None::<Hit>);
+    let mut anchor = use_signal(|| None::<[f64; 3]>);
+    let mut undo = use_signal(|| None::<Geometry>);
     let mut views = PRESETS.map(|orientation| use_signal(|| Pose::oriented(orientation)));
     let backends = PRESETS.map(|_| use_signal(String::new));
     let locked = start.read().is_some();
@@ -102,6 +108,9 @@ fn app() -> Element {
     );
     let mut update = move |result: Result<Geometry, String>| match result {
         Ok(next) => {
+            anchor.set(None);
+            undo.set(None);
+            hover.set(None);
             selection.set(None);
             mesh.set(next);
             error.set(String::new());
@@ -125,7 +134,11 @@ fn app() -> Element {
                 }
             }
         }
-        Manipulation::End => start.set(None),
+        Manipulation::End => {
+            undo.set(start.write().take());
+            anchor.set(None);
+            selection.set(None);
+        }
         Manipulation::Cancel => {
             if let Some(old) = start.write().take() {
                 mesh.set(old);
@@ -167,12 +180,54 @@ fn app() -> Element {
                 button { aria_pressed: whole(), onclick: move |_| whole.toggle(), "Whole copy" }
                 button { aria_pressed: snap(), disabled: busy, onclick: move |_| snap.toggle(), "Snap" }
                 button { disabled: busy, onclick: move |_| epoch += 1, "Remount" }
+                button { disabled:busy,aria_pressed:tools(),onclick:move |_|tools.toggle(),"View tools" }
+            }
+            if tools(){
+                nav{aria_label:"Camera and measurement",
+                    OrientationCube{camera:views[0],disabled:busy}
+                    button{disabled:busy,aria_pressed:perspective(),onclick:move |_|perspective.toggle(),"Perspective"}
+                    for plane in [Plane::XY,Plane::XZ,Plane::YZ] {
+                        button{disabled:busy,aria_pressed:grid()==Some(plane),onclick:move |_|{
+                            let next=if grid()==Some(plane){None}else{Some(plane)};
+                            grid.set(next);
+                        },"Grid {plane:?}"}
+                    }
+                    button{disabled:busy||selection().is_none(),onclick:move |_|anchor.set(selection().map(|h|h.position.map(f64::from))),"Set mesh anchor"}
+                    button{disabled:busy||undo.read().is_none(),onclick:move |_|{
+                        if let Some(previous)=undo.write().take(){mesh.set(previous);selection.set(None);anchor.set(None);}
+                    },"Undo move"}
+                    for axis in 0..3{
+                        button{disabled:busy,onclick:move |_|{
+                            let base=mesh();
+                            if let Ok(next)=moved(&base.0,index,axis,false,1.){undo.set(Some(base));mesh.set(next);selection.set(None);anchor.set(None);}
+                        },"Move +1 mm "{["X","Y","Z"][axis]}}
+                    }
+                    for (i,b) in mesh.read().0.bodies().iter().enumerate(){
+                        button{disabled:busy,onclick:move |_|{
+                            let current=mesh();
+                            let b=&current.0.bodies()[i];
+                            let camera=views[0]().view(&current.0,1.,Projection::Orthographic);
+                            // Select via the same geometric query used by the canvas.
+                            let p=Vec3::from(b.translation);
+                            let ndc=glam::Mat4::from_cols_array(&camera.matrix).project_point3(p);
+                            selection.set(current.0.pick(&camera,(ndc.x+1.)/2.,(1.-ndc.y)/2.));
+                        },{format!("Pick at pivot {}",b.instance.0+1)}}
+                    }
+                    if let Some(h)=hover(){span{{format!("Hover: copy {} · face {}",h.instance.0+1,h.face.0)}}}
+                }
             }
             if !error().is_empty() { p { role: "alert", "{error}" } }
             div { class: "views",
                 for (i, label) in ["Orbit", "Top", "Front"].into_iter().enumerate() {
                     section { key: "{epoch}-{i}",
                         Viewport {
+                            label:label.to_owned(),
+                            projection:if perspective(){Projection::Perspective}else{Projection::Orthographic},
+                            grid:if tools(){grid()}else{None},
+                            onhover:move |value|if tools() {hover.set(value);},
+                            dimensions:if tools() && !busy {
+                                anchor().zip(selection()).and_then(|(p,h)|Dimension::estimate(0,[p,h.position.map(f64::from)])).into_iter().collect()
+                            }else{vec![]},
                             appearance:dioxus_viewport::Appearance{views:3,lights:studio().then_some([0.35,0.55,0.22,0.19]),..Default::default()},
                             mesh: mesh(), camera: views[i], selection,
                             onready: move |info| {

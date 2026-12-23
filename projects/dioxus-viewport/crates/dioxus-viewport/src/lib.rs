@@ -1,6 +1,8 @@
 //! A Dioxus Web host. Scene identity controls uploads; each mount owns its surface.
 pub use dioxus_viewport_core::render::{Appearance, Counters, Metrics, Writes};
+mod controls;
 mod pacing;
+pub use controls::*;
 pub use dioxus_viewport_core::{Hit, Orientation, Pose, Projection, Scene};
 pub use pacing::{Pacing, Sample};
 
@@ -12,6 +14,9 @@ compile_error!("enable webgpu or webgl for the Web component");
 
 /// Scene inputs and interaction events for a Web component.
 pub mod prelude {
+    #[cfg(target_arch = "wasm32")]
+    pub use super::OrientationCube;
+    pub use super::{Dimension, Plane};
     #[cfg(all(target_arch = "wasm32", any(feature = "webgpu", feature = "webgl")))]
     pub use super::{Geometry, Viewport};
     pub use super::{Gizmo, Hit, Manipulation, Marker, Orientation, Pose, Projection, Scene};

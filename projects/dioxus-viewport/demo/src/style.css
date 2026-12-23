@@ -7,6 +7,8 @@ h1 span, output { color:#77e9db }
 button, .open { background:#202f41; border:1px solid #405263; border-radius:.5rem;
   padding:.48rem .82rem; font:inherit; font-weight:550; color:inherit; cursor:pointer }
 button:hover { border-color:#84eada }
+:focus-visible { outline:3px solid #fff4aa }
+button[aria-pressed=true] { text-decoration:underline; text-underline-offset:.25em }
 button[aria-pressed=true] { border-color:#71daca; color:#8ce5d8; background:#123838 }
 button:disabled { opacity:.55 }
 .open { position:relative; background:#79dfd1; color:#092525; overflow:hidden }

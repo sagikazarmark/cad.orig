@@ -6,6 +6,84 @@ const COLORS: [&str; 3] = ["#ff887d", "#9adf8d", "#7bc4ff"];
 const INK: &str = "#122334";
 const LETTERS: [&str; 3] = ["X", "Y", "Z"];
 
+pub(super) fn annotations(
+    screen: Screen,
+    grid: Option<crate::Plane>,
+    dimensions: &[crate::Dimension],
+    edit: Option<EventHandler<u32>>,
+) -> Element {
+    use crate::Plane;
+    if grid.is_none() && dimensions.is_empty() {
+        return rsx! {};
+    }
+    let [width, height] = screen.size;
+    let point = |p| Projected::new(screen.camera, screen.size, p, [[0.; 3]; 3]).map(|p| p.center);
+    let marks = dimensions
+        .iter()
+        .filter_map(|d| Some((d, point(d.anchors[0])?, point(d.anchors[1])?)))
+        .collect::<Vec<_>>();
+    let mut path = String::new();
+    let mut caption = String::new();
+    if let Some(plane) = grid
+        && let Some(step) = crate::grid_step(screen.camera.height.into(), height)
+    {
+        let (a, b) = match plane {
+            Plane::XY => (0, 1),
+            Plane::YZ => (1, 2),
+            Plane::XZ => (0, 2),
+        };
+        let center = screen.camera.center.map(f64::from);
+        let radius = ((width.max(height) / 40.).ceil() as i32).clamp(2, 64);
+        for (u, v) in [(a, b), (b, a)] {
+            for n in -radius..=radius {
+                let mut p = [0.; 3];
+                p[u] = ((center[u] / step).round() + f64::from(n)) * step;
+                let mut first = None;
+                let mut last = None;
+                for j in -radius..=radius {
+                    p[v] = center[v] + f64::from(j) * step;
+                    if let Some(here) = point(p) {
+                        first.get_or_insert(here);
+                        last = Some(here);
+                    }
+                }
+                if let (Some([x, y]), Some([a, b])) = (first, last) {
+                    let _ = write!(path, "M{x:.1},{y:.1}L{a:.1},{b:.1}");
+                }
+            }
+        }
+        caption = format!("{plane:?} · {step} mm");
+    }
+    rsx! {
+        svg{view_box:"0 0 {width} {height}",style:"position:absolute;inset:0;width:100%;height:100%;pointer-events:none","aria-hidden":"true",
+            if grid.is_some(){
+                path{d:path,stroke:"white",stroke_width:"0.7",opacity:"0.26",fill:"none"}
+                if let Some([x,y])=point([0.;3]){circle{cx:x,cy:y,r:4,stroke:"white",fill:INK}}
+                text{x:width-8.,y:18,text_anchor:"end",fill:"white",stroke:INK,stroke_width:3,style:"paint-order:stroke;font:13px system-ui","{caption}"}
+            }
+            for (_,a,b) in &marks {
+                line{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:"#ffedac",stroke_width:2}
+                for p in [a,b]{circle{cx:p[0],cy:p[1],r:3,fill:"#ffedac",stroke:INK}}
+            }
+        }
+        for (d,a,b) in marks {
+            {
+                let x=(a[0]+b[0])/2.;
+                let y=(a[1]+b[1])/2.;
+                let style=format!("position:absolute;left:{x}px;top:{y}px;transform:translate(-50%,-50%);background:{INK};color:white;padding:3px");
+                let id=d.id;
+                rsx!{
+                    if d.editable && let Some(report)=edit{
+                        button{r#type:"button",style,onclick:move |_|report.call(id),"{d.label}"}
+                    }else{
+                        span{style:"{style};pointer-events:none","{d.label}"}
+                    }
+                }
+            }
+        }
+    }
+}
+
 pub(super) fn render(
     screen: Screen,
     gizmo: Option<Gizmo>,
