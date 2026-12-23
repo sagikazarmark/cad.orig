@@ -10,6 +10,7 @@ fn app() -> Element {
     let mesh = use_hook(|| Geometry::from(Scene::single(Mesh::fixed())));
     let camera = use_signal(|| Pose::oriented(Orientation::Isometric));
     let mut second = use_signal(|| true);
+    let mut visible = use_signal(|| true);
     let mut count = use_signal(|| 0u32);
     let mut invalid = use_signal(|| false);
     let mut clipped = use_signal(|| false);
@@ -48,12 +49,18 @@ fn app() -> Element {
         button { id:"fail", onclick:move |_|invalid.set(true), "Fail second" }
         button { id:"remove", onclick:move |_|width.set(false), "Remove width" }
         button { id:"clip", onclick:move |_|clipped.toggle(), "Clip" }
+        button { id:"both", onclick:move |_|visible.toggle(), "Toggle both" }
         output { "{count}" }
         span { id:"selected", {selection().is_some().to_string()} }
         for i in 0..2 {
-            if i==0 || second() {
+            if visible() && (i==0 || second()) {
                 section { key:"{i}", style:"width: 540px;height: 320px;",
                     Viewport { mesh:mesh.clone(),camera,gizmo,selection,
+                        onhover:move |hit:Option<Hit>| {
+                            let name=format!("host-hover-{i}-{}",hit.is_some());
+                            let event=web_sys::Event::new(&name).unwrap();
+                            web_sys::window().unwrap().dispatch_event(&event).unwrap();
+                        },
                         dimensions:dimensions.clone(),markers:markers.clone(),
                         ondimension:move |id:u32| {
                             let event=web_sys::Event::new(&format!("host-edit-{i}-{id}")).unwrap();

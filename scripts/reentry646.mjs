@@ -17,6 +17,95 @@ try{
   await ready();
   await settle();
   const mode=process.env.REENTRY_MODE??'all';
+  if(mode==='all'||mode==='retire'){
+    const retired=await page.evaluate(async()=>{
+      const request=window.requestAnimationFrame.bind(window);
+      const cancel=window.cancelAnimationFrame.bind(window);
+      const tick=()=>new Promise(request);
+      const ids=[],cancelled=[],reports=[],pending=new Map();
+      let next=1000000;
+      const report=()=>reports.push(document.title);
+      addEventListener('host-frame',report);
+      window.requestAnimationFrame=f=>{ids.push(++next);pending.set(next,f);return next;};
+      window.cancelAnimationFrame=id=>{
+        if(pending.delete(id))cancelled.push(id);
+        else cancel(id);
+      };
+      try{
+        const c=document.querySelector('canvas');
+        c.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+        await tick();
+        document.querySelector('#both').click();
+        for(let i=0;i<5;i++)await tick();
+        for(const f of [...pending.values()])f(performance.now());
+        return {ids,cancelled,reports,views:document.querySelectorAll('canvas').length};
+      }finally{
+        window.requestAnimationFrame=request;
+        window.cancelAnimationFrame=cancel;
+        removeEventListener('host-frame',report);
+      }
+    });
+    assert.deepEqual(retired,{ids:[1000001],cancelled:[1000001],reports:[],views:0});
+    await page.locator('#both').click();
+    await ready();await settle();
+    const before=await readings();
+    assert.deepEqual(before.map(r=>r[1]),[before[0][1],before[0][1]]);
+    assert(Math.abs(before[0][1]-(Math.PI/4-.48-.16))<1e-5);
+    const fresh=await first.evaluate(async c=>{
+      const request=window.requestAnimationFrame.bind(window);
+      const tick=()=>new Promise(request);
+      const ids=[],reports=[];
+      const report=()=>reports.push(document.title);
+      addEventListener('host-frame',report);
+      window.requestAnimationFrame=f=>{
+        const id=request(f);
+        ids.push(id);
+        return id;
+      };
+      try{
+        c.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+        for(let i=0;i<5;i++)await tick();
+        return {batches:ids.length,reports};
+      }finally{
+        window.requestAnimationFrame=request;
+        removeEventListener('host-frame',report);
+      }
+    });
+    assert.equal(fresh.batches,1);
+    assert.deepEqual(fresh.reports.map(s=>s[0]).sort(),['0','1']);
+    const after=await readings();
+    for(const [i,[count,yaw]] of after.entries()){
+      assert.equal(count,before[i][0]+1);
+      assert(Math.abs(yaw-before[i][1]+.16)<1e-5);
+    }
+    console.log('last owner cancelled',JSON.stringify({retired,fresh}));
+    await page.reload();await ready();await settle();
+  }
+  if(mode==='all'||mode==='blur-hover'){
+    const handle=page.locator('[data-handle=tx]').first();
+    await handle.hover();
+    await first.evaluate(c=>{
+      window.hoverEvents=[];
+      for(const type of ['host-hover-0-true','host-hover-0-false','host-begin','host-cancel'])
+        addEventListener(type,()=>hoverEvents.push(type));
+      addEventListener('host-begin',()=>{
+        hoverEvents.push(c.hasPointerCapture(1));
+        dispatchEvent(new Event('blur'));
+      },{once:true});
+      const b=c.getBoundingClientRect();
+      c.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',
+        clientX:b.x+b.width/2,clientY:b.y+b.height/2}));
+    });
+    await settle();
+    assert.deepEqual(await page.evaluate(()=>hoverEvents),['host-hover-0-true']);
+    await page.mouse.down();
+    const state=await first.evaluate(c=>({events:hoverEvents,captured:c.hasPointerCapture(1)}));
+    await page.mouse.up();
+    assert.deepEqual(state,{events:['host-hover-0-true','host-begin',true,'host-cancel','host-hover-0-false'],
+      captured:false},'synchronous blur retained hover');
+    console.log('blur cleared hover',JSON.stringify(state));
+    await page.reload();await ready();await settle();
+  }
   if(['all','limits','gain','collapse','rotation'].includes(mode)){
     const cdp=await page.context().newCDPSession(page);
     await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
@@ -430,7 +519,7 @@ try{
   if(!['all','selection'].includes(mode)){
     if(['duplicate','missing'].includes(mode))throw Error('missed injected fault');
     assert(['begin','move','restart','frames','failure','dimension','identity','markers','pinch','resize',
-      'limits','gain','collapse','rotation'].includes(mode));
+      'limits','gain','collapse','rotation','retire','blur-hover'].includes(mode));
     assert.deepEqual(errors,[]);
   }else{
     await page.evaluate(()=>{
