@@ -25,8 +25,8 @@ def manifest(files):
     return "".join(f"{digest(blob)}  {key}\n" for key,blob in sorted(files.items())).encode()
 
 
-def check_traces(files, rev, bundle):
-    assert files["timed/identity"].decode().split() == [rev, bundle]
+def check_traces(files, rev, bundle, folder="timed", schema=4):
+    assert files[f"{folder}/identity"].decode().split() == [rev, bundle]
     preliminary = files["README.txt"].startswith(b"PRELIMINARY:")
     names = ["smoke", "motion", "stress"]
     if not preliminary:
@@ -34,21 +34,21 @@ def check_traces(files, rev, bundle):
     stages = [f"{kind}{i}" for i in range(1,4) for kind in ("scale","occlusion")]
     stages.extend(["wgpu","reference"])
     stages.extend(item for name in names for item in (name, name+"-check"))
-    runs = [line.split() for line in files["timed/runs"].decode().splitlines()]
+    runs = [line.split() for line in files[f"{folder}/runs"].decode().splitlines()]
     assert len(runs) == 2*len(stages)
     for name,start,end in zip(stages, runs[::2], runs[1::2]):
         assert start[1:] == [name,"start"] and end[1] == name and end[2].isdigit()
-        assert f"timed/{name}.out" in files and f"timed/{name}.err" in files
+        assert f"{folder}/{name}.out" in files and f"{folder}/{name}.err" in files
     assert all(a[0] <= b[0] for a,b in zip(runs, runs[1:]))
-    records = [line.split(maxsplit=1) for line in files["timed/traces"].decode().splitlines()]
+    records = [line.split(maxsplit=1) for line in files[f"{folder}/traces"].decode().splitlines()]
     assert [Path(path).name for _,path in records] == [name+".jsonl" for name in names]
     for name,(sha,path) in zip(names,records):
-        blob = files["timed/"+Path(path).name]
+        blob = files[folder+"/"+Path(path).name]
         assert digest(blob) == sha
         rows = list(map(json.loads,blob.splitlines()))
         assert rows[0]["phase"] == "start" and rows[-1]["phase"] == "complete"
         for r in rows:
-            assert r["schema"] == 4 and (r["revision"],r["bundle"]) == (rev,bundle)
+            assert r["schema"] == schema and (r["revision"],r["bundle"]) == (rev,bundle)
             assert r["gc"] is (name!="natural")
             assert r["mode"] == ("stress" if name=="natural" else name)
 
@@ -83,6 +83,21 @@ def check(files):
         for path in changes:
             assert digest(files["project/"+path]) == sources[path]
             assert digest(files["followup/"+path]) == followup[path]
+    if "logs/r8-source.tsv" in files:
+        updated = {path:sha for sha,path in (line.split("\t") for line in
+                   files["logs/r8-source.tsv"].decode().splitlines())}
+        assert updated.keys() == sources.keys() | {"tests/trace_test.py"}
+        changes = {path for path in updated if updated[path]!=sources.get(path)}
+        assert changes == {"demo/src/main.rs","tests/browser.mjs","tests/trace.py",
+                           "tests/trace_test.py","tests/qualification.mjs","tests/measure.mjs",
+                           "justfile","COMPARISON.md","RELEASE.md"}
+        for path in changes:
+            assert digest(files["followup8/"+path]) == updated[path]
+    for version in (7,8):
+        for client in ("linked","triangle"):
+            lock=f"logs/r{version}-{client}.lock"
+            if lock in files:
+                assert files[lock]==files[f"logs/r6-{client}.lock"]
     for name,path in archives.items():
         sha=digest(files[path])
         assert sha.encode() in files["logs/r6-package"]
@@ -115,6 +130,11 @@ def check(files):
             json.loads(blob)
     if "timed/identity" in files:
         check_traces(files, rev, smoke[0]["bundle"])
+    if "timed8/identity" in files:
+        new_smoke = list(map(json.loads,files["logs/r8-smoke.jsonl"].splitlines()))
+        newer = "c86917e1e7ae07324afd8cfcf6251be9a080adb9"
+        assert new_smoke[-1]["phase"]=="complete" and all(r["revision"]==newer for r in new_smoke)
+        check_traces(files,newer,new_smoke[0]["bundle"],"timed8",5)
     print("Verified package bytes, staged checksums, consumer locks and notice texts")
 
 
