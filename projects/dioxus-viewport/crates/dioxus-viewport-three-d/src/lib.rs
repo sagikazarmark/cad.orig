@@ -26,7 +26,7 @@ struct Geometry {
 
 impl Geometry {
     fn upload(ctx: &Context, mesh: &Packet, writes: &mut Writes) -> Result<Self, String> {
-        let s = Streams::new(mesh);
+        let s = Streams::new(mesh)?;
         s.check(i32::MAX as u64)?;
         let start = writes.bytes;
         for bytes in [

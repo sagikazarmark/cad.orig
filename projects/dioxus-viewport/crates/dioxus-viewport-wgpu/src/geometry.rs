@@ -143,7 +143,7 @@ fn prepare<G: Clone>(
         if !uncached && let Some(i) = previous.iter().position(|e| e.source == group.source) {
             staged.push(Prepared::Reuse(i));
         } else {
-            let streams = Streams::new(&group.source.mesh);
+            let streams = Streams::new(&group.source.mesh)?;
             streams.check(limit)?;
             staged.push(Prepared::Upload(streams));
         }

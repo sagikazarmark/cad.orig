@@ -104,6 +104,11 @@ impl Body {
             [lo, hi]
         };
         let [a, b] = [lo, hi].map(|p| (p + shift).as_vec3());
+        // Even a flat axis needs enough precision for the camera offset.
+        let magnitude = a.abs().max(b.abs()).max_element();
+        if magnitude.next_up() - magnitude > a.distance(b) * 0.01 {
+            return Err("insufficient world precision; recenter the mesh near the origin".into());
+        }
         if !a.is_finite()
             || !b.is_finite()
             || (0..3).any(|axis| a[axis] == b[axis] && lo[axis] != hi[axis])
@@ -168,6 +173,9 @@ impl Scene {
     }
 
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
+        if bytes.len() > 128 * 1024 * 1024 {
+            return Err("wire scene exceeds 128 MiB".into());
+        }
         let (packets, instances): (Vec<Packet>, Vec<PlacedBody>) =
             if let Some(payload) = bytes.strip_prefix(SCENE_V2) {
                 crate::wire_options(payload)
@@ -505,6 +513,22 @@ struct Ray {
 impl Packet {
     /// M0 exhaustive ray query, returning only the face key.
     pub fn pick(&self, o: [f32; 3], d: [f32; 3]) -> Option<u32> {
+        self.pick_where(o, d, |_| true)
+    }
+    pub(crate) fn pick_where(
+        &self,
+        o: [f32; 3],
+        d: [f32; 3],
+        accept: impl Fn(f64) -> bool,
+    ) -> Option<u32> {
+        if self
+            .triangles
+            .iter()
+            .flatten()
+            .any(|&i| i as usize >= self.positions.len())
+        {
+            return None;
+        }
         let ray = Ray {
             o: Vec3::from(o).as_dvec3(),
             d: Vec3::from(d).as_dvec3(),
@@ -514,7 +538,7 @@ impl Packet {
             .zip(&self.faces)
             .filter_map(|(&triangle, &face)| {
                 let t = ray.intersect(self.vertices(triangle))?;
-                (t >= 0. && t.is_finite()).then_some((t, face))
+                (t >= 0. && t.is_finite() && accept(t)).then_some((t, face))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, face)| face)

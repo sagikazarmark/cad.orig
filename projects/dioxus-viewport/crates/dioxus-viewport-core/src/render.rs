@@ -104,8 +104,9 @@ impl<'a> Streams<'a> {
         Ok(())
     }
 
-    /// Prepare a validated packet from a scene. Invalid indices can panic.
-    pub fn new(p: &'a Packet) -> Self {
+    /// Prepare validated streams. Recheck mutable packet data before indexing.
+    pub fn new(p: &'a Packet) -> Result<Self, String> {
+        p.validate()?;
         // WebGL2 has no portable per-primitive ID. Borrow the original streams
         // unless an index belongs to multiple faces; split just those seams.
         let mut positions = Cow::Borrowed(p.positions.as_slice());
@@ -135,13 +136,13 @@ impl<'a> Streams<'a> {
         } else {
             Cow::Borrowed(p.edges.as_slice())
         };
-        Self {
+        Ok(Self {
             positions,
             normals,
             triangles,
             faces,
             lines,
-        }
+        })
     }
 }
 
@@ -151,14 +152,14 @@ mod tests {
     #[test]
     fn borrow_streams_except_shared_face_seams() {
         let mut p = Packet::fixed();
-        let s = Streams::new(&p);
+        let s = Streams::new(&p).unwrap();
         assert_eq!(s.lines.len(), 12);
         assert!(matches!(s.positions, Cow::Borrowed(_)));
         assert!(matches!(s.triangles, Cow::Borrowed(_)));
         drop(s);
         p.faces[0] = u32::MAX;
         p.edges = vec![[p.positions[0], p.positions[1]]];
-        let s = Streams::new(&p);
+        let s = Streams::new(&p).unwrap();
         assert_eq!(s.positions.len(), p.positions.len() + 2);
         assert!(matches!(s.lines, Cow::Borrowed(_)));
         assert_eq!(*s.lines, p.edges);

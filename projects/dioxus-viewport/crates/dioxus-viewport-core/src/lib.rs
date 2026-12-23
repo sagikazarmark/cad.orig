@@ -58,6 +58,12 @@ fn valid_extent(lo: Vec3, hi: Vec3, count: usize) -> bool {
     let d2 = lo.distance_squared(hi);
     d2 > 0. && (lo + hi).is_finite() && (2. * d2 * count as f32).is_finite()
 }
+// Convert before subtracting. A rounded f32 cross can invent a nonzero
+// area for collinear points, and squaring it can overflow or underflow.
+fn face_normal(points: [Vec3; 3]) -> Option<Vec3> {
+    let [a, b, c] = points.map(|v| v.as_dvec3());
+    (b - a).cross(c - a).try_normalize().map(|n| n.as_vec3())
+}
 impl Packet {
     /// Build a millimetre mesh with revision 0 and zero-based face IDs in
     /// triangle order. Indices must wind counterclockwise as seen from outside.
@@ -127,11 +133,10 @@ impl Packet {
             if t.iter().any(|&i| i as usize >= self.positions.len()) {
                 return Err("index out of range".into());
             }
-            let [a, b, c] = self.vertices(t);
+            let [a, b, c] = self.vertices(t).map(|p| p.as_dvec3());
             let normal = (b - a).cross(c - a);
-            if !normal.is_finite()
-                || t.iter()
-                    .any(|&i| normal.dot(self.normals[i as usize].into()) <= 0.)
+            if t.iter()
+                .any(|&i| normal.dot(Vec3::from(self.normals[i as usize]).as_dvec3()) <= 0.)
             {
                 return Err("degenerate triangle or reversed winding".into());
             }
@@ -141,10 +146,15 @@ impl Packet {
     /// Boundary and crease segments, welding coincident split vertices exactly.
     pub fn feature_edges(&self) -> Vec<[[f32; 3]; 2]> {
         use std::collections::BTreeMap;
+        if self.validate().is_err() {
+            return vec![];
+        }
         let mut lines = BTreeMap::new();
         for &triangle in &self.triangles {
             let [a, b, c] = self.vertices(triangle);
-            let normal = (b - a).cross(c - a).normalize();
+            let Some(normal) = face_normal([a, b, c]) else {
+                continue;
+            };
             let [a, b, c] =
                 [a, b, c].map(|v| v.to_array().map(|x| if x == 0. { 0 } else { x.to_bits() }));
             for mut line in [[a, b], [b, c], [c, a]] {
@@ -175,6 +185,9 @@ impl Packet {
     }
     #[cfg(feature = "wire")]
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
+        if bytes.len() > 128 * 1024 * 1024 {
+            return Err("wire packet exceeds 128 MiB".into());
+        }
         let m: Self = if let Some(payload) = bytes.strip_prefix(PACKET_V1) {
             wire_options(payload)
                 .deserialize(payload)
@@ -204,6 +217,14 @@ impl Packet {
     }
     // Expand at face boundaries for identical, deterministic vertex lighting and highlight.
     pub fn shaded(&self, selected: Option<u32>) -> Vec<[f32; 6]> {
+        if self
+            .triangles
+            .iter()
+            .flatten()
+            .any(|&i| i as usize >= self.positions.len().min(self.normals.len()))
+        {
+            return vec![];
+        }
         let mut out = Vec::with_capacity(3 * self.faces.len());
         let light = vec3(-0.4, -0.5, 0.8).normalize();
         for (&t, &face) in self.triangles.iter().zip(&self.faces) {
@@ -221,9 +242,18 @@ impl Packet {
         out
     }
     pub fn stress(&self) -> Self {
+        if self.validate().is_err() {
+            return self.clone();
+        }
         let side = (100000. / self.faces.len() as f32).sqrt().ceil() as u32;
         let mut m = self.clone();
-        let stride = 1 + self.faces.iter().max().unwrap();
+        // Diagnostic copies only. Never multiply a large sparse packet
+        // into an unbounded allocation or overflow an arbitrary face key.
+        let copies = (side * side) as usize;
+        if self.positions.len().max(self.edges.len()) > 3_000_000 / copies {
+            return m;
+        }
+        let stride = self.faces.iter().max().unwrap().wrapping_add(1);
         for i in 1..side * side {
             let offset = m.positions.len() as u32;
             let shift = |[x, y, z]: [f32; 3]| {
@@ -240,7 +270,11 @@ impl Packet {
             m.normals.extend(&self.normals);
             m.triangles
                 .extend(self.triangles.iter().map(|t| t.map(|j| j + offset)));
-            m.faces.extend(self.faces.iter().map(|f| f + i * stride));
+            m.faces.extend(
+                self.faces
+                    .iter()
+                    .map(|f| f.wrapping_add(i.wrapping_mul(stride))),
+            );
         }
         m.parts = None;
         m.bounds = bounds(&m.positions);
@@ -287,6 +321,7 @@ impl Packet {
     /// Missing (zero) facet normals are reconstructed from winding.
     pub fn binary_stl(data: &[u8]) -> Result<Self, String> {
         if data.len() < 84
+            || data.len() > 84 + 50 * 1_000_000
             || data.len() as u64
                 != 84 + 50 * u32::from_le_bytes(data[80..84].try_into().unwrap()) as u64
         {
@@ -307,7 +342,9 @@ impl Packet {
             let mut normal = [v[0], v[1], v[2]];
             if normal == [0.; 3] {
                 let [a, b, c] = [3, 6, 9].map(|i| vec3(v[i], v[i + 1], v[i + 2]));
-                normal = (b - a).cross(c - a).normalize().to_array();
+                normal = face_normal([a, b, c])
+                    .ok_or("invalid or degenerate STL facet")?
+                    .to_array();
             }
             for a in v[3..].as_chunks::<3>().0 {
                 p.push([a[0], a[1], a[2]]);
@@ -354,6 +391,26 @@ pub struct Pose {
     pub zoom: f32,
 }
 impl Pose {
+    /// Camera looking from any face, edge or corner of a Z-up orientation cube.
+    pub fn from_direction([x, y, z]: [i8; 3]) -> Option<Self> {
+        if [x, y, z] == [0; 3] || [x, y, z].iter().any(|v| !(-1..=1).contains(v)) {
+            return None;
+        }
+        let [x, y, z] = [x, y, z].map(f32::from);
+        let azimuth = if x == 0. && y == 0. { 0. } else { x.atan2(-y) };
+        Some(Self {
+            yaw: azimuth - 0.48,
+            pitch: z.atan2(x.hypot(y)) - 0.85,
+            ..Default::default()
+        })
+    }
+
+    pub fn is_valid(&self) -> bool {
+        self.yaw.is_finite()
+            && self.pitch.is_finite()
+            && self.pan.iter().all(|v| v.is_finite() && v.abs() <= 1e6)
+            && (-3. ..=3.).contains(&self.zoom)
+    }
     pub fn oriented(orientation: Orientation) -> Self {
         use std::f32::consts::{FRAC_PI_2, FRAC_PI_4};
         let (azimuth, elevation) = match orientation {
@@ -472,7 +529,10 @@ impl Camera {
     }
     pub fn hit(&self, m: &Packet, x: f32, y: f32) -> Option<u32> {
         let (o, d) = self.ray(x, y)?;
-        m.pick(o.into(), d.into())
+        let depth_scale = d.as_dvec3().dot(self.dir.as_dvec3());
+        m.pick_where(o.into(), d.into(), |t| {
+            (self.near as f64..=self.far as f64).contains(&(t * depth_scale))
+        })
     }
 }
 #[cfg(test)]
