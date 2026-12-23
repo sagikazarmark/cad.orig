@@ -17,6 +17,69 @@ try{
   await ready();
   await settle();
   const mode=process.env.REENTRY_MODE??'all';
+  if(mode==='all'||mode==='identity'){
+    const panel=page.locator('section').first();
+    const width=panel.getByRole('button',{name:'Width'});
+    const depth=panel.getByRole('button',{name:'Depth'});
+    const box=await width.boundingBox();
+    await page.evaluate(()=>{
+      window.edits=[];
+      for(const id of [17,18])addEventListener('host-edit-0-'+id,()=>edits.push(id));
+    });
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await page.mouse.down();
+    await page.evaluate(()=>document.querySelector('#remove').click());
+    await width.waitFor({state:'detached'});
+    assert.equal((await depth.boundingBox()).y,box.y);
+    await page.mouse.up();
+    assert.deepEqual(await page.evaluate(()=>edits),[]);
+    await depth.click();
+    assert.deepEqual(await page.evaluate(()=>edits),[18]);
+    console.log('removed dimension did not redirect a held press');
+    await page.reload();await ready();await settle();
+  }
+  if(mode==='all'||mode==='markers'){
+    const marks=page.locator('[data-marker=Measured]');
+    assert.equal(await marks.count(),2);
+    await page.locator('#clip').click();
+    await settle();
+    assert.equal(await marks.count(),0);
+    assert.equal(await page.locator('[data-handle=tx]').count(),2);
+    await page.locator('#clip').click();
+    await settle();
+    assert.equal(await marks.count(),2);
+    console.log('marker clipping and restoration passed');
+  }
+  if(mode==='all'||mode==='pinch'){
+    const cdp=await page.context().newCDPSession(page);
+    const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+    await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+    const rect=await first.boundingBox();
+    const a={id:1,x:Math.round(rect.x+35),y:Math.round(rect.y+50)};
+    const b={id:2,x:a.x+90,y:a.y};
+    await touch('touchStart',[a]);await touch('touchStart',[a,b]);
+    b.x+=30;
+    await touch('touchMove',[a,b]);await settle();
+    const pose=()=>page.evaluate(()=>document.title.split(' ').slice(1).map(Number));
+    const pinched=await pose();
+    assert(pinched[2]>.1);
+    for(const key of ['ArrowRight','Home']){
+      await page.locator('canvas').last().dispatchEvent('keydown',{key});
+      await settle();
+      const before=await pose();
+      if(key==='ArrowRight')assert(Math.abs(before[0]-pinched[0]+.16)<1e-5);
+      else assert.deepEqual(before.slice(2),[0,0,0]);
+      b.x+=20;
+      await touch('touchMove',[a,b]);await settle();
+      const after=await pose();
+      assert.deepEqual(after.slice(0,2),before.slice(0,2));
+      assert(Math.abs(after[2]-before[2]-Math.log((b.x-a.x)/(b.x-20-a.x)))<1e-4);
+      console.log('linked pinch',key,before,after);
+    }
+    await touch('touchCancel',[]);
+    await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+    await page.reload();await ready();await settle();
+  }
   if(mode==='all'||mode==='dimension'){
     const second=page.locator('section').nth(1);
     const width=second.getByRole('button',{name:'Width'});
@@ -233,7 +296,7 @@ try{
   }
   if(!['all','selection'].includes(mode)){
     if(['duplicate','missing'].includes(mode))throw Error('missed injected fault');
-    assert(['begin','move','restart','frames','failure','dimension'].includes(mode));
+    assert(['begin','move','restart','frames','failure','dimension','identity','markers','pinch'].includes(mode));
     assert.deepEqual(errors,[]);
   }else{
     await page.evaluate(()=>{
