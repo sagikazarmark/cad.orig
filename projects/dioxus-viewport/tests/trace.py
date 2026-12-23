@@ -1,0 +1,81 @@
+"""Check a completed Chromium qualification trace. Reject incomplete runs."""
+import json
+import math
+import statistics
+import sys
+
+
+def check(path):
+    with open(path) as file:
+        rows = [json.loads(line) for line in file]
+    first, last = rows[0], rows[-1]
+    assert first["phase"] == "start" and last["phase"] == "complete"
+    mode = first["mode"]
+    assert mode in ("hour", "stress", "motion", "smoke")
+    assert all(r["mode"] == mode and r["gc"] == first["gc"] and not r["late"]
+               and not r["errors"] and len(r["draws"]) == len(r["size"]) == 3
+               and min(r["draws"]) > 0 and min(map(min, r["size"])) > 0
+               and r["wasm"] > 0 and r["adapter"].split("; fallback")[0] ==
+                   first["adapter"].split("; fallback")[0] for r in rows)
+    assert all(a["time"] <= b["time"] for a,b in zip(rows, rows[1:]))
+    issues = []
+    print(mode, "forced GC:", first["gc"], first["adapter"])
+    if mode == "hour":
+        assert last["time"] - first["time"] >= 3600000
+        assert rows[-2]["elapsed"] >= 3600000
+        for i, r in enumerate(rows[1:-1]):
+            assert r["phase"] == ["moving","idle","churn","idle"][i%4] and r["n"] == i+1
+            assert 14990 <= r["time"] - rows[i]["time"] < 30000
+            assert (r["draws"] == rows[i]["draws"]) == (r["phase"] == "idle")
+    if mode in ("motion","smoke"):
+        wheels = [r for r in rows if r["phase"] == "wheel"]
+        assert [r["hz"] for r in wheels] == ([60] if mode == "smoke" else [30,60,120,"irregular","stall"])
+        for r in wheels:
+            rate, events = r["hz"], r["events"]
+            times, left, right = r["times"]
+            assert not left and not right and r["uploadDelta"] == 0
+            assert len(events) == r["n"] == (30 if mode=="smoke" else 900 if rate==120 else 500)
+            assert events[0] <= times[0] and times[-1] <= r["time"]
+            for kind, samples in (("events",events),("CPU submits",times)):
+                dt = sorted(b-a for a,b in zip(samples,samples[1:]))
+                assert min(dt)>=0 and all(map(math.isfinite, dt))
+                p95, p99 = [dt[math.ceil(p*len(dt))-1] for p in (0.95,0.99)]
+                print(rate,kind,len(dt),"median/p95/p99/max ms",
+                      *[round(v,3) for v in (statistics.median(dt),p95,p99,max(dt))])
+                if mode=="motion" and (len(dt)<300 or (rate==60 and p95>33)):
+                    issues.append((rate,kind,"insufficient intervals or p95 miss"))
+            print("net coalesced",len(events)-len(times))
+    if mode in ("stress","smoke"):
+        for phase, target in dict(cancel=1000,loss=100,mount=1000,resize=1000,scene=5000,motion=10000).items():
+            block = [r for r in rows if r["phase"] == phase]
+            assert [r["n"] for r in block] == ([0,4] if mode=="smoke" else list(range(0,target+1,100)))
+            for a,b in zip(block,block[1:]):
+                delta = [y-x for x,y in zip(a["draws"],b["draws"])]
+                assert b["delta"] == delta
+                assert b["uploads"]-a["uploads"] == b["uploadDelta"]
+                if phase=="cancel":
+                    assert delta == [1,1,1]
+                elif phase in ("motion","loss"):
+                    assert delta[0]>=b["n"]-a["n"] and delta[1:]==[0,0]
+                    if phase=="motion":
+                        assert not b["uploadDelta"]
+                else:
+                    assert min(delta) >= b["n"]-a["n"]
+            for name,get in (("JS",lambda r:r["heap"]["usedSize"]), ("wasm",lambda r:r["wasm"]),
+                             ("listeners",lambda r:r["dom"]["jsEventListeners"]),
+                             ("nodes",lambda r:r["dom"]["nodes"])):
+                values = list(map(get,block))
+                print(phase,name,"start/first/last/max",values[0],values[1],values[-1],max(values))
+                if len(values)>=10:
+                    early=statistics.median(values[1:4])
+                    late=statistics.median(values[-3:])
+                    if late>early*1.01 or (name=="listeners" and late>early):
+                        issues.append((phase,name,early,late))
+    if issues:
+        raise SystemExit(f"HOLD: investigate {issues}")
+
+
+if __name__ == "__main__":
+    if not __debug__ or len(sys.argv)!=2:
+        raise SystemExit("use python3 tests/trace.py TRACE without -O")
+    check(sys.argv[1])

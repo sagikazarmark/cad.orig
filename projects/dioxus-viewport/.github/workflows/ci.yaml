@@ -11,7 +11,26 @@ env:
   CARGO_PROFILE_TEST_DEBUG: "0"
   CARGO_INCREMENTAL: "0"
 jobs:
+  feature-matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: ["1.97.0", "stable"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: just@1.59.0
+      - run: rustup toolchain install "${{ matrix.toolchain }}" --profile minimal --target wasm32-unknown-unknown
+      - run: just test-features test doc
+        env:
+          RUSTUP_TOOLCHAIN: ${{ matrix.toolchain }}
   verify:
+    timeout-minutes: 90
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,3 +44,5 @@ jobs:
           tool: just@1.59.0
       - run: just setup-ci
       - run: just check
+      - run: just rehearse
+      - run: just qualify smoke "$RUNNER_TEMP/smoke.jsonl"

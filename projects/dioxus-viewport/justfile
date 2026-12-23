@@ -42,17 +42,14 @@ build-wasm:
     cargo build --locked -p dioxus-viewport --example triangle --target wasm32-unknown-unknown
 
 test-features:
-    #!/bin/sh
-    set -eu
-    log=$(mktemp)
-    trap 'rm -f "$log"' EXIT
-    for crate in dioxus-viewport-wgpu dioxus-viewport; do
-      for features in webgl webgpu webgpu,webgl; do
-        cargo check --locked --target wasm32-unknown-unknown -p "$crate" --no-default-features --features "$features"
-      done
-      if cargo check --locked --target wasm32-unknown-unknown -p "$crate" --no-default-features >"$log" 2>&1; then exit 1; fi
-      grep 'enable webgpu or webgl' "$log"
-    done
+    RUSTDOCFLAGS="-D warnings" python3 tests/matrix.py
+
+qualify mode trace: demo-build browser-deps
+    QUALIFY={{quote(mode)}} TRACE={{quote(trace)}} node tests/browser.mjs
+    python3 tests/trace.py {{quote(trace)}}
+
+verify-trace trace:
+    python3 tests/trace.py {{quote(trace)}}
 
 independence:
     python3 tests/independence.py

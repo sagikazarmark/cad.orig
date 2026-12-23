@@ -5,6 +5,7 @@ import {extname, resolve, sep} from 'node:path';
 import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
 import {instrument, measure} from './measure.mjs';
+import {observe,qualify} from './qualification.mjs';
 
 const root = resolve(process.argv[2] ?? 'demo/dist/public');
 const triangle = process.argv[3] === 'triangle';
@@ -52,9 +53,10 @@ try {
       wasm++;
     }
   });
-  if (!gpu) await page.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
+  if (!gpu) await page.addInitScript(()=>Object.defineProperty(navigator,'gpu',{configurable:true,value:undefined}));
   const benchmark = process.argv[4] === 'measure';
-  if (benchmark) await page.addInitScript(instrument);
+  if (benchmark || process.env.QUALIFY) await page.addInitScript(instrument);
+  if(process.env.QUALIFY)await page.addInitScript(observe);
   const canvas = page.locator('canvas');
   const button = name=>page.getByRole('button',{name,exact:true});
   async function ready() {
@@ -78,10 +80,13 @@ try {
   await page.reload();
   await ready();
   assert.equal(wasm,2);
+  if(process.env.QUALIFY){
+    await qualify(page,process.env.QUALIFY,errors);
+  }else{
   if (benchmark) await measure(page,ready,root,backend);
   // Sample a solid interior pixel away from text, axes and handles.
   if (process.env.SNAPSHOT) await page.screenshot({path:process.env.SNAPSHOT});
-  const image = PNG.sync.read(await canvas.first().screenshot());
+  const image = PNG.sync.read(await canvas.first().screenshot({scale:'css'}));
   let point;
   for (let y=65;y<image.height-65 && !point;y+=4) {
     for (let x=60;x<image.width-60;x+=4) {
@@ -90,8 +95,10 @@ try {
         const p=i+4*(dx+dy*image.width);
         return image.data[p+1]-image.data[p]>55 && image.data[p+2]>120;
       }))) {
-        const ratio=Number(process.env.DPR??1);
-        point={x:x/ratio,y:y/ratio}; break;
+        if(await canvas.first().evaluate((c,[x,y])=>{
+          const b=c.getBoundingClientRect();
+          return document.elementFromPoint(b.x+x,b.y+y)===c;
+        },[x,y])){point={x,y};break;}
       }
     }
   }
@@ -250,6 +257,7 @@ try {
       assert(!before.equals(await canvas.last().screenshot()));
       await button('Reset cameras').click();
     }
+  }
   }
   assert.deepEqual(errors,[]);
   console.log(browser.version(), triangle?'triangle':`demo ${backend}`,gpu?'WebGPU':'WebGL2','reload and local-only checks passed');

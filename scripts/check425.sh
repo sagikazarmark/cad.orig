@@ -24,6 +24,7 @@ case "$1" in
       exec just check
     fi
     mkdir -p "$stage/consumer/src"
+    cp rust-toolchain.toml "$stage/consumer/"
     cp crates/dioxus-viewport/examples/triangle.rs "$stage/consumer/src/main.rs"
     npm ci --ignore-scripts --no-audit --no-fund
     cd "$stage/consumer"
