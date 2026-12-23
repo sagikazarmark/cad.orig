@@ -108,6 +108,13 @@ try {
     await page.waitForFunction(()=>document.querySelector('output').textContent.includes('Face'));
     const selected=await page.locator('output').innerText();
     const first=canvas.first();
+    const box=await first.boundingBox();
+    await page.mouse.move(box.x+point.x,box.y+point.y);
+    await page.mouse.down();
+    await first.evaluate(c=>c.parentNode.style.transform='translateX(110%)');
+    await page.mouse.up();
+    await first.evaluate(c=>c.parentNode.style.transform='');
+    assert.equal(await page.locator('output').innerText(),selected);
     await first.click({button:'right',position:{x:6,y:6},force:true});
     await first.click({modifiers:['Shift'],position:{x:6,y:6},force:true});
     assert.equal(await page.locator('output').innerText(),selected);

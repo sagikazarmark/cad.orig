@@ -139,6 +139,8 @@ impl Surface {
 
 struct Drag {
     scene: Weak<Scene>,
+    press: Option<Screen>,
+    origin: [f64; 2],
     id: i32,
     x: f32,
     y: f32,
@@ -683,7 +685,9 @@ pub fn Viewport(
                     if !ev.is_primary() || ev.ctrl_key() || ev.meta_key() || ev.alt_key() {return;}
                     if let Some(s) = &*surface.peek() && let Some(shown) = &s.geometry {
                         if s.canvas.set_pointer_capture(ev.pointer_id()).is_err() || !s.canvas.has_pointer_capture(ev.pointer_id()) { return; }
+                        let rect=s.canvas.get_bounding_client_rect();
                         drag.set(Some(Drag { scene: Rc::downgrade(&shown.0),
+                            press:*screen.peek(),origin:[rect.left(),rect.top()],
                             start:[ev.client_x() as f32,ev.client_y() as f32],touch,second:None,pinch:None,canvas:s.canvas.clone(),
                             id: ev.pointer_id(), x: ev.client_x() as f32,
                             y: ev.client_y() as f32, distance: 0., pan: ev.shift_key() || ev.button()!=0 }));
@@ -730,7 +734,8 @@ pub fn Viewport(
                         && s.geometry.as_ref() == Some(&mesh)
                         && d.scene.upgrade().is_some_and(|scene| Rc::ptr_eq(&scene, &mesh.0)) {
                         let rect = s.canvas.get_bounding_client_rect();
-                        if drawn.size != [rect.width(),rect.height()] || *screen.peek()!=Some(drawn) {return;}
+                        if d.press!=Some(drawn) || d.origin!=[rect.left(),rect.top()]
+                            || drawn.size != [rect.width(),rect.height()] || *screen.peek()!=Some(drawn) {return;}
                         let x = (f64::from(ev.client_x()) - rect.left()) / rect.width();
                         let y = (f64::from(ev.client_y()) - rect.top()) / rect.height();
                         let t = now();

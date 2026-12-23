@@ -23,6 +23,9 @@ def check(path):
     for r in rows:
         assert all(r[key]==first[key] for key in ("schema","browser","flags","revision","bundle","dpr"))
         assert r["visibility"]=="visible" and r["retainedTimes"]==1
+        assert r["browser"] and r["errors"]==[] and 0<r["dpr"]<=10 and r["created"]>=3
+        assert all(len(pair)==2 and all(type(v) is int for v in pair) for pair in r["size"])
+        assert all(r["heap"][key]>0 for key in ("usedSize","backingStorageSize","embedderHeapUsedSize"))
         assert r["dom"]["documents"]==1 and type(r["gc"]) is bool
         assert all(type(v) is int and v>=0 for v in [r["n"],r["created"],r["uploads"],r["late"],
             r["wasm"],*r["draws"],*r["dom"].values(),*r["heap"].values()])
@@ -67,7 +70,8 @@ def check(path):
             values=[get(r) for r in rows if r["phase"]=="idle"]
             early,late=statistics.median(values[:10]),statistics.median(values[-10:])
             print("hour idle",field,early,late,max(values))
-            if late>early*1.01 or (field in ("nodes","listeners","wasm") and late>early):
+            if (max(late,values[-1])>early*1.01
+                    or (field in ("nodes","listeners","wasm") and max(late,values[-1])>early)):
                 issues.append(("hour",field,early,late))
     else:
         expected=["start"]+["wheel"]*{"motion":5,"smoke":1,"stress":0}[mode]
@@ -84,6 +88,7 @@ def check(path):
             times, left, right = r["times"]
             assert not left and not right and r["uploadDelta"] == 0
             assert r["uploadsBefore"]==r["uploads"]==prev["uploads"]
+            assert r["created"]==first["created"]
             assert len(times)>5 and len(r["baseline"])==3
             assert all(a<=b for a,b in zip(prev["draws"],r["baseline"]))
             assert [a-b for a,b in zip(r["draws"],r["baseline"])]==[len(times),0,0]
@@ -92,7 +97,11 @@ def check(path):
             assert times[0]-events[0]<150
             assert events[-1]<=times[-1] and times[-1]-events[-1]<1000
             if rate=="stall":
-                assert events[180]-events[179]>=200
+                assert 200<=events[180]-events[179]<=400
+                assert abs(1000*(len(events)-1)/(events[-1]-events[0]-250)-60)<6
+                for series in (events,times):
+                    gaps=[(a,b) for a,b in zip(series,series[1:]) if b-a>150]
+                    assert len(gaps)==1 and gaps[0][0]<events[179]+150 and gaps[0][1]>=events[180]
             elif rate=="irregular":
                 gaps=[b-a for a,b in zip(events,events[1:])]
                 assert all(abs(statistics.median(gaps[i::4])-expected)<5
@@ -123,7 +132,7 @@ def check(path):
                 assert b["delta"] == delta
                 assert b["uploads"]-a["uploads"] == b["uploadDelta"]
                 expected={"cancel":3,"loss":1,"mount":3}.get(phase,0)
-                assert (b["uploadDelta"]>0)==(expected>0)
+                assert b["uploadDelta"]==9*(b["created"]-a["created"])
                 assert b["created"]-a["created"] == expected*(1 if phase=="cancel" else b["n"]-a["n"])
                 if phase=="cancel":
                     assert delta == [1,1,1]
@@ -145,6 +154,8 @@ def check(path):
                         issues.append((phase,name,"growth since start",values[0],values[-1]))
                     early=statistics.median(values[1:4])
                     late=statistics.median(values[-3:])
+                    if values[-1]>early*1.01:
+                        issues.append((phase,name,"endpoint",early,values[-1]))
                     if late>early*1.01 or (name=="listeners" and late>early):
                         issues.append((phase,name,early,late))
     if issues:
