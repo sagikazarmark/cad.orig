@@ -44,6 +44,7 @@ pub(super) fn ghost(screen: Screen, scene: &crate::Scene) -> Element {
 
 pub(super) fn annotations(
     screen: Screen,
+    current: Signal<Option<Screen>>,
     grid: Option<crate::Plane>,
     dimensions: &[crate::Dimension],
     edit: Option<EventHandler<u32>>,
@@ -124,7 +125,14 @@ pub(super) fn annotations(
             div{style:"position:absolute;right:0;top:24px;width:{panel_width}px;max-height:calc(100% - 24px);overflow:auto;z-index:1",
                 onwheel:move |event|event.stop_propagation(),
                 for (id,label) in marks.iter().filter(|(d,..)|d.editable).map(|(d,..)|(d.id,d.label.clone())){
-                    button{r#type:"button",style:"box-sizing:border-box;display:block;width:100%;height:36px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:{INK};color:white;padding:3px;border:1px solid white;outline-offset:-3px",title:"{label}",onclick:move |_|report.call(id),"{label}"}
+                    button{r#type:"button",style:"box-sizing:border-box;display:block;width:100%;height:36px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:{INK};color:white;padding:3px;border:1px solid white;outline-offset:-3px",title:"{label}",
+                        onclick:move |_| {
+                            // A failed draw clears the screen before the DOM
+                            // removes the old edit buttons.
+                            if *current.peek()==Some(screen) { report.call(id); }
+                        },
+                        "{label}"
+                    }
                 }
             }
         }

@@ -861,7 +861,7 @@ pub fn Viewport(
             if let Some(drawn) = drawn {
                 if appearance.clip_z.is_none(){
                     if let Some(ref context)=ghost { {overlay::ghost(drawn, &context.0)} }
-                    {overlay::annotations(drawn, grid, &dimensions, ondimension.filter(|_|!locked && !inspection_only))}
+                    {overlay::annotations(drawn, screen, grid, &dimensions, ondimension.filter(|_|!locked && !inspection_only))}
                 }
                 {overlay::render(drawn, gizmo, &markers, start)}
             }
