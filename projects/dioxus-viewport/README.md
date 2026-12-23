@@ -94,7 +94,9 @@ and sharp creases. Enable `stl` for `Mesh::binary_stl`.
   expect foreshortening. Host labels and lines overlay the solids.
 - Supply `dimensions: Vec<Dimension>` in world coordinates. `estimate`
   labels the distance between two mesh hits as approximate. Only editable
-  labels with `ondimension` accept clicks, forwarding the host's ID. Validate
+  labels with `ondimension` accept clicks, forwarding the host's ID. Use
+  unique, stable IDs. Allocate a new ID when an edit target changes or
+  remount the viewport when replacing a model that reuses IDs. Validate
   the model revision before editing. Subscribe to `onhover` only if needed:
   it performs synchronous picking. Pointer capture, an unusable pick or a
   change in display scale can report `None`. In a linked host, clear only
@@ -103,7 +105,8 @@ and sharp creases. Enable `stl` for `Mesh::binary_stl`.
   `ghost` draws up to 4096 explicit feature edges from visible context
   bodies as a dashed x-ray overlay. It cannot affect bounds, picking, depth,
   shadows, the model or exports. Section clipping suppresses context and
-  annotations. Keep a separate authoritative scene for export and undo.
+  annotations, including passive markers. Transform handles remain available.
+  Keep a separate authoritative scene for export and undo.
 - Build `Body::new(shared_arc, InstanceId(i), PartId(p))` for each copy.
   IDs are unsigned integers; instances must be unique. Keep mesh revision,
   part and face keys meaningful within a selection lifetime and clear

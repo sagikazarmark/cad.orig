@@ -547,6 +547,8 @@ try {
       for (const name of ['Legacy','Light only','Key shadows','Scale only','AA only','Fast','High']) {
         await button(name).click();
         await page.waitForTimeout(300);
+        assert.deepEqual(await canvas.evaluateAll(cs=>cs.map(c=>c.getAttribute('aria-label').split('.')[0])),
+          ['Classic view',`Comparison: ${name}`]);
         const [left,right]=await Promise.all([0,1].map(i=>canvas.nth(i).screenshot(
           process.env.CROPS?{path:`${process.env.CROPS}/${name}-${i}.png`}:{})));
         assert.equal(left.equals(right),name==='Legacy',name);

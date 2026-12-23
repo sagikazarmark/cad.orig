@@ -119,6 +119,7 @@ pub fn Compare() -> Element {
             for (i,appearance) in [base,candidate].into_iter().enumerate(){
                 section{key:"{i}",style:"grid-area:auto",
                     Viewport{mesh:mesh.clone(),camera,selection,appearance,show_edges:edges(),
+                        label:if i==0{"Classic view".to_owned()}else{format!("Comparison: {}",preset())},
                         onframe:move |f:Frame|{
                             let mut text=readings[i];
                             text.set(format!("{}×{} · {}× AA · {:.1} MiB · {:.2} ms CPU submit",f.pixels[0],f.pixels[1],f.samples,f.targets.bytes as f64/1048576.,f.submit_ms));

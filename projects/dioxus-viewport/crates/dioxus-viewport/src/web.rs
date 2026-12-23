@@ -154,6 +154,24 @@ impl Surface {
     }
 }
 
+struct Pinch {
+    base: Pose,
+    applied: Pose,
+    sum: [f32; 2],
+    span: f32,
+}
+
+impl Pinch {
+    fn new(pose: Pose, x: f32, y: f32, sx: f32, sy: f32) -> Self {
+        Self {
+            base: pose,
+            applied: pose,
+            sum: [x + sx, y + sy],
+            span: (x - sx).hypot(y - sy),
+        }
+    }
+}
+
 struct Drag {
     scene: Weak<Scene>,
     press: Option<Screen>,
@@ -165,7 +183,7 @@ struct Drag {
     pan: bool,
     touch: bool,
     second: Option<(i32, f32, f32)>,
-    pinch: Option<(Pose, f32, f32, f32)>,
+    pinch: Option<Pinch>,
     start: [f32; 2],
     canvas: HtmlCanvasElement,
 }
@@ -190,7 +208,7 @@ impl Drag {
             && self.canvas.has_pointer_capture(id)
         {
             let (x, y) = (ev.client_x() as f32, ev.client_y() as f32);
-            self.pinch = Some((pose, self.x + x, self.y + y, (self.x - x).hypot(self.y - y)));
+            self.pinch = Some(Pinch::new(pose, self.x, self.y, x, y));
             self.second = Some((id, x, y));
             self.distance = 4.;
         }
@@ -205,6 +223,14 @@ impl Drag {
         let aspect = rect.width() as f32 / h;
         let (x, y) = (ev.client_x() as f32, ev.client_y() as f32);
         if let Some((id, sx, sy)) = &mut self.second {
+            let Some(pinch) = &mut self.pinch else {
+                return;
+            };
+            // A linked view or the host can move/reset the camera during
+            // capture. Start from that pose and the previous contact pair.
+            if pinch.applied != *pose {
+                *pinch = Pinch::new(*pose, self.x, self.y, *sx, *sy);
+            }
             if *id == ev.pointer_id() {
                 (*sx, *sy) = (x, y);
             } else if ev.pointer_id() == self.id {
@@ -212,15 +238,14 @@ impl Drag {
             } else {
                 return;
             };
-            let Some((base, cx, cy, old)) = self.pinch else {
-                return;
-            };
-            *pose = base;
+            let [cx, cy] = pinch.sum;
+            *pose = pinch.base;
             let (dx, dy) = (self.x + *sx - cx, self.y + *sy - cy);
             let next = (self.x - *sx).hypot(self.y - *sy);
             pose.drag(dx / (2. * h), dy / (2. * h), aspect, true);
             // Crossing contacts must not restore the starting zoom.
-            pose.wheel(-1000. * (next.max(1.) / old.max(1.)).ln());
+            pose.wheel(-1000. * (next.max(1.) / pinch.span.max(1.)).ln());
+            pinch.applied = *pose;
         } else if ev.pointer_id() == self.id {
             let (dx, dy) = (x - self.x, y - self.y);
             let pending = self.distance < 4.;
@@ -863,7 +888,7 @@ pub fn Viewport(
                     if let Some(ref context)=ghost { {overlay::ghost(drawn, &context.0)} }
                     {overlay::annotations(drawn, screen, grid, &dimensions, ondimension.filter(|_|!locked && !inspection_only))}
                 }
-                {overlay::render(drawn, gizmo, &markers, start)}
+                {overlay::render(drawn, gizmo, if appearance.clip_z.is_none() { &markers } else { &[] }, start)}
             }
             if show_axes && ready() {
                 svg { view_box:"0 0 100 100", style:"position:absolute;bottom:4px;left:4px;width:90px;pointer-events:none",
