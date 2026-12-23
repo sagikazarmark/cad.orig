@@ -91,6 +91,18 @@ fn app() -> Element {
     let mut hover = use_signal(|| None::<Hit>);
     let mut anchor = use_signal(|| None::<[f64; 3]>);
     let mut undo = use_signal(|| None::<Geometry>);
+    let mut isolate = use_signal(|| false);
+    let mut context = use_signal(|| false);
+    let isolated = use_memo(move || {
+        if !isolate() {
+            return None;
+        }
+        let [a, b]: [Body; 2] = mesh().0.bodies().to_vec().try_into().ok()?;
+        Some((
+            Geometry::from(Scene::new(vec![a]).ok()?),
+            Geometry::from(Scene::new(vec![b]).ok()?),
+        ))
+    });
     let mut views = PRESETS.map(|orientation| use_signal(|| Pose::oriented(orientation)));
     let backends = PRESETS.map(|_| use_signal(String::new));
     let locked = start.read().is_some();
@@ -108,6 +120,7 @@ fn app() -> Element {
     );
     let mut update = move |result: Result<Geometry, String>| match result {
         Ok(next) => {
+            isolate.set(false);
             anchor.set(None);
             undo.set(None);
             hover.set(None);
@@ -180,12 +193,16 @@ fn app() -> Element {
                 button { aria_pressed: whole(), onclick: move |_| whole.toggle(), "Whole copy" }
                 button { aria_pressed: snap(), disabled: busy, onclick: move |_| snap.toggle(), "Snap" }
                 button { disabled: busy, onclick: move |_| epoch += 1, "Remount" }
-                button { disabled:busy,aria_pressed:tools(),onclick:move |_|tools.toggle(),"View tools" }
+                button { disabled:busy,aria_pressed:tools(),onclick:move |_|{isolate.set(false);tools.toggle();},"View tools" }
             }
             if tools(){
                 nav{aria_label:"Camera and measurement",
                     OrientationCube{camera:views[0],disabled:busy}
                     button{disabled:busy,aria_pressed:perspective(),onclick:move |_|perspective.toggle(),"Perspective"}
+                    button{disabled:busy,aria_pressed:isolate(),onclick:move |_|{
+                        selection.set(None);hover.set(None);anchor.set(None);isolate.toggle();
+                    },"Isolate first copy"}
+                    button{disabled:busy||!isolate(),aria_pressed:context(),onclick:move |_|context.toggle(),"Ghost second copy"}
                     for plane in [Plane::XY,Plane::XZ,Plane::YZ] {
                         button{disabled:busy,aria_pressed:grid()==Some(plane),onclick:move |_|{
                             let next=if grid()==Some(plane){None}else{Some(plane)};
@@ -203,10 +220,10 @@ fn app() -> Element {
                         },"Move +1 mm "{["X","Y","Z"][axis]}}
                     }
                     for (i,b) in mesh.read().0.bodies().iter().enumerate(){
-                        button{disabled:busy,onclick:move |_|{
+                        button{disabled:busy||isolate(),onclick:move |_|{
                             let current=mesh();
                             let b=&current.0.bodies()[i];
-                            let camera=views[0]().view(&current.0,1.,Projection::Orthographic);
+                            let camera=views[0]().view(&current.0,1.,if perspective(){Projection::Perspective}else{Projection::Orthographic});
                             // Select via the same geometric query used by the canvas.
                             let p=Vec3::from(b.translation);
                             let ndc=glam::Mat4::from_cols_array(&camera.matrix).project_point3(p);
@@ -229,7 +246,8 @@ fn app() -> Element {
                                 anchor().zip(selection()).and_then(|(p,h)|Dimension::estimate(0,[p,h.position.map(f64::from)])).into_iter().collect()
                             }else{vec![]},
                             appearance:dioxus_viewport::Appearance{views:3,lights:studio().then_some([0.35,0.55,0.22,0.19]),..Default::default()},
-                            mesh: mesh(), camera: views[i], selection,
+                            mesh: isolated().map_or_else(||mesh(),|pair|pair.0), camera: views[i], selection,
+                            ghost: isolated().filter(|_|context()).map(|pair|pair.1),
                             onready: move |info| {
                                 let mut backend = backends[i];
                                 backend.set(info);

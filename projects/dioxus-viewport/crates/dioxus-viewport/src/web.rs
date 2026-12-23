@@ -311,6 +311,9 @@ pub fn Viewport(
     onmanipulate: Option<EventHandler<Manipulation>>,
     #[props(default)] markers: Vec<Marker>,
     grid: Option<crate::Plane>,
+    /// X-ray context. Only explicit feature edges are drawn. Never affects
+    /// fit, selection or the solid pass. Suppressed during clipping.
+    ghost: Option<Geometry>,
     #[props(default)] dimensions: Vec<crate::Dimension>,
     ondimension: Option<EventHandler<u32>>,
     /// Set on all linked views from Begin through End/Cancel. Holds the last
@@ -534,9 +537,14 @@ pub fn Viewport(
             drag.set(None);
         }
     };
+    let scene_id = Rc::as_ptr(&mesh.0);
     let start = move |ev: Pointer, axis: usize, rotation: bool, frame: Projected| {
         if !*ready.peek()
             || locked
+            || latest.peek().is_some()
+            || ev.ctrl_key()
+            || ev.meta_key()
+            || ev.alt_key()
             || ev.button() != 0
             || !ev.is_primary()
             || active.peek().is_some()
@@ -548,7 +556,11 @@ pub fn Viewport(
             (&*surface.peek(), onmanipulate, gizmo, drawn)
         {
             let rect = s.canvas.get_bounding_client_rect();
-            if drawn.size == [rect.width(), rect.height()]
+            if s.geometry
+                .as_ref()
+                .is_some_and(|g| Rc::as_ptr(&g.0) == scene_id)
+                && *screen.peek() == Some(drawn)
+                && drawn.size == [rect.width(), rect.height()]
                 && let Some(g) =
                     Gesture::start(frame, axis, rotation, gizmo.snap, pointer(&ev, &rect))
             {
@@ -699,7 +711,10 @@ pub fn Viewport(
             }
             }
             if let Some(drawn) = drawn {
-                {overlay::annotations(drawn, grid, &dimensions, ondimension.filter(|_|!locked))}
+                if appearance.clip_z.is_none(){
+                    if let Some(ref context)=ghost { {overlay::ghost(drawn, &context.0)} }
+                    {overlay::annotations(drawn, grid, &dimensions, ondimension.filter(|_|!locked && !inspection_only))}
+                }
                 {overlay::render(drawn, gizmo, &markers, start)}
             }
             if show_axes && ready() {

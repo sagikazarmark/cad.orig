@@ -172,6 +172,31 @@ try {
       assert.equal(await pivot.innerText(),valid);
     }
     await button('Sample').click();
+    await button('View tools').click();
+    const directions=page.getByRole('combobox');
+    for(let i=0;i<26;i++){
+      await directions.selectOption(String(i));
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+      assert.equal(await directions.inputValue(),String(i));
+    }
+    await button('Grid XY').click();
+    await main.getByText(/^XY ·/).waitFor();
+    await button('Perspective').click();
+    await button('Isolate first copy').click();
+    await button('Ghost second copy').click();
+    await main.getByText('X-ray context',{exact:true}).waitFor();
+    assert(await main.locator('path[stroke-dasharray="5 4"]').evaluate(p=>p.getTotalLength()>0));
+    await button('Isolate first copy').click();
+    await button('Perspective').click();
+    await button('Isometric').click();
+    await button('Pick at pivot 1').click();
+    await button('Set mesh anchor').click();
+    await button('Pick at pivot 2').click();
+    await main.getByText(/mm \(mesh\)/).waitFor();
+    await button('Move +1 mm X').click();
+    await button('Undo move').click();
+    await button('View tools').click();
+    await button('Sample').click();
     // A real loss on a live surface must reach the shared host. Remount all
     // views and verify that the two remaining live contexts are freed too.
     const lose=()=>canvas.first().evaluate((c,gpu)=>gpu?

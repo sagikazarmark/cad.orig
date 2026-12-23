@@ -6,6 +6,42 @@ const COLORS: [&str; 3] = ["#ff887d", "#9adf8d", "#7bc4ff"];
 const INK: &str = "#122334";
 const LETTERS: [&str; 3] = ["X", "Y", "Z"];
 
+pub(super) fn ghost(screen: Screen, scene: &crate::Scene) -> Element {
+    let [width, height] = screen.size;
+    let mut path = String::new();
+    let mut limited = false;
+    let mut remaining = 4096;
+    'bodies: for body in scene.bodies().iter().filter(|b| b.visible) {
+        let project = |p: [f32; 3]| {
+            let world = std::array::from_fn(|i| {
+                f64::from(body.translation[i])
+                    + (0..3)
+                        .map(|j| f64::from(p[j]) * f64::from(body.rotation[j][i]))
+                        .sum::<f64>()
+            });
+            Projected::new(screen.camera, screen.size, world, [[0.; 3]; 3]).map(|p| p.center)
+        };
+        for &[a, b] in &body.mesh.edges {
+            if remaining == 0 {
+                limited = true;
+                break 'bodies;
+            }
+            remaining -= 1;
+            if let (Some([x, y]), Some([u, v])) = (project(a), project(b)) {
+                let _ = write!(path, "M{x:.2},{y:.2}L{u:.2},{v:.2}");
+            }
+        }
+    }
+    rsx! {
+        svg{view_box:"0 0 {width} {height}",style:"position:absolute;inset:0;width:100%;height:100%;pointer-events:none","aria-hidden":"true",
+            path{d:path,stroke:"#ffc4ff",stroke_width:1.75,stroke_dasharray:"5 4",fill:"none"}
+        }
+        span{style:"position:absolute;bottom:4px;right:4px;background:{INK};color:#ffc4ff;pointer-events:none",
+            "X-ray context" if limited {" · first 4096 edges"} else if remaining==4096 {" · no edges"}
+        }
+    }
+}
+
 pub(super) fn annotations(
     screen: Screen,
     grid: Option<crate::Plane>,
@@ -17,10 +53,20 @@ pub(super) fn annotations(
         return rsx! {};
     }
     let [width, height] = screen.size;
-    let point = |p| Projected::new(screen.camera, screen.size, p, [[0.; 3]; 3]).map(|p| p.center);
+    let point = |p| {
+        Projected::new(screen.camera, screen.size, p, [[0.; 3]; 3])
+            .map(|p| p.center)
+            .filter(|p| p.iter().all(|x| x.is_finite()))
+    };
     let marks = dimensions
         .iter()
-        .filter_map(|d| Some((d, point(d.anchors[0])?, point(d.anchors[1])?)))
+        .filter_map(|d| {
+            let a = point(d.anchors[0])?;
+            let b = point(d.anchors[1])?;
+            ((0.0..=2. * width).contains(&(a[0] + b[0]))
+                && (0.0..=2. * height).contains(&(a[1] + b[1])))
+            .then_some((d, a, b))
+        })
         .collect::<Vec<_>>();
     let mut path = String::new();
     let mut caption = String::new();

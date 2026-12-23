@@ -1,5 +1,5 @@
 //! A Dioxus Web host. Scene identity controls uploads; each mount owns its surface.
-pub use dioxus_viewport_core::render::{Appearance, Counters, Metrics, Writes};
+pub use dioxus_viewport_core::render::{Appearance, Counters, Metrics, Targets, Writes};
 mod controls;
 mod pacing;
 pub use controls::*;
