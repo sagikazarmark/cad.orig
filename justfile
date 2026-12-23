@@ -211,6 +211,9 @@ virtual-display stage:
 profile-viewport:
     sh scripts/probe425.sh
 
+viewport-parity:
+    python3 scripts/parity646.py
+
 viewport-workflows:
     actionlint .github/workflows/viewport.yaml projects/dioxus-viewport/.github/workflows/*.yaml
 

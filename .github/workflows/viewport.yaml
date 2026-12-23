@@ -3,6 +3,10 @@ on:
   pull_request:
     paths: &paths
       - projects/dioxus-viewport/**
+      - crates/dioxus-viewport/**
+      - crates/preview/**
+      - crates/view-wgpu/**
+      - scripts/*646.*
       - scripts/*425.*
       - docs/m4.25/evidence/**
       - justfile
@@ -17,6 +21,7 @@ env:
   CARGO_INCREMENTAL: "0"
 jobs:
   verify:
+    timeout-minutes: 100
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,8 +34,11 @@ jobs:
         with:
           tool: just@1.59.0,actionlint@1.7.12
       - run: just viewport-workflows
+      - run: just viewport-parity
       - run: just summary
       - run: just setup-ci
         working-directory: projects/dioxus-viewport
       - run: just standalone
       - run: just external-consumer
+      - run: just rehearse
+        working-directory: projects/dioxus-viewport
