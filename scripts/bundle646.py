@@ -2,6 +2,7 @@
 import hashlib
 import io
 import json
+import math
 from pathlib import Path
 import re
 import stat
@@ -11,7 +12,7 @@ import tempfile
 import tomllib
 import zipfile
 
-from orbit646 import compare as compare_orbit
+from orbit646 import audit as audit_orbit, compare as compare_orbit
 import memory646
 import history646
 
@@ -302,6 +303,55 @@ def check_inventory(files):
                               ("windows-link","0.101.0")}
 
 
+def check_display(files):
+    """Recompute the constrained fixture and preserve the original headed failure."""
+    prefix=f"logs/r{RELEASE}-"
+    for probe in ("layout","contexts","density"):
+        hashes={path:sha for sha,path in (line.split() for line in
+                files[prefix+probe+"-source"].decode().splitlines())}
+        assert set(hashes)=={"scripts/browser05.mjs",f"scripts/{probe}646.mjs"}
+        assert all(digest(files[path])==sha for path,sha in hashes.items())
+    assert [row.split()[1:] for row in files[prefix+"serial"].decode().splitlines()[:2]]==[
+        ["density","start"],["density","0"]]
+    rows=list(map(json.loads,files[prefix+"density"].splitlines()))
+    assert len({(r["browser"],r["adapter"],tuple(r["css"])) for r in rows})==1
+    settings=[("High",1.25,4),("Fast",.65,1),("Scale only",1.25,1),("AA only",1,4),("High",1.25,4)]
+    expected=[(dpr,*setting) for dpr in (2.25,3) for setting in settings]
+    for r,(dpr,preset,scale,samples) in zip(rows,expected,strict=True):
+        assert (r["preset"],r["samples"],r["dpr"])==(preset,samples,dpr)
+        assert r["label"].startswith(f"Comparison: {preset}.")
+        requested=[math.floor(x*dpr*scale+.5) for x in r["css"]]
+        assert len(requested)==2 and 0<min(requested)<=max(requested)<=4096
+        bpp=36 if samples==4 else 8
+        limit=min(6_000_000 if samples==4 else 4_000_000,80*1024**2//bpp)
+        factor=min(1,math.sqrt(limit/math.prod(requested)))
+        pixels=[math.floor(x*factor) for x in requested]
+        if preset=="High":
+            assert factor<1
+        assert requested==r["requested"] and pixels==r["expected"]==r["pixels"]
+        assert math.prod(pixels)*bpp==r["bytes"]<=80*1024**2
+        assert f'{pixels[0]}×{pixels[1]} · {samples}× AA · {r["bytes"]/1024**2:.1f} MiB' in r["report"]
+    codes={name:status for _,name,status in (line.split() for line in
+           files[prefix+"runs"].decode().splitlines())}
+    for stage,backend in (("headed","wgpu"),("headed-reference","three-d")):
+        body=files[prefix+stage].decode()
+        data,=[json.loads(line) for line in body.splitlines() if line.startswith('{"backend"')]
+        assert data["backend"]==backend and data["headed"] is True
+        assert data["visible"] is True and data["focused"] is True
+        assert data["losses"]==[] and data["uploadDelta"]==0 and abs(1-data["dpr"])<1e-6
+        assert data["adapter"]==rows[0]["adapter"] and "headed Chromium "+rows[0]["browser"] in body
+        held,demand=audit_orbit(data)
+        assert not held
+        complete=f"demo {backend} WebGL2 reload and local-only checks passed"
+        if stage=="headed":
+            assert codes[f"r{RELEASE}-{stage}"]=="1" and complete not in body
+            assert "at changeScale" in body and "1.750000037252903" in body and "false, 1.75 ]" in body
+        else:
+            assert codes[f"r{RELEASE}-{stage}"]=="0" and complete in body
+        print(stage,"intervals",data["activeIntervals"],"p95",data["activeP95"],
+              "demand",dict(demand),"tour exit",codes[f"r{RELEASE}-{stage}"])
+
+
 def check_diagnostics(files):
     """Keep control results separate from the decision to release."""
     prefix=f"logs/r{RELEASE}-"
@@ -511,6 +561,7 @@ def check(files):
             archives.update(check_packages(files,updated,version,prefix))
             assert f"timed{version}/identity" in files and f"paired{version}/runs" in files
             check_diagnostics(files)
+            check_display(files)
             history646.check(files.__getitem__,version)
     for version in (7,10,11):
         for client in ("linked","triangle"):
