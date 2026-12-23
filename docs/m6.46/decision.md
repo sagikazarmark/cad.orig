@@ -514,6 +514,46 @@ restore cycles, median +1,824 per two cycles, 29/30 positive. Keys ended
 472 bytes lower. Idle, plain canvases, plain GL and edges ended unchanged.
 These observations leave allocation ownership open.
 
+The reload control completed the same 19,100 operations in 613.633 s.
+Its final draws, contexts and buffer calls matched both fresh-navigation
+runs. Five samples had six documents through cancellation 300. The other
+193 had one. Nodes and listeners peaked at 14,025 and 10,102 and ended at
+618 and 45. Resize JS and embedder medians grew 6.411% and 93.080%;
+placement grew 6.605% and 53.277%. The subsequent motion phase fell
+8.544% and 44.816%. Extra documents also occurred with fresh navigation.
+The timing of collection affects these observations; the reload trial
+does not identify the retaining objects.
+
+The hour covered 99.593% of 3,614.726 seconds in 240 activity windows.
+All 60 restorations submitted once on each view. All 27,112 camera
+commands submitted on the main view only. Each of 3,600 edge toggles
+submitted exactly once on all three views, and the 120 idle windows had
+zero submissions. Totals were 30,774 / 3,662 / 3,662 including startup.
+There were three contexts, 27 buffer calls, one document and 58 listeners
+throughout. WASM grew one 65,536-byte page at window 7 (churn) and held
+at 2,228,224 bytes for the remaining 235 samples including that window.
+
+|Hour sample, first/last five medians|JS change|Embedder bytes|Embedder change|Backing change|
+|---|---:|---:|---:|---:|
+|After restoring the views|−0.411%|782,600 → 829,928|+6.048%|−0.066%|
+|Idle after motion|−0.495%|781,256 → 828,584|+6.058%|−0.051%|
+|Idle after edge toggles|−0.498%|780,400 → 828,584|+6.174%|−0.068%|
+
+Embedder usage increased across every measured restore boundary (59/59,
+median +2,256 bytes). The median change during subsequent motion was
+−1,344 bytes. Neither idle phase had any positive delta. Between
+successive post-churn idle samples, 57/59 rose and 39/59 grew by exactly
+912 bytes. Keep the memory gate **HOLD** pending attribution.
+
+All 18 timed stages have terminal receipts. Both orbit measurements
+and three trace checks returned 1; the other 13 stages returned 0.
+Verified five trace hashes, twelve asset hashes and five collector
+hashes. The separate reload SHA-256 is
+`4069060b11df6d65c1c17914844845d472fb6afe33b4a5fb97be1697a91fd833`.
+The checker at `a8fb34c` accepted smoke and wheel motion and held forced
+stress, natural stress, hour and reload under their original `b0baae7`
+identity. These runs precede the camera scheduling changes.
+
 ### Revised facade and evidence checks
 
 `2d4eef3` and `ab961aa` changed the shared `web.rs` in both trees.
