@@ -118,7 +118,7 @@ export async function qualify(page,mode,errors,root){
   }
   if(mode==='hour'){
     const started=Date.now();
-    for(let i=0;Date.now()-started<3600000 || i%2;i++){
+    for(let i=0;i<60*4;i++){
       const phase=['moving','idle','churn','idle'][i%4];
       const restore={};
       if(i%4===0){
@@ -138,15 +138,20 @@ export async function qualify(page,mode,errors,root){
       if(phase==='moving')restore.afterRestore=before;
       const activity=await page.evaluate(async phase=>{
         const start=performance.now(),end=start+15000;
-        let actions=0;
+        let actions=0,previous=start,lastActionMs=0,maxGapMs=0;
         while(performance.now()<end){
-          if(phase!=='idle')actions++;
+          const now=performance.now();
+          maxGapMs=Math.max(maxGapMs,now-previous);
+          previous=now;
+          if(phase!=='idle'){actions++;lastActionMs=now-start;}
           if(phase==='moving')q.canvases()[0].dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'ArrowRight'}));
           if(phase==='churn')q.button('Edges').click();
           await new Promise(r=>setTimeout(r,phase==='moving'?33:250));
         }
+        const stopped=performance.now();
+        maxGapMs=Math.max(maxGapMs,stopped-previous);
         await q.frame();await q.frame();
-        return {actions,activeMs:performance.now()-start};
+        return {actions,lastActionMs,maxGapMs,activeMs:stopped-start,drainMs:performance.now()-stopped};
       },phase);
       const after=await page.evaluate(()=>q.draws);
       await record(phase,i+1,{elapsed:Date.now()-started,...activity,...restore});

@@ -114,8 +114,10 @@ export async function measure(page,ready,root,backend) {
     // Repeat the original path in both directions. Keep one continuous
     // capture; never include release or another gesture in its intervals.
     const inputs=[];
+    let captured=true;
     for (let i=1;i<=720;i++) {
       await new Promise(requestAnimationFrame);
+      captured &&= c.hasPointerCapture(1);
       const step=90-Math.abs(90-i%180);
       inputs.push(performance.now());
       c.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:1,buttons:1,
@@ -123,19 +125,29 @@ export async function measure(page,ready,root,backend) {
     }
     await new Promise(requestAnimationFrame);
     await new Promise(requestAnimationFrame);
-    return {wasmBytes:probe.memory.buffer.byteLength,inputs,submits:probe.draws.slice(),uploads:probe.uploads};
+    return {wasmBytes:probe.memory.buffer.byteLength,captured,inputs,submits:probe.draws.slice(),uploads:probe.uploads};
   });
   await page.mouse.up();
   await settle();
   const intervals=times=>times.slice(1).map((t,i)=>t-times[i]);
   const orbitMs=stats(intervals(result.submits));
-  console.log(JSON.stringify({backend,raw,gzip,wasmBytes:result.wasmBytes,
+  const active=intervals(result.submits.filter(t=>t<=result.inputs.at(-1)));
+  const p95=active.toSorted((a,b)=>a-b)[Math.ceil(.95*active.length)-1];
+  console.log(JSON.stringify({backend,raw,gzip,wasmBytes:result.wasmBytes,captured:result.captured,
+    activeIntervals:active.length,activeP95:p95,
     startupMs:stats(starts),selectionMs:stats(clicks),orbitMs,
     orbitInputMs:stats(intervals(result.inputs)),inputs:result.inputs,submits:result.submits}));
   assert.equal(result.uploads,uploads,'geometry uploads during selection or orbit');
-  assert(orbitMs.n>=300,'insufficient within-gesture submissions');
+  assert(result.captured,'lost orbit pointer capture');
+  assert(active.length>=300,'insufficient active submissions');
   assert(result.submits[0]>=result.inputs[0] && result.submits.at(-1)>=result.inputs.at(-1),
     'orbit missing first or last response');
+  assert(result.submits[0]-result.inputs[0]<150 && result.submits.at(-1)-result.inputs.at(-1)<150,
+    'delayed orbit response');
+  if(p95>33 || orbitMs.worst>150){
+    console.error('HOLD: inspect sustained orbit timing',backend,p95,orbitMs.worst);
+    process.exitCode=1;
+  }
   await page.reload();
   await ready();
 }

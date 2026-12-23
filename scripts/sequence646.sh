@@ -2,6 +2,7 @@
 # Serial, offline replay against prebuilt, isolated bundles. Keep failed traces.
 set -eu
 unset QUALIFY TRACE WEBGPU SNAPSHOT CROPS DPR CHROME_ARGS
+export QUALIFY_RELOAD=0
 failed=0
 viewer=$(realpath "$1")
 export REVISION=${2:?full source revision}

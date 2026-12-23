@@ -12,6 +12,21 @@ METRICS = (("heap","usedSize"),("heap","embedderHeapUsedSize"),
            ("dom","jsEventListeners"),(None,"wasm"))
 
 
+def compare_series(label, field, values, issues):
+    """Compare like states; flag a recurring rise even below one percent."""
+    early,late = (statistics.median(v) for v in (values[:5],values[-5:]))
+    print(label,field,"first/last five medians, peak",early,late,max(values))
+    limit = early if field in ("nodes","jsEventListeners","wasm") else early*1.01
+    if max(late,values[-1]) > limit or max(values)>2*early:
+        issues.append((label,field,"growth or peak",early,late,values[-1],max(values)))
+    elif late>early and sum(b>a for a,b in zip(values,values[1:])) >= .8*(len(values)-1):
+        issues.append((label,field,"recurring growth",early,late))
+
+
+def active_intervals(samples, end, stall):
+    return [b-a for a,b in zip(samples,samples[1:]) if b<=end and not (stall and b-a>150)]
+
+
 def retention(rows, issues):
     """Keep setup changes and peaks visible even if every later batch is flat."""
     for group,field in METRICS:
@@ -25,6 +40,16 @@ def retention(rows, issues):
         if high:
             issues.append(("above start",field,values[0],"first/last row",high[0],high[-1],
                            "count",len(high),"end",values[-1]))
+        if rows[0]["mode"]=="hour":
+            for phase in ("moving","churn"):
+                cohort=[values[i+1] for i,r in enumerate(rows[:-1])
+                        if r["phase"]==phase and rows[i+1]["phase"]=="idle"]
+                if len(cohort)>=10:
+                    compare_series("idle after "+phase,field,cohort,issues)
+            if rows[0]["schema"]==5 and group=="heap":
+                restored=[r["restoreHeap"][field] for r in rows if r["phase"]=="moving"]
+                assert all(type(v) is int and v>0 for v in restored)
+                compare_series("restore",field,restored,issues)
 
 
 def validate(rows):
@@ -37,6 +62,10 @@ def validate(rows):
     assert first["bundle"]==os.environ.get("BUNDLE",first["bundle"])
     if "FORCE_GC" in os.environ:
         assert first["gc"] == (os.environ["FORCE_GC"]!="0")
+    if first["schema"]==5 and "QUALIFY_RELOAD" in os.environ:
+        assert os.environ["QUALIFY_RELOAD"] in ("0","1")
+        expected="reload" if os.environ["QUALIFY_RELOAD"]=="1" else "navigate"
+        assert first["navigation"]==expected, "navigation mismatch"
     assert mode==os.environ.get("QUALIFY",mode)
     if "REVISION" in os.environ:
         assert first["revision"]==os.environ["REVISION"]
@@ -95,7 +124,8 @@ def validate(rows):
         assert rows[-2]["time"]-first["time"]>=3600000
         assert last["time"]-rows[-2]["time"]<5000
         assert rows[-2]["phase"]=="idle"
-        fraction=sum(r["activeMs"] for r in rows[1:-1])/(last["time"]-first["time"])
+        assert len(rows[1:-1])==240, "expected 60 complete cycles"
+        fraction=sum(min(15000,r["activeMs"]) for r in rows[1:-1])/(last["time"]-first["time"])
         if not .95<=fraction<=1.001:
             issues.append(("activity fraction",fraction))
         for i, r in enumerate(rows[1:-1]):
@@ -105,6 +135,16 @@ def validate(rows):
             assert r["uploads"]==first["uploads"] and r["created"]==first["created"]
             assert 14990<=r["activeMs"]<=r["time"]-rows[i]["time"]+5
             assert type(r["actions"]) is int
+            if first["schema"]==5:
+                gap=150 if r["phase"]=="moving" else 400
+                assert 0<r["maxGapMs"]<=gap and 0<=r["drainMs"]<=150, "timer or drain stall"
+                assert r["activeMs"]<=15000+gap
+                assert r["activeMs"]+r["drainMs"]<=r["time"]-rows[i]["time"]+5
+                if r["phase"]=="idle":
+                    assert r["lastActionMs"]==0
+                else:
+                    assert 0<r["lastActionMs"]<=15001
+                    assert 0<=r["activeMs"]-r["lastActionMs"]<=r["maxGapMs"]+1
             prev=rows[i]["draws"]
             delta=[a-b for a,b in zip(r["draws"],prev)]
             if r["phase"]=="moving":
@@ -120,7 +160,8 @@ def validate(rows):
                     # Older traces combined restore and camera commands.
                     assert all(1<=d<=2 for d in delta[1:]), "secondary restore count"
                     delta[0]-=1
-                assert .75*r["actions"]<=delta[0]<=r["actions"]+1, "camera submission count"
+                if delta[0]!=r["actions"]:
+                    issues.append(("camera submission count",r["n"],r["actions"],delta[0]))
             elif r["phase"]=="idle":
                 assert r["actions"]==0 and delta==[0,0,0]
             else:
@@ -182,8 +223,12 @@ def validate(rows):
                 p95, p99 = [dt[math.ceil(p*len(dt))-1] for p in (0.95,0.99)]
                 print(rate,kind,len(dt),"median/p95/p99/max ms",
                       *[round(v,3) for v in (statistics.median(dt),p95,p99,max(dt))])
-                if mode=="motion" and (len(dt)<300 or (rate==60 and p95>33)):
-                    issues.append((rate,kind,"insufficient intervals or p95 miss"))
+                if mode=="motion":
+                    active=sorted(active_intervals(samples,events[-1],rate=="stall"))
+                    active95=active[math.ceil(.95*len(active))-1] if active else math.inf
+                    print(rate,kind,"active n / p95",len(active),round(active95,3))
+                    if len(active)<300 or (rate==60 and max(p95,active95)>33):
+                        issues.append((rate,kind,"insufficient intervals or p95 miss"))
                 if max(dt)>(400 if rate=="stall" else 150):
                     issues.append((rate,kind,"unexplained gap",max(dt)))
             print("demand minus submissions",len(events)-len(times))
@@ -220,6 +265,8 @@ def validate(rows):
                 values = list(map(get,block))
                 print(phase,name,"start/first/last/max",values[0],values[1],values[-1],max(values))
                 if len(values)>=10:
+                    if len(values)>10:
+                        compare_series(phase,name,values[1:],issues)
                     if name=="listeners" and values[-1]>values[0]+(2 if phase=="cancel" else 0):
                         issues.append((phase,name,"growth since start",values[0],values[-1]))
                     early=statistics.median(values[1:4])

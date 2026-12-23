@@ -5,7 +5,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from trace import validate
+from trace import active_intervals, validate
 
 
 def fixture(mode, schema=5):
@@ -39,7 +39,9 @@ def fixture(mode, schema=5):
                 draws[0]+=actions
             else:
                 draws=[v+actions for v in draws]
-            emit(phase,i+1,actions=actions,activeMs=15020,elapsed=time-1000,**extra)
+            emit(phase,i+1,actions=actions,activeMs=15020,elapsed=time-1000,
+                 lastActionMs=(14990 if phase=="moving" else 14800 if phase=="churn" else 0),
+                 maxGapMs=40 if phase=="moving" else 255,drainMs=20,**extra)
     else:
         for phase,batches in dict(cancel=10,loss=10,mount=10,resize=10,scene=50,motion=100).items():
             time+=50
@@ -102,6 +104,35 @@ class TraceTests(unittest.TestCase):
             validate(rows)
         self.assertIn("extra documents",self.err.getvalue())
 
+    def test_navigation(self):
+        rows=fixture("stress")
+        with patch.dict(os.environ,QUALIFY_RELOAD="1"):
+            with self.assertRaisesRegex(AssertionError,"navigation mismatch"):
+                validate(rows)
+            for r in rows:
+                r["navigation"]="reload"
+            validate(rows)
+
+    def test_comparable_growth(self):
+        rows=fixture("hour")
+        for i,r in enumerate(rows[1:-1:4]):
+            r["restoreHeap"]["embedderHeapUsedSize"]+=20000*i
+        with self.assertRaisesRegex(SystemExit,"restore.*embedderHeapUsedSize"):
+            validate(rows)
+        for increment,reason in [(400,"growth or peak"),(75,"recurring growth")]:
+            rows=fixture("hour")
+            for i,r in enumerate(rows[4:-1:4]):
+                r["heap"]["usedSize"]=1000000+increment*i
+            rows[-1]["heap"]=rows[-2]["heap"].copy()
+            with self.assertRaisesRegex(SystemExit,"idle after churn.*"+reason):
+                validate(rows)
+
+    def test_pauses_and_drain_are_not_active(self):
+        samples=[i*16+(250 if i>=180 else 0) for i in range(302)]
+        self.assertEqual(len(active_intervals(samples,samples[300],True)),299)
+        self.assertEqual(len(active_intervals(samples,samples[301],True)),300)
+        self.assertEqual(len(active_intervals(samples,samples[299],False)),299)
+
     def test_growth(self):
         for mode,start in (("hour",2),("hour",3),("stress",2)):
             rows=fixture(mode)
@@ -112,7 +143,11 @@ class TraceTests(unittest.TestCase):
         rows=fixture("stress")
         for i,row in enumerate(rows):
             row["heap"]["usedSize"]+=180*i
-            if row["phase"]=="scene" and row["n"]>=600 or row["phase"] in ("motion","complete"):
+        with self.assertRaisesRegex(SystemExit,"above start.*usedSize"):
+            validate(rows)
+        rows=fixture("stress")
+        for row in rows:
+            if (row["phase"]=="scene" and row["n"]>=600) or row["phase"] in ("motion","complete"):
                 row["wasm"]+=65536
         with self.assertRaisesRegex(SystemExit,"scene.*capacity increased"):
             validate(rows)
@@ -122,6 +157,25 @@ class TraceTests(unittest.TestCase):
             validate(rows)
 
     def test_cadence(self):
+        for field in ("maxGapMs","drainMs"):
+            rows=fixture("hour")
+            rows[1][field]=500
+            with self.assertRaisesRegex(AssertionError,"stall"):
+                validate(rows)
+        rows=fixture("hour")
+        for i,row in enumerate(rows[1:123],1):
+            row.update(time=1000+i*29900,elapsed=i*29900,activeMs=29800)
+        rows=rows[:123]+[rows[-1]]
+        rows[-1].update(time=rows[-2]["time"]+50,draws=rows[-2]["draws"].copy())
+        with self.assertRaisesRegex(AssertionError,"60 complete cycles"):
+            validate(rows)
+        rows=fixture("hour")
+        for r in rows[1:]:
+            r["draws"][0]-=112
+            if "afterRestore" in r and r["n"]>1:
+                r["afterRestore"][0]-=112
+        with self.assertRaisesRegex(SystemExit,"camera submission count"):
+            validate(rows)
         rows=fixture("hour")
         for i,row in enumerate(rows[1:-1],1):
             row["time"]+=i*5000
