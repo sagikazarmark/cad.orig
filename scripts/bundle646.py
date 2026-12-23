@@ -189,7 +189,7 @@ def check(files):
         for path in changes:
             assert digest(files["project/"+path]) == sources[path]
             assert digest(files["followup/"+path]) == followup[path]
-    for version in range(8,15):
+    for version in range(8,16):
         source = f"logs/r{version}-source.tsv"
         if source not in files:
             continue
@@ -221,6 +221,11 @@ def check(files):
                 "ab961aa2980ff43f1c66e787a19e94d28c05044b","b604c82e2c2862961f68cb628d6199a5b7efddab"]
             archives.update(check_packages(files,updated,14,"release14/"))
             assert "timed14/identity" in files
+            captured=updated
+        if version==15:
+            assert "logs/r14-source.tsv" in files
+            assert digest(files[source])=="e84a409c1b55a36c7da8841cb3529a9caf46a742e84532443478e1bfe31fa015"
+            assert {p for p in updated if updated[p]!=captured[p]}=={"tests/trace.py","tests/trace_test.py"}
     for version in (7,10,11):
         for client in ("linked","triangle"):
             lock=f"logs/r{version}-{client}.lock"
@@ -231,7 +236,7 @@ def check(files):
         assert valid(name) and not name.endswith((".wasm",".exe",".so",".pem",".key"))
         if name.startswith("notices/") or name.endswith((".crate",".png",".ppm")) or blob.startswith(b"P6\n"):
             continue
-        if re.fullmatch(r"followup1[0-4]/tests/packages\.py",name):
+        if re.fullmatch(r"followup1[0-5]/tests/packages\.py",name):
             # The source itself checks this exact denylist of path prefixes.
             prefixes = b'("/' + b'home/", "/' + b'Users/", "/tmp/", "file://")'
             blob=blob.replace(prefixes,b'',1)

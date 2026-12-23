@@ -34,19 +34,20 @@ try{
   const click=name=>page.getByRole('button',{name,exact:true}).evaluate(b=>b.click());
   const read=()=>page.locator('.hover-readout').textContent();
   const points=[];
-  const acquire=async i=>{
+  const acquire=async (i,mouse=false)=>{
     await settle();
     assert.equal(await read(),'');
-    const point=await canvases.nth(i).evaluate(async c=>{
+    const point=await canvases.nth(i).evaluate(async (c,mouse)=>{
       const box=c.getBoundingClientRect();
       for(const y of [.5,.4,.6,.3,.7])for(const x of [.3,.35,.25,.4,.2,.45]){
+        if(mouse&&document.elementFromPoint(box.left+box.width*x,box.top+box.height*y)!==c)continue;
         c.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',bubbles:true,
           clientX:box.left+box.width*x,clientY:box.top+box.height*y}));
         await new Promise(requestAnimationFrame);
         await new Promise(requestAnimationFrame);
         if(document.querySelector('.hover-readout').textContent)return {x,y};
       }
-    });
+    },mouse);
     const label=await read();
     assert(point&&/^Hover: copy 1 · face \d+$/.test(label),`acquisition ${i}: ${label}`);
     points[i]=point;
@@ -93,6 +94,25 @@ try{
     assert.equal(await read(),'','source camera did not invalidate');
     await canvases.nth(i).press('Home');
     console.log('source',i,label,'preserved across Orbit leave, keyboard, resize, loss and retry');
+    const source=canvases.nth(i);
+    await acquire(i);
+    const full=await source.evaluate(c=>c.width);
+    await source.evaluate(c=>c.closest('section').style.width='80%');
+    await page.waitForFunction(([i,w])=>document.querySelectorAll('canvas')[i].width<w*.9,[i,full]);
+    await settle();
+    assert.equal(await read(),'','source resize did not invalidate');
+    await source.evaluate(c=>c.closest('section').style.width='');
+    await page.waitForFunction(([i,w])=>document.querySelectorAll('canvas')[i].width===w,[i,full]);
+    await acquire(i);
+    await source.evaluate(c=>c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+    await page.getByRole('alert').waitFor();
+    await settle();
+    assert.equal(await read(),'','source loss did not invalidate');
+    await click('Retry viewport');
+    await ready();
+    assert.equal(await acquire(i),label,'changed face after retry');
+    await clear(i);
+    console.log('source',i,'cleared on own resize and loss, reacquired after retry');
   }
   for(const name of ['Perspective','Perspective','Isolate first copy','Isolate first copy']){
     await acquire(1);
@@ -169,7 +189,40 @@ try{
     console.log('DPR-only framing',i,first,second,before,'=>',label||'clear');
     retained ||= !!label;
     await clear(i);
+    await acquire(i);
+    await clear(i);
   }
+  // Acquire on a solid while the mouse is over a handle. This isolates
+  // capture from the pointerleave that normally precedes a handle press.
+  const grip=page.locator('section').first().locator('[data-handle=tx]');
+  await grip.hover();
+  await clear(0);
+  await acquire(0);
+  await page.mouse.down();
+  await settle();
+  assert(await orbit.evaluate(c=>c.hasPointerCapture(1)));
+  assert.equal(await read(),'','handle capture did not clear hover');
+  await page.mouse.up();
+  await page.mouse.move(1,1);
+  await ready();
+  const pose=await axes();
+  const hit=await acquire(0,true);
+  const position=await orbit.boundingBox();
+  const x=position.x+position.width*points[0].x,y=position.y+position.height*points[0].y;
+  await page.mouse.move(x,y);
+  await settle();
+  assert.equal(await read(),hit);
+  await page.mouse.down();
+  await settle();
+  assert(await orbit.evaluate(c=>c.hasPointerCapture(1)));
+  assert.equal(await read(),'','canvas capture did not clear hover before movement');
+  await page.mouse.move(x+1,y);
+  await page.mouse.up();
+  await settle();
+  assert.equal(await read(),'','stale hover after small captured move');
+  assert.deepEqual(await axes(),pose);
+  assert.equal((await page.locator('output').innerText()).toLowerCase(),hit.slice(7));
+  console.log('handle and canvas capture, unchanged axes and release selection verified');
   assert.deepEqual(errors,[]);
   if(stale||retained){
     console.error('HOLD: inspect pending-frame or DPR-only hover invalidation');
