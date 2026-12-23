@@ -338,6 +338,23 @@ rows in memory. The release archive verifier repeats the analysis on the
 collected rows. It accepts a recorded memory HOLD only when it reproduces
 the alert and the corresponding exit status.
 
+For a longer study of the timing classes, from the parent create a new
+driver beside a staged `browser05.mjs` with Playwright available. Run
+outside timed measurements:
+
+```sh
+python3 -B scripts/timing646.py generate "$stage/scripts/timing646.mjs"
+node "$stage/scripts/timing646.mjs" "$site" "$run/logs/r27-timing.jsonl"
+python3 -B scripts/timing646.py check "$run/logs/r27-timing.jsonl"
+```
+
+This reuses the hashed `owners646.mjs` workload, takes one buffered
+observation per timing type at each checkpoint and disconnects before
+collection. Compare idle, completed remount and cancellation through
+1,200 cycles and 60 drain frames. Inspect counts, shallow sizes and
+heap deltas independently. Never subtract snapshot sizes from the
+unmodified stress results.
+
 ## Disposable Studio comparison
 
 Use the parent source and its offline worker SDK, without credentials,
@@ -476,6 +493,45 @@ Run full `just disposable-integration` separately for the historical
 crossovers, native tests, export, recovery and soak suite. Restore by
 discarding only the new staged trees. Recheck parent metadata and lock,
 and keep all earlier reference and release evidence unchanged.
+
+If the exact offline worker SDK is unavailable, the supplemental runner
+`bash scripts/compat646.sh "$run" "$run/compat27"` requires the `orig27`,
+`host27`, `viewer27` and `paired27` results plus the matching source and
+staging receipts in `logs/`. It compares staged sources and the distribution
+hashes against the first pair before reuse. Record the provenance and
+limitations of any reused worker. Set absolute `CHROME`, `OCCT_CACHE`
+and `PYTHON` (OCP and lib3mf), put PrusaSlicer on PATH for `--info` only,
+and set `CARGO_NET_OFFLINE=true`. Use a new directory outside the
+checkout. Keep both native logs, geometry reports, worker hashes, Studio
+recovery results, per-stage exit codes, both orders and the four UI/worker
+crossovers. This check uses distinct compilation targets. It cannot certify
+a new SDK build.
+
+## Demo review on loopback
+
+Copy `scripts/public646.mjs` beside the staged browser tools. With
+`CHROME` set, run `node scripts/public646.mjs "$previous" "$site"` using
+the untouched `b0baae7` and `1bd0a96` public directories. The previous
+build is a rollback test fixture only. The server binds to loopback,
+serves both generations of hashed assets, switches the HTML, and checks
+a deep link and a missing asset. The proposed headers allow WASM and
+inline styles. Record the actual network transfers, keyboard operations,
+accessibility tree, retry focus and emulated media settings. Review
+document language, contrast and focus with a participant. The hosting
+provider has no role in this simulation.
+
+From `viewer27/demo` use `cargo tree --locked -p demo --features web
+--target wasm32-unknown-unknown --prefix none --format '{p}' -e EDGES`
+with `normal,no-proc-macro`, `normal` and `normal,build`. Store those as
+`logs/r27-demo-{runtime,normal,build}.tree` in that order. Check actual
+versions and licenses against both lockfiles. The private evidence includes
+`logs/r27-rights.json` with the repository, commit, file, Git blob ID and
+SHA-256 of each supplemental text. For an independent check, compare
+the locked `.crate` checksum and `.cargo_vcs_info.json` with that record.
+Inspect the repository root at the recorded commit, including any dirty
+flag. Verify candidate files against `notices/supplement/<sha256>`.
+`rights646.audit` runs offline during archive verification. It checks
+input coverage and evidence integrity; license applicability requires review.
 
 ## Private evidence
 
