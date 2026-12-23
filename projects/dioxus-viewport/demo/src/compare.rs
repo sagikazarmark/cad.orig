@@ -76,6 +76,7 @@ pub fn Compare() -> Element {
     let selection = use_signal(|| None::<Hit>);
     let mut preset = use_signal(|| "High");
     let readings = [(); 2].map(|_| use_signal(String::new));
+    let submissions = [(); 2].map(|_| use_signal(|| 0u64));
     let mut edges = use_signal(|| true);
     let base = Appearance {
         views: 2,
@@ -122,9 +123,12 @@ pub fn Compare() -> Element {
                         label:if i==0{"Classic view".to_owned()}else{format!("Comparison: {}",preset())},
                         onframe:move |f:Frame|{
                             let mut text=readings[i];
+                            let mut count=submissions[i];
+                            count+=1;
                             text.set(format!("{}×{} · {}× AA · {:.1} MiB · {:.2} ms CPU submit",f.pixels[0],f.pixels[1],f.samples,f.targets.bytes as f64/1048576.,f.submit_ms));
                         }}
-                    small{if i==0{"Classic"}else{"{preset}"} br{} {readings[i]()}}
+                    small{"data-submissions":submissions[i]().to_string(),
+                        if i==0{"Classic"}else{"{preset}"} br{} {readings[i]()}}
                 }
             }
         }

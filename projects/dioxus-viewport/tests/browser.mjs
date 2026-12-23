@@ -578,16 +578,31 @@ try {
         await tick();await tick();
         check(12);
       });
-      await button('Reset cameras').click();
-      for (const name of ['Legacy','Light only','Key shadows','Scale only','AA only','Fast','High']) {
-        await button(name).click();
-        await page.waitForTimeout(300);
+      const crops=new Map();
+      const counter=page.locator('section small').last();
+      for (const [name,scale,samples,shadow] of [
+        ['Legacy',1,1],['Light only',1,1],['Key shadows',1,1,true],
+        ['Scale only',1.25,1],['AA only',1,4],['Fast',.65,1],['High',1.25,4]
+      ]) {
+        const before=Number(await counter.getAttribute('data-submissions'));
+        assert(before>0);
+        // The linked-camera test already selected Legacy. Resetting the
+        // two rotated views must produce the new Legacy submission.
+        await button(name==='Legacy'?'Reset cameras':name).click();
+        await page.waitForFunction(n=>Number(document.querySelectorAll('section small')[1].dataset.submissions)>n,before);
         assert.equal(await page.evaluate(()=>devicePixelRatio),dpr);
+        const {width,height}=await canvas.last().boundingBox();
+        const w=Math.round(width*dpr*scale),h=Math.round(height*dpr*scale);
+        const bytes=w*h*(samples===4?36:8)+(shadow?4194304:0);
+        const expected=`${w}×${h} · ${samples}× AA · ${(bytes/1048576).toFixed(1)} MiB`;
+        assert((await counter.textContent()).includes(expected),`${name}: expected ${expected}`);
         assert.deepEqual(await canvas.evaluateAll(cs=>cs.map(c=>c.getAttribute('aria-label').split('.')[0])),
           ['Classic view',`Comparison: ${name}`]);
         const [left,right]=await Promise.all([0,1].map(i=>canvas.nth(i).screenshot(
           process.env.CROPS?{path:`${process.env.CROPS}/${name}-${i}.png`}:{})));
         assert.equal(left.equals(right),name==='Legacy',name);
+        for(const [prior,image] of crops)assert(!image.equals(right),`${name} matched ${prior}`);
+        crops.set(name,right);
       }
       const before=await canvas.last().screenshot();
       await canvas.first().hover(); await page.mouse.down();
