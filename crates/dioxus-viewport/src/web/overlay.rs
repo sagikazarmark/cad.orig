@@ -114,7 +114,7 @@ pub(super) fn annotations(
                 line{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:"#ffedac",stroke_width:2}
                 for p in [a,b]{circle{cx:p[0],cy:p[1],r:3,fill:"#ffedac",stroke:INK}}
             }
-            if edit.is_some(){
+            if edit.is_some() && 24.+36.*marks.iter().filter(|(d,..)|d.editable).count() as f64 <= height {
                 for (i,(_,a,b)) in marks.iter().filter(|(d,..)|d.editable).enumerate(){
                     line{x1:(a[0]+b[0])/2.,y1:(a[1]+b[1])/2.,x2:width-panel_width,y2:42.+36.*i as f64,stroke:"#ffedac",stroke_width:1,stroke_dasharray:"3 3"}
                 }
@@ -122,8 +122,9 @@ pub(super) fn annotations(
         }
         if let Some(report)=edit && marks.iter().any(|(d,..)|d.editable) {
             div{style:"position:absolute;right:0;top:24px;width:{panel_width}px;max-height:calc(100% - 24px);overflow:auto;z-index:1",
+                onwheel:move |event|event.stop_propagation(),
                 for (id,label) in marks.iter().filter(|(d,..)|d.editable).map(|(d,..)|(d.id,d.label.clone())){
-                    button{r#type:"button",style:"display:block;width:100%;height:36px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:{INK};color:white;padding:3px;border:1px solid white;outline-offset:-3px",title:"{label}",onclick:move |_|report.call(id),"{label}"}
+                    button{r#type:"button",style:"box-sizing:border-box;display:block;width:100%;height:36px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:{INK};color:white;padding:3px;border:1px solid white;outline-offset:-3px",title:"{label}",onclick:move |_|report.call(id),"{label}"}
                 }
             }
         }

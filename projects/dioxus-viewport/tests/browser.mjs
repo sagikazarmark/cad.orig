@@ -205,7 +205,12 @@ try {
     const beforeMove=await pivot.innerText();
     await button('Move +1 mm X').click();
     await page.waitForFunction(value=>document.querySelector('#position').textContent!==value,beforeMove);
-    await main.locator('[data-handle=tx]').click();
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+    await main.locator('[data-handle=tx]').hover();
+    await page.mouse.down();
+    await page.waitForFunction(()=>document.querySelector('nav button').disabled);
+    await page.mouse.up();
+    await page.waitForFunction(()=>!document.querySelector('nav button').disabled);
     await button('Undo move').click();
     await page.waitForFunction(value=>document.querySelector('#position').textContent===value,beforeMove);
     await button('View tools').click();

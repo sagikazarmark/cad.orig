@@ -184,9 +184,8 @@ impl Drag {
             let (dx, dy) = (self.x + *sx - cx, self.y + *sy - cy);
             let next = (self.x - *sx).hypot(self.y - *sy);
             pose.drag(dx / (2. * h), dy / (2. * h), aspect, true);
-            if old > 1. && next > 1. {
-                pose.wheel(-1000. * (next / old).ln());
-            }
+            // Crossing contacts must not restore the starting zoom.
+            pose.wheel(-1000. * (next.max(1.) / old.max(1.)).ln());
         } else if ev.pointer_id() == self.id {
             let (dx, dy) = (x - self.x, y - self.y);
             let pending = self.distance < 4.;
