@@ -328,6 +328,14 @@ fn Panel(
     rsx! {
         section { "data-frame": data,
             div { class:"stage",
+                // The gauge benchmark predates the Isometric preset. Use
+                // its original pose only when the canvas handled Home.
+                onkeydown:move |event| {
+                    if legacy_pose && !event.default_action_enabled()
+                        && event.data().as_web_event().key()=="Home" {
+                        camera.set(home);
+                    }
+                },
                 Viewport {
                     mesh, camera, selection, orientation, whole_part, show_edges:outline(),
                     label:format!("{orientation:?} view"),

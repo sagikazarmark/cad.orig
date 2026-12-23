@@ -78,22 +78,22 @@ async function mesh(p,url,test) {
     test.stl=true;
   }
 }
+async function checkHome(p,i,initial){
+  const section=p.locator('section').nth(i);
+  const canvas=section.locator('canvas');
+  for(const reset of ['Home','Reset']){
+    await canvas.press('ArrowRight');
+    await p.waitForFunction(({i,initial})=>JSON.parse(document.querySelectorAll('section')[i].dataset.frame).pose!==initial,{i,initial});
+    if(reset==='Home')await canvas.press('Home');
+    else await section.getByRole('button',{name:'Reset',exact:true}).click();
+    await p.waitForFunction(({i,initial})=>JSON.parse(document.querySelectorAll('section')[i].dataset.frame).pose===initial,{i,initial});
+  }
+}
 async function multi(p,url,test){
   await p.goto(url+'?multi');await ready(p,3);
   test.diagnostics=await diagnostics(p);
   const start=await frames(p);
-  for(const i of [1,2]){
-    const section=p.locator('section').nth(i);
-    const canvas=section.locator('canvas');
-    const initial=start[i].pose;
-    for(const reset of ['Home','Reset']){
-      await canvas.press('ArrowRight');
-      await p.waitForFunction(({i,initial})=>JSON.parse(document.querySelectorAll('section')[i].dataset.frame).pose!==initial,{i,initial});
-      if(reset==='Home')await canvas.press('Home');
-      else await section.getByRole('button',{name:'Reset',exact:true}).click();
-      await p.waitForFunction(({i,initial})=>JSON.parse(document.querySelectorAll('section')[i].dataset.frame).pose===initial,{i,initial});
-    }
-  }
+  for(const i of [1,2])await checkHome(p,i,start[i].pose);
   const {point}=await pixels(p);
   await click(p,point);
   await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(s=>JSON.parse(s.dataset.frame).hit));
@@ -204,7 +204,9 @@ async function cad(p,url,test) {
   test.engine=JSON.parse(await p.locator('[data-engine]').getAttribute('data-engine'));
   if(!test.opts.noGpu){
     await p.goto(url+'?bench&gauges');await ready(p);
-    const revision=(await frames(p))[0].revision;
+    const [{revision,pose}]=await frames(p);
+    await checkHome(p,0,pose);
+    test.gaugesHome=pose;
     await click(p,(await pixels(p)).point);
     await p.waitForFunction(()=>JSON.parse(document.querySelector('section').dataset.frame).hit);
     assert.match(await p.innerText('.selection'),/^Face /);
