@@ -5,6 +5,8 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+keywords = ["wgpu", "webgl", "webgpu", "3d", "mesh"]
+categories = ["graphics", "rendering", "wasm"]
 include = ["src/**", "README.md", "LICENSE-*"]
 
 [lints]

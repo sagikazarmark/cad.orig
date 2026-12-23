@@ -6,15 +6,15 @@ pub use pacing::{Pacing, Sample};
 
 #[cfg(all(
     target_arch = "wasm32",
-    not(any(feature = "webgpu", feature = "webgl", feature = "three-d"))
+    not(any(feature = "webgpu", feature = "webgl"))
 ))]
-compile_error!("enable webgpu or webgl, or opt into the experimental three-d backend");
+compile_error!("enable webgpu or webgl for the Web component");
 
 /// Scene inputs and interaction events for a Web component.
 pub mod prelude {
     #[cfg(all(
         target_arch = "wasm32",
-        any(feature = "webgpu", feature = "webgl", feature = "three-d")
+        any(feature = "webgpu", feature = "webgl")
     ))]
     pub use super::{Geometry, Viewport};
     pub use super::{Gizmo, Hit, Manipulation, Marker, Orientation, Pose, Projection, Scene};
@@ -25,12 +25,12 @@ pub mod prelude {
 mod gizmo;
 #[cfg(all(
     target_arch = "wasm32",
-    any(feature = "webgpu", feature = "webgl", feature = "three-d")
+    any(feature = "webgpu", feature = "webgl")
 ))]
 mod web;
 #[cfg(all(
     target_arch = "wasm32",
-    any(feature = "webgpu", feature = "webgl", feature = "three-d")
+    any(feature = "webgpu", feature = "webgl")
 ))]
 pub use web::*;
 

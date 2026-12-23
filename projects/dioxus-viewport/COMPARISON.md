@@ -48,6 +48,10 @@ timing on physical devices.
 
 ## Reproduce
 
+These are historical measurements. The current three-d build uses a
+private manifest in `demo/reference` to compile the shared host source.
+Only the demo accepts `--no-default-features --features three-d`.
+
 Run `just compare` in the workspace shell. It builds both demos and runs
 order B. To repeat order A against those bundles:
 

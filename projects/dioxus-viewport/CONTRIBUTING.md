@@ -20,9 +20,8 @@ backend, smallest shareable input, expected and actual output in bug reports.
 - `just check` runs `fmt`, `clippy`, `test`, `doc`, `build`, `build-wasm`,
   `test-features`, `independence`, `browser`, `browser-three-d` and
   `package`. Each runs separately too. Start with a clean checkout for
-  Cargo packaging. Cargo skips unpublished siblings in its staging registry,
-  so `just package` supplies a local patch for the experimental dependency.
-  This override applies only to package verification.
+  Cargo packaging. `just package` verifies the three release archives using
+  Cargo's temporary registry. No source patches are needed.
 - `just compare` measures the two release demos using Chromium with
   SwiftShader, WebGPU disabled. It prints JSON with raw and gzip-9 bytes,
   Wasm memory capacity, startup, selection and orbit timing. Use the same
@@ -40,10 +39,9 @@ Confirm ownership and dual-license permission for all inherited Rust and
 WGSL, verify dependency and generated bundle notices, review package
 contents and test the declared Rust floor. The wedge, triangle, grid and
 binary facet are generated in source. No external model or font is shipped.
-`dioxus-viewport-three-d` has `publish = false`. Before any facade release,
-remove its optional dependency and feature or separately approve, review
-and publish the renderer first. Cargo resolves optional dependencies even
-when their features are disabled. Check package names and repository metadata before
+`dioxus-viewport-three-d` and `demo/reference` have `publish = false`.
+Keep experimental dependencies out of the three release manifests, even
+as optional dependencies. Check package names and repository metadata before
 publishing, in order: `dioxus-viewport-core`, `dioxus-viewport-wgpu`, `dioxus-viewport`.
 No automated publishing. For future hosting, separately review the disabled
 workflow, configure a protected environment, an approved Worker route and

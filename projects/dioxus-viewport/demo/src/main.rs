@@ -1,3 +1,5 @@
+#[cfg(feature = "three-d")]
+extern crate reference_host as dioxus_viewport;
 use dioxus::{html::FileData, prelude::*};
 use dioxus_viewport::prelude::*;
 use glam::{Mat3, Vec3};

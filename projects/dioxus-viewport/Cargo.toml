@@ -13,7 +13,6 @@ license = "MIT OR Apache-2.0"
 [workspace.dependencies]
 dioxus-viewport-core = { path = "crates/dioxus-viewport-core", version = "0.1.0" }
 dioxus-viewport-wgpu = { path = "crates/dioxus-viewport-wgpu", version = "0.1.0", default-features = false }
-dioxus-viewport-three-d = { path = "crates/dioxus-viewport-three-d", version = "0.1.0" }
 dioxus = { version = "=0.7.10", default-features = false, features = ["minimal"] }
 wgpu = { version = "=26.0.1", default-features = false, features = ["std", "wgsl"] }
 wasm-bindgen = "=0.2.130"

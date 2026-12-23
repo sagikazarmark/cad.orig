@@ -1,7 +1,7 @@
 # dioxus-viewport-three-d
 
 Experimental, unpublished WebGL2 reference using three-d 0.19.0. Select
-`features = ["three-d"]` with `default-features = false` on `dioxus-viewport`.
+`--no-default-features --features three-d` on the demo only.
 Run `just browser-three-d` from the workspace for the full demo tour.
 
 The renderer uses three-d programs and indexed buffers. The scene core

@@ -116,6 +116,15 @@ impl Web {
         "WebGL2 (three-d, experimental)".into()
     }
 
+    pub fn appearance(
+        &mut self,
+        settings: dioxus_viewport_core::render::Appearance,
+        css: [f64; 2],
+        dpr: f64,
+    ) -> dioxus_viewport_core::render::Targets {
+        settings.targets(css, dpr, 4096, false)
+    }
+
     pub fn set_uncached(&mut self, uncached: bool) {
         self.metrics.uncached = uncached;
     }

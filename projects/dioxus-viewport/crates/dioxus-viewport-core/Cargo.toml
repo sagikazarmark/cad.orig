@@ -5,6 +5,8 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+keywords = ["3d", "mesh", "picking", "bvh", "stl"]
+categories = ["graphics", "rendering", "wasm"]
 include = ["src/**", "tests/**", "examples/**", "README.md", "LICENSE-*"]
 
 [lints]

@@ -42,6 +42,9 @@ for target in ["host-tuple", wasm]:
         assert default.isdisjoint({"three-d", three})
         if target == wasm:
             assert {"dioxus", "wgpu", wgpu, core} <= default
+            if package != "demo":
+                assert dependencies(target, package, "--all-features").isdisjoint({"three-d", three})
+                continue
             reference = dependencies(target, package, "--manifest-path", manifest,
                                      "--no-default-features", "--features", "three-d")
             assert {"dioxus", "three-d", three, core} <= reference

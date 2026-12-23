@@ -22,7 +22,7 @@ clippy:
     cargo clippy --workspace --locked --all-targets --all-features -- -D warnings
     cargo clippy --workspace --locked --target wasm32-unknown-unknown --all-features --lib -- -D warnings
     cargo clippy --manifest-path demo/Cargo.toml --locked --target wasm32-unknown-unknown -- -D warnings
-    cargo clippy --locked -p dioxus-viewport --target wasm32-unknown-unknown --no-default-features --features three-d -- -D warnings
+    cargo clippy --manifest-path demo/Cargo.toml --locked --target wasm32-unknown-unknown --no-default-features --features three-d -- -D warnings
 
 test:
     cargo test --locked -p dioxus-viewport-core
@@ -83,9 +83,8 @@ compare: demo-build demo-three-d browser-deps
     node tests/browser.mjs demo/target/three-d/public three-d measure
 
 package:
-    cargo package --locked --workspace --list
-    # Cargo omits publish=false siblings from its temporary registry.
-    cargo package --locked --workspace --config 'patch.crates-io.dioxus-viewport-three-d.path="crates/dioxus-viewport-three-d"'
+    cargo package --locked --workspace --exclude dioxus-viewport-three-d --list
+    cargo package --locked --workspace --exclude dioxus-viewport-three-d
     python3 tests/packages.py
 
 test-platform:

@@ -114,15 +114,9 @@ by the component.
 
 ### Experimental WebGL2 alternative
 
-To try three-d, replace the viewport dependency in the quick start:
-
-```toml
-dioxus-viewport = { path = "../dioxus-viewport/crates/dioxus-viewport", default-features = false, features = ["three-d"] }
-```
-
-The same `Viewport` component handles cameras, picking, linked views and
-gestures. The renderer is chosen at compile time. If Cargo unifies `three-d`
-with either wgpu feature, wgpu wins. Default builds exclude three-d.
+`just demo-three-d` selects the demo-only `reference-host` manifest.
+It compiles the same interaction sources with an experimental renderer.
+The three release crates have no dependency or feature for this experiment.
 The [reference renderer](crates/dioxus-viewport-three-d) trades instancing
 and inactive mesh caching for a simpler WebGL2 implementation.
 
@@ -169,7 +163,8 @@ The optional `appearance` property of `Viewport` keeps classic defaults.
 On the wgpu path, set `Appearance { lights: Some([0.35,0.55,0.22,0.19]),
 msaa:true, ..Default::default() }` for adjustable ambient, key, fill and
 rim lighting with a 4× request. The demo has a Studio lighting switch.
-`scale` multiplies DPR (0.5–1.5, 4096 per side, 4 MP per canvas).
+`scale` multiplies DPR (0.5–1.5, 4096 per side, 4 MP normally or
+6 MP with an AA request, subject to the device and shared budget).
 `Frame` reports CSS and backing dimensions, actual samples, and active
 gesture state. Use `Pacing::submit` once per submitted frame per surface;
 reset on visibility change. The optional projected ground silhouette is

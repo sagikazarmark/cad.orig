@@ -3,9 +3,6 @@ use crate::{Gizmo, Manipulation, Marker};
 use dioxus::{prelude::*, web::WebEventExt};
 use dioxus_viewport_core::render::{Metrics, Style};
 use dioxus_viewport_core::{Camera, Hit, Orientation, Pose, Projection, Scene};
-#[cfg(all(feature = "three-d", not(any(feature = "webgpu", feature = "webgl"))))]
-use dioxus_viewport_three_d::Web;
-#[cfg(any(feature = "webgpu", feature = "webgl"))]
 use dioxus_viewport_wgpu::Web;
 use gloo_events::{EventListener, EventListenerOptions};
 use gloo_render::{AnimationFrame, request_animation_frame};
@@ -79,10 +76,7 @@ impl Surface {
         let dpr = web_sys::window().unwrap().device_pixel_ratio();
         let rect = c.get_bounding_client_rect();
         let css = [rect.width(), rect.height()];
-        #[cfg(any(feature = "webgpu", feature = "webgl"))]
         let targets = self.gpu.appearance(appearance, css, dpr);
-        #[cfg(not(any(feature = "webgpu", feature = "webgl")))]
-        let targets = appearance.targets(css, dpr, 4096, false);
         let [w, h] = targets.pixels;
         if w == 0 || h == 0 {
             return Ok(None);

@@ -525,6 +525,7 @@ dependencies = [
  "dioxus",
  "dioxus-viewport",
  "glam 0.30.10",
+ "reference-host",
 ]
 
 [[package]]
@@ -958,7 +959,6 @@ version = "0.1.0"
 dependencies = [
  "dioxus",
  "dioxus-viewport-core",
- "dioxus-viewport-three-d",
  "dioxus-viewport-wgpu",
  "gloo-events",
  "gloo-render",
@@ -2495,6 +2495,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
 dependencies = [
  "bitflags",
+]
+
+[[package]]
+name = "reference-host"
+version = "0.0.0"
+dependencies = [
+ "dioxus",
+ "dioxus-viewport-core",
+ "dioxus-viewport-three-d",
+ "gloo-events",
+ "gloo-render",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]
