@@ -127,6 +127,7 @@ After the viewer run and builds finish, from the parent:
 bash scripts/hosts646.sh "$run/base" "$run/candidate" "$run/pairs" \
   "$run/candidate/out/rail/shared.json"
 python3 scripts/results646.py studio "$run/pairs"
+python3 -B scripts/motion646.py "$run/pairs"
 ```
 
 Copy `scripts/{worker,retention}646.mjs` into the candidate's `scripts`
@@ -157,6 +158,12 @@ surface. Confirm the actual counts and timing in each `summary.json`
 and retain `gestures.json` for the event series. The original script is
 untouched. Record whether the cache counters, inverse drift and cancelled
 trials agree with the baseline.
+`motion646.py` recomputes within-gesture intervals from the raw view
+submissions. It matches input event indices across all three views before
+calculating movement latency. Its last column marks insufficient samples,
+33 ms misses and paired regressions over 10%. An assertion means the
+evidence is incomplete or inconsistent; inspect the retained failure
+before interpreting any partial summary.
 Run full `just disposable-integration` separately for the historical
 crossovers, native tests, export, recovery and soak suite. Restore by
 discarding only the new staged trees. Recheck parent metadata and lock,
