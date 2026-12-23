@@ -27,6 +27,15 @@ cache = Path(os.environ.get("CARGO_HOME", Path.home()/".cargo")) / "registry"
 env = {k:v for k,v in os.environ.items() if not k.startswith("CARGO_")}
 env.update(CARGO_HOME=str(stage/"cargo"), CARGO_NET_OFFLINE="true",
            CARGO_PROFILE_DEV_DEBUG="0", CARGO_INCREMENTAL="0", CARGO_BUILD_JOBS="4")
+# rustup resolves overrides from the working directory. Reproduce the workspace
+# selection outside it, including an explicit RUSTUP_TOOLCHAIN when supplied.
+shutil.copyfile(root/"rust-toolchain.toml",client/"rust-toolchain.toml")
+for tool in ("rustc","cargo"):
+    expected=subprocess.check_output([tool,"-Vv"],cwd=root,text=True)
+    actual=subprocess.check_output([tool,"-Vv"],cwd=client,env=env,text=True)
+    print("Consumer:",actual,flush=True)
+    if expected!=actual:
+        raise RuntimeError(f"consumer {tool} differs from workspace: expected {expected}")
 wasm = "wasm32-unknown-unknown"
 names = ["dioxus-viewport-core", "dioxus-viewport-wgpu", "dioxus-viewport"]
 
