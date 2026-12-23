@@ -33,6 +33,21 @@ fn winding_and_precision() {
 
 #[test]
 fn fixed_camera_clips_packet_rays() {
+    let cam = Pose::oriented(Orientation::Top).frame(
+        [[-1.5, -2., 0.], [1.5, 2., 0.]],
+        1.,
+        Projection::Orthographic,
+    );
+    for z in [-10., -9.99] {
+        let p = Packet::indexed(
+            vec![[-1., -1., z], [1., -1., z], [0., 1., z]],
+            vec![[0, 1, 2]],
+            vec![[0., 0., 1.]; 3],
+        )
+        .unwrap();
+        assert_eq!(cam.hit(&p, 0.5, 0.5).is_some(), z > -10.);
+        assert_eq!(Scene::single(p).pick(&cam, 0.5, 0.5).is_some(), z > -10.);
+    }
     let camera = Pose::oriented(Orientation::Top).frame(
         [[0.; 3], [1., 1., 0.]],
         1.,
@@ -51,6 +66,15 @@ fn fixed_camera_clips_packet_rays() {
 #[cfg(feature = "stl")]
 #[test]
 fn stl_normals_and_lengths() {
+    let mut far = vec![0; 134];
+    far[80] = 1;
+    for offset in [104, 116, 128] {
+        far[offset..offset + 4].copy_from_slice(&1e6f32.to_le_bytes());
+    }
+    for offset in [108, 124] {
+        far[offset..offset + 4].copy_from_slice(&1f32.to_le_bytes());
+    }
+    assert!(Packet::binary_stl(&far).unwrap_err().contains("precision"));
     for scale in [1e-12f32, 1., 1e10] {
         let mut bytes = vec![0; 134];
         bytes[80] = 1;

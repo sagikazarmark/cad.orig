@@ -85,6 +85,7 @@ impl Drop for Context {
 // device instead of requesting a second, possibly different, adapter.
 fn watch_gpu(ctx: JsValue, fault: Fault, notify: Weak<dyn Fn(String)>) -> (Context, String) {
     let Some(config) = call(&ctx, "getConfiguration") else {
+        let _ = fault.set("WebGPU loss monitoring unavailable; use a WebGL2 build".into());
         return (
             Context::Gpu { ctx, _error: None },
             "adapter info and loss promise unavailable".into(),
@@ -106,6 +107,9 @@ fn watch_gpu(ctx: JsValue, fault: Fault, notify: Weak<dyn Fn(String)>) -> (Conte
             }
         })
     });
+    if error.is_none() {
+        let _ = fault.set("WebGPU error monitoring unavailable; use a WebGL2 build".into());
+    }
     if let Ok(lost) = get(&gpu, "lost").dyn_into::<Promise>() {
         spawn_local(async move {
             if let Ok(info) = JsFuture::from(lost).await {
@@ -118,6 +122,8 @@ fn watch_gpu(ctx: JsValue, fault: Fault, notify: Weak<dyn Fn(String)>) -> (Conte
                 }
             }
         });
+    } else {
+        let _ = fault.set("WebGPU loss monitoring unavailable; use a WebGL2 build".into());
     }
     let info = get(&gpu, "adapterInfo");
     let fields = ["vendor", "architecture", "device", "description"]
@@ -332,6 +338,14 @@ impl Web {
             self.supports_msaa,
         );
         if targets.pixels.contains(&0) {
+            self.pipe.depth = None;
+            self.pipe.multisampled = None;
+            self.pipe.map = None;
+            if self.config.width != 1 || self.config.height != 1 {
+                self.config.width = 1;
+                self.config.height = 1;
+                self.surface.configure(&self.device, &self.config);
+            }
             return targets;
         }
         let samples = targets.samples;

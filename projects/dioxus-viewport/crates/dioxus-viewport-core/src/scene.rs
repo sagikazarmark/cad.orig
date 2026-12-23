@@ -421,7 +421,7 @@ impl Scene {
                     return;
                 };
                 let depth = t * depth_scale;
-                if depth >= camera.near as f64 && depth <= camera.far as f64 && (t, i, j) < best {
+                if depth >= camera.near as f64 && depth < camera.far as f64 && (t, i, j) < best {
                     best = (t, i, j);
                 }
             };

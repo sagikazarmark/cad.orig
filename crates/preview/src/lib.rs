@@ -102,6 +102,11 @@ impl Packet {
         {
             return Err("invalid packet dimensions, units, bounds, normals or edges".into());
         }
+        let [lo, hi] = self.bounds.map(Vec3::from);
+        let magnitude = lo.abs().max(hi.abs()).max_element();
+        if magnitude.next_up() - magnitude > lo.distance(hi) * 0.01 {
+            return Err("insufficient packet precision; recenter the mesh near the origin".into());
+        }
         for &t in &self.triangles {
             if t.iter().any(|&i| i as usize >= self.positions.len()) {
                 return Err("index out of range".into());
@@ -496,7 +501,7 @@ impl Camera {
         let (o, d) = self.ray(x, y)?;
         let depth_scale = d.as_dvec3().dot(self.dir.as_dvec3());
         m.pick_where(o.into(), d.into(), |t| {
-            (self.near as f64..=self.far as f64).contains(&(t * depth_scale))
+            (self.near as f64..self.far as f64).contains(&(t * depth_scale))
         })
     }
 }

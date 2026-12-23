@@ -44,7 +44,7 @@ impl View {
         let m = Packet::decode(bytes)?;
         let packet = if stress { m.stress() } else { m };
         let count = packet.faces.len();
-        self.scene = Some(Scene::single(packet));
+        self.scene = Some(Scene::try_single(packet)?);
         self.selected = None;
         self.upload()?;
         Ok(count)

@@ -59,11 +59,11 @@ fn Viewer() -> Element {
                             let result = wasm_bindgen_futures::JsFuture::from(file.array_buffer()).await;
                             if request()!=id { return; }
                             match result.map_err(|_| "File read failed".to_string())
-                                .and_then(|b| Packet::binary_stl(&js_sys::Uint8Array::new(&b).to_vec())) {
-                                Ok(mut p) => {
-                                    p.revision = id;
+                                .and_then(|b| Packet::binary_stl(&js_sys::Uint8Array::new(&b).to_vec()))
+                                .and_then(|mut p|{p.revision=id;Scene::try_single(p)}) {
+                                Ok(scene) => {
                                     error.set(String::new());
-                                    mesh.set(Scene::single(p).into());
+                                    mesh.set(scene.into());
                                 }
                                 Err(e) => error.set(e),
                             }
@@ -183,9 +183,11 @@ fn RepeatedGauges() -> Element {
     let engine = use_cad_engine();
     use_effect(move || engine.generate(gauge("nuc7", "0.15")));
     let scene = use_memo(move || {
-        engine
-            .preview()
-            .map(|p| Geometry::from(Scene::single(p.bodies()[0].mesh.stress())))
+        engine.preview().and_then(|p| {
+            Scene::try_single(p.bodies().first()?.mesh.stress())
+                .ok()
+                .map(Geometry::from)
+        })
     });
     let selection = use_signal(|| None);
     rsx! {

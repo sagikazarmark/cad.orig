@@ -35,7 +35,7 @@ fn generate(name: &str, gap: &str, revision: u32) -> Result<Scene, String> {
         packet.bounds,
         start.elapsed().as_secs_f64() * 1000.
     );
-    Ok(Scene::single(packet))
+    Scene::try_single(packet)
 }
 
 impl Lab {

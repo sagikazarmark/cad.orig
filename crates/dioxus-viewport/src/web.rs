@@ -81,6 +81,14 @@ impl Surface {
         let targets = self.gpu.appearance(appearance, css, dpr);
         let [w, h] = targets.pixels;
         if w == 0 || h == 0 {
+            if css.contains(&0.) {
+                if c.width() != 1 {
+                    c.set_width(1);
+                }
+                if c.height() != 1 {
+                    c.set_height(1);
+                }
+            }
             return if css.contains(&0.) {
                 Ok(None)
             } else {
@@ -138,6 +146,7 @@ struct Drag {
     pan: bool,
     touch: bool,
     second: Option<(i32, f32, f32)>,
+    pinch: Option<(Pose, f32, f32, f32)>,
     start: [f32; 2],
     canvas: HtmlCanvasElement,
 }
@@ -161,18 +170,18 @@ impl Drag {
         let aspect = rect.width() as f32 / h;
         let (x, y) = (ev.client_x() as f32, ev.client_y() as f32);
         if let Some((id, sx, sy)) = &mut self.second {
-            let old = (self.x - *sx).hypot(self.y - *sy);
-            let (dx, dy) = if *id == ev.pointer_id() {
-                let delta = (x - *sx, y - *sy);
+            if *id == ev.pointer_id() {
                 (*sx, *sy) = (x, y);
-                delta
             } else if ev.pointer_id() == self.id {
-                let delta = (x - self.x, y - self.y);
                 (self.x, self.y) = (x, y);
-                delta
             } else {
                 return;
             };
+            let Some((base, cx, cy, old)) = self.pinch else {
+                return;
+            };
+            *pose = base;
+            let (dx, dy) = (self.x + *sx - cx, self.y + *sy - cy);
             let next = (self.x - *sx).hypot(self.y - *sy);
             pose.drag(dx / (2. * h), dy / (2. * h), aspect, true);
             if old > 1. && next > 1. {
@@ -643,7 +652,9 @@ pub fn Viewport(
                     if let Some(d)=drag.write().as_mut(){
                         if touch && d.touch && d.second.is_none() && d.id!=ev.pointer_id()
                             && d.canvas.set_pointer_capture(ev.pointer_id()).is_ok() && d.canvas.has_pointer_capture(ev.pointer_id()){
-                            d.second=Some((ev.pointer_id(),ev.client_x() as f32,ev.client_y() as f32));
+                            let (x,y)=(ev.client_x() as f32,ev.client_y() as f32);
+                            d.pinch=Some((*pose.peek(),d.x+x,d.y+y,(d.x-x).hypot(d.y-y)));
+                            d.second=Some((ev.pointer_id(),x,y));
                             d.distance=4.;
                         }
                         return;
@@ -652,7 +663,7 @@ pub fn Viewport(
                     if let Some(s) = &*surface.peek() && let Some(shown) = &s.geometry {
                         if s.canvas.set_pointer_capture(ev.pointer_id()).is_err() || !s.canvas.has_pointer_capture(ev.pointer_id()) { return; }
                         drag.set(Some(Drag { scene: Rc::downgrade(&shown.0),
-                            start:[ev.client_x() as f32,ev.client_y() as f32],touch,second:None,canvas:s.canvas.clone(),
+                            start:[ev.client_x() as f32,ev.client_y() as f32],touch,second:None,pinch:None,canvas:s.canvas.clone(),
                             id: ev.pointer_id(), x: ev.client_x() as f32,
                             y: ev.client_y() as f32, distance: 0., pan: ev.shift_key() || ev.button()!=0 }));
                     }
@@ -685,6 +696,7 @@ pub fn Viewport(
                         if d.id==ev.pointer_id() {d.id=id;d.x=x;d.y=y;}
                         else if id!=ev.pointer_id(){return;}
                         d.second=None;
+                        d.pinch=None;
                         return;
                     }
                     if !drag.peek().as_ref().is_some_and(|d| d.id == ev.pointer_id()) { return; }

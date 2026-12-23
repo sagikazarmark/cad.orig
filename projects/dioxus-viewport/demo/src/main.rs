@@ -148,9 +148,21 @@ fn app() -> Element {
             }
         }
         Manipulation::End => {
-            undo.set(start.write().take());
-            anchor.set(None);
-            selection.set(None);
+            if let Some(base) = start.write().take() {
+                if base
+                    .0
+                    .bodies()
+                    .iter()
+                    .zip(mesh.peek().0.bodies())
+                    .any(|(a, b)| a.translation != b.translation || a.rotation != b.rotation)
+                {
+                    undo.set(Some(base));
+                    anchor.set(None);
+                    selection.set(None);
+                } else {
+                    mesh.set(base);
+                }
+            }
         }
         Manipulation::Cancel => {
             if let Some(old) = start.write().take() {

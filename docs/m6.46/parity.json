@@ -1,6 +1,6 @@
 {
-  "crates/preview/src/lib.rs": "bd22824e3bc539e4a4902fa54595f2ea44e107ed52f51f22797f8c5edf832df9",
-  "crates/preview/src/scene.rs": "501918f9051e19f091697a2b2d6ef7855c06642a4ae2272524af3c32f17e63d9",
+  "crates/preview/src/lib.rs": "a4b4e48d1529388e6718e72e8ecb784ecf7e7f9d9e16e096ed27f75b2f2e991f",
+  "crates/preview/src/scene.rs": "d187726e0291dcddeaeceb54a36acb0c30a806a2d2064323802d70770b446078",
   "crates/view-wgpu/src/geometry.rs": "ddf8c41afd81b5a2cab34d3b7cbc76bad8754c387a917df4e5c8403a51383428",
   "crates/view-wgpu/src/lib.rs": "a2587e74ed4c636cbe63f646d91aaa2b59fb77e1067d7af8e752529c88d9a530",
   "crates/view-wgpu/src/metrics.rs": "b9b0f8941a3a5497f1999252e33f63611bb5759c60b7887a803c2562016e0db6",

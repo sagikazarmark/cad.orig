@@ -68,6 +68,9 @@ pub(super) fn annotations(
             .then_some((d, a, b))
         })
         .collect::<Vec<_>>();
+    // Keep host edit buttons distinct even when their projected midpoints
+    // coincide. Use a scrollable stack for a very short viewport.
+    let panel_width = width.min(160.);
     let mut path = String::new();
     let mut caption = String::new();
     if let Some(plane) = grid
@@ -111,19 +114,26 @@ pub(super) fn annotations(
                 line{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:"#ffedac",stroke_width:2}
                 for p in [a,b]{circle{cx:p[0],cy:p[1],r:3,fill:"#ffedac",stroke:INK}}
             }
+            if edit.is_some(){
+                for (i,(_,a,b)) in marks.iter().filter(|(d,..)|d.editable).enumerate(){
+                    line{x1:(a[0]+b[0])/2.,y1:(a[1]+b[1])/2.,x2:width-panel_width,y2:42.+36.*i as f64,stroke:"#ffedac",stroke_width:1,stroke_dasharray:"3 3"}
+                }
+            }
         }
-        for (d,a,b) in marks {
+        if let Some(report)=edit && marks.iter().any(|(d,..)|d.editable) {
+            div{style:"position:absolute;right:0;top:24px;width:{panel_width}px;max-height:calc(100% - 24px);overflow:auto;z-index:1",
+                for (id,label) in marks.iter().filter(|(d,..)|d.editable).map(|(d,..)|(d.id,d.label.clone())){
+                    button{r#type:"button",style:"display:block;width:100%;height:36px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:{INK};color:white;padding:3px;border:1px solid white;outline-offset:-3px",title:"{label}",onclick:move |_|report.call(id),"{label}"}
+                }
+            }
+        }
+        for (d,a,b) in marks.into_iter().filter(|(d,..)|!d.editable||edit.is_none()) {
             {
                 let x=(a[0]+b[0])/2.;
                 let y=(a[1]+b[1])/2.;
                 let style=format!("position:absolute;left:{x}px;top:{y}px;transform:translate(-50%,-50%);background:{INK};color:white;padding:3px");
-                let id=d.id;
                 rsx!{
-                    if d.editable && let Some(report)=edit{
-                        button{r#type:"button",style,onclick:move |_|report.call(id),"{d.label}"}
-                    }else{
-                        span{style:"{style};pointer-events:none","{d.label}"}
-                    }
+                    span{style:"{style};pointer-events:none","{d.label}"}
                 }
             }
         }

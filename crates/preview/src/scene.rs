@@ -227,8 +227,12 @@ impl Scene {
         Ok(scene)
     }
 
-    /// Convenience for a validated packet. Use `new` for fallible construction.
+    /// Convenience for a validated packet. Use `try_single` for fallible construction.
     pub fn single(packet: Packet) -> Self {
+        Self::try_single(packet).expect("Scene::single requires a valid packet")
+    }
+
+    pub fn try_single(packet: Packet) -> Result<Self, String> {
         Self::new(vec![Body {
             mesh: Arc::new(packet),
             rotation: Body::IDENTITY,
@@ -239,7 +243,6 @@ impl Scene {
             visible: true,
             color: [0.19, 0.78, 0.85],
         }])
-        .expect("Scene::single requires a valid packet")
     }
 
     pub fn new(bodies: Vec<Body>) -> Result<Self, String> {
@@ -397,7 +400,7 @@ impl Scene {
                     return;
                 };
                 let depth = t * depth_scale;
-                if depth >= camera.near as f64 && depth <= camera.far as f64 && (t, i, j) < best {
+                if depth >= camera.near as f64 && depth < camera.far as f64 && (t, i, j) < best {
                     best = (t, i, j);
                 }
             };
