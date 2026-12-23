@@ -299,13 +299,16 @@ impl Web {
             self.device.limits().max_texture_dimension_2d,
             self.supports_msaa,
         );
+        if targets.pixels.contains(&0) {
+            return targets;
+        }
         let samples = targets.samples;
         if samples != self.pipe.samples {
             let mut next = Pipeline::with_samples(&self.device, self.config.format, samples);
             next.batches = std::mem::take(&mut self.pipe.batches);
             next.pending = self.pipe.pending;
             next.metrics = self.pipe.metrics;
-            next.metrics.total.uniforms.allocations += 1;
+            next.pending.uniforms.allocations += 1;
             next.floor = self.pipe.floor;
             next.sphere = self.pipe.sphere;
             self.pipe = next;

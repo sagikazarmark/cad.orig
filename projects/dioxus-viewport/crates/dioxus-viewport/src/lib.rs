@@ -12,10 +12,7 @@ compile_error!("enable webgpu or webgl for the Web component");
 
 /// Scene inputs and interaction events for a Web component.
 pub mod prelude {
-    #[cfg(all(
-        target_arch = "wasm32",
-        any(feature = "webgpu", feature = "webgl")
-    ))]
+    #[cfg(all(target_arch = "wasm32", any(feature = "webgpu", feature = "webgl")))]
     pub use super::{Geometry, Viewport};
     pub use super::{Gizmo, Hit, Manipulation, Marker, Orientation, Pose, Projection, Scene};
     pub use dioxus_viewport_core::{Body, FaceId, InstanceId, Packet as Mesh, PartId};
@@ -23,15 +20,9 @@ pub mod prelude {
 
 #[cfg(any(target_arch = "wasm32", test))]
 mod gizmo;
-#[cfg(all(
-    target_arch = "wasm32",
-    any(feature = "webgpu", feature = "webgl")
-))]
+#[cfg(all(target_arch = "wasm32", any(feature = "webgpu", feature = "webgl")))]
 mod web;
-#[cfg(all(
-    target_arch = "wasm32",
-    any(feature = "webgpu", feature = "webgl")
-))]
+#[cfg(all(target_arch = "wasm32", any(feature = "webgpu", feature = "webgl")))]
 pub use web::*;
 
 /// Origin in world mm and three right-handed unit directions in world space.

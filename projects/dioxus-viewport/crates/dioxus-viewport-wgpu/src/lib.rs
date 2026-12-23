@@ -138,19 +138,15 @@ impl Pipeline {
                 },
                 depth_stencil: Some(DepthStencilState {
                     format: DEPTH,
-                    depth_write_enabled: solid,
-                    depth_compare: CompareFunction::LessEqual,
-                    stencil: Default::default(),
-                    // Offset filled polygons, since WebGL2 has no line depth bias.
-                    bias: if solid {
-                        DepthBiasState {
-                            constant: 2,
-                            slope_scale: 1.,
-                            clamp: 0.,
-                        }
+                    depth_write_enabled: entry == "vertex",
+                    // Exact depth ties agree with Scene::pick: first solid wins.
+                    depth_compare: if solid {
+                        CompareFunction::Less
                     } else {
-                        Default::default()
+                        CompareFunction::LessEqual
                     },
+                    stencil: Default::default(),
+                    bias: Default::default(),
                 }),
                 multisample: MultisampleState {
                     count: samples,
@@ -207,7 +203,13 @@ impl Pipeline {
             uniform,
             group,
             batches: Batches::default(),
-            pending: Counters::default(),
+            pending: Counters {
+                uniforms: Writes {
+                    allocations: 1,
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
             metrics: Metrics::default(),
             depth: None,
             multisampled: None,
@@ -302,7 +304,9 @@ impl Pipeline {
             });
         }
         let mut view = View::new(camera, style);
-        let encode = self.appearance.lights.is_some() && !self.format.is_srgb();
+        // Both Classic and fragment lighting produce linear RGB. sRGB
+        // attachments perform this conversion in hardware.
+        let encode = !self.format.is_srgb();
         view.eye[3] = f32::from(encode);
         let channel = |x: f64| {
             if encode {
@@ -364,9 +368,14 @@ impl Pipeline {
                 ..Default::default()
             });
             pass.set_bind_group(0, &self.group, &[]);
+            // Projected silhouette is a backdrop and never owns depth.
             if self.appearance.shadow
                 && self.map.is_none()
-                && camera.eye[2] > self.floor
+                && if view.toward_eye[3] == 0. {
+                    view.toward_eye[2] > 0.
+                } else {
+                    camera.eye[2] > self.floor
+                }
                 && self.appearance.clip_z.is_none()
             {
                 pass.set_pipeline(&self.shadow);
@@ -387,10 +396,7 @@ impl Pipeline {
         }
         queue.submit([encoder.finish()]);
         // Attribute the pipeline's one uniform allocation to its first draw.
-        self.pending.uniforms.write(
-            self.uniform.size(),
-            self.metrics.total.uniforms.allocations == 0,
-        );
+        self.pending.uniforms.write(self.uniform.size(), false);
         self.metrics.frame = std::mem::take(&mut self.pending);
         self.metrics.total.add(self.metrics.frame);
     }

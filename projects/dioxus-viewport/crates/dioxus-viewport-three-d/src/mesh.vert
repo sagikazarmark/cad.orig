@@ -21,6 +21,7 @@ void main() {
     // The shared camera maps depth to [0, 1]; WebGL clips at [-1, 1].
     gl_Position.z = 2.0 * gl_Position.z - gl_Position.w;
 #ifdef EDGES
+    gl_Position.z -= 0.000004 * gl_Position.w;
     rgb = srgb(vec3(0.02, 0.04, 0.06));
 #else
     float k = 0.46 + 0.54 * max(dot(normalize(vec3(-0.4, -0.5, 0.8)), rotation * normal), 0.0);

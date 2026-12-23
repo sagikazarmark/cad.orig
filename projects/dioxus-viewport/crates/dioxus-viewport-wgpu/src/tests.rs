@@ -88,9 +88,9 @@ fn pixels() {
         let rgba = pixels.as_chunks::<4>().0;
         let orange = rgba
             .iter()
-            .filter(|p| p[0] > 250 && p[1] > 140 && p[2] < 40)
+            .filter(|p| p[0] > 250 && p[1].abs_diff(202) < 3 && p[2].abs_diff(105) < 3)
             .count();
-        let dark = rgba.iter().filter(|p| p[0] < 10 && p[1] < 15).count();
+        let dark = rgba.iter().filter(|p| p[0] < 50 && p[1] < 60).count();
         (orange, dark)
     };
     let mut single = |hit, part, edges| counts(&render(&mut pipe, &camera, hit, part, edges));
@@ -197,7 +197,7 @@ fn pixels() {
         assert_eq!(pipe.metrics().frame.geometry.bytes, 1104);
     }
 
-    // At equal depth LessEqual makes the last occurrence win. Use a
+    // At equal depth the first occurrence must win, as in CPU picking. Use a
     // distinct face stream for B and independently allocated A' geometry.
     // Check the actual center pixel, independent of the uncached path.
     pipe.set_uncached(false);
@@ -216,8 +216,12 @@ fn pixels() {
     pipe.upload_scene(&device, &queue, &overlap).unwrap();
     let pixels = render(&mut pipe, &top, None, false, false);
     let i = (128 * 256 + 128) * 4;
-    assert_eq!(&pixels[i..i + 2], &[0, 0]);
-    assert!(pixels[i + 2] > 100);
+    assert_eq!(
+        overlap.pick(&top, 0.5, 0.5).unwrap().instance,
+        InstanceId(0)
+    );
+    assert_eq!(&pixels[i + 1..i + 3], &[0, 0]);
+    assert!(pixels[i] > 100);
     assert_eq!(pipe.metrics().frame.instances.uploads, 2);
 }
 

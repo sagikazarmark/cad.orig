@@ -40,7 +40,10 @@ struct Vertex {
 @vertex fn line(@location(0) position: vec3f, @location(3) translation: vec3f,
     @location(6) x: vec3f, @location(7) y: vec3f, @location(8) z: vec3f) -> Vertex {
     let world = mat3x3f(x, y, z) * position + translation;
-    return Vertex(view.transform * vec4f(world, 1.), vec3f(0.02, 0.04, 0.06),world,vec3f(0.),0u);
+    // Keep polygon visibility unbiased. Pull only the cosmetic edge forward.
+    var clip = view.transform * vec4f(world, 1.);
+    clip.z -= 0.000002 * clip.w;
+    return Vertex(clip, vec3f(0.02, 0.04, 0.06),world,vec3f(0.),0u);
 }
 fn output_color(rgb: vec3f) -> vec4f {
     if (view.eye.w == 0.) { return vec4f(rgb,1.); }

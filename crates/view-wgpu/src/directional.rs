@@ -78,11 +78,11 @@ impl Map {
                 depth_stencil: Some(DepthStencilState {
                     format: DEPTH,
                     depth_write_enabled: true,
-                    depth_compare: CompareFunction::LessEqual,
+                    depth_compare: CompareFunction::Less,
                     stencil: Default::default(),
                     bias: DepthBiasState {
-                        constant: 2,
-                        slope_scale: if cast { 1.6 } else { 1. },
+                        constant: if cast { 2 } else { 0 },
+                        slope_scale: if cast { 1.6 } else { 0. },
                         clamp: 0.,
                     },
                 }),

@@ -185,15 +185,13 @@ impl Web {
         }
         let viewport = Viewport::new_at_origo(w, h);
         let mut states = RenderStates {
-            depth_test: DepthTest::LessOrEqual,
+            depth_test: DepthTest::Less,
             ..Default::default()
         };
         gl.depth_mask(true);
         // sRGB encoding of the shared linear background (0.055, 0.09, 0.14).
         gl.clear_color(0.2601, 0.3318, 0.4100, 1.);
         gl.clear(Gl::COLOR_BUFFER_BIT | Gl::DEPTH_BUFFER_BIT);
-        gl.enable(Gl::POLYGON_OFFSET_FILL);
-        gl.polygon_offset(1., 2.);
         let columns: [[f32; 4]; 4] = camera.matrix.as_chunks::<4>().0.try_into().unwrap();
         let transform = Mat4::from(columns);
         let writes = &mut self.pending.uniforms;
@@ -227,8 +225,8 @@ impl Web {
             p.use_vertex_attribute("face", &g.faces);
             p.draw_elements(states, viewport, &g.indices);
         }
-        gl.disable(Gl::POLYGON_OFFSET_FILL);
         if style.edges {
+            states.depth_test = DepthTest::LessOrEqual;
             states.write_mask = WriteMask::COLOR;
             let p = &self.edges;
             p.use_uniform("transform", transform);
