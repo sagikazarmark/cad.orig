@@ -10,9 +10,11 @@
 Original candidate `babd612654e7a486003a76d2c54c92f617941ca1`, project tree
 `5926162519a9563a9a977fe3e86e67739e2ed58d`. Baseline `f868699`.
 See [post-freeze work](#post-freeze-fixes-and-matched-controls) for the
-viewer and checker revisions. The latest candidate is `074da69`, which
-shares its Rust sources and browser tests with `ab961aa`. Its facade
-differs from `babd612`. The frozen results below retain their original scope.
+viewer and checker revisions. Current candidate:
+`05d349efc83d21106fe0230dba987180426976ac`, project tree
+`46d8438daff3a7bb025aa158473c31a2a697af19`, crate tree
+`a956d3bb5e9ce0b3eab3d2d936d5367097cbce94`. Its facade requires new
+packages and qualification. The results below retain their original scope.
 The [ledger](ledger.md) records owners, reproducible findings and remaining
 gates. The [runbook](runbook.md) distinguishes collection from acceptance.
 The [consumer README](../../projects/dioxus-viewport/README.md) and
@@ -458,6 +460,60 @@ WASM SHA-256 was `907cbecfa7eebf74c2aead0e2bdef3f2cb0152c2569349debfeb90138be3ed
 Both client locks matched the original locks. This still used the
 original facade.
 
+### Sustained input and memory on `b0baae7`
+
+The 720-move orbit reproduced the timing miss in both orders. All four
+trials recorded 360 submission groups and 358 active intervals. In the
+forward order wgpu and three-d both measured 33.5 ms active p95. In the
+reverse order three-d measured 33.6 ms and wgpu 33.7 ms. For each trace,
+358 successive submission gaps contained two inputs and one contained a
+single input. Raw times, completion markers and exit codes agree. All
+four exceed 33 ms. The alternating pattern is consistent with registering
+the renderer's animation callback after the producer registers its next
+tick. The comparison measures CPU-side GL calls. The timestamps cannot
+identify the submitted pose or establish physical presentation.
+
+|Wheel input|Inputs|Submission groups|Active intervals|Active p95, ms|
+|---|---:|---:|---:|---:|
+|30 Hz|500|500|498|50.1|
+|60 Hz|500|499|497|17.3|
+|120 Hz|900|450|448|16.8|
+|Irregular|500|466|464|29.1|
+|Injected pause|500|499|495|17.3|
+
+The pause produced a 266.5 ms submission gap. The checker excludes the
+pause boundary from active service. The 60 Hz wheel pass and the large
+grid orbit miss exercise different producers and workloads.
+
+Both fresh-navigation stress traces completed 19,100 operations and 198
+rows each (forced 614.703 s; natural 613.939 s). Each ended at
+17,122 / 7,022 / 7,022 draws, 3,133 contexts and 28,197 buffer calls.
+WASM capacity rose during cancellation setup from 2,162,688 to 2,490,368
+bytes and stayed there through placement and camera motion. In the
+separate 5,000-placement control without draw instrumentation it stayed
+at 2,228,224 bytes, with 597 nodes and 57 listeners.
+
+|Phase|Forced JS|Forced embedder|Forced backing|Natural JS|Natural embedder|Natural backing|
+|---|---:|---:|---:|---:|---:|---:|
+|Cancellation|+1.243%|+22.766%|0%|−34.659%|−92.466%|−21.107%|
+|Loss|+0.747%|0%|0%|+0.931%|+2.658%|+0.001%|
+|Mount|+1.934%|−0.001%|0%|+0.011%|−28.792%|−10.354%|
+|Resize|+0.054%|+0.194%|0%|+7.421%|+124.842%|0%|
+|Placement|+0.319%|0%|0%|−1.173%|−4.272%|−0.048%|
+|Camera|+0.548%|−0.395%|+1.025%|−0.440%|−6.408%|+11.923%|
+
+Percentages compare the first three nonzero checkpoints with the last
+three by median within each phase. Both policies remain **HOLD**. Natural
+collection has a different timing distribution. Six early rows had four
+documents, ending at cancellation 400. The remaining 192 rows had one.
+Peak nodes/listeners were 18,032/13,390, ending at 629/58. Tools opened
+for placement (208 elements) and closed for camera motion (154); preserve
+the transition alerts and use comparable states to investigate retention.
+The visibility control again measured +53,272 embedder bytes in 60
+restore cycles, median +1,824 per two cycles, 29/30 positive. Keys ended
+472 bytes lower. Idle, plain canvases, plain GL and edges ended unchanged.
+These observations leave allocation ownership open.
+
 ### Revised facade and evidence checks
 
 `2d4eef3` and `ab961aa` changed the shared `web.rs` in both trees.
@@ -476,6 +532,19 @@ formatting. The original smoke and motion remain passes; forced,
 natural and hour remain holds. A short rising sequence is a review
 signal even if the last collection frees it. It cannot establish
 retention on its own.
+
+The scheduling changes in `737cc35` through `05d349e` reserve a refresh
+during input, batch live jobs sharing a camera inside the app and submit
+before reporting to the host. A failed view loses its active input and
+screen immediately. Selection releases capture before callbacks. Nested
+blur defers manipulation cancellation until the host returns. Dimension
+clicks verify the live screen. The project export matched all 83 tracked
+files; its source manifest SHA-256 is
+`e87356aa60731c8a67e8ed1f8c1a021e227fe4364dcdf74efdcd4c2a0d071bd6`.
+Formatting, 18 synthetic checker tests, workflow lint and parity (seven
+identical modules, ten reviewed deltas) passed. Keep the four decisions
+on hold until fresh runtime, packaging, integration and review evidence
+is reconciled.
 
 The private `evidence-frozen-studio.zip` covers the original viewer
 and Studio runs, not the revised runtime. Its 743 members and manifest

@@ -147,7 +147,7 @@ and printed SHA-256 values against those archives.
 ## Revised facade
 
 Repeat the clean export, packaging and serial work in new directories
-with revision `ab961aa2980ff43f1c66e787a19e94d28c05044b`. Use fresh
+with revision `05d349efc83d21106fe0230dba987180426976ac`. Use fresh
 package targets. Keep the new archives separate even though the version
 number is still 0.1.0. Compare with the original client locks: the
 facade checksum must change. The two other archives should be identical.
@@ -155,11 +155,52 @@ Run `DPR=1.75 node tests/browser.mjs` in addition to the earlier tours.
 Run the new browser test and the linked control against `b0baae7` too.
 Record expected failures separately from any setup failure.
 
-The follow-up `074da690c9e785d9c25e63605d22b9a1ba446392` has the
-same runtime and package source. Verify the only changes are the two
-trace checker files. Run `just test-traces`, repeat `tests/registry.py`
+The earlier follow-up `074da690c9e785d9c25e63605d22b9a1ba446392` has the
+same runtime and package source as `ab961aa`. Only those two revisions
+can share that build. Run `just test-traces`, repeat `tests/registry.py`
 with `VIEWPORT_ARCHIVES` and the matching target, and recheck all six
 traces, leaving the measured viewer's identity in place.
+
+Use the parent scripts at `9fa1bbf` or later. Run the callback fixture
+from the parent checkout before timings:
+
+```sh
+rev=05d349efc83d21106fe0230dba987180426976ac
+bash scripts/reentry646.sh "$rev" "$run/reentry"
+```
+
+This builds a separate two-view host in a **new** directory with an
+independent target. Capture the build log, all site hashes and exit code.
+For controls set `REENTRY_MODE` to `selection` on `737cc35`, `frames`,
+`begin` or `move` on `5cc5be3`, `restart` or `failure` on `5fd64c4`, and
+`dimension` on `2e7d443`. Use a separate directory per build. Rerun a
+mode on an existing site with `REENTRY_MODE=missing timeout 95 node
+"$run/reentry/reentry646.mjs" "$run/reentry/site"` and repeat with
+`duplicate`. Those two perturb recorded observations and should fail at
+step six. Require the specific failure in each control. A build error,
+timeout or unrelated assertion invalidates the comparison.
+
+Unset `HEADED`, `DPR`, `CHROME_ARGS`, `WEBGPU`, `QUALIFY` and `TRACE`
+before the headless orbit runs. Run the reference first, then wgpu, with
+`timeout 180 node tests/browser.mjs demo/target/three-d/public three-d measure`
+and `timeout 180 node tests/browser.mjs demo/dist/public wgpu measure`.
+Save both streams in `logs/r20-reverse-{reference,wgpu}` and start/end
+receipts in `logs/r20-runs` using the `sequence646.sh` format with stages
+`r20-reverse-reference` and `r20-reverse-wgpu`. Use `timed20/` for the
+forward sequence. From the parent checkout run:
+
+```sh
+python3 -B scripts/orbit646.py "$run" 20
+python3 -B scripts/orbit_test646.py "$run" 20
+```
+
+The first exit code includes timing holds. The second command checks
+rejection of modified copies in memory. Report raw input rate, active
+interval count, p95 and full worst gap per backend and order. The
+54–66 Hz comparison population is separate from headed high-refresh
+trials. Run those with `HEADED=1` and retain the actual display, device,
+browser and adapter. Playwright emulates focus. Neither a positive page
+focus sample nor a virtual display verifies foreground OS focus.
 
 Run `node scripts/resources646.mjs "$site" "$run/resources.jsonl"`
 beside the other browser probes outside the timed workloads. With a

@@ -239,3 +239,28 @@ Only `tests/trace.py` and `tests/trace_test.py` changed between them.
 |13C03–05|Input C04|`ab961aa` adds held moves at a known solid, distinct fractional scale when starting at 1.75, and clears on successful capture. See the one-pixel test and per-view `linked646.mjs` probes.|
 |14 HOV-01,02|QA T04|Static review accepted the implementation. `82c3051` adds immediate capture and release selection checks, isolated Top/Front loss and resize, and same-view reacquisition. Emulated Chromium only; WebGPU and physical display changes need their own evidence.|
 |14 checker|QA L05|`074da69` checks the interval before a final drop as well. Ten-batch staircase, warm-up drop, noisy rank, flat and single-step controls exercised on cancellation, loss, mount and resize. All 18 tests passed.|
+
+### Camera scheduling and callback delivery
+
+`16` = `737cc35`, `17` = `5cc5be3`, `18` = `5fd64c4`, `19` = `2e7d443`,
+`20` = `05d349e`. Each changes the shipping facade. Superseded waiting
+jobs were stopped before execution (143). Keep 14 for build and install,
+15 for the checker, and 16–19 for focused controls. Use the actual 20
+packages, serial measurements and disposable Studio hosts for decisions.
+No earlier hour, installation or pair qualifies this build.
+
+|IDs|Owner / gate|Disposition and verification|
+|---|---|---|
+|15 code|QA L05|Independent checker signoff only. Both 82-file inventories verified, 48 new catches and 96 preserved synthetic controls. Interior drops can evade the heuristic. Inspect raw traces.|
+|10 orbit|Performance B01|All four 720-move trials held at 33.5–33.7 ms. `737cc35` reserves a callback in the input handler. Check both orders, raw demand and actual camera response.|
+|16 VP-01|Scheduling C04|Medium. Producer between linked draws. `5cc5be3` batches by camera. Alternate leaders in Compare and require both projected yaws before each next input.|
+|16 VP-02|Input C04|Medium. `5cc5be3` drops the drag guard and capture before reporting selection. Trigger blur synchronously in `onselect`, then drag outside the canvas.|
+|16 VP-03, QA-01; 17 CHK-01,02; 18 QA-02|QA T04|Check projected yaw on each of 12 three-move bursts and during drain. `5fd64c4` restores the screenshot check. The separate host records both `Frame.pose` sequences and indexed GL counts. Inject a missing draw count and duplicate report at step six.|
+|16 QA-02,03; 17 CHK-03–05; 18 QA-01|Performance B01|`5cc5be3` records final capture, losses, upload delta, adapter, DPR and page focus. Pin headless serial runs, separate Xvfb from physical focus/presentation, verify a trusted move outside in a separate control. Synthetic direct dispatch samples capture only.|
+|16 QA-04; 18 QA-03|QA L05|18 synthetic tests passed. Preserve all growth alerts including reversible tool transitions; separate within-phase and before/after comparisons.|
+|17 CQ-01|Scheduling C04|Medium. `5fd64c4` drains all linked jobs before host reports. Dispatch a sibling key from the leader's first report; verify two submissions per view over two ticks.|
+|17 CQ-02|Input C04|Medium. `5fd64c4` serializes nested cancellation. Blur inside Begin or Move must release immediately, send exactly one Cancel after return and suppress End.|
+|18 CODE-646-01|Rendering C05|Medium. `2e7d443` invalidates before reports. With invalid scale on B, release B from A's report. Both orders must suppress selection, cancel a handle once and report error. The review file was retained after the reviewer session ended in error; no signoff attributed.|
+|18 CODE-646-02|Input C04|Medium. `2e7d443` guards starts across linked mounts during delivery. Try both handles and both canvases after a nested blur; verify fresh input afterward.|
+|19 VP-UI-01|Controls C02|Low. Static review accepted the other interaction paths. `05d349e` checks the submitted screen at click time. Click the old dimension button in a loss callback and require suppression until a successful retry.|
+|19 QA-01–05|QA T04|`9fa1bbf` hashes files under `snippets/`, counts empty and positive selections through physical release, covers sibling presses, captures blur boundaries and checks both GL counters at the first report. Require successful runner startup and mode-specific negative failures.|
