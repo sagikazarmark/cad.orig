@@ -31,17 +31,19 @@ impl Pinch {
         [[x, y], [sx, sy]]: [[f32; 2]; 2],
     ) {
         let short_side = size[0].min(size[1]);
-        if self.applied != *pose {
-            // A linked controller edited the camera during capture.
+        // A linked controller can edit any subset of the pose. Only a
+        // zoom edit should replace the span reference at a zoom limit.
+        if self.applied.zoom != pose.zoom {
             *self = Self::new(*pose, size, previous[0], previous[1]);
-        } else if short_side != self.short_side {
+        } else if short_side != self.short_side || self.applied.pan != pose.pan {
             self.base.pan = pose.pan;
             self.sum = std::array::from_fn(|i| previous[0][i] + previous[1][i]);
             self.short_side = short_side;
         }
         // Compute from the full contact pair. This avoids integrating the
         // transient span between individual pointer moves in a translation.
-        *pose = self.base;
+        pose.pan = self.base.pan;
+        pose.zoom = self.base.zoom;
         let span = (x - sx).hypot(y - sy).max(1.);
         pose.wheel(-1000. * (span / self.span).ln());
         let dx = x + sx - self.sum[0];
@@ -194,6 +196,31 @@ mod tests {
                 pinch.update(&mut pose, size, pair, start);
                 assert_eq!(pose.zoom, zoom);
                 assert_eq!(pose.pan, [0.; 2]);
+            }
+        }
+    }
+
+    #[test]
+    fn linked_rotation_and_pan_do_not_reset_the_clamped_span() {
+        let start = [[150., 80.], [250., 80.]];
+        for (zoom, span) in [(2.8, 200.), (-2.8, 50.)] {
+            for size in [[540., 320.], [540., 180.]] {
+                let mut pose = Pose {
+                    zoom,
+                    ..Default::default()
+                };
+                let mut pinch = Pinch::new(pose, [540., 320.], start[0], start[1]);
+                let spread = [[200. - span / 2., 80.], [200. + span / 2., 80.]];
+                let half = [spread[0], start[1]];
+                pinch.update(&mut pose, [540., 320.], start, half);
+                pinch.update(&mut pose, [540., 320.], half, spread);
+                assert_eq!(pose.zoom.abs(), 3.);
+                pose.drag(0.04, -0.02, 1., false);
+                pose.pan = [0.2, -0.3];
+                let expected = Pose { zoom, ..pose };
+                pinch.update(&mut pose, size, spread, half);
+                pinch.update(&mut pose, size, half, start);
+                assert_eq!(pose, expected);
             }
         }
     }

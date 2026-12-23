@@ -3,6 +3,9 @@
 set -euo pipefail
 umask 077
 rev=$(git rev-parse --verify "${1:?revision}^{commit}")
+echo "Parent harness: $(git rev-parse HEAD); mode: ${REENTRY_MODE:-all}"
+git diff --exit-code HEAD -- scripts/{reentry646.sh,reentry646.mjs,reentry646.rs,browser05.mjs}
+sha256sum scripts/{reentry646.sh,reentry646.mjs,reentry646.rs,browser05.mjs}
 stage=$(realpath -m "${2:?new directory}")
 mkdir "$stage"
 git archive "$rev:projects/dioxus-viewport" | tar -xf - -C "$stage"
