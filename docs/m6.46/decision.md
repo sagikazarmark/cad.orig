@@ -17,6 +17,8 @@ viewer and checker revisions. Current candidate:
 in `out/m6.46-1bd0a96/`. The results below retain their original scope.
 The [ledger](ledger.md) records owners, reproducible findings and remaining
 gates. The [runbook](runbook.md) distinguishes collection from acceptance.
+The [manual acceptance checklist](acceptance.md) separates physical
+observations and owner decisions from local automation.
 The [consumer README](../../projects/dioxus-viewport/README.md) and
 [release rehearsal](../../projects/dioxus-viewport/RELEASE.md) live in the
 independent workspace. All work was local. No extraction, upstream filing,
@@ -70,7 +72,95 @@ renderer without a backend, bare facade, and facade with STL alone.
 All four compiler and standard library downloads matched the pinned
 distribution manifest. See `logs/r27-{msrv-tools,97,compiler-comparison}`.
 
+### Distribution review
+
+The locked release demo contains HTML, generated JS and WASM. The script
+and WASM references are root-relative. Serving under a path prefix requires
+separate routing review. The local Cargo trees for `wasm32-unknown-unknown`
+matched with and without the explicit `web` feature. The 153 normal and
+build package/version pairs had no matches in the retained 17-alert
+snapshot. This check covers neither current advisory updates nor npm, CI
+and other tooling. The tree is an input inventory; linking and generated
+code require artifact review.
+
+|Subset of 392 locked records|Records|Missing top-level text|Repository root text|Dirty package, base text only|No root text located|
+|---|---:|---:|---:|---:|---:|
+|Normal, excluding procedural macros|112|28|14|9|5|
+|Additional normal dependencies|37|7|3|2|2|
+|Additional build dependencies|4|1|1|0|0|
+|Outside demo build|239|18|9|4|5|
+
+Read-only inspection of 21 public repository revisions found 22 candidate
+files (13 distinct, three additional to the 233 existing texts). The private
+supplement ties them to locked crate hashes and Git blob IDs. Fifteen
+Dioxus records flag uncommitted changes in the published crate metadata;
+the base revision alone cannot identify the changes. No license grant is
+inferred from finding a file. Of 12 records without a located root text,
+seven occur in the demo build: local `demo`, `hexf-parse`, both
+`sledgehammer_bindgen` crates, `sledgehammer_utils`, `warnings` and
+`warnings-macro`. The others are `reference-host`, `content_disposition`,
+`malloc_buf` and two `r-efi` versions. Review declarations, applicable
+copyright notices, generated code and redistribution obligations separately.
+See `logs/r27-rights.json` and `notices/supplement/` in private evidence.
+
+### Sustained interaction and stress
+
+On `1bd0a96`, both headless WebGL orders passed. The earlier `b0baae7`
+result (360 submissions for 720 moves, active p95 33.5–33.7 ms) remains
+in the historical record. Each new tour had 720 moves, 719 submissions,
+717 active intervals and 718 gaps with one input. All four had capture,
+focus, visibility, the same adapter, zero losses and zero geometry uploads
+during motion. The orbit audit rejected 18 altered records. These are GL
+submission intervals. A hardware presentation trace is still required.
+
+|Order|wgpu active p95 / max (ms)|three-d active p95 / max (ms)|
+|---|---:|---:|
+|three-d then wgpu|16.9 / 18.4|16.8 / 20.5|
+|wgpu then three-d|16.8 / 17.6|16.8 / 17.4|
+
+Wheel input at 30, 60, 120 Hz, irregular cadence and with an injected
+stall produced 498/497/448/468/495 active intervals, p95
+50.0/17.2/16.8/28.8/17.3 ms. At 120 Hz, 900 inputs yielded 450
+submissions. The deliberate gap was 266.6 ms and excluded from active
+quantiles. The 60 Hz case met the 33 ms limit.
+
+The two fresh-page stress producers completed 19,100 operations each,
+198 rows each. Forced/natural durations were 447.275/447.423 seconds.
+Both recorded 17,122/7,022/7,022 submissions, 3,133 context creations
+and 28,197 buffer calls. WASM capacity grew from 2,162,688 to 2,490,368
+bytes during cancellation setup and then held. **Both memory checks
+returned HOLD.** Comparing the first three nonzero checkpoints to the
+last three within each phase (medians):
+
+|Phase|Forced JS|Forced embedder|Natural JS|Natural embedder|
+|---|---:|---:|---:|---:|
+|Cancel|+1.222%|+28.353%|−34.452%|−92.467%|
+|Loss|+0.746%|+0.005%|+0.670%|+4.833%|
+|Mount|+1.939%|−0.292%|+1.321%|+117.770%|
+|Resize|+0.055%|−0.055%|−4.370%|−37.865%|
+|Placement|+0.318%|0%|−6.889%|−42.787%|
+|Motion|+0.547%|−0.395%|−5.106%|−35.545%|
+
+Forced motion backing storage increased 1.025%. Natural collection had
+four documents through cancellation 400 (six checkpoints), then one.
+Nodes/listeners peaked at 13,626/13,390 and ended at 629/58. Forced
+collection ended at 602/58. Natural collection timing varies; retain
+the intermediate peaks and recurring small increases for owner review.
+In the separate 5,000-operation placement control, collected WASM stayed
+at 2,228,224 bytes, 597 nodes and 57 listeners. JS grew from 3,277,868
+to 3,358,152 bytes (+2.45%); from operation 500 it grew by 3,912 bytes.
+
 ### Display and restore controls
+
+The separate 60-cycle restore control added 53,240 embedder bytes;
+29/30 two-cycle deltas were positive, median +1,824 bytes. Idle,
+canvas and GL deltas were zero overall. Keys and edges ended 472 and
+56 bytes lower respectively. The 200-cycle GL probe had no unmatched
+deletions or growth in outstanding resource calls. The heap census
+showed 3→4 native WebGL contexts and 40→87 detached entries at remount
+and cancellation, stable from 20 through 200 cycles. The restore layout
+classes measured 0/18,240/68,400/68,400 shallow bytes at cycles
+0/20/100/200. Driver storage and retained-object ownership remain open.
 
 The separate high-density comparison recorded five observations per emulated
 scale on Chromium 157 and the NVIDIA adapter. Both High samples at each
