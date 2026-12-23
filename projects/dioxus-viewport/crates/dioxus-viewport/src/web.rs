@@ -308,12 +308,12 @@ fn begin(
     size: [f64; 2],
     gesture: Gesture,
     report: Reporter,
-) {
+) -> bool {
     let id = ev.pointer_id();
     // Capture on the persistent canvas: even a disappearing or clipped SVG
     // handle must continue delivering moves and release outside the viewport.
     if canvas.set_pointer_capture(id).is_err() || !canvas.has_pointer_capture(id) {
-        return;
+        return false;
     }
     let window = web_sys::window().unwrap();
     let rect = canvas.get_bounding_client_rect();
@@ -339,6 +339,9 @@ fn begin(
         ),
     }));
     report.call(Manipulation::Begin);
+    // The host can cancel synchronously during Begin. Capture still
+    // invalidated the hit, even if the handle is already detached.
+    true
 }
 
 fn advance(mut active: Active, ev: &Pointer, release: bool) {
@@ -688,8 +691,7 @@ pub fn Viewport(
                     callback: report,
                     delivery: Rc::clone(&delivery.peek()),
                 };
-                begin(active, &ev, &s.canvas, drawn.size, g, reporter);
-                if active.peek().is_some()
+                if begin(active, &ev, &s.canvas, drawn.size, g, reporter)
                     && let Some(clear) = onhover
                 {
                     clear.call(None);
