@@ -82,6 +82,18 @@ async function multi(p,url,test){
   await p.goto(url+'?multi');await ready(p,3);
   test.diagnostics=await diagnostics(p);
   const start=await frames(p);
+  for(const i of [1,2]){
+    const section=p.locator('section').nth(i);
+    const canvas=section.locator('canvas');
+    const initial=start[i].pose;
+    for(const reset of ['Home','Reset']){
+      await canvas.press('ArrowRight');
+      await p.waitForFunction(({i,initial})=>JSON.parse(document.querySelectorAll('section')[i].dataset.frame).pose!==initial,{i,initial});
+      if(reset==='Home')await canvas.press('Home');
+      else await section.getByRole('button',{name:'Reset',exact:true}).click();
+      await p.waitForFunction(({i,initial})=>JSON.parse(document.querySelectorAll('section')[i].dataset.frame).pose===initial,{i,initial});
+    }
+  }
   const {point}=await pixels(p);
   await click(p,point);
   await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(s=>JSON.parse(s.dataset.frame).hit));
@@ -106,6 +118,10 @@ async function multi(p,url,test){
   await click(p,(await pixels(p,1)).point,1);
   await p.waitForFunction(()=>JSON.parse(document.querySelectorAll('section')[1].dataset.frame).hit);
   assert.equal((await frames(p))[0].hit,null);
+  await click(p,(await pixels(p,2)).point,2);
+  await p.waitForFunction(()=>JSON.parse(document.querySelectorAll('section')[2].dataset.frame).hit);
+  await button(p,'Unmount top').click();
+  await p.waitForFunction(()=>document.querySelectorAll('section').length===2);
   await button(p,'Link selection').click();
   for(const revision of [2,1]){
     await button(p,'Change spacing').click();
@@ -114,6 +130,8 @@ async function multi(p,url,test){
   const count=(await frames(p))[1].frames;
   await button(p,'Unlink selection').click();
   await p.waitForFunction(n=>JSON.parse(document.querySelectorAll('section')[1].dataset.frame).frames>n,count);
+  await button(p,'Mount top').click();await ready(p,3);
+  assert.equal((await frames(p))[2].revision,1);
   assert((await frames(p)).every(f=>!f.hit));
   await button(p,'Hide blue').click();
   await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(s=>JSON.parse(s.dataset.frame).triangles===12));
@@ -153,8 +171,18 @@ async function cad(p,url,test) {
   const old=await p.innerText('.dimensions');
   await input.fill('-1');await p.waitForTimeout(200);
   assert(!await settled());assert.equal(await p.innerText('.dimensions'),old);
+  if(!test.opts.noGpu){
+    assert.match(await p.innerText('.selection'),/^Face /);
+    await button(p,'Unmount').click();
+    await p.locator('canvas').waitFor({state:'detached'});
+  }
   await input.fill('0.4');await input.fill('0.6');await readyCAD();
   assert.match(await p.innerText('.dimensions'),/124.20/);
+  if(!test.opts.noGpu){
+    await p.waitForFunction(()=>document.querySelector('.selection').innerText==='None');
+    await button(p,'Mount').click();await ready(p);
+    assert.equal((await frames(p))[0].hit,null);
+  }
   await button(p,'Reset inputs').click();await readyCAD();
   for(const model of ['nuc7','nuc8']) {
     if(model==='nuc8')await p.selectOption('[name=model]',model);
@@ -166,8 +194,27 @@ async function cad(p,url,test) {
     }
   }
   test.exports=6;
+  if(!test.opts.noGpu){
+    await click(p,(await pixels(p)).point);
+    await p.waitForFunction(()=>JSON.parse(document.querySelector('section').dataset.frame).hit);
+  }
   await button(p,'Restart CAD').click();await readyCAD();
+  if(!test.opts.noGpu)await p.waitForFunction(()=>document.querySelector('.selection').innerText==='None'&&
+    JSON.parse(document.querySelector('section').dataset.frame).hit===null);
   test.engine=JSON.parse(await p.locator('[data-engine]').getAttribute('data-engine'));
+  if(!test.opts.noGpu){
+    await p.goto(url+'?bench&gauges');await ready(p);
+    const revision=(await frames(p))[0].revision;
+    await click(p,(await pixels(p)).point);
+    await p.waitForFunction(()=>JSON.parse(document.querySelector('section').dataset.frame).hit);
+    assert.match(await p.innerText('.selection'),/^Face /);
+    await button(p,'Restart CAD').click();
+    await p.waitForFunction(old=>{
+      const current=JSON.parse(document.querySelector('section').dataset.frame);
+      return current.revision>old&&current.hit===null&&document.querySelector('.selection').innerText==='None';
+    },revision);
+    test.gaugesRestart=true;
+  }
 }
 async function lostDevice(p,url,test) {
   await p.goto(url+'?cad');await ready(p);

@@ -136,15 +136,29 @@ fn gauge(device: &str, gap: &str) -> Option<parameters::Design> {
     })
 }
 
+// A panel may be unmounted while its host receives a new preview. Keep
+// the last valid selection until the accepted scene actually changes.
+fn use_preview_selection(scene: Memo<Option<Geometry>>) -> Signal<Option<Hit>> {
+    let mut selection = use_signal(|| None);
+    use_effect(move || {
+        let current = scene();
+        let hit = *selection.peek();
+        if hit.is_some_and(|h| !current.is_some_and(|mesh| mesh.0.contains_hit(h))) {
+            selection.set(None);
+        }
+    });
+    selection
+}
+
 #[component]
 fn Generator() -> Element {
     let engine = use_cad_engine();
     let mut model = use_signal(|| "nuc7".to_string());
     let mut gap = use_signal(|| "0.30".to_string());
-    let selection = use_signal(|| None);
     let mut shown = use_signal(|| true);
     use_effect(move || engine.generate(gauge(&model(), &gap())));
     let mesh = use_memo(move || engine.preview().map(Geometry));
+    let selection = use_preview_selection(mesh);
     let trace = engine.diagnostics();
     let dimensions = engine
         .preview()
@@ -201,7 +215,7 @@ fn RepeatedGauges() -> Element {
                 .map(Geometry::from)
         })
     });
-    let selection = use_signal(|| None);
+    let selection = use_preview_selection(scene);
     rsx! {
         main {
             if let Some(mesh) = scene() {
@@ -315,7 +329,8 @@ fn Panel(
         section { "data-frame": data,
             div { class:"stage",
                 Viewport {
-                    mesh, camera, selection, whole_part, show_edges:outline(),
+                    mesh, camera, selection, orientation, whole_part, show_edges:outline(),
+                    label:format!("{orientation:?} view"),
                     projection:if perspective(){Projection::Perspective}else{Projection::Orthographic},
                     onready:move |s| adapter.set(s),
                     onframe:move |f:Frame| {
