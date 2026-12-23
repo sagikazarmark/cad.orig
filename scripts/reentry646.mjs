@@ -17,6 +17,92 @@ try{
   await ready();
   await settle();
   const mode=process.env.REENTRY_MODE??'all';
+  if(['all','limits','gain','collapse'].includes(mode)){
+    const cdp=await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+    const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+    const pair=(span,dy=0)=>[1,2].map(id=>({
+      id,x:140+(id===1?-1:1)*span/2,y:80+dy
+    }));
+    const pose=async()=>{
+      await settle();
+      const poses=await page.evaluate(()=>window.poses);
+      assert.equal(poses.length,2);
+      assert.deepEqual(poses[0],poses[1]);
+      return poses[0];
+    };
+    const begin=async zoom=>{
+      await page.reload();await ready();await settle();
+      await first.evaluate(c=>{
+        window.poses=[];window.contacts=[];
+        addEventListener('host-frame',()=>{
+          const [i,...p]=document.title.split(' ').map(Number);
+          poses[i]=p;
+        });
+        c.addEventListener('pointerdown',e=>contacts.push(e.pointerId));
+        c.dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true}));
+      });
+      if(zoom)await first.dispatchEvent('wheel',{deltaY:-1000*zoom});
+      assert(Math.abs((await pose())[2]-zoom)<1e-5);
+      await touch('touchStart',pair(100).slice(0,1));
+      await touch('touchStart',pair(100));
+      assert(await first.evaluate(c=>contacts.length===2&&contacts.every(id=>c.hasPointerCapture(id))));
+    };
+    const widen=async()=>{
+      await first.evaluate(c=>c.closest('section').style.width='541px');
+      await settle();
+      assert.equal((await first.boundingBox()).width,541);
+    };
+    if(mode==='all'||mode==='limits'){
+      for(const zoom of [2.8,-2.8])for(const resize of [false,true]){
+        await begin(zoom);
+        await touch('touchMove',pair(zoom>0?200:50));
+        assert.equal((await pose())[2],Math.sign(zoom)*3);
+        if(resize)await widen();
+        await touch('touchMove',pair(100));
+        const restored=await pose();
+        assert(Math.abs(restored[2]-zoom)<1e-5,`zoom limit round trip: ${zoom} -> ${restored[2]}`);
+        await touch('touchCancel',[]);
+        console.log('zoom limit round trip',zoom,resize,restored);
+      }
+    }
+    if(mode==='all'||mode==='gain'){
+      for(const resize of [false,true]){
+        await begin(0);
+        await touch('touchMove',pair(200));
+        const before=await pose();
+        assert(Math.abs(Math.exp(before[2])-2)<1e-5);
+        if(resize)await widen();
+        await touch('touchMove',pair(200,20));
+        const after=await pose();
+        const px=(after[4]-before[4])*320*Math.exp(after[2])/1.07;
+        assert(Math.abs(px-20)<.01,`pan gain: expected 20 px, got ${px}`);
+        await touch('touchCancel',[]);
+        console.log('pan gain',resize,px);
+      }
+    }
+    if(mode==='all'||mode==='collapse'){
+      for(const side of ['width','height']){
+        await begin(0);
+        await touch('touchMove',pair(200));
+        const before=await pose();
+        const held=await first.evaluate((c,side)=>{
+          c.style[side]='0px';
+          if(c.getBoundingClientRect()[side]!==0)throw Error('collapse failed');
+          c.dispatchEvent(new PointerEvent('pointermove',{pointerId:contacts[1],bubbles:true,
+            pointerType:'touch',buttons:1,clientX:260,clientY:80}));
+          return contacts.map(id=>c.hasPointerCapture(id));
+        },side);
+        const after=await pose();
+        assert.deepEqual(held,[false,false],`collapse retained capture: ${side}`);
+        assert.deepEqual(after,before);
+        await touch('touchCancel',[]);
+        console.log('collapsed capture',side,held);
+      }
+    }
+    await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+    await page.reload();await ready();await settle();
+  }
   if(mode==='all'||mode==='identity'){
     const panel=page.locator('section').first();
     const width=panel.getByRole('button',{name:'Width'});
@@ -312,7 +398,8 @@ try{
   }
   if(!['all','selection'].includes(mode)){
     if(['duplicate','missing'].includes(mode))throw Error('missed injected fault');
-    assert(['begin','move','restart','frames','failure','dimension','identity','markers','pinch','resize'].includes(mode));
+    assert(['begin','move','restart','frames','failure','dimension','identity','markers','pinch','resize',
+      'limits','gain','collapse'].includes(mode));
     assert.deepEqual(errors,[]);
   }else{
     await page.evaluate(()=>{
