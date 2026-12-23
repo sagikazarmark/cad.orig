@@ -99,8 +99,7 @@ for i, name in enumerate(names, 1):
 manifest_text = (client/"Cargo.toml").read_text().split("[dependencies]")[0]
 (client/"Cargo.toml").write_text(manifest_text+"""[dependencies]
 dioxus = { version = "=0.7.10", default-features = false, features = ["minimal", "web"] }
-dioxus-viewport = { version = "=0.1.0", features = ["stl"] }
-glam = "0.30"
+dioxus-viewport = "=0.1.0"
 """)
 (client/"Cargo.lock").unlink()
 with tarfile.open(pkg/"dioxus-viewport-0.1.0.crate") as archive:
@@ -113,6 +112,12 @@ assert all(name+" v0.1.0" in tree for name in names)
 (stage/"tree.txt").write_text(tree)
 for mode in ["triangle", "linked"]:
     if mode == "linked":
+        (stage/"triangle.lock").write_bytes((client/"Cargo.lock").read_bytes())
+        (client/"Cargo.lock").unlink()
+        manifest=client/"Cargo.toml"
+        manifest.write_text(manifest.read_text().replace('dioxus-viewport = "=0.1.0"',
+            'dioxus-viewport = { version = "=0.1.0", features = ["stl"] }\nglam = "0.30"'))
+        cargo("generate-lockfile")
         for src in (root/"demo/src").iterdir():
             shutil.copyfile(src, client/"src"/src.name)
     cargo("build", "--locked", "--release", "--target", wasm)

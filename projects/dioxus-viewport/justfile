@@ -46,7 +46,7 @@ test-features:
 
 qualify mode trace: demo-build browser-deps
     QUALIFY={{quote(mode)}} TRACE={{quote(trace)}} node tests/browser.mjs
-    python3 tests/trace.py {{quote(trace)}}
+    QUALIFY={{quote(mode)}} python3 tests/trace.py {{quote(trace)}}
 
 verify-trace trace:
     python3 tests/trace.py {{quote(trace)}}

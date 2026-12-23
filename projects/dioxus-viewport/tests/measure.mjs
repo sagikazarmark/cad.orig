@@ -37,7 +37,8 @@ export function instrument() {
           // Both instances are issued synchronously within one animation callback.
           queueMicrotask(()=>{
             const end = performance.now();
-            probe.draws.push(end);
+            if(window.q) probe.draws[0]=end;
+            else probe.draws.push(end);
             if (release !== undefined) probe.clicks.push(end-release);
             release = undefined;
             probe.inDraw = false;

@@ -81,7 +81,7 @@ try {
   await ready();
   assert.equal(wasm,2);
   if(process.env.QUALIFY){
-    await qualify(page,process.env.QUALIFY,errors);
+    await qualify(page,process.env.QUALIFY,errors,root);
   }else{
   if (benchmark) await measure(page,ready,root,backend);
   // Sample a solid interior pixel away from text, axes and handles.
@@ -201,9 +201,16 @@ try {
     await button('Pick at pivot 2').click();
     await main.getByText(/mm \(mesh\)/).waitFor();
     await button('Move +1 mm X').click();
+    const changed=await pivot.innerText();
+    await main.locator('[data-handle=tx]').click();
     await button('Undo move').click();
+    await page.waitForFunction(value=>document.querySelector('#position').textContent!==value,changed);
     await button('View tools').click();
     await button('Sample').click();
+    await main.evaluate(s=>s.style.display='none');
+    await page.waitForFunction(()=>document.querySelector('canvas').width===1);
+    await main.evaluate(s=>s.style.display='');
+    await ready();
     // A real loss on a live surface must reach the shared host. Remount all
     // views and verify that the two remaining live contexts are freed too.
     const lose=()=>canvas.first().evaluate((c,gpu)=>gpu?
@@ -256,6 +263,11 @@ try {
       await page.mouse.move(119,260,{steps:10});await page.mouse.up();
       assert(!before.equals(await canvas.last().screenshot()));
       await button('Reset cameras').click();
+      if(gpu){
+        await page.addInitScript(()=>Object.defineProperty(GPUCanvasContext.prototype,'getConfiguration',{value:undefined}));
+        await page.reload();
+        await page.getByRole('alert').filter({hasText:/monitoring unavailable/}).nth(2).waitFor();
+      }
     }
   }
   }

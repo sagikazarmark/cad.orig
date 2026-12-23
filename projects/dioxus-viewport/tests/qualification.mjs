@@ -1,6 +1,7 @@
 // Chromium-only probes. Run on a disposable page, never in the distributed app.
 import assert from 'node:assert/strict';
-import {appendFileSync,writeFileSync} from 'node:fs';
+import {appendFileSync,writeFileSync,readFileSync,readdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 
 export function observe(){
   const q=window.q={draws:[0,0,0],late:0,times:null,requests:[],created:0};
@@ -49,7 +50,16 @@ export function observe(){
   };
 }
 
-export async function qualify(page,mode,errors){
+export async function qualify(page,mode,errors,root){
+  const hash=createHash('sha256');
+  for(const name of readdirSync(root,{recursive:true}).sort().filter(n=>/\.(html|js|wasm|css)$/.test(n))){
+    hash.update(name).update(readFileSync(`${root}/${name}`));
+  }
+  const identity={schema:2,revision:process.env.REVISION??'development',bundle:hash.digest('hex'),
+    browser:page.context().browser().version(),flags:process.env.CHROME_ARGS??'GL defaults'};
+  const watchdog=setTimeout(()=>{console.error('qualification timeout');process.exit(2);},
+    {smoke:120000,motion:300000,stress:2400000,hour:3900000}[mode]);
+  watchdog.unref();
   const full=mode!=='smoke';
   const file=process.env.TRACE;
   assert(file && ['stress','hour','motion','smoke'].includes(mode));
@@ -61,10 +71,10 @@ export async function qualify(page,mode,errors){
     const heap=await cdp.send('Runtime.getHeapUsage');
     const dom=await cdp.send('Memory.getDOMCounters');
     const state=await page.evaluate(()=>({time:performance.now(),created:q.created,late:q.late,
-      draws:q.draws,wasm:probe.memory.buffer.byteLength,uploads:probe.uploads,
+      draws:q.draws,retainedTimes:probe.draws.length,wasm:probe.memory.buffer.byteLength,uploads:probe.uploads,
       size:q.canvases().map(c=>[c.width,c.height]),dpr:devicePixelRatio,visibility:document.visibilityState,
       adapter:document.querySelector('section small').title}));
-    appendFileSync(file,JSON.stringify({mode,phase,n,gc,heap,dom,...state,...data,errors})+'\n');
+    appendFileSync(file,JSON.stringify({...identity,mode,phase,n,gc,heap,dom,...state,...data,errors})+'\n');
     assert.deepEqual(errors,[]);
     assert.equal(state.late,0);
     assert(state.draws.every(n=>n>0));
@@ -102,6 +112,17 @@ export async function qualify(page,mode,errors){
     const started=Date.now();
     for(let i=0;Date.now()-started<3600000;i++){
       const phase=['moving','idle','churn','idle'][i%4];
+      if(i%4===0){
+        await page.evaluate(async ()=>{
+          const previous=q.draws.slice();
+          const views=document.querySelector('.views');
+          views.style.display='none';
+          await q.until(()=>q.canvases().every(c=>c.width===1 && c.height===1));
+          views.style.display='';
+          await q.ready(previous);
+          await q.frame();
+        });
+      }
       const before=await page.evaluate(()=>q.draws);
       await page.evaluate(async phase=>{
         const end=performance.now()+15000;
@@ -159,7 +180,7 @@ export async function qualify(page,mode,errors){
               document.querySelector('.views').style.width=i%2?'100%':'90%';
               q.button('Studio lighting').click();
               await q.ready(prev);
-              await q.frame();
+              await q.until(()=>q.canvases().every(c=>c.width===Math.round(c.getBoundingClientRect().width*devicePixelRatio)));
             }else if(phase==='scene'){
               q.button(i%2?'Undo move':'Move +1 mm X').click();
               await q.ready(prev);
@@ -187,4 +208,5 @@ export async function qualify(page,mode,errors){
     }
   }
   await record('complete',1);
+  clearTimeout(watchdog);
 }

@@ -1,16 +1,34 @@
 """Check a completed Chromium qualification trace. Reject incomplete runs."""
 import json
 import math
+import os
+import re
 import statistics
 import sys
 
 
 def check(path):
     with open(path) as file:
-        rows = [json.loads(line) for line in file]
+        rows = [json.loads(line,parse_constant=lambda v:sys.exit(f"invalid constant {v}")) for line in file]
     first, last = rows[0], rows[-1]
     assert first["phase"] == "start" and last["phase"] == "complete"
     mode = first["mode"]
+    assert first["schema"]==2 and re.fullmatch("[a-f0-9]{64}",first["bundle"])
+    assert mode==os.environ.get("QUALIFY",mode)
+    if "REVISION" in os.environ:
+        assert first["revision"]==os.environ["REVISION"]
+    for r in rows:
+        assert all(r[key]==first[key] for key in ("schema","browser","flags","revision","bundle","dpr"))
+        assert r["visibility"]=="visible" and r["retainedTimes"]==1
+        assert r["dom"]["documents"]==1 and type(r["gc"]) is bool
+        assert all(type(v) is int and v>=0 for v in [r["n"],r["created"],r["uploads"],r["late"],
+            r["wasm"],*r["draws"],*r["dom"].values(),*r["heap"].values()])
+        assert math.isfinite(r["time"])
+    for a,b in zip(rows,rows[1:]):
+        assert all(x<=y for x,y in zip(a["draws"],b["draws"]))
+        assert a["uploads"]<=b["uploads"] and a["created"]<=b["created"]
+    assert [r["phase"] for r in rows].count("complete")==1
+    assert [r["phase"] for r in rows].count("start")==1
     assert mode in ("hour", "stress", "motion", "smoke")
     assert all(r["mode"] == mode and r["gc"] == first["gc"] and not r["late"]
                and not r["errors"] and len(r["draws"]) == len(r["size"]) == 3
@@ -26,7 +44,22 @@ def check(path):
         for i, r in enumerate(rows[1:-1]):
             assert r["phase"] == ["moving","idle","churn","idle"][i%4] and r["n"] == i+1
             assert 14990 <= r["time"] - rows[i]["time"] < 30000
-            assert (r["draws"] == rows[i]["draws"]) == (r["phase"] == "idle")
+            assert r["uploads"]==first["uploads"] and r["created"]==first["created"]
+            if r["phase"]=="idle":
+                assert r["draws"] == rows[i]["draws"]
+            else:
+                assert r["draws"][0]-rows[i]["draws"][0]>=30
+        for field in ("usedSize","embedderHeapUsedSize","backingStorageSize"):
+            values=[r["heap"][field] for r in rows if r["phase"]=="idle"]
+            early,late=statistics.median(values[:10]),statistics.median(values[-10:])
+            if late>early*1.01:
+                issues.append(("hour",field,early,late))
+    else:
+        expected=["start"]+["wheel"]*{"motion":5,"smoke":1,"stress":0}[mode]
+        if mode!="motion":
+            for name,count in dict(cancel=10,loss=1,mount=10,resize=10,scene=50,motion=100).items():
+                expected += [name]*(2 if mode=="smoke" else count+1)
+        assert [r["phase"] for r in rows]==expected+["complete"]
     if mode in ("motion","smoke"):
         wheels = [r for r in rows if r["phase"] == "wheel"]
         assert [r["hz"] for r in wheels] == ([60] if mode == "smoke" else [30,60,120,"irregular","stall"])
@@ -36,6 +69,12 @@ def check(path):
             assert not left and not right and r["uploadDelta"] == 0
             assert len(events) == r["n"] == (30 if mode=="smoke" else 900 if rate==120 else 500)
             assert events[0] <= times[0] and times[-1] <= r["time"]
+            assert events[-1]<=times[-1] and times[-1]-events[-1]<1000
+            if rate=="stall":
+                assert events[180]-events[179]>=200
+            elif type(rate) is int:
+                actual=1000*(len(events)-1)/(events[-1]-events[0])
+                assert abs(actual-rate)/rate<0.1
             for kind, samples in (("events",events),("CPU submits",times)):
                 dt = sorted(b-a for a,b in zip(samples,samples[1:]))
                 assert min(dt)>=0 and all(map(math.isfinite, dt))
@@ -44,7 +83,7 @@ def check(path):
                       *[round(v,3) for v in (statistics.median(dt),p95,p99,max(dt))])
                 if mode=="motion" and (len(dt)<300 or (rate==60 and p95>33)):
                     issues.append((rate,kind,"insufficient intervals or p95 miss"))
-            print("net coalesced",len(events)-len(times))
+            print("demand minus submissions",len(events)-len(times))
     if mode in ("stress","smoke"):
         for phase, target in dict(cancel=1000,loss=100,mount=1000,resize=1000,scene=5000,motion=10000).items():
             block = [r for r in rows if r["phase"] == phase]
@@ -53,6 +92,8 @@ def check(path):
                 delta = [y-x for x,y in zip(a["draws"],b["draws"])]
                 assert b["delta"] == delta
                 assert b["uploads"]-a["uploads"] == b["uploadDelta"]
+                expected={"cancel":3,"loss":1,"mount":3}.get(phase,0)
+                assert b["created"]-a["created"] == expected*(1 if phase=="cancel" else b["n"]-a["n"])
                 if phase=="cancel":
                     assert delta == [1,1,1]
                 elif phase in ("motion","loss"):
