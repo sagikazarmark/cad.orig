@@ -32,7 +32,16 @@ for n in 1 2 3 4 5 6; do
         run "$n-$side-picks" timeout 120 node scripts/pick425.mjs
         run "$n-$side-bench" timeout 600 node scripts/subrack4.mjs bench dist
         if (( n <= 2 )); then
-            run "$n-$side-motion" timeout 360 node scripts/gestures3.mjs dist
+            # Keep the 30-round historical harness intact. Each kind has
+            # 2 gestures x 4 active intervals per round, so use 40 here.
+            variant=$(mktemp --suffix=.mjs scripts/motion646.XXXXXXXX)
+            trap 'rm -f -- "$variant"' EXIT
+            sed 's/const rounds = smoke ? 3 : 30;/const rounds = smoke ? 3 : 40;/' scripts/gestures3.mjs >"$variant"
+            grep -Fq 'const rounds = smoke ? 3 : 40;' "$variant"
+            sha256sum "$variant" | cut -d' ' -f1 >"$RESULTS/motion-source"
+            run "$n-$side-motion" timeout 360 node "$variant" dist
+            rm -f -- "$variant"
+            trap - EXIT
         fi
         sha256sum -c "$RESULTS/assets" >"$RESULTS/verified"
     done
