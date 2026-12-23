@@ -2,6 +2,7 @@ use super::{Pipeline, Style};
 use dioxus_viewport_core::{Camera, Scene};
 use gloo_events::EventListener;
 use js_sys::{Function, Promise, Reflect};
+use std::rc::{Rc, Weak};
 use std::sync::{Arc, OnceLock};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
@@ -19,6 +20,7 @@ pub struct Web {
     device: Device,
     diagnostics: String,
     fault: Fault,
+    _notify: Rc<dyn Fn(String)>,
     // Drop after wgpu releases its GL resources.
     context: Context,
 }
@@ -81,7 +83,7 @@ impl Drop for Context {
 
 // wgpu 26 returns an empty WebGPU adapter name. Inspect the *configured*
 // device instead of requesting a second, possibly different, adapter.
-fn watch_gpu(ctx: JsValue, fault: Fault) -> (Context, String) {
+fn watch_gpu(ctx: JsValue, fault: Fault, notify: Weak<dyn Fn(String)>) -> (Context, String) {
     let Some(config) = call(&ctx, "getConfiguration") else {
         return (
             Context::Gpu { ctx, _error: None },
@@ -91,18 +93,29 @@ fn watch_gpu(ctx: JsValue, fault: Fault) -> (Context, String) {
     let gpu = get(&config, "device");
     let error = gpu.dyn_ref::<EventTarget>().map(|target| {
         let fault = fault.clone();
+        let notify = notify.clone();
         EventListener::new(target, "uncapturederror", move |event| {
             let message = get(&get(event, "error"), "message")
                 .as_string()
                 .unwrap_or_default();
-            let _ = fault.set(format!("WebGPU error: {message}"));
+            let message = format!("WebGPU error: {message}");
+            if fault.set(message.clone()).is_ok()
+                && let Some(report) = notify.upgrade()
+            {
+                report(message);
+            }
         })
     });
     if let Ok(lost) = get(&gpu, "lost").dyn_into::<Promise>() {
         spawn_local(async move {
             if let Ok(info) = JsFuture::from(lost).await {
                 let message = get(&info, "message").as_string().unwrap_or_default();
-                let _ = fault.set(format!("WebGPU device lost: {message}"));
+                let message = format!("WebGPU device lost: {message}");
+                if fault.set(message.clone()).is_ok()
+                    && let Some(report) = notify.upgrade()
+                {
+                    report(message);
+                }
             }
         });
     }
@@ -129,10 +142,20 @@ struct Connected {
 
 impl Web {
     pub async fn new(canvas: HtmlCanvasElement) -> Result<Self, String> {
+        Self::with_fault_handler(canvas, |_| {}).await
+    }
+
+    /// Also surface asynchronous WebGPU failures while idle. The loss
+    /// promise holds only a weak reference to the mount's callback.
+    pub async fn with_fault_handler(
+        canvas: HtmlCanvasElement,
+        report: impl Fn(String) + 'static,
+    ) -> Result<Self, String> {
+        let notify: Rc<dyn Fn(String)> = Rc::new(report);
         let mut fallback = String::new();
         if cfg!(feature = "webgpu") {
             match Self::connect(&canvas, false).await {
-                Ok(gpu) => return Self::configure(&canvas, gpu).await,
+                Ok(gpu) => return Self::configure(&canvas, gpu, notify).await,
                 Err(e) if cfg!(feature = "webgl") => {
                     fallback = format!("; fallback after WebGPU: {e}")
                 }
@@ -146,7 +169,7 @@ impl Web {
         let gl = Self::connect(&canvas, true).await.map_err(|e| {
             format!("WebGL2 unavailable: {e}{fallback}; check browser graphics support")
         })?;
-        let mut web = Self::configure(&canvas, gl).await?;
+        let mut web = Self::configure(&canvas, gl, notify).await?;
         web.diagnostics.push_str(&fallback);
         Ok(web)
     }
@@ -208,7 +231,11 @@ impl Web {
     }
 
     // getContext succeeded. Switching backend now requires a fresh canvas.
-    async fn configure(canvas: &HtmlCanvasElement, gpu: Connected) -> Result<Self, String> {
+    async fn configure(
+        canvas: &HtmlCanvasElement,
+        gpu: Connected,
+        notify: Rc<dyn Fn(String)>,
+    ) -> Result<Self, String> {
         let Connected {
             surface,
             adapter,
@@ -226,6 +253,7 @@ impl Web {
                 let _ = fault.set(format!("GPU: {e}"));
             }));
         }
+        device.push_error_scope(ErrorFilter::OutOfMemory);
         device.push_error_scope(ErrorFilter::Validation);
         let pipe = Pipeline::new(&device, config.format);
         let flags = |format| adapter.get_texture_format_features(format).flags;
@@ -254,7 +282,8 @@ impl Web {
                     .ok()
                     .flatten()
                     .ok_or("missing WebGPU context")?;
-                let (context, adapter) = watch_gpu(context.into(), fault.clone());
+                let (context, adapter) =
+                    watch_gpu(context.into(), fault.clone(), Rc::downgrade(&notify));
                 (context, "WebGPU", adapter)
             }
             other => return Err(format!("unexpected adapter: {other:?}")),
@@ -274,9 +303,12 @@ impl Web {
             supports_msaa,
             diagnostics,
             fault,
+            _notify: notify,
             context,
         };
-        if let Some(e) = web.device.pop_error_scope().await {
+        let validation = web.device.pop_error_scope().await;
+        let allocation = web.device.pop_error_scope().await;
+        if let Some(e) = validation.or(allocation) {
             return Err(format!("pipeline: {e}; remount on a fresh canvas"));
         }
         web.check()?;

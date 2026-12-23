@@ -76,10 +76,17 @@ impl Surface {
         let dpr = web_sys::window().unwrap().device_pixel_ratio();
         let rect = c.get_bounding_client_rect();
         let css = [rect.width(), rect.height()];
+        if !framing.pose.is_valid() {
+            return Err("Invalid camera. Reset the camera and retry.".into());
+        }
         let targets = self.gpu.appearance(appearance, css, dpr);
         let [w, h] = targets.pixels;
         if w == 0 || h == 0 {
-            return Ok(None);
+            return if css.contains(&0.) {
+                Ok(None)
+            } else {
+                Err(targets.limit.into())
+            };
         }
         if c.width() != w || c.height() != h {
             c.set_width(w);
@@ -88,7 +95,6 @@ impl Surface {
         let (uploaded, upload_ms) = if self.geometry.as_ref() != Some(&mesh) {
             let start = now();
             let bytes = self.gpu.upload_scene(&mesh.0)?;
-            self.geometry = Some(mesh.clone());
             (bytes, now() - start)
         } else {
             (0, 0.)
@@ -96,6 +102,7 @@ impl Surface {
         let start = now();
         let cam = framing.camera(w as f32 / h as f32);
         self.gpu.draw(w, h, &cam, style)?;
+        self.geometry = Some(mesh.clone());
         let submitted = now();
         Ok(Some((
             Frame {
@@ -130,6 +137,63 @@ struct Drag {
     y: f32,
     distance: f32,
     pan: bool,
+    touch: bool,
+    second: Option<(i32, f32, f32)>,
+    start: [f32; 2],
+    canvas: HtmlCanvasElement,
+}
+
+impl Drop for Drag {
+    fn drop(&mut self) {
+        let _ = self.canvas.release_pointer_capture(self.id);
+        if let Some((id, ..)) = self.second {
+            let _ = self.canvas.release_pointer_capture(id);
+        }
+    }
+}
+
+impl Drag {
+    fn move_to(&mut self, ev: &Pointer, pose: &mut Pose) {
+        let rect = self.canvas.get_bounding_client_rect();
+        let h = rect.height() as f32;
+        if h <= 0. {
+            return;
+        }
+        let aspect = rect.width() as f32 / h;
+        let (x, y) = (ev.client_x() as f32, ev.client_y() as f32);
+        if let Some((id, sx, sy)) = &mut self.second {
+            let old = (self.x - *sx).hypot(self.y - *sy);
+            let (dx, dy) = if *id == ev.pointer_id() {
+                let delta = (x - *sx, y - *sy);
+                (*sx, *sy) = (x, y);
+                delta
+            } else if ev.pointer_id() == self.id {
+                let delta = (x - self.x, y - self.y);
+                (self.x, self.y) = (x, y);
+                delta
+            } else {
+                return;
+            };
+            let next = (self.x - *sx).hypot(self.y - *sy);
+            pose.drag(dx / (2. * h), dy / (2. * h), aspect, true);
+            if old > 1. && next > 1. {
+                pose.wheel(-1000. * (next / old).ln());
+            }
+        } else if ev.pointer_id() == self.id {
+            let (dx, dy) = (x - self.x, y - self.y);
+            let pending = self.distance < 4.;
+            self.distance += dx.hypot(dy);
+            (self.x, self.y) = (x, y);
+            if self.distance >= 4. {
+                let (dx, dy) = if pending {
+                    (x - self.start[0], y - self.start[1])
+                } else {
+                    (dx, dy)
+                };
+                pose.drag(dx / h, dy / h, aspect, self.pan);
+            }
+        }
+    }
 }
 
 struct Handle {
@@ -185,7 +249,10 @@ fn begin(
             "keydown",
             EventListenerOptions::run_in_capture_phase(),
             move |event| {
-                if event.dyn_ref::<Key>().is_some_and(|k| k.key() == "Escape") {
+                if event
+                    .dyn_ref::<Key>()
+                    .is_some_and(|k| !k.is_composing() && k.key() == "Escape")
+                {
                     cancel(active);
                 }
             },
@@ -226,6 +293,8 @@ fn advance(mut active: Active, ev: &Pointer, release: bool) {
 #[component]
 pub fn Viewport(
     mesh: Geometry,
+    #[props(default = "3D mesh".to_string())] label: String,
+    #[props(default = true)] wheel_zoom: bool,
     #[props(default)] appearance: crate::Appearance,
     #[props(default)] inspection_only: bool,
     /// Diagnostic mode, fixed for the lifetime of this mount.
@@ -246,6 +315,8 @@ pub fn Viewport(
     #[props(default)]
     locked: bool,
     onselect: Option<EventHandler<Option<Hit>>>,
+    onhover: Option<EventHandler<Option<Hit>>>,
+    onerror: Option<EventHandler<String>>,
     onready: Option<EventHandler<String>>,
     onframe: Option<EventHandler<Frame>>,
 ) -> Element {
@@ -253,6 +324,7 @@ pub fn Viewport(
     let mut pose = camera.unwrap_or(local_pose);
     let local_hit = use_signal(|| None);
     let mut hit = selection.unwrap_or(local_hit);
+    let controlled = selection.is_some();
     let mut surface = use_signal(|| None::<Surface>);
     let mut error = use_signal(String::new);
     let mut screen = use_signal(|| None::<Screen>);
@@ -263,7 +335,36 @@ pub fn Viewport(
         pose: *pose.peek(),
         projection,
     });
-    use_drop(move || cancel(active));
+    let mut epoch = use_signal(|| 0u32);
+    let mut reduced = use_signal(|| false);
+    let appearance = if reduced() {
+        crate::Appearance {
+            scale: 0.5,
+            msaa: false,
+            directional: false,
+            shadow: false,
+            ..appearance
+        }
+    } else {
+        appearance
+    };
+    let mut callbacks = use_signal(|| (onready, onframe, onerror));
+    callbacks.set((onready, onframe, onerror));
+    let mut stop = move || {
+        drag.set(None);
+        cancel(active);
+    };
+    use_drop(stop);
+    let _listeners = use_hook(move || {
+        let w = web_sys::window().unwrap();
+        let doc = w.document().unwrap();
+        let visibility = EventListener::new(&doc.clone(), "visibilitychange", move |_| {
+            if doc.hidden() {
+                stop();
+            }
+        });
+        Rc::new((visibility, EventListener::new(&w, "blur", move |_| stop())))
+    });
     use_effect(use_reactive(&locked, move |locked| {
         if locked
             && let Some(d) = drag.write().take()
@@ -280,6 +381,29 @@ pub fn Viewport(
     let mut latest = use_signal(|| None);
     let mut watcher = use_signal(|| None::<EventListener>);
     let mut dpi_change = use_signal(|| 0u64);
+    let mut fail = move |message: String| {
+        if !error.peek().is_empty() {
+            return;
+        }
+        ready.set(false);
+        screen.set(None);
+        latest.set(None);
+        pick_time.set(None);
+        error.set(message.clone());
+        stop();
+        let report = callbacks.peek().2;
+        if let Some(report) = report {
+            report.call(message);
+        }
+    };
+    // Drop listeners after the error handler returns, never inside its
+    // own JS callback. Retry mounts a new canvas and keeps valid signals.
+    use_effect(move || {
+        if !error.read().is_empty() {
+            pending.set(None);
+            surface.set(None);
+        }
+    });
     use_effect(move || {
         dpi_change();
         let window = web_sys::window().unwrap();
@@ -299,9 +423,17 @@ pub fn Viewport(
             &whole_part,
             &pose,
             &hit,
-            &(locked, appearance),
+            &(locked, appearance, controlled),
         ),
-        move |(mesh, projection, edges, whole_part, pose, mut hit, (locked, appearance))| {
+        move |(
+            mesh,
+            projection,
+            edges,
+            whole_part,
+            pose,
+            mut hit,
+            (locked, appearance, controlled),
+        )| {
             let view = framing.write().update(
                 Framing {
                     bounds: mesh.0.bounds(),
@@ -313,6 +445,24 @@ pub fn Viewport(
             if !ready() {
                 return;
             }
+            if let Some(previous) = surface.peek().as_ref().and_then(|s| s.geometry.clone())
+                && previous != mesh
+            {
+                drag.set(None);
+                let was = previous.0.bodies();
+                let next = mesh.0.bodies();
+                if active.peek().is_some()
+                    && (was.len() != next.len()
+                        || was.iter().zip(next).any(|(a, b)| {
+                            a.instance != b.instance
+                                || a.part != b.part
+                                || a.visible != b.visible
+                                || !std::sync::Arc::ptr_eq(&a.mesh, &b.mesh)
+                        }))
+                {
+                    cancel(active);
+                }
+            }
             size_change();
             dpi_change();
             let mut selected = hit();
@@ -320,7 +470,9 @@ pub fn Viewport(
                 && !mesh.0.contains_hit(h)
             {
                 selected = None;
-                hit.set(None);
+                if !controlled {
+                    hit.set(None);
+                }
             }
             let style = Style {
                 selected,
@@ -330,12 +482,12 @@ pub fn Viewport(
             // Replace the input, never the scheduled frame. Cancelling RAF on
             // every pointermove starves drawing during a continuous drag.
             let scheduled = latest.peek().is_some();
-            latest.set(Some((mesh, view, style, appearance)));
+            latest.set(Some((mesh, view, style, appearance, locked)));
             if scheduled {
                 return;
             }
             pending.set(Some(request_animation_frame(move |_| {
-                let Some((mesh, view, style, appearance)) = latest.write().take() else {
+                let Some((mesh, view, style, appearance, locked)) = latest.write().take() else {
                     return;
                 };
                 let result = surface
@@ -349,11 +501,16 @@ pub fn Viewport(
                         }
                         frame.pick_ms = pick_time.write().take();
                         frame.gesture = drag.peek().is_some() || active.peek().is_some() || locked;
-                        if let Some(report) = onframe {
+                        let report = callbacks.peek().1;
+                        if let Some(report) = report {
                             report.call(frame);
                         }
                     }
-                    Some(Err(message)) => error.set(message),
+                    Some(Err(message)) => fail(message),
+                    Some(Ok(None)) => {
+                        screen.set(None);
+                        stop();
+                    }
                     _ => {}
                 }
             })));
@@ -366,12 +523,17 @@ pub fn Viewport(
         if active.peek().as_ref().is_some_and(|h| h.id == id) {
             cancel(active);
         }
-        if drag.peek().as_ref().is_some_and(|d| d.id == id) {
+        if drag
+            .peek()
+            .as_ref()
+            .is_some_and(|d| d.id == id || d.second.is_some_and(|s| s.0 == id))
+        {
             drag.set(None);
         }
     };
     let start = move |ev: Pointer, axis: usize, rotation: bool, frame: Projected| {
-        if locked
+        if !*ready.peek()
+            || locked
             || ev.button() != 0
             || !ev.is_primary()
             || active.peek().is_some()
@@ -394,31 +556,62 @@ pub fn Viewport(
     rsx! {
         div { class:"cad-viewport", style:"position:relative;width:100%;height:100%;overflow:hidden",
             onwheel: move |e| {
-                e.prevent_default();
-                if locked || active.peek().is_some() { return; }
+                if !wheel_zoom || !*ready.peek() || locked || active.peek().is_some() { return; }
                 let wheel = e.data().as_web_event();
-                let unit = match wheel.delta_mode() { 1 => 16., 2 => 500., _ => 1. };
+                if wheel.ctrl_key() || wheel.meta_key() || wheel.delta_y()==0. {return;}
+                e.prevent_default();
+                let unit = match wheel.delta_mode() { 1 => 16., 2 => drawn.map_or(500.,|s|s.size[1]), _ => 1. };
                 pose.write().wheel((wheel.delta_y()*unit) as f32);
             },
+            for (attempt,mesh) in [(epoch(),mesh.clone())] {
             canvas {
-                style:"display:block;width:100%;height:100%;touch-action:none",
+                key:"{attempt}",
+                tabindex:"0", aria_label:"{label}. Arrows orbit, Shift and arrows pan, plus and minus zoom, F fits, Home resets.",
+                style:"display:block;width:100%;height:100%;touch-action:none;outline-offset:-3px",
+                onkeydown:move |e| {
+                    let k=e.data().as_web_event();
+                    if k.is_composing() || k.ctrl_key() || k.meta_key() || k.alt_key() {return;}
+                    if k.key()=="Escape" {stop();return;}
+                    if !*ready.peek() || locked || active.peek().is_some() {return;}
+                    let aspect=drawn.map_or(1.,|s|(s.size[0]/s.size[1]) as f32);
+                    let mut next=*pose.peek();
+                    match k.key().as_str(){
+                        "ArrowUp"=>next.drag(0.,-0.04,aspect,k.shift_key()),
+                        "ArrowDown"=>next.drag(0.,0.04,aspect,k.shift_key()),
+                        "ArrowLeft"=>next.drag(-0.04,0.,aspect,k.shift_key()),
+                        "ArrowRight"=>next.drag(0.04,0.,aspect,k.shift_key()),
+                        "+"|"="=>next.wheel(-120.),
+                        "-"=>next.wheel(120.),
+                        "f"|"F"=>next.fit(),
+                        "Home"=>next=Pose::oriented(orientation),
+                        _=>return,
+                    }
+                    e.prevent_default();
+                    pose.set(next);
+                },
                 onmounted: move |e| async move {
                     let Ok(canvas) = e.data().as_web_event().dyn_into::<HtmlCanvasElement>() else {
-                        error.set("Expected an HTML canvas".into());
+                        fail("Expected an HTML canvas".into());
                         return;
                     };
                     let lost = EventListener::new(&canvas, "webglcontextlost", move |_| {
-                        cancel(active);
-                        error.set("WebGL context lost. Remount to retry.".into());
+                        if *epoch.peek()==attempt {fail("WebGL context lost. Retry on a fresh canvas.".into());}
                     });
-                    match Web::new(canvas.clone()).await {
+                    let result=Web::with_fault_handler(canvas.clone(), move |msg| {
+                        let mut fail=fail;
+                        if *epoch.peek()==attempt { fail(msg); }
+                    }).await;
+                    if *epoch.peek()!=attempt || !canvas.is_connected() || !error.peek().is_empty() {return;}
+                    match result {
                         Ok(mut gpu) => {
                             gpu.set_uncached(uncached);
-                            if let Some(report) = onready { report.call(gpu.diagnostics()); }
+                            let info = gpu.diagnostics();
                             surface.set(Some(Surface { canvas, gpu, geometry: None, _lost: lost }));
                             ready.set(true);
+                            let report = callbacks.peek().0;
+                            if let Some(report) = report { report.call(info); }
                         }
-                        Err(message) => error.set(message),
+                        Err(message) => fail(message),
                     }
                 },
                 onresize: move |_| {
@@ -430,11 +623,22 @@ pub fn Viewport(
                 },
                 oncontextmenu: move |e| e.prevent_default(),
                 onpointerdown: move |e| {
-                    if locked || active.peek().is_some() || drag.peek().is_some() { return; }
+                    if !*ready.peek() || locked || active.peek().is_some() { return; }
                     let ev = e.data().as_web_event();
+                    let touch = ev.pointer_type()=="touch";
+                    if let Some(d)=drag.write().as_mut(){
+                        if touch && d.touch && d.second.is_none() && d.id!=ev.pointer_id()
+                            && d.canvas.set_pointer_capture(ev.pointer_id()).is_ok() && d.canvas.has_pointer_capture(ev.pointer_id()){
+                            d.second=Some((ev.pointer_id(),ev.client_x() as f32,ev.client_y() as f32));
+                            d.distance=4.;
+                        }
+                        return;
+                    }
+                    if !ev.is_primary() || ev.ctrl_key() || ev.meta_key() || ev.alt_key() {return;}
                     if let Some(s) = &*surface.peek() && let Some(shown) = &s.geometry {
-                        if s.canvas.set_pointer_capture(ev.pointer_id()).is_err() { return; }
+                        if s.canvas.set_pointer_capture(ev.pointer_id()).is_err() || !s.canvas.has_pointer_capture(ev.pointer_id()) { return; }
                         drag.set(Some(Drag { scene: Rc::downgrade(&shown.0),
+                            start:[ev.client_x() as f32,ev.client_y() as f32],touch,second:None,canvas:s.canvas.clone(),
                             id: ev.pointer_id(), x: ev.client_x() as f32,
                             y: ev.client_y() as f32, distance: 0., pan: ev.shift_key() || ev.button()!=0 }));
                     }
@@ -442,34 +646,44 @@ pub fn Viewport(
                 onpointermove: move |e| {
                     let ev = e.data().as_web_event();
                     if active.peek().is_some() { return advance(active, &ev, false); }
-                    if locked { return; }
-                    if let Some(d) = drag.write().as_mut()
-                        && ev.pointer_id() == d.id && let Some(s) = &*surface.peek() {
-                        let rect = s.canvas.get_bounding_client_rect();
-                        let h = rect.height() as f32;
-                        if h <= 0. {return;}
-                        let (x,y) = (ev.client_x() as f32, ev.client_y() as f32);
-                        let (dx,dy) = (x-d.x, y-d.y);
-                        d.distance += dx.hypot(dy);
-                        (d.x,d.y) = (x,y);
-                        pose.write().drag(dx/h, dy/h, rect.width() as f32 / h, d.pan);
+                    if !*ready.peek() || locked { return; }
+                    if let Some(d) = drag.write().as_mut() {
+                        let mut next=*pose.peek();
+                        d.move_to(&ev,&mut next);
+                        if *pose.peek()!=next {pose.set(next);}
+                    } else if let Some(report)=onhover && !inspection_only && appearance.clip_z.is_none()
+                        && let Some(drawn)=drawn && let Some(s)=&*surface.peek() && let Some(g)=&s.geometry {
+                        let rect=s.canvas.get_bounding_client_rect();
+                        let [x,y]=pointer(&ev,&rect);
+                        if drawn.size==[rect.width(),rect.height()] && latest.peek().is_none() {
+                            report.call(g.0.pick(&drawn.camera,(x/rect.width()) as f32,(y/rect.height()) as f32));
+                        }
                     }
                 },
+                onpointerleave:move |_|if let Some(report)=onhover {report.call(None);},
                 onpointercancel: abort,
                 onlostpointercapture: abort,
                 onpointerup: move |e| {
                     let ev = e.data().as_web_event();
                     if active.peek().is_some() { return advance(active, &ev, true); }
-                    if locked || !drag.peek().as_ref().is_some_and(|d| d.id == ev.pointer_id()) { return; }
+                    if !*ready.peek() || locked {return;}
+                    if let Some(d)=drag.write().as_mut() && let Some((id,x,y))=d.second {
+                        if d.id==ev.pointer_id() {d.id=id;d.x=x;d.y=y;}
+                        else if id!=ev.pointer_id(){return;}
+                        d.second=None;
+                        return;
+                    }
+                    if !drag.peek().as_ref().is_some_and(|d| d.id == ev.pointer_id()) { return; }
                     if let Some(d) = drag.write().take()
                         && !inspection_only && appearance.clip_z.is_none()
-                        && d.distance < 4.
+                        && !d.pan && d.distance + (d.x-ev.client_x() as f32).hypot(d.y-ev.client_y() as f32) < 4.
+                        && latest.peek().is_none()
                         && let Some(drawn) = drawn
                         && let Some(s) = &*surface.peek()
                         && s.geometry.as_ref() == Some(&mesh)
                         && d.scene.upgrade().is_some_and(|scene| Rc::ptr_eq(&scene, &mesh.0)) {
                         let rect = s.canvas.get_bounding_client_rect();
-                        if rect.width() == 0. || rect.height() == 0. {return;}
+                        if drawn.size != [rect.width(),rect.height()] || *screen.peek()!=Some(drawn) {return;}
                         let x = (f64::from(ev.client_x()) - rect.left()) / rect.width();
                         let y = (f64::from(ev.client_y()) - rect.top()) / rect.height();
                         let t = now();
@@ -479,6 +693,7 @@ pub fn Viewport(
                         if let Some(report) = onselect { report.call(value); }
                     }
                 }
+            }
             }
             if let Some(drawn) = drawn {
                 {overlay::render(drawn, gizmo, &markers, start)}
@@ -496,7 +711,19 @@ pub fn Viewport(
                 }
             }
             if !error.read().is_empty() {
-                output { role:"alert", style:"position:absolute;inset:10%;color:#ffc7ab", "{error}" }
+                div { role:"alert", style:"position:absolute;inset:10%;color:#ffc7ab;background:#102234;padding:1em;overflow:auto",
+                    "{error}"
+                    button { r#type:"button", onclick:move |_| {
+                        reduced.set(false);
+                        error.set(String::new());
+                        epoch += 1;
+                    }, "Retry viewport" }
+                    button { r#type:"button", onclick:move |_| {
+                        reduced.set(true);
+                        error.set(String::new());
+                        epoch += 1;
+                    }, "Retry at half resolution without AA or shadows" }
+                }
             }
         }
     }

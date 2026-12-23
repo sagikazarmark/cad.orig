@@ -3,6 +3,7 @@
 pub struct Pacing {
     times: std::collections::VecDeque<f64>,
     last_report: Option<f64>,
+    last_gesture: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -18,6 +19,7 @@ impl Pacing {
     pub fn reset(&mut self) {
         self.times.clear();
         self.last_report = None;
+        self.last_gesture = false;
     }
 
     /// False when the display should keep its previous reading.
@@ -26,17 +28,16 @@ impl Pacing {
             self.reset();
             return false;
         }
-        if self
-            .times
-            .back()
-            .is_some_and(|&prev| now <= prev || (!gesture && now - prev > 1000.))
-        {
+        if self.times.back().is_some_and(|&prev| {
+            now <= prev || (!(gesture && self.last_gesture) && now - prev > 1000.)
+        }) {
             self.reset();
         }
         if self.times.len() == 121 {
             self.times.pop_front();
         }
         self.times.push_back(now);
+        self.last_gesture = gesture;
         if self.last_report.is_some_and(|t| now - t < 300.) {
             return false;
         }
@@ -80,8 +81,11 @@ mod tests {
             assert_eq!(s.frames, 121);
             assert!((s.fps - hz).abs() < 1e-8 && (s.p95_ms - 1000. / hz).abs() < 1e-8);
             view.submit(20000., true);
+            assert_eq!(view.sample(), None);
+            view.submit(20010., true);
+            view.submit(21500., true);
             assert!(view.sample().unwrap().fps < hz);
-            view.submit(22000., false);
+            view.submit(23000., false);
             assert_eq!(view.sample(), None);
             view.submit(22010., false);
             view.submit(0., false);

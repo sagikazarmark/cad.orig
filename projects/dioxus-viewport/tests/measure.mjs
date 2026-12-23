@@ -65,7 +65,9 @@ function grid(n) {
 function stats(values) {
   const sorted = values.toSorted((a,b)=>a-b);
   const at = p=>Number(sorted[Math.ceil(sorted.length*p)-1].toFixed(2));
-  return {n:values.length,median:at(.5),p95:at(.95)};
+  assert(sorted.length>0 && sorted.every(Number.isFinite));
+  const median=(sorted[(sorted.length-1)>>1]+sorted[sorted.length>>1])/2;
+  return {n:values.length,median,p95:at(.95),p99:at(.99),worst:sorted.at(-1),raw:values};
 }
 
 export async function measure(page,ready,root,backend) {
@@ -100,6 +102,8 @@ export async function measure(page,ready,root,backend) {
       document.querySelector('output').textContent.startsWith(`Copy ${1+i%2} · Face`),i);
   }
   await settle();
+  const clicks = await page.evaluate(()=>probe.clicks.slice(1));
+  assert.equal(clicks.length,20);
   await page.mouse.move(box.x+30,box.y+30);
   await page.mouse.down();
   await page.evaluate(async ()=>{
@@ -115,13 +119,13 @@ export async function measure(page,ready,root,backend) {
   await page.mouse.up();
   await settle();
   const result = await page.evaluate(()=>({
-    wasmBytes:probe.memory.buffer.byteLength, clicks:probe.clicks.slice(1),
+    wasmBytes:probe.memory.buffer.byteLength,
     intervals:probe.draws.slice(1).map((t,i)=>t-probe.draws[i]), uploads:probe.uploads
   }));
   assert(result.intervals.length>30);
   assert.equal(result.uploads,uploads,'geometry uploads during selection or orbit');
   console.log(JSON.stringify({backend,raw,gzip,wasmBytes:result.wasmBytes,
-    startupMs:stats(starts),selectionMs:stats(result.clicks),orbitMs:stats(result.intervals)}));
+    startupMs:stats(starts),selectionMs:stats(clicks),orbitMs:stats(result.intervals)}));
   await page.reload();
   await ready();
 }

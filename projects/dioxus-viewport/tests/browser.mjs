@@ -25,9 +25,12 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 let browser;
 try {
+  const gpu=process.env.WEBGPU==='1';
   browser = await chromium.launch({executablePath:process.env.CHROME,
-    args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
-  const page = await browser.newPage({viewport:{width:1280,height:840}});
+    args:process.env.CHROME_ARGS?.split(' ') ?? (gpu ?
+      ['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--enable-features=Vulkan','--use-vulkan=swiftshader','--use-angle=vulkan']:
+      ['--enable-unsafe-swiftshader','--use-angle=swiftshader'])});
+  const page = await browser.newPage({viewport:{width:1280,height:840},deviceScaleFactor:Number(process.env.DPR??1)});
   const errors = [];
   page.setDefaultTimeout(10000);
   if (process.env.SNAPSHOT) page.on('console',msg=>console.log(msg.text()));
@@ -49,7 +52,7 @@ try {
       wasm++;
     }
   });
-  await page.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
+  if (!gpu) await page.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
   const benchmark = process.argv[4] === 'measure';
   if (benchmark) await page.addInitScript(instrument);
   const canvas = page.locator('canvas');
@@ -64,13 +67,14 @@ try {
       const titles = await page.locator('section small').evaluateAll(nodes=>nodes.map(n=>n.title));
       assert.equal(titles.length,3);
       for (const title of titles) {
-        assert.match(title,/^WebGL2/);
+        assert.match(title,gpu?/^WebGPU/:/^WebGL2/);
         assert.equal(title.includes('three-d'),backend==='three-d',title);
       }
     }
   }
   await page.goto(origin);
   await ready();
+  if(!triangle) console.log(await page.locator('section small').first().getAttribute('title'));
   await page.reload();
   await ready();
   assert.equal(wasm,2);
@@ -86,7 +90,8 @@ try {
         const p=i+4*(dx+dy*image.width);
         return image.data[p+1]-image.data[p]>55 && image.data[p+2]>120;
       }))) {
-        point={x,y}; break;
+        const ratio=Number(process.env.DPR??1);
+        point={x:x/ratio,y:y/ratio}; break;
       }
     }
   }
@@ -94,6 +99,16 @@ try {
   await canvas.first().click({position:point,force:true});
   if (!triangle) {
     await page.waitForFunction(()=>document.querySelector('output').textContent.includes('Face'));
+    const selected=await page.locator('output').innerText();
+    const first=canvas.first();
+    await first.click({button:'right',position:{x:6,y:6},force:true});
+    await first.click({modifiers:['Shift'],position:{x:6,y:6},force:true});
+    assert.equal(await page.locator('output').innerText(),selected);
+    await first.focus();
+    const original=await first.screenshot();
+    await page.keyboard.press('ArrowLeft');
+    assert(!original.equals(await first.screenshot()));
+    await page.keyboard.press('Home');
     const highlighted = async (index=0) => {
       const {data} = PNG.sync.read(await canvas.nth(index).screenshot());
       let pixels = 0;
@@ -159,14 +174,35 @@ try {
     await button('Sample').click();
     // A real loss on a live surface must reach the shared host. Remount all
     // views and verify that the two remaining live contexts are freed too.
-    await canvas.first().evaluate(c=>c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
-    await page.getByRole('alert').filter({hasText:/context lost/i}).waitFor();
+    const lose=()=>canvas.first().evaluate((c,gpu)=>gpu?
+      c.getContext('webgpu').getConfiguration().device.destroy():
+      c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(),gpu);
+    const lost=page.getByRole('alert').filter({hasText:/(context|device) lost/i});
+    const previous=await canvas.first().elementHandle();
+    await lose();
+    await lost.waitFor();
+    await button('Retry viewport').click();
+    await previous.waitForElementState('hidden');
+    await previous.dispose();
+    await ready();
+    const oldPivot=await pivot.innerText();
+    await main.locator('[data-handle=tx]').hover();
+    await page.mouse.down();
+    await page.waitForFunction(()=>document.querySelector('nav button').disabled);
+    await lose();
+    await lost.waitFor();
+    await page.mouse.up();
+    await page.waitForFunction(()=>!document.querySelector('nav button').disabled);
+    assert.equal(await pivot.innerText(),oldPivot);
+    await button('Retry at half resolution without AA or shadows').click();
+    await page.waitForFunction(()=>!document.querySelector('[role=alert]') &&
+        document.querySelector('canvas').width===Math.round(document.querySelector('canvas').getBoundingClientRect().width*devicePixelRatio/2));
     for (let n=0;n<6;n++) {
       const old = await canvas.elementHandles();
       await button('Remount').click();
       for (const handle of old) {
         await handle.waitForElementState('hidden');
-        await page.waitForFunction(c=>c.getContext('webgl2').isContextLost(),handle);
+        if(!gpu) await page.waitForFunction(c=>c.getContext('webgl2').isContextLost(),handle);
         await handle.dispose();
       }
       await ready();
@@ -191,7 +227,7 @@ try {
     }
   }
   assert.deepEqual(errors,[]);
-  console.log(browser.version(), triangle?'triangle':`demo ${backend}`, 'rendered via WebGL2; reload and local-only checks passed');
+  console.log(browser.version(), triangle?'triangle':`demo ${backend}`,gpu?'WebGPU':'WebGL2','reload and local-only checks passed');
 } finally {
   await browser?.close();
   server.close();

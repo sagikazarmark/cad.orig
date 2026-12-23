@@ -78,6 +78,13 @@ pub struct Web {
 }
 
 impl Web {
+    pub async fn with_fault_handler(
+        canvas: HtmlCanvasElement,
+        _report: impl Fn(String) + 'static,
+    ) -> Result<Self, String> {
+        Self::new(canvas).await
+    }
+
     pub async fn new(canvas: HtmlCanvasElement) -> Result<Self, String> {
         let options = WebGlContextAttributes::new();
         options.set_antialias(false);

@@ -350,8 +350,14 @@ pub fn Panel(
                         if report || idle.peek().is_none(){
                             let check=move ||{
                                 let now=web_sys::window().unwrap().performance().unwrap().now();
-                                if latest.peek().as_ref().is_some_and(|f|now-f.submitted>=990.){badge.set("Idle".into());}
-                                else {idle.set(Some(Timeout::new(350,move ||badge.set("Idle".into()))));}
+                                if latest.peek().as_ref().is_some_and(|f|now-f.submitted>=990.){pacing.write().reset();badge.set("Idle".into());}
+                                else {idle.set(Some(Timeout::new(350,move ||{
+                                    let now=web_sys::window().unwrap().performance().unwrap().now();
+                                    if latest.peek().as_ref().is_some_and(|f|now-f.submitted>=990.) {
+                                        pacing.write().reset();
+                                        badge.set("Idle".into());
+                                    }
+                                })));}
                             };
                             idle.set(Some(Timeout::new(1000,check)));
                         }
