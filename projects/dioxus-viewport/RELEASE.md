@@ -8,7 +8,10 @@ archive, logs, traces and device information private. Use synthetic data.
 1. Record the source revision, compiler, host, adapter, node, dx,
    wasm-bindgen and Binaryen versions. Follow CONTRIBUTING. Run `just check`.
    Repeat `just test-features test doc` on Rust 1.97.0 and current stable
-   using `RUSTUP_TOOLCHAIN` and independent targets. `test-features`
+   using `RUSTUP_TOOLCHAIN` and independent targets. Check `rustc -Vv` and
+   `cargo -Vv` inside each environment. Direct compiler binaries on PATH
+   ignore rustup overrides; select distinct compiler paths in that case.
+   `test-features`
    checks powersets one package at a time; missing wasm backends must fail.
 2. With a complete local Cargo sparse cache (`cargo fetch --locked`),
    run `just rehearse`. It checks actual package tarballs and stages them
@@ -18,7 +21,13 @@ archive, logs, traces and device information private. Use synthetic data.
    temporary directory's tree and consumer lock. This exercises Cargo's
    local registry protocol; public ownership, index propagation, yanks,
    search and docs.rs remain separate checks. Inspect normalized manifests
-   and checksums, verify every archived source and WASM notice.
+   and checksums, verify every archived source and WASM notice. To check a
+   repeat install against retained archives, set `VIEWPORT_ARCHIVES` to
+   their absolute directory and run `python3 tests/registry.py` with the
+   matching Cargo target and local index. Compare all three logged staged
+   digests and both consumer locks. The rehearsal checks the pinned compiler
+   by default; named channel overrides require rustup. Run Python checks
+   with assertions enabled.
 3. Use `just test-platform` on Vulkan and `WEBGPU=1 just browser` for
    software WebGPU. Verify actual adapter text. The GL harness can use
    hardware even with software flags. `FIREFOX=/absolute/path/to/firefox
@@ -58,7 +67,8 @@ archive, logs, traces and device information private. Use synthetic data.
    nodes; do not subtract it from Chromium's total to infer detached nodes.
 
    Hour checks require 60 full cycles with 15-second windows and one draw
-   per linked view per edge change. Only the main view should draw during
+   per linked view per edge change. Schema 5 records individual increments;
+   schema 4 can check only window totals. Only the main view should draw during
    camera motion after restoration. Inspect any difference between camera
    commands and draws. Scheduled time excludes final frame waits and is
    capped at 15 seconds per window. The maximum timer gap, last action and

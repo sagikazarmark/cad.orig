@@ -5,6 +5,9 @@ import tarfile
 import tomllib
 import hashlib
 
+if not __debug__:
+    raise SystemExit("package checks require Python assertions")
+
 data = json.loads(subprocess.check_output([
     "cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"
 ]))

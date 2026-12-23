@@ -13,6 +13,9 @@ import tarfile
 import tempfile
 import tomllib
 
+if not __debug__:
+    raise SystemExit("registry checks require Python assertions")
+
 root = Path.cwd()
 stage = Path(tempfile.mkdtemp(prefix="viewport-registry-")).resolve()
 assert not stage.is_relative_to(root)
@@ -30,12 +33,22 @@ env.update(CARGO_HOME=str(stage/"cargo"), CARGO_NET_OFFLINE="true",
 # rustup resolves overrides from the working directory. Reproduce the workspace
 # selection outside it, including an explicit RUSTUP_TOOLCHAIN when supplied.
 shutil.copyfile(root/"rust-toolchain.toml",client/"rust-toolchain.toml")
+channel=os.environ.get("RUSTUP_TOOLCHAIN") or tomllib.loads(
+    (root/"rust-toolchain.toml").read_text())["toolchain"]["channel"]
 for tool in ("rustc","cargo"):
     expected=subprocess.check_output([tool,"-Vv"],cwd=root,text=True)
     actual=subprocess.check_output([tool,"-Vv"],cwd=client,env=env,text=True)
     print("Consumer:",actual,flush=True)
     if expected!=actual:
         raise RuntimeError(f"consumer {tool} differs from workspace: expected {expected}")
+    if tool=="rustc":
+        if channel.replace(".","").isdigit():
+            if f"release: {channel}" not in actual.splitlines():
+                raise RuntimeError(f"expected Rust {channel}; check the selected PATH")
+        else:
+            selected=subprocess.check_output(["rustup","run",channel,tool,"-Vv"],text=True)
+            if actual!=selected:
+                raise RuntimeError(f"rustc does not match rustup channel {channel}")
 wasm = "wasm32-unknown-unknown"
 names = ["dioxus-viewport-core", "dioxus-viewport-wgpu", "dioxus-viewport"]
 
@@ -99,7 +112,14 @@ for i, name in enumerate(names, 1):
         assert (client/"Cargo.lock").read_bytes() == lock
         cargo("check", "--locked")
     archive = pkg/f"{name}-0.1.0.crate"
+    if "VIEWPORT_ARCHIVES" in os.environ:
+        retained = Path(os.environ["VIEWPORT_ARCHIVES"])/archive.name
+        assert retained.read_bytes()==archive.read_bytes(),f"wrong archive: {name}"
     install(archive, (pkg/"tmp-registry/index/di/ox"/name).read_bytes())
+    staged=hashlib.sha256((registry/archive.name).read_bytes()).hexdigest()
+    entry=json.loads((registry/"index"/relative(name)).read_bytes())
+    assert (entry["name"],entry["vers"],entry["cksum"])==(name,"0.1.0",staged)
+    print("Staged:",archive.name,staged,flush=True)
     manifest(i)
     cargo("generate-lockfile")
     cargo("check", "--locked")
