@@ -149,6 +149,79 @@ Qualification bundle `ef10b91189eb9fb972efa39e063950373319b5d997f12bb13580db1fa1
 attended manifest `58a6641032970ebdd12d37cb5259048fa0718065973bb10a7288be36861640fa`.
 See the runbook for both hash definitions.
 
+## Serial results on the frozen viewer
+
+The three **L04** native scale runs each emitted 80 ray comparisons.
+At one million displayed triangles and 64 instances, shared geometry
+required 218,408 index bytes and 449,237 wire bytes. Unique geometry
+required 13,510,328 and 28,451,414 respectively. Median scene build
+times across runs were 1.149 and 75.815 ms, median decode 1.353 and
+103.387 ms, median reposition 14 and 17 µs. A single million-triangle
+packet took 103.996 ms to index and 125.403 ms to decode in the shared
+case. Indexed and exhaustive results agreed on the sampled rays. Index
+bytes exclude temporary allocations and resident meshes.
+
+The **C07** 320 × 320 depth experiment changed 10,994 pixels in each
+paired image. Depth alone required 409,600 bytes. Median raster time
+was 15.913 ms and filtering plus RGB output took 0.965 ms. Keep this
+out of the shipping pipeline until matched GPU cost and halo, edge,
+thin-wall and temporal stability tests support a change.
+
+**B01/B02.** Headless Chromium WebGL2 on the NVIDIA adapter, DPR 1,
+three views. Synthetic wheel input on the main surface, active intervals
+in ms, nearest-rank p95, all samples retained. Secondary views recorded
+zero submissions in these windows. The gap control delays input by 250 ms.
+
+|Demand|Events|Submission intervals|Input p95|Submission median / p95 / max|
+|---|---:|---:|---:|---:|
+|30 Hz|500|499|34.2|33.3 / 50.1 / 53.0|
+|60 Hz|500|498|17.3|16.7 / 17.1 / 18.8|
+|120 Hz|900|449|9.9|16.7 / 16.8 / 16.9|
+|Irregular|500|467|31.2|17.9 / 29.0 / 36.7|
+|Gap control|500|498|17.3|16.6 / 17.2 / 267.1|
+
+The 60 Hz CPU proxy passed the 33 ms threshold. The 120 Hz run coalesced
+450 input events. The separate large-grid comparison recorded only 44 orbit
+intervals per backend. Its wgpu / reference p95 values were 33.4 / 33.5 ms;
+both exceed 33 ms and are too short for sustained qualification. Selection
+p95 was 14.1 / 15.3 ms (20 samples) and startup median was 123.6 / 80.6 ms
+(five starts). Full HTML + JS + WASM sizes were 2,632,000 / 698,002 bytes,
+gzip 984,598 / 278,435. The reference omits production features. Retain the
+[historical 4.25 results](../m4.25/measurements.md) and
+[6.45 holds](../m6.45/decision.md) separately.
+
+**L01/L02/L05: HOLD.** The forced-GC stress producer finished 19,100
+operations in 614.296 s (198 rows). Its checker returned 1. Setup and
+terminal counters were preserved; no late draws were reported.
+
+|Phase|Operations|Submissions main / top / front|New GL contexts|Geometry buffer calls|Collected JS change¹|
+|---|---:|---|---:|---:|---:|
+|Delayed initialization cancellation|1,000|10 / 10 / 10|30|270|+1.62%|
+|Context loss and retry|100|100 / 0 / 0|100|900|+1.02%|
+|Remount|1,000|1,000 / 1,000 / 1,000|3,000|27,000|+1.91%|
+|Resize and lighting|1,000|1,010 / 1,010 / 1,010|0|0|+0.58%|
+|Placement and undo|5,000|5,000 / 5,000 / 5,000|0|0|+0.41%|
+|Camera|10,000|10,000 / 0 / 0|0|0|+0.73%|
+
+¹ Last three checkpoints versus first three after each phase baseline.
+Cancellation settles three real contexts after each 100-operation batch.
+The resize observer contributed follow-up frames. Background storage
+and embedder heap also raised alerts. Counted JS listeners settled at
+44 after cancellation and 42 after reopening the tools. Review these
+alongside the control pages before assigning retained allocations.
+
+**L07 · demo owner · high.** During placement WASM capacity increased
+from 2,490,368 to 4,784,128 bytes, then stayed constant during the camera
+phase. Earlier diagnostic runs stayed at 2,490,368 bytes throughout.
+In `babd612` the demo constructs an `EventHandler::new` for each linked
+view on every render with tools open. Dioxus 0.7.10 `events.rs:484–496`
+documents that these allocations live until the owner unmounts. The
+follow-up `cba1b86` reuses a hook and clears stale hover on navigation.
+It changes the demo and browser regression only. Both revisions have
+the identical crate tree `a9769d0557fdc029200d8b95cce0b05dc5e378a0`.
+Keep follow-up results separate from the frozen build. A change in WASM
+capacity alone cannot identify retained live bytes.
+
 ## Distribution and maintenance
 
 * **P02/P03.** Both spellings of each crate returned 404 from the sparse

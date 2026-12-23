@@ -37,6 +37,7 @@ Until a dated resolution below supplies a verified revision, no fix is certified
 |L04|§6|C performance|700 rays|1–64 instances, shared/unique, 1k–1M triangles, boundaries, cold/warm costs, serialized and memory envelope|
 |L05|§6, 6.45 §4|C/S memory|~4% early, ~0.3% late JS growth|0/100/500/1000/1500/5000 checkpoints; shell/static/moving/churn/worker/telemetry controls, repeat with tracing/GC toggled, identify retained owners|
 |L06|§6|S Studio|prior worker timeouts|repeat 1500 preview and 1500 assembly cycles with isolated controls|
+|L07|Frozen stress, 6C3|D demo owner|`babd612` placement phase grows WASM by 2,293,760 bytes|`cba1b86` reuses the hover callback; compare identical 5,000-operation placement controls, hover and tool toggles, and rerun before promotion|
 |B01|§7, view625.mjs|C/S performance|wheel paced ~33 ms|natural vs sustained 30/60/120/irregular/stall; per-view event/submission/coalescing, idle and overhead controls|
 |B02|§7|C/S performance|historical gate misses|≥300 active intervals per condition; matched DPR, preset, views, zoom and linked paths, raw traces and both orders|
 |H01|§7, 3.5 testing|C platform QA|tty, no DISPLAY or WAYLAND_DISPLAY|Chromium GL/GPU, Firefox GL, actual Safari/Metal, Vulkan and high-DPI physical replay with adapter and refresh verification|
@@ -141,7 +142,8 @@ before the final timed runs. Their holds remain in force.
 |2E1,2,7; 3E1,2,6; 4E1–3,6,7; 5E1,2,5,7; 6E1,2,5|QA R01/B02/H01|Supervised collection only. Preserve revision, SHA-256, ordered statuses, actual adapter and sample counts. Compiler, runtime and manual checks complement reviewer scope. Browser flags do not prove a software adapter. Physical presentation and retained object ownership cannot be inferred.|
 
 Six baseline reports plus six successive sets of three are retained. The
-final three independently inspected the frozen revision. No edits to that
-component tree followed the freeze. Later parent scripts and documentation
-support evidence collection and review. Changing the component invalidates
-the current freeze and requires new installation, code and evidence reviews.
+final three independently inspected the frozen revision. `cba1b86` is a
+separate post-freeze demo and browser test change. It retains all three
+shipping packages unchanged. It does not inherit viewer qualification.
+Changing the component invalidates the current freeze and requires new
+installation, code and evidence reviews.
