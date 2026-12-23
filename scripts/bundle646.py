@@ -13,9 +13,9 @@ import zipfile
 
 from orbit646 import compare as compare_orbit
 
-RELEASE = 23
-REVISION = "ac64bc6d1ee22653750c135139a19dc59dfbcb47"
-PROJECT = "8aa78237c74641f60a3c7157d60bd961c9a2cf8a"
+RELEASE = 24
+REVISION = "7892d1d03921ee300ee37aabd3f2df538e2afa86"
+PROJECT = "54380b32fea269251dd41a912964a5ceb9cd56c3"
 
 
 def digest(data):
@@ -322,6 +322,10 @@ def check(files):
             assert digest(files[source])=="9e43e826ec2cab82c83b96a75f5abab39ef26362ea511de2cc3ef2b33fbb03a6"
             assert {p for p in updated if updated[p]!=resized[p]}=={
                 "crates/dioxus-viewport/src/web.rs","crates/dioxus-viewport/src/controls.rs"}
+            limits=updated
+        if version==24:
+            assert digest(files[source])=="5a89ebbde93bcf2743d497a8e922bad39c08c2526d4a8ebcfc14702bd9d79c00"
+            assert {p for p in updated if updated[p]!=limits[p]}=={"crates/dioxus-viewport/src/controls.rs"}
         if version==RELEASE:
             prefix=f"release{version}/"
             assert files[prefix+"SOURCE.txt"].decode().split()==[REVISION,PROJECT]
@@ -337,7 +341,7 @@ def check(files):
         assert valid(name) and not name.endswith((".wasm",".exe",".so",".pem",".key"))
         if name.startswith("notices/") or name.endswith((".crate",".png",".ppm")) or blob.startswith(b"P6\n"):
             continue
-        if re.fullmatch(r"followup(?:1[0-9]|2[0-3])/tests/packages\.py",name):
+        if re.fullmatch(r"followup(?:1[0-9]|2[0-4])/tests/packages\.py",name):
             # The source itself checks this exact denylist of path prefixes.
             prefixes = b'("/' + b'home/", "/' + b'Users/", "/tmp/", "file://")'
             blob=blob.replace(prefixes,b'',1)

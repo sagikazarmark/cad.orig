@@ -11,9 +11,9 @@ Original candidate `babd612654e7a486003a76d2c54c92f617941ca1`, project tree
 `5926162519a9563a9a977fe3e86e67739e2ed58d`. Baseline `f868699`.
 See [post-freeze work](#post-freeze-fixes-and-matched-controls) for the
 viewer and checker revisions. Current candidate:
-`ac64bc6d1ee22653750c135139a19dc59dfbcb47`, project tree
-`8aa78237c74641f60a3c7157d60bd961c9a2cf8a`, crate tree
-`c9ef867691cc96fc8df16f47e2d3c5e842d37d57`. Its facade requires new
+`7892d1d03921ee300ee37aabd3f2df538e2afa86`, project tree
+`54380b32fea269251dd41a912964a5ceb9cd56c3`, crate tree
+`bc51f4d3b1cedf34081e9d01647ae69f626ea64b`. Its facade requires new
 packages and qualification. The results below retain their original scope.
 The [ledger](ledger.md) records owners, reproducible findings and remaining
 gates. The [runbook](runbook.md) distinguishes collection from acceptance.
@@ -551,9 +551,13 @@ the zoom reference through resize, rebases the pan origin when its scale
 changes and converts contact displacement at the effective zoom. A
 captured move on a collapsed surface releases both contacts. `ac64bc6`
 also clears stale shared and independent Lab selections on scene changes.
-The `ac64bc6` project export
-matched all 83 tracked files; its source manifest SHA-256 is
-`9e43e826ec2cab82c83b96a75f5abab39ef26362ea511de2cc3ef2b33fbb03a6`.
+`c5914a5` retains the span reference during a linked rotation or pan.
+Only a change in zoom resets that reference. `7892d1d` checks selections
+against the accepted Lab gauge preview even when its panel is unmounted
+and forwards the Front and Top presets for keyboard Home.
+The `7892d1d` project export matched all 83 tracked files; its source
+manifest SHA-256 is
+`5a89ebbde93bcf2743d497a8e922bad39c08c2526d4a8ebcfc14702bd9d79c00`.
 Formatting, 18 synthetic checker tests, workflow lint and parity (seven
 identical modules, ten reviewed deltas) passed. Keep the four decisions
 on hold until fresh runtime, packaging, integration and review evidence

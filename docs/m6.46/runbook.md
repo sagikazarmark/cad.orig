@@ -147,7 +147,7 @@ and printed SHA-256 values against those archives.
 ## Revised facade
 
 Repeat the clean export, packaging and serial work in new directories
-with revision `ac64bc6d1ee22653750c135139a19dc59dfbcb47`. Use fresh
+with revision `7892d1d03921ee300ee37aabd3f2df538e2afa86`. Use fresh
 package targets. Keep the new archives separate even though the version
 number is still 0.1.0. Compare with the original client locks: the
 facade checksum must change. The two other archives should be identical.
@@ -161,11 +161,11 @@ can share that build. Run `just test-traces`, repeat `tests/registry.py`
 with `VIEWPORT_ARCHIVES` and the matching target, and recheck all six
 traces, leaving the measured viewer's identity in place.
 
-Use the parent scripts at `9af91c9` or later. Run the callback fixture
+Use the parent scripts at `7892d1d` or later. Run the callback fixture
 from the parent checkout before timings:
 
 ```sh
-rev=ac64bc6d1ee22653750c135139a19dc59dfbcb47
+rev=7892d1d03921ee300ee37aabd3f2df538e2afa86
 bash scripts/reentry646.sh "$rev" "$run/reentry"
 ```
 
@@ -175,7 +175,9 @@ For controls set `REENTRY_MODE` to `selection` on `737cc35`, `frames`,
 `begin` or `move` on `5cc5be3`, `restart` or `failure` on `5fd64c4`,
 `dimension` on `2e7d443`, `identity`, `markers` or `pinch` on `05d349e`
 then `resize` on `ac82c0d` and `limits`, `gain` or `collapse` on
-`4908db3`. Use a separate directory per build. Rerun a
+`4908db3`. Use `rotation` on `ac64bc6`. Require four limit, four
+rotation, two gain and two collapse outcomes on the complete candidate
+run. Use a separate directory per build. Rerun a
 mode on an existing site with `REENTRY_MODE=missing timeout 95 node
 "$run/reentry/reentry646.mjs" "$run/reentry/site"` and repeat with
 `duplicate`. Those two perturb recorded observations and should fail at
@@ -186,14 +188,14 @@ Unset `HEADED`, `DPR`, `CHROME_ARGS`, `WEBGPU`, `QUALIFY` and `TRACE`
 before the headless orbit runs. Run the reference first, then wgpu, with
 `timeout 180 node tests/browser.mjs demo/target/three-d/public three-d measure`
 and `timeout 180 node tests/browser.mjs demo/dist/public wgpu measure`.
-Save both streams in `logs/r23-reverse-{reference,wgpu}` and start/end
-receipts in `logs/r23-runs` using the `sequence646.sh` format with stages
-`r23-reverse-reference` and `r23-reverse-wgpu`. Use `timed23/` for the
+Save both streams in `logs/r24-reverse-{reference,wgpu}` and start/end
+receipts in `logs/r24-runs` using the `sequence646.sh` format with stages
+`r24-reverse-reference` and `r24-reverse-wgpu`. Use `timed24/` for the
 forward sequence. From the parent checkout run:
 
 ```sh
-python3 -B scripts/orbit646.py "$run" 23
-python3 -B scripts/orbit_test646.py "$run" 23
+python3 -B scripts/orbit646.py "$run" 24
+python3 -B scripts/orbit_test646.py "$run" 24
 ```
 
 The first exit code includes timing holds. The second command checks
@@ -210,6 +212,16 @@ fresh process per case it counts creation and deletion of WebGL objects
 across idle, edge toggles, visible resize, full restore and single-view
 restore. It keeps only weak references. A call to delete an object
 does not establish the time that the driver released its storage.
+
+Store the resource, owner and visibility JSONL files as
+`logs/r24-{resources,owners,visibility}.jsonl` under the run directory.
+After the standalone checker, run `python3 -B scripts/memory646.py "$run" 24`.
+This compares restore, motion and churn observations against the preceding
+phase and compares idle samples with the same preceding activity. It
+flags recurring increases, retained counts and differences in outstanding
+GL calls. Check the printed digests, measured adapters and browser
+versions. Class counts alone cannot establish what retains an object.
+Use version 10 for the earlier schema 5 data without GL counters.
 
 ## Disposable Studio comparison
 
@@ -237,7 +249,10 @@ through entry, perspective and return to Design. The estimates cover the
 render targets and a resize reserve; driver allocations require separate
 measurement. Require each Design panel to start above the next share,
 draw again on entry and exit, fit the new share and return to the
-original allocation. In each copy run `sh scripts/ui.sh webgl webgpu auto`
+original allocation. For Prepare, the two-panel trial checks observed
+bytes only: the 4,000,000-pixel limit at eight bytes per pixel fits
+within one 32 MiB share. The four-panel trial exercises redistribution.
+In each copy run `sh scripts/ui.sh webgl webgpu auto`
 and `SOFTWARE=1 RESULTS=out/quick/lab node scripts/test05.mjs` for Lab.
 Keep the observed adapter and the `browser.json` results per copy.
 In the candidate copy also run:

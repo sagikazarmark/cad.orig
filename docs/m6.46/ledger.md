@@ -243,10 +243,11 @@ Only `tests/trace.py` and `tests/trace_test.py` changed between them.
 ### Camera scheduling and callback delivery
 
 `16` = `737cc35`, `17` = `5cc5be3`, `18` = `5fd64c4`, `19` = `2e7d443`,
-`20` = `05d349e`, `21` = `ac82c0d`, `22` = `4908db3`, `23` = `ac64bc6`. Each numbered
+`20` = `05d349e`, `21` = `ac82c0d`, `22` = `4908db3`, `23` = `ac64bc6`,
+`24` = `7892d1d`. Each numbered
 revision changes the shipping facade. Superseded waiting
 jobs were stopped before execution (143). Keep 14 for build and install,
-15 for the checker, and 16–22 for focused controls. Use the actual 23
+15 for the checker, and 16–23 for focused controls. Use the actual 24
 packages, serial measurements and disposable Studio hosts for decisions.
 No earlier hour, installation or pair qualifies this build.
 
@@ -276,3 +277,7 @@ No earlier hour, installation or pair qualifies this build.
 |22 VP646-C02|Input C04|Medium. `f4c7890` computes zoom before pan. Double the separation and move both contacts 20 px. Require a 20 px displacement with and without a width change.|
 |22 VP646-C03|Input C04|Low. `f4c7890` rejects zero width and height and drops both captures. Collapse one axis at a time and send movement before the next refresh. Check both poses and capture.|
 |22 VP646-C04|Lab integration C04|Low. `ac64bc6` checks the three controlled selections against the current scene. Pick, change spacing and restore it. Require empty highlights and readout. Repeat while an independent panel's signal is unused.|
+|23 code 1|Input C04|Medium. `c5914a5` keeps the original span across rotation and pan. Send a sibling orbit key at both zoom limits, with and without a resize. Require the new yaw and original zoom after returning to the starting separation.|
+|23 code 2,3|Lab integration C04|Medium, low. `7892d1d` validates gauge hits even with an unmounted panel. Test invalid input, valid replacement, restart and repeated gauges. Compare Front and Top Home and Reset against initial poses.|
+|23 QA-01,02|Input QA T04|Medium. `c5914a5` checks both contacts and doubled zoom before collapsing, then a fresh restored frame. `7892d1d` exercises an unmounted Top with a selection across two spacing changes.|
+|23 QA-03,04|Studio QA T04|Low. The one-panel case verifies observed bytes only for Prepare; its single-sample ceiling precludes proving a two-way split from allocation size. The four-panel case exercises the cap. `c5914a5` checks clean harness files and records the separate parent revision and hashes.|
