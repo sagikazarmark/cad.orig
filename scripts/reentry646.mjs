@@ -17,6 +17,30 @@ try{
   await ready();
   await settle();
   const mode=process.env.REENTRY_MODE??'all';
+  if(mode==='all'||mode==='dimension'){
+    const second=page.locator('section').nth(1);
+    const width=second.getByRole('button',{name:'Width'});
+    await width.evaluate(button=>{
+      window.edits=[];
+      addEventListener('host-edit-1-17',()=>edits.push('edit'));
+      addEventListener('host-error-1',()=>{
+        edits.push(button.isConnected?'error':'detached');
+        button.click();
+      },{once:true});
+      button.click();
+    });
+    await second.locator('canvas').evaluate(c=>c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+    await second.getByRole('alert').waitFor();
+    assert.deepEqual(await page.evaluate(()=>edits),['edit','error']);
+    await second.getByRole('button',{name:'Retry viewport',exact:true}).click();
+    await ready();await settle();
+    await width.click();
+    assert.deepEqual(await page.evaluate(()=>edits),['edit','error','edit']);
+    assert.deepEqual(errors,[]);
+    console.log('dimension edit suppressed on error and restored on retry');
+    await page.reload();
+    await ready();await settle();
+  }
   if(['all','frames','duplicate','missing'].includes(mode)){
     const poses=await page.evaluate(async mode=>{
       const views=[...document.querySelectorAll('canvas')];
@@ -167,7 +191,7 @@ try{
   }
   if(!['all','selection'].includes(mode)){
     if(['duplicate','missing'].includes(mode))throw Error('missed injected fault');
-    assert(['begin','move','restart','frames','failure'].includes(mode));
+    assert(['begin','move','restart','frames','failure','dimension'].includes(mode));
     assert.deepEqual(errors,[]);
   }else{
     await page.evaluate(()=>{

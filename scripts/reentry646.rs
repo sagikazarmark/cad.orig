@@ -28,6 +28,16 @@ fn app() -> Element {
             if i==0 || second() {
                 section { key:"{i}", style:"width: 540px;height: 320px;",
                     Viewport { mesh:mesh.clone(),camera,gizmo,selection,
+                        dimensions:vec![Dimension{
+                            id:17,
+                            anchors:[[0.,0.,0.],[90.,0.,0.]],
+                            label:"Width".into(),
+                            editable:true,
+                        }],
+                        ondimension:move |id:u32| {
+                            let event=web_sys::Event::new(&format!("host-edit-{i}-{id}")).unwrap();
+                            web_sys::window().unwrap().dispatch_event(&event).unwrap();
+                        },
                         appearance:Appearance{
                             scale:if i==1 && invalid(){0.}else{1.},
                             views:2,
