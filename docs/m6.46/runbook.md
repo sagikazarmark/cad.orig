@@ -247,6 +247,19 @@ same probe on the earlier bundle separately under `r10-layout.jsonl`.
 Performance observers are confined to this diagnostic. Their presence
 can affect memory, so compare against the separate heap censuses.
 
+For the extra WebGL context after remount, use
+`node scripts/contexts646.mjs "$site" "$run/logs/r25-contexts.jsonl"`.
+Compare the idle viewer, plain replacement canvases, ordinary viewer
+remount and a remount with three pending adapters cancelled. Each has
+three active contexts. Compare the initial class paths with those after
+1, 2, 20 and 40 steps and another 60 frames without interaction. Count
+an initial or previous snapshot ID match only if the idle control
+preserves identities. The probe discards snapshots and identifiers,
+keeping class names along one shortest path per native context.
+An empty path means no route was found after excluding weak edges
+and shortcuts. Alternative paths, object ID reuse and driver storage
+remain outside this check.
+
 Run `python3 -B scripts/memory_test646.py` before assembling the evidence.
 It exercises missing samples, unmatched GL deletions, wrapper and class
 growth, changed controls and inconsistent archive receipts using synthetic
