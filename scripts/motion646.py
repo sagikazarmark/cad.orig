@@ -24,6 +24,13 @@ def analyze(data, summary):
     assert not summary["buildsDuringDrag"] and not summary["solidBuilds"]
     assert len(data["drift"]) == 40
     assert all(d["mm"] <= 1e-4 and d["basisError"] <= 1e-5 for d in data["drift"])
+    trials = data["gestures"]
+    traffic = [t for t in data["traffic"] if t["at"]>=trials[0]["pointerdown"]]
+    assert traffic == [g["build"] for g in trials], "unmatched worker traffic"
+    assert all(b["start"]==a["start"]+1 and a["build"]["at"]<b["pointerdown"]
+               for a,b in zip(trials,trials[1:]))
+    geometry = [t["geometry"] for t in trials[0]["totals"]]
+    assert len(geometry)==3 and all(t["bytes"]>0 for t in geometry)
     for kind in ("translation","rotation"):
         gestures = [g for g in data["gestures"] if g["handle"].startswith(kind[0])]
         assert len(gestures) == summary[kind]["builds"] == 80
@@ -31,19 +38,24 @@ def analyze(data, summary):
                                      "moveToAllViewsMs","releaseToAcceptedViewsMs")}
         for g in gestures:
             assert g["build"]["at"] >= g["pointerup"] and len(g["views"]) == 3
+            assert g["build"]["kind"]=="build" and not g["build"]["held"]
+            assert g["build"]["revision"]==g["start"]+1
+            assert [t["geometry"] for t in g["totals"]]==geometry
             assert not g["cache"]["solid_builds"] and not g["cache"]["mesh_misses"]
             times = [m["at"] for m in g["inputs"]]
             assert len(times) == 5
+            assert g["pointerdown"]<=g["gotpointercapture"]<=times[0]<times[-1]<g["pointerup"]
             series["inputMs"].extend(intervals(times))
-            for name, view in zip(("main","top","front"),g["views"]):
-                assert len(view) >= 2 and all(f["revision"] == g["start"] for f in view)
+            for name, view, expected in zip(("main","top","front"),g["views"],geometry):
+                assert [f["input"] for f in view]==list(range(5)), (name,"missing or duplicate input")
+                assert all(f["revision"] == g["start"] for f in view)
+                assert all(y["draws"]==x["draws"]+1 for x,y in zip(view,view[1:]))
+                for i,(frame,end) in enumerate(zip(view,times[1:]+[g["pointerup"]])):
+                    assert times[i]<=frame["submitted"]<end, (name,i,"late or premature")
+                    assert frame["geometry"]==expected["bytes"], (name,i,"geometry changed")
+                    assert frame["bounds"]==g["views"][0][i]["bounds"], (name,i,"linked bounds")
                 series[name+"FrameMs"].extend(intervals([f["submitted"] for f in view]))
-            matched = []
-            for i,t in enumerate(times):
-                batch = [next((f["submitted"] for f in view if f["input"] == i),None)
-                         for view in g["views"]]
-                if None not in batch:
-                    matched.append(max(batch)-t)
+            matched = [max(view[i]["submitted"] for view in g["views"])-t for i,t in enumerate(times)]
             assert matched == g["latencies"]
             series["moveToAllViewsMs"].extend(matched)
             series["releaseToAcceptedViewsMs"].append(g["commitMs"])

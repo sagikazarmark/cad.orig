@@ -1,5 +1,6 @@
 """Reconcile raw M6.46 host pairs, timing outliers and retention checkpoints."""
 from collections import defaultdict
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -59,13 +60,37 @@ def load_pair(directory):
     return series, (setup,identities,counters), assets
 
 
-def pairs(root):
+def verify_assets(directory, files, receipts, fixture=None):
+    paths = []
+    for line in files.splitlines():
+        sha,name = line.split(maxsplit=1)
+        paths.append(name)
+        path = Path(name)
+        if path.is_absolute() or name.startswith("$RUN/"):
+            assert fixture and path.name==fixture.name
+            path = fixture
+        else:
+            assert ".." not in path.parts
+            path = directory/path
+        assert hashlib.sha256(path.read_bytes()).hexdigest()==sha, name
+    assert len(paths)==len(set(paths)) and (not fixture or paths[-1].endswith("/"+fixture.name))
+    assert [p+": OK" for p in paths]==receipts.splitlines()
+    prefix = "counted" if fixture else "dist"
+    expected = {p.relative_to(directory).as_posix() for part in ("cad","studio")
+                for p in (directory/prefix/part).rglob("*") if p.is_file()}
+    assert expected and set(paths[:len(paths)-int(bool(fixture))])==expected
+
+
+def pairs(root,base_dir,candidate_dir,fixture):
     held = False
     runs = [line.split() for line in (root/"runs").read_text().splitlines()]
     names = []
     assets = {}
     control = None
     results = defaultdict(list)
+    original = Path(__file__).with_name("gestures3.mjs").read_bytes()
+    variant = original.replace(b"const rounds = smoke ? 3 : 30;", b"const rounds = smoke ? 3 : 40;")
+    assert original!=variant
     for i in range(1,7):
         order = ["base","candidate"] if i%2 else ["candidate","base"]
         data = {}
@@ -76,6 +101,11 @@ def pairs(root):
             if control is None:
                 control = identity
             assert identity == control, f"{prefix} setup, pick or cache mismatch"
+            if i<=2:
+                assert (root/prefix/"motion-source").read_text().strip()==hashlib.sha256(variant).hexdigest()
+            if side not in assets:
+                directory = base_dir if side=="base" else candidate_dir
+                verify_assets(directory,"\n".join(records),(root/prefix/"verified").read_text())
             assert assets.setdefault(side,records) == records, f"{prefix} changed assets"
         for key, base in data["base"].items():
             trial = data["candidate"][key]
@@ -87,7 +117,9 @@ def pairs(root):
                     print("review",i,key,stat.__name__,f"{a:.3f} -> {b:.3f} ms",
                           f"delta {b-a:+.3f} ms",f"{100*(b/a-1):+.1f}%" if a else "zero baseline")
     assert assets["base"] != assets["candidate"]
-    assert len(runs)>=2*len(names)
+    verify_assets(candidate_dir,(root/"control-assets").read_text(),(root/"control-verified").read_text(),fixture)
+    names.extend(["preview","assembly"])
+    assert len(runs)==2*len(names)
     assert all(a[0]<=b[0] for a,b in zip(runs,runs[1:]))
     for name,start,end in zip(names,runs[::2],runs[1::2]):
         assert start[1:]==[name,"start"] and end[1:]==[name,"0"],name
@@ -107,8 +139,10 @@ def cycles(root):
         rows = data["checkpoints"]
         assert [r["cycle"] for r in rows] == list(range(0,1501,100))
         assert all(r["inFlight"]==0 and r["bytes"]>0 and r["active"] is None for r in rows)
-        assert all(b["jobs"]==a["jobs"]+40 and b["displays"]>a["displays"]
-                   for a,b in zip(rows,rows[1:]))
+        for i,(a,b) in enumerate(zip(rows,rows[1:])):
+            expected = 100 if mode=="assembly" else (127,127,126)[i%3]
+            assert b["jobs"]==a["jobs"]+40 and b["displays"]==a["displays"]+expected
+        assert all((r["live"],r["created"],r["undo"],r["redo"])==(2,2,"0","1") for r in rows)
         for field in ("live","created","bytes","allocations","displayBytes","capacity",
                       "entries","resident","inactive","target","documents","nodes","jsEventListeners",
                       "usedSize","backingStorageSize","embedderHeapUsedSize"):
@@ -125,9 +159,9 @@ def cycles(root):
 
 
 if __name__=="__main__":
-    if not __debug__ or len(sys.argv)!=2:
-        sys.exit("python3 -B scripts/paired646.py PAIRS")
-    root = Path(sys.argv[1])
-    failed = pairs(root)
+    if not __debug__ or len(sys.argv)!=5:
+        sys.exit("python3 -B scripts/paired646.py PAIRS BASE CANDIDATE RAIL_FIXTURE")
+    root,base,candidate,fixture = map(Path,sys.argv[1:])
+    failed = pairs(root,base,candidate,fixture)
     failed |= cycles(root)
     sys.exit(int(failed))

@@ -189,7 +189,8 @@ bash scripts/hosts646.sh "$run/base" "$run/candidate" "$run/pairs" \
   "$run/candidate/out/rail/shared.json"
 python3 scripts/results646.py studio "$run/pairs"
 python3 -B scripts/motion646.py "$run/pairs"
-python3 -B scripts/paired646.py "$run/pairs"
+python3 -B scripts/paired646.py "$run/pairs" "$run/base" "$run/candidate" \
+  "$run/candidate/out/rail/shared.json"
 ```
 
 Copy `scripts/{worker,retention}646.mjs` into the candidate's `scripts`
