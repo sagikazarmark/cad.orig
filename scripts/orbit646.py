@@ -53,12 +53,23 @@ def compare(read, version):
     receipts = {}
     for prefix in (logs, timed):
         runs = [line.split() for line in read(prefix+"runs").decode().splitlines()]
+        assert all(a[0] <= b[0] for a, b in zip(runs, runs[1:]))
+        pair = ([f"r{version}-reverse-{label}" for label in ("reference", "wgpu")]
+                if prefix == logs else ["wgpu", "reference"])
+        trials = [r for r in runs if r[1] in pair]
+        assert len(trials) == 4
+        assert [r[1:] for r in trials[::2]] == [[stage, "start"] for stage in pair]
+        assert [r[1] for r in trials[1::2]] == pair
+        if prefix == logs:
+            reverse_end = trials[-1][0]
+        else:
+            assert reverse_end <= trials[0][0]
         for row in runs:
             if row[-1] != "start":
                 assert row[1] not in receipts
                 receipts[row[1]] = int(row[-1])
     sizes = {}
-    browser = None
+    browser = adapter = None
     failed = False
     for prefix, order in ((logs, ["reference", "wgpu"]), (timed, ["wgpu", "reference"])):
         for label in order:
@@ -66,10 +77,20 @@ def compare(read, version):
             stage = f"r{version}-reverse-{label}" if reverse else label
             source = "logs/"+stage if reverse else timed+label+".out"
             out = read(source).decode().splitlines()
-            report, = [json.loads(line) for line in out if line.startswith('{"backend"')]
+            reports = [json.loads(line) for line in out if line.startswith('{"backend"')]
+            assert len(reports) == 1, (source, "missing or repeated measurements")
+            report = reports[0]
             backend = "three-d" if label == "reference" else label
             assert report["backend"] == backend
-            end, = [line for line in out if line.endswith(f"demo {backend} WebGL2 reload and local-only checks passed")]
+            if version >= 17:
+                assert report["losses"] == [] and report["uploadDelta"] == 0
+                assert report["visible"] is True and report["focused"] is True
+                assert report["headed"] is False and report["dpr"] == 1
+                adapter = adapter or report["adapter"]
+                assert adapter and report["adapter"] == adapter
+            ends = [line for line in out if line.endswith(f"demo {backend} WebGL2 reload and local-only checks passed")]
+            assert len(ends) == 1, (source, "missing or repeated tour completion")
+            end = ends[0]
             browser = browser or end.split()[0]
             assert end.split()[0] == browser
             payload = (report["raw"], report["gzip"])
