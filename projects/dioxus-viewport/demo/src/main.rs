@@ -104,6 +104,21 @@ fn app() -> Element {
         ))
     });
     let mut views = PRESETS.map(|orientation| use_signal(|| Pose::oriented(orientation)));
+    // Callback::new owns its allocation until the app unmounts. Reuse one
+    // handler across views and scene updates, even when tools are hidden.
+    let report_hover = use_callback(move |value| hover.set(value));
+    use_effect(move || {
+        if tools() {
+            for view in views {
+                let _ = view.read();
+            }
+            let _ = mesh.read();
+            let _ = (perspective(), epoch(), isolate(), comparing());
+            if hover.peek().is_some() {
+                hover.set(None);
+            }
+        }
+    });
     let backends = PRESETS.map(|_| use_signal(String::new));
     let locked = start.read().is_some();
     let busy = locked || loading();
@@ -253,7 +268,7 @@ fn app() -> Element {
                             label:label.to_owned(),
                             projection:if perspective(){Projection::Perspective}else{Projection::Orthographic},
                             grid:if tools(){grid()}else{None},
-                            onhover:tools().then(||EventHandler::new(move |value|hover.set(value))),
+                            onhover:tools().then_some(report_hover),
                             dimensions:if tools() && !busy {
                                 anchor().zip(selection()).and_then(|(p,h)|Dimension::estimate(0,[p,h.position.map(f64::from)])).into_iter().collect()
                             }else{vec![]},

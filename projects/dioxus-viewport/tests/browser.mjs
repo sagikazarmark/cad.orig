@@ -202,6 +202,21 @@ try {
     }
     await button('Sample').click();
     await button('View tools').click();
+    // Reuse the known solid point in canvas coordinates after the toolbar
+    // has shifted the canvas. No further pointer motion should be needed.
+    await first.focus();
+    await first.evaluate((c,p)=>{
+      const rect=c.getBoundingClientRect();
+      c.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',
+        clientX:rect.x+p.x,clientY:rect.y+p.y}));
+    },point);
+    const hoverLabel=page.getByText(/^Hover: copy/);
+    await hoverLabel.waitFor();
+    await page.keyboard.press('Shift+ArrowLeft');
+    await hoverLabel.waitFor({state:'detached'});
+    await button('View tools').click();
+    await button('View tools').click();
+    assert.equal(await hoverLabel.count(),0);
     const directions=page.getByRole('combobox');
     for(let i=0;i<26;i++){
       await directions.selectOption(String(i));
