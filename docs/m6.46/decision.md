@@ -222,6 +222,47 @@ the identical crate tree `a9769d0557fdc029200d8b95cce0b05dc5e378a0`.
 Keep follow-up results separate from the frozen build. A change in WASM
 capacity alone cannot identify retained live bytes.
 
+**Natural collection.** The second 19,100-operation run finished in
+614.666 s. The checker stopped at its single-document assertion. Chromium
+reported six documents at start and through cancellation 200, two at
+300 and one from 400 through completion (193 of 198 rows). No samples
+were discarded. Counts peaked at 9,619 nodes and 6,157 listeners and
+ended at 663 and 42. A natural-GC sample can include unreachable objects.
+The early excess needs separate investigation from sustained retention.
+Both GC policies ended at 17,122 / 7,022 / 7,022 submissions, 3,133
+created GL contexts and 28,197 buffer calls. Both reproduced the exact
+same placement-related WASM capacity increase. Retain the failed checker
+status and repeat with a fresh navigation and document-lifetime tracing.
+
+**L03/L05: duration met, retention HOLD.** The hour produced 242 rows
+over 3,614.326 s. Recorded activity windows covered 99.78% of elapsed
+time, including the planned idle periods. In 60 cycles there were 27,116
+camera inputs and 3,600 edge toggles. Each hide/restore added one draw
+per surface, each toggle added one per surface and each camera command
+added one on the main surface in aggregate. All 120 idle intervals had
+zero submissions. No new contexts or geometry buffer calls; three
+contexts, 27 calls, 42 listeners and 2,162,688 WASM bytes at completion.
+The hide test sets CSS `display:none` and checks 1 × 1 canvas backing;
+the browser document remained visible.
+
+|Idle metric|First ten median|Last ten median|Max|
+|---|---:|---:|---:|
+|JS heap bytes|2,698,058|2,723,660|2,735,180|
+|Embedder heap bytes|769,508|816,444|818,192|
+|Backing storage bytes|96,704.5|95,352.5|101,352|
+|DOM nodes|329|330|330|
+
+JS rose 0.949% between these windows, embedder heap 6.099%. The initial
+embedder sample was higher (1,025,776); start-to-end alone would miss
+the trend. After the first drop, all 59 remaining restore-plus-motion
+intervals increased embedder usage. Median change over all 60 was +912
+bytes; 119 of 120 idle deltas were zero. Isolate resizing, motion and
+instrumentation before attributing these bytes. Browser heap counters
+cannot establish driver residency. All 18 serial stages have terminal
+statuses, all five JSONL digests and 12 asset hashes verified, and the
+overall result is exit 1: forced stress, natural stress and hour **checks**
+failed even though each producer completed.
+
 ## Distribution and maintenance
 
 * **P02/P03.** Both spellings of each crate returned 404 from the sparse

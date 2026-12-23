@@ -167,7 +167,15 @@ directory and, from that tree, run separately after timings:
 ```sh
 node scripts/worker646.mjs "$run/base/dist" dist "$run/worker.jsonl"
 node scripts/retention646.mjs "$run/viewport/demo/dist/public" "$run/controls.jsonl"
+node scripts/visibility646.mjs "$run/viewport/demo/dist/public" "$run/visibility.jsonl"
 ```
+
+For the last command copy `scripts/visibility646.mjs` as well. It compares
+60 checkpoints after five warmups for the idle viewer, keyboard motion,
+plain canvas resize, plain GL resize, viewer hide/restore and edge toggles.
+Use collected `embedderHeapUsedSize` differences between successive rows
+in the same case. This accelerated control has different timing and no
+per-draw hooks. Its purpose is to separate the actions in the hour trace.
 
 Worker checks compare the transferred bytes at matched revisions. The
 five retention cases run in new Chromium processes without the GL probes.
