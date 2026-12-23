@@ -153,6 +153,8 @@ class TraceTests(unittest.TestCase):
     def test_noisy_staircase_and_rebound(self):
         for series,reason in (
             (lambda i:2000000+300*(i//2)-(8 if i==31 else 0),"recurring growth"),
+            (lambda i:2000000+300*max(0,(i-44)//2)-(8 if i==51 else 0),"recurring growth"),
+            (lambda i:2020000 if i<5 else 2000000+300*(i-5),"recurring growth"),
             (lambda i:2000000 if i<2 else 1000000 if i<4 else 1500000,"sustained rebound"),
         ):
             for mode,phase,key,label in (("hour","moving","restoreHeap","restore"),
@@ -218,6 +220,17 @@ class TraceTests(unittest.TestCase):
                 samples[i]=max(samples[i],samples[i-1]+10)
             with self.assertRaisesRegex(AssertionError,"stall boundary service gap"):
                 validate(rows)
+
+    def test_invalid_clock_origin(self):
+        rows=self.motion_rows()
+        rows[-2]["times"][0][151]=rows[-2]["events"][179]-1
+        for r in rows:
+            r["time"]-=1051
+            if r["phase"]=="wheel":
+                r["events"]=[t-1051 for t in r["events"]]
+                r["times"][0]=[t-1051 for t in r["times"][0]]
+        with self.assertRaisesRegex(AssertionError,"invalid performance clock"):
+            validate(rows)
 
     def test_growth(self):
         for mode,start in (("hour",2),("hour",3),("stress",2)):

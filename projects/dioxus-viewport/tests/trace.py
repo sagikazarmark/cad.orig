@@ -12,22 +12,35 @@ METRICS = (("heap","usedSize"),("heap","embedderHeapUsedSize"),
            ("dom","jsEventListeners"),(None,"wasm"))
 
 
+def recurring_growth(values):
+    """Look for repeated increases even after warm-up drops or long plateaus."""
+    score = rises = falls = 0
+    for i in range(len(values)-2,-1,-1):
+        x = values[i]
+        rises += values[i+1]>x
+        falls += values[i+1]<x
+        score += sum((y>x)-(y<x) for y in values[i+1:])
+        n = len(values)-i
+        if rises<3 or values[-1]<=x:
+            continue
+        # A monotone staircase or a strong upward rank trend on a suffix.
+        # A flag requests review; it doesn't demonstrate a retained object.
+        if not falls or (n>=10 and (rises>=.8*(n-1) or score>=n*(n-1)/4)):
+            return i
+    return None
+
+
 def compare_series(label, field, values, issues):
     """Compare like states; flag a recurring rise even below one percent."""
     early,late = (statistics.median(v) for v in (values[:5],values[-5:]))
     print(label,field,"first/last five medians, peak",early,late,max(values))
     initial = min(early,values[0])
     limit = initial if field in ("nodes","jsEventListeners","wasm") else initial*1.01
-    rises = sum(b>a for a,b in zip(values,values[1:]))
-    # A dip of a few bytes shouldn't hide a sustained staircase. Count
-    # ordered pairs across the series as well as adjacent increases.
-    pairs = len(values)*(len(values)-1)//2
-    score = sum((b>a)-(b<a) for i,a in enumerate(values) for b in values[i+1:])
+    onset = recurring_growth(values)
     if max(late,values[-1]) > limit or max(values)>2*initial:
         issues.append((label,field,"growth or peak",early,late,values[-1],max(values)))
-    elif late>early and (rises>=.8*(len(values)-1) or (rises>=3 and
-                         (score>=.5*pairs or all(b>=a for a,b in zip(values,values[1:]))))):
-        issues.append((label,field,"recurring growth",early,late))
+    elif onset is not None:
+        issues.append((label,field,"recurring growth","suffix",onset,values[onset],values[-1]))
     # Flag a rebound above two consecutive lower checkpoints even if the
     # initial warm-up was higher. Report the first such transition only.
     low = max(values[:2])
@@ -71,6 +84,7 @@ def retention(rows, issues):
 
 
 def validate(rows):
+    assert 2<=len(rows)<=242, "unexpected trace length"
     first, last = rows[0], rows[-1]
     assert first["phase"] == "start" and last["phase"] == "complete"
     mode = first["mode"]
@@ -102,7 +116,7 @@ def validate(rows):
             assert type(r["elements"]) is int and r["elements"]>0
         assert all(type(v) is int and v>=0 for v in [r["n"],r["created"],r["uploads"],r["late"],
             r["wasm"],*r["draws"],*r["dom"].values(),*r["heap"].values()])
-        assert math.isfinite(r["time"])
+        assert math.isfinite(r["time"]) and r["time"]>=0, "invalid performance clock"
     for a,b in zip(rows,rows[1:]):
         assert all(x<=y for x,y in zip(a["draws"],b["draws"]))
         assert a["uploads"]<=b["uploads"] and a["created"]<=b["created"]
