@@ -13,6 +13,7 @@ import tomllib
 import zipfile
 
 from orbit646 import audit as audit_orbit, compare as compare_orbit
+import account646
 import memory646
 import history646
 import rights646
@@ -546,6 +547,10 @@ def check(files):
             corrected=updated
         if version==27:
             check_inventory(files)
+            serial = account646.receipt(files.__getitem__)
+            assert serial == files["release27/serial.sha256"]
+            assert digest(serial)=="2e467d2d0df8f9d185a0566211297346ca7327c000a80dd0ba8dd782445de0aa"
+            account646.check(files.__getitem__)
             assert digest(files["logs/r27-rights.json"])=="ddf9fe95dc7de27f2c44b24b2097478697afaaeecd0298e47ea7c701b4e7c0b0"
             rights646.audit(files.__getitem__)
             assert digest(files[source])=="a8f47df63a3bc0f502745846bf4cecdd65b1ac211e01f7ee45d781dbea2ce04e"
