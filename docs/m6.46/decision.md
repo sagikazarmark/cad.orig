@@ -11,9 +11,9 @@ Original candidate `babd612654e7a486003a76d2c54c92f617941ca1`, project tree
 `5926162519a9563a9a977fe3e86e67739e2ed58d`. Baseline `f868699`.
 See [post-freeze work](#post-freeze-fixes-and-matched-controls) for the
 viewer and checker revisions. Current candidate:
-`a8fb34cf2ece188ba968680a22e7c026d62c7654`, project tree
-`54380b32fea269251dd41a912964a5ceb9cd56c3`, crate tree
-`bc51f4d3b1cedf34081e9d01647ae69f626ea64b`. Its facade requires new
+`9b1f73994612aea667dddb561b427067be570df2`, project tree
+`00de1ff164dcf96368dfb2d1dd9c5f8c136d9b64`, crate tree
+`88ad2aeab07388f0118c58e40228de7a55a93eaf`. Its facade requires new
 packages and qualification. The results below retain their original scope.
 The [ledger](ledger.md) records owners, reproducible findings and remaining
 gates. The [runbook](runbook.md) distinguishes collection from acceptance.
@@ -665,6 +665,61 @@ Formatting, 18 synthetic checker tests, workflow lint and parity (seven
 identical modules, ten reviewed deltas) passed. Keep the four decisions
 on hold until fresh runtime, packaging, integration and review evidence
 is reconciled.
+
+### Browser scale controls and the scheduler build
+
+`ab961aa` completed pinned checks, Vulkan, WebGPU, three-d, touch,
+hover, smoke, packaging and three loopback dry runs. The forced pending
+moves reproduced stale hover on `b0baae7` for both solid and background
+on all three views. The six moves cleared hover on `ab961aa`. Both
+linked runs subsequently timed out waiting for a change in canvas width.
+The WebGL tour, DPR 2, DPR 1.75 and installed viewer also timed out at
+the scale change. The triangle client had already passed. Keep the
+original registry command's exit 1.
+
+On Chromium 157, `Emulation.setDeviceMetricsOverride` alone changed the
+reported DPR from 1 to 1.75. The browser sent no resolution event to
+either the viewer or an independent `matchMedia` listener. Re-evaluating
+screen media without resizing the viewport sent the event to both. The
+793×547 backing became 1,387×957 with the CSS box still 792.6875×546.78125.
+`7a9f001` checks a trusted transition and unchanged CSS dimensions. The
+linked replay saw a new draw and cleared hover on Orbit, Top and Front.
+The installed client passed the revised tour using exactly the same WASM
+(`ca237e6697ca782737d2e26d0ab32e92568a9ab4a2cc3c4aa1a327b4fffd4757`).
+Verified all three staged archives, index records, sibling checksums and
+two 380-entry locks. Only the facade differed from the original packages
+(`b6202a9478610ca6642a334ee182887fd34d2181ea0427ea436a701cf748b907`).
+
+The DPR 1.75 replay then failed the Legacy screenshot comparison.
+Detaching the extra CDP session reset DPR to 1 before the next screenshot.
+The two 1,042×937 canvases also had origins 605.609375 CSS pixels apart.
+`6428f15` keeps the session open and aligns the test crops by reducing
+the gap to 6.390625 CSS pixels (604 CSS pixels between origins).
+Canvas dimensions stay fixed. The realigned right PNG matched the
+original left PNG byte for byte. All six alternative conditions differed.
+The updated `ab961aa` tours at 1.75 and 2 passed. These emulated cases
+cannot establish physical monitor behavior.
+
+`a8fb34c` **failed to compile for wasm**. The frame queue's write guard
+borrowed the signal before a move closure captured it (E0503). This
+affected the fixture, Clippy, demo and seven historical builds. Their
+follow-on missing Playwright errors are setup failures. No timed run
+started. `9b1f739` copies the signal handle before taking the write
+guard in both trees. The clean export matched 83 files. Relative to
+`a8fb34c` only the standalone browser test and scheduler changed in
+the project. The new manifest SHA-256 is
+`bb575591cce531d9f4cfc9ee6bcad8d30fff62d985e5d0a609eed6d1312923b5`.
+Formatting, parity, workflow lint and 18 checker tests passed.
+
+An initial diagnostic with the scheduler fix passed all four zoom-limit
+and four linked rotation cases, both 20 px pan trials and both collapsed
+axes. Both contacts released on collapse. Both leader orders produced
+12 matching submitted poses per view and no extra callbacks during drain.
+This first check reused a failed build's dependency cache. Repeat with
+a clean target for acceptance. For the earlier controls only, the
+disposable harness applies the same two-line compile correction to
+hash-checked historical sources. Keep these distinct from untouched
+builds and require the specific behavioral failure.
 
 The private `evidence-frozen-studio.zip` covers the original viewer
 and Studio runs, not the revised runtime. Its 743 members and manifest
