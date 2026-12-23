@@ -566,9 +566,10 @@ pub fn Viewport(
     let scene_id = Rc::as_ptr(&mesh.0);
     let start = move |ev: Pointer, axis: usize, rotation: bool, frame: Projected| {
         // A second touch may hit the SVG sibling rather than the canvas.
+        let mut contacts = drag;
         if *ready.peek()
             && !locked
-            && let Some(d) = drag.write().as_mut()
+            && let Some(d) = contacts.write().as_mut()
         {
             d.add_contact(&ev, *pose.peek());
             return;
