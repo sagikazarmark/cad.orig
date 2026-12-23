@@ -161,6 +161,22 @@ impl Drop for Drag {
 }
 
 impl Drag {
+    fn add_contact(&mut self, ev: &Pointer, pose: Pose) {
+        let id = ev.pointer_id();
+        if self.touch
+            && ev.pointer_type() == "touch"
+            && self.second.is_none()
+            && self.id != id
+            && self.canvas.set_pointer_capture(id).is_ok()
+            && self.canvas.has_pointer_capture(id)
+        {
+            let (x, y) = (ev.client_x() as f32, ev.client_y() as f32);
+            self.pinch = Some((pose, self.x + x, self.y + y, (self.x - x).hypot(self.y - y)));
+            self.second = Some((id, x, y));
+            self.distance = 4.;
+        }
+    }
+
     fn move_to(&mut self, ev: &Pointer, pose: &mut Pose) {
         let rect = self.canvas.get_bounding_client_rect();
         let h = rect.height() as f32;
@@ -207,6 +223,7 @@ struct Handle {
     id: i32,
     canvas: HtmlCanvasElement,
     size: [f64; 2],
+    origin: [f64; 2],
     gesture: Gesture,
     report: EventHandler<Manipulation>,
     _escape: EventListener,
@@ -245,10 +262,12 @@ fn begin(
         return;
     }
     let window = web_sys::window().unwrap();
+    let rect = canvas.get_bounding_client_rect();
     active.set(Some(Handle {
         id,
         canvas: canvas.clone(),
         size,
+        origin: [rect.left(), rect.top()],
         gesture,
         report,
         _escape: EventListener::new_with_options(
@@ -275,7 +294,7 @@ fn advance(mut active: Active, ev: &Pointer, release: bool) {
         return;
     };
     let rect = h.canvas.get_bounding_client_rect();
-    if h.size != [rect.width(), rect.height()] {
+    if h.size != [rect.width(), rect.height()] || h.origin != [rect.left(), rect.top()] {
         drop(guard);
         cancel(active);
         return;
@@ -546,6 +565,14 @@ pub fn Viewport(
     };
     let scene_id = Rc::as_ptr(&mesh.0);
     let start = move |ev: Pointer, axis: usize, rotation: bool, frame: Projected| {
+        // A second touch may hit the SVG sibling rather than the canvas.
+        if *ready.peek()
+            && !locked
+            && let Some(d) = drag.write().as_mut()
+        {
+            d.add_contact(&ev, *pose.peek());
+            return;
+        }
         if !*ready.peek()
             || locked
             || latest.peek().is_some()
@@ -649,13 +676,7 @@ pub fn Viewport(
                     let ev = e.data().as_web_event();
                     let touch = ev.pointer_type()=="touch";
                     if let Some(d)=drag.write().as_mut(){
-                        if touch && d.touch && d.second.is_none() && d.id!=ev.pointer_id()
-                            && d.canvas.set_pointer_capture(ev.pointer_id()).is_ok() && d.canvas.has_pointer_capture(ev.pointer_id()){
-                            let (x,y)=(ev.client_x() as f32,ev.client_y() as f32);
-                            d.pinch=Some((*pose.peek(),d.x+x,d.y+y,(d.x-x).hypot(d.y-y)));
-                            d.second=Some((ev.pointer_id(),x,y));
-                            d.distance=4.;
-                        }
+                        d.add_contact(&ev,*pose.peek());
                         return;
                     }
                     if !ev.is_primary() || ev.ctrl_key() || ev.meta_key() || ev.alt_key() {return;}

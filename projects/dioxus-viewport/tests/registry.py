@@ -63,7 +63,7 @@ def cargo(*args, fail=False):
            "--config", f'source.rehearsal.local-registry={json.dumps(str(registry))}', *args]
     p = subprocess.run(cmd, env=env, cwd=client, capture_output=True, text=True)
     if fail:
-        assert p.returncode and "no matching package" in p.stderr and names[-1] in p.stderr, p.stderr
+        assert p.returncode and f"no matching package named `{names[-1]}`" in p.stderr,p.stderr
         print("Interrupted after renderer: facade resolution rejected")
     elif p.returncode:
         raise RuntimeError(p.stderr)

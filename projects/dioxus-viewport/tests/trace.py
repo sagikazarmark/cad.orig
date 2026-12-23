@@ -30,6 +30,8 @@ def check(path):
     for a,b in zip(rows,rows[1:]):
         assert all(x<=y for x,y in zip(a["draws"],b["draws"]))
         assert a["uploads"]<=b["uploads"] and a["created"]<=b["created"]
+        if a["phase"]!=b["phase"]:
+            assert (a["created"],a["uploads"])==(b["created"],b["uploads"])
     assert [r["phase"] for r in rows].count("complete")==1
     assert [r["phase"] for r in rows].count("start")==1
     assert mode in ("hour", "stress", "motion", "smoke")
@@ -78,6 +80,7 @@ def check(path):
         assert [r["hz"] for r in wheels] == ([60] if mode == "smoke" else [30,60,120,"irregular","stall"])
         for prev,r in zip(rows,wheels):
             rate, events = r["hz"], r["events"]
+            assert type(rate) in (str,int)
             times, left, right = r["times"]
             assert not left and not right and r["uploadDelta"] == 0
             assert r["uploadsBefore"]==r["uploads"]==prev["uploads"]
@@ -85,7 +88,8 @@ def check(path):
             assert all(a<=b for a,b in zip(prev["draws"],r["baseline"]))
             assert [a-b for a,b in zip(r["draws"],r["baseline"])]==[len(times),0,0]
             assert len(events) == r["n"] == (30 if mode=="smoke" else 900 if rate==120 else 500)
-            assert events[0] <= times[0] and times[-1] <= r["time"]
+            assert prev["time"]<=events[0] <= times[0] and times[-1] <= r["time"]
+            assert times[0]-events[0]<150
             assert events[-1]<=times[-1] and times[-1]-events[-1]<1000
             if rate=="stall":
                 assert events[180]-events[179]>=200
@@ -119,6 +123,7 @@ def check(path):
                 assert b["delta"] == delta
                 assert b["uploads"]-a["uploads"] == b["uploadDelta"]
                 expected={"cancel":3,"loss":1,"mount":3}.get(phase,0)
+                assert (b["uploadDelta"]>0)==(expected>0)
                 assert b["created"]-a["created"] == expected*(1 if phase=="cancel" else b["n"]-a["n"])
                 if phase=="cancel":
                     assert delta == [1,1,1]
@@ -129,11 +134,15 @@ def check(path):
                 else:
                     assert min(delta) >= b["n"]-a["n"]
             for name,get in (("JS",lambda r:r["heap"]["usedSize"]), ("wasm",lambda r:r["wasm"]),
+                             ("backing",lambda r:r["heap"]["backingStorageSize"]),
+                             ("embedder",lambda r:r["heap"]["embedderHeapUsedSize"]),
                              ("listeners",lambda r:r["dom"]["jsEventListeners"]),
                              ("nodes",lambda r:r["dom"]["nodes"])):
                 values = list(map(get,block))
                 print(phase,name,"start/first/last/max",values[0],values[1],values[-1],max(values))
                 if len(values)>=10:
+                    if name=="listeners" and values[-1]>values[0]+(2 if phase=="cancel" else 0):
+                        issues.append((phase,name,"growth since start",values[0],values[-1]))
                     early=statistics.median(values[1:4])
                     late=statistics.median(values[-3:])
                     if late>early*1.01 or (name=="listeners" and late>early):

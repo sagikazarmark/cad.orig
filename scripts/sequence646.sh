@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Serial, offline replay against prebuilt, isolated bundles. Keep failed traces.
 set -eu
+unset QUALIFY TRACE WEBGPU SNAPSHOT CROPS DPR CHROME_ARGS
+failed=0
 viewer=$(realpath "$1")
 export REVISION=${2:?full source revision}
 dest=$(realpath -m "$3")
@@ -26,6 +28,7 @@ record() {
     local status=0
     date -u +"%FT%TZ $name start" >>"$dest/runs"
     "$@" >"$dest/$name.out" 2>"$dest/$name.err" || status=$?
+    if (( status != 0 )); then failed=1; fi
     date -u +"%FT%TZ $name $status" >>"$dest/runs"
     printf '%s exit %s\n' "$name" "$status"
 }
@@ -37,6 +40,8 @@ trace() {
     if test -f "$TRACE"; then sha256sum "$TRACE" >>"$dest/traces"; fi
 }
 sha256sum demo/dist/public/index.html demo/dist/public/assets/* >"$dest/assets"
+sha256sum demo/target/three-d/public/index.html demo/target/three-d/public/assets/* \
+    "$CARGO_TARGET_DIR"/release/examples/{scale,occlusion} tests/{measure,qualification,browser}.mjs tests/trace.py >>"$dest/assets"
 for n in 1 2 3; do
     record "scale$n" timeout 120 "$CARGO_TARGET_DIR/release/examples/scale"
     record "occlusion$n" timeout 60 "$CARGO_TARGET_DIR/release/examples/occlusion"
@@ -50,3 +55,4 @@ trace natural stress 0 2410
 trace hour hour 1 3910
 sha256sum -c "$dest/assets"
 cat "$dest/runs"
+exit "$failed"

@@ -140,6 +140,15 @@ try {
     await main.locator('[data-handle=tz]').waitFor();
     const pivot = page.locator('#position');
     const initial = await pivot.innerText();
+    const z=main.locator('[data-handle=tz]');
+    await z.hover();
+    await page.mouse.down();
+    await page.waitForFunction(()=>document.querySelector('nav button').disabled);
+    await main.evaluate(el=>el.style.transform='translateY(-30px)');
+    await page.mouse.up();
+    await page.waitForFunction(()=>!document.querySelector('nav button').disabled);
+    await main.evaluate(el=>el.style.transform='');
+    assert.equal(await pivot.innerText(),initial,'layout shift committed a placement');
     for (const cancel of [true,false]) {
       const grip = main.locator('[data-handle=tx]');
       await grip.hover();
