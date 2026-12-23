@@ -1,4 +1,5 @@
 //! CPU-only timing and exhaustive parity probe. Run in release mode; stdout is CSV.
+//! Pass a small binary STL on native to replay a private gauge benchmark.
 use preview::{Body, InstanceId, Orientation, Packet, PartId, Pose, Projection, Scene};
 use std::{hint::black_box, sync::Arc};
 
@@ -82,10 +83,17 @@ fn main() {
     if cfg!(debug_assertions) {
         eprintln!("Use --release for timings");
     }
-    let source = Packet::binary_stl(include_bytes!(
-        "../../../M0-rust-cad-dioxus/fixtures/nuc-v2/NUC7-v2-gauge.stl"
-    ))
-    .unwrap();
+    #[cfg(not(target_arch = "wasm32"))]
+    let source = std::env::args_os()
+        .nth(1)
+        .map_or_else(Packet::fixed, |path| {
+            let mesh = Packet::binary_stl(&std::fs::read(path).unwrap()).unwrap();
+            // The largest merged grid replicates every triangle 2,916 times.
+            assert!(mesh.triangles.len() <= 2048, "use a small gauge mesh");
+            mesh
+        });
+    #[cfg(target_arch = "wasm32")]
+    let source = Packet::fixed();
     emit(
         "layout,triangles,instances,build_ns,index_bytes,ray,x,y,projection,hit,linear_ns,bvh_ns,equal",
     );

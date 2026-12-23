@@ -1,13 +1,22 @@
-name: Verify isolated viewport
+name: Verify CAD viewport integration
 on:
   pull_request:
     paths: &paths
-      - projects/dioxus-viewport/**
-      - crates/dioxus-viewport/**
-      - crates/preview/**
-      - crates/view-wgpu/**
-      - scripts/*646.*
-      - scripts/*425.*
+      - Cargo.*
+      - rust-toolchain.toml
+      - crates/**/Cargo.toml
+      - crates/cad-runtime/**
+      - crates/demo/**
+      - crates/lab/**
+      - crates/studio/**
+      - scripts/check425.sh
+      - scripts/summary425.py
+      - scripts/graphs2.py
+      - scripts/css.py
+      - scripts/ui.sh
+      - scripts/profile35.sh
+      - web/app.css
+      - package*.json
       - docs/m4.25/evidence/**
       - justfile
       - .github/workflows/viewport.yaml
@@ -34,11 +43,7 @@ jobs:
         with:
           tool: just@1.59.0,actionlint@1.7.12
       - run: just viewport-workflows
-      - run: just viewport-parity
       - run: just summary
-      - run: just setup-ci
-        working-directory: projects/dioxus-viewport
-      - run: just standalone
-      - run: just external-consumer
-      - run: just rehearse
-        working-directory: projects/dioxus-viewport
+      - run: npm ci
+      - run: python3 scripts/css.py
+      - run: just viewport-check

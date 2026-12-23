@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const server=await serve(process.env.DIST||'dist');
-const browser=await chromium.launch({executablePath:process.env.CHROME,args});
+const browser=await chromium.launch({executablePath:process.env.CHROME,args,headless:process.env.HEADED!=='1'});
 const p=await browser.newPage({viewport:{width:1280,height:800}});
 p.setDefaultTimeout(15000);
 const errors=[];
@@ -50,21 +50,32 @@ try {
   await menu();
   report.adapter=await p.locator('.adapter').first().textContent();
   assert.match(report.adapter,/WebGPU \(BrowserWebGpu\)/);
+  const retry=async message=>{
+    const alert=p.getByRole('alert').filter({hasText:message});
+    await alert.waitFor();
+    const before=await p.evaluate(()=>JSON.parse(document.querySelector('[data-frame]').dataset.frame));
+    assert.deepEqual(await config(),original);
+    await alert.getByRole('button',{name:'Retry viewport',exact:true}).click();
+    await p.waitForFunction(({revision,submitted})=>{
+      const frame=JSON.parse(document.querySelector('[data-frame]').dataset.frame);
+      return frame.revision===revision && frame.submitted>submitted;
+    },before);
+    await alert.waitFor({state:'detached'});
+    assert.deepEqual(await config(),original);
+  };
   await p.evaluate(()=>{
     const device=document.querySelector('canvas').getContext('webgpu').getConfiguration().device;
     device.dispatchEvent(new GPUUncapturedErrorEvent('uncapturederror',
       {error:new GPUOutOfMemoryError('synthetic allocation failure')}));
   });
   await p.click('#edges');
-  await p.getByText(/synthetic allocation failure.*remount/).waitFor();
-  assert.deepEqual(await config(),original);
-  await p.reload();await ready();
+  await retry(/synthetic allocation failure/);
   await p.evaluate(()=>document.querySelector('canvas').getContext('webgpu').getConfiguration().device.destroy());
-  await p.click('#edges');await p.getByText(/device lost.*remount/i).waitFor();
+  await p.click('#edges');await retry(/device lost/i);
   await p.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
   await p.reload();await ready();
   await p.evaluate(()=>document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
-  await p.getByText(/context lost/i).first().waitFor();
+  await retry(/context lost/i);
   await p.reload();await ready();assert.deepEqual(await config(),original);
   report.recovered=['synthetic WebGPU OOM event','destroyed device','WEBGL_lose_context'];
   assert.deepEqual(errors,[]);

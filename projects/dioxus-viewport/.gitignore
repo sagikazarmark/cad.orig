@@ -1,8 +1,0 @@
-target/
-dist/
-node_modules/
-.devenv*
-.direnv/
-.wrangler/
-.dev.vars*
-.env*

@@ -12,7 +12,7 @@ webgl = ["dioxus-viewport/webgl"]
 preview.workspace = true
 parameters.workspace = true
 dioxus = { workspace = true, features = ["web", "mounted"] }
-dioxus-viewport = { path = "../dioxus-viewport", default-features = false }
+dioxus-viewport.workspace = true
 cad-runtime = { path = "../cad-runtime", features = ["web"] }
 wasm-bindgen.workspace = true
 wasm-bindgen-futures = "0.4"

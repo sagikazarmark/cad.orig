@@ -11,6 +11,6 @@ dioxus.workspace=true
 dioxus-native={version="=0.7.10",default-features=false,features=["system-fonts","hot-reload"]}
 model={path="../model"}
 preview.workspace=true
-view-wgpu={path="../view-wgpu"}
+view-wgpu.workspace=true
 wgpu={workspace=true,features=["vulkan","metal"]}
 winit="=0.30.13"

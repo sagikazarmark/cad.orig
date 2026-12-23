@@ -196,26 +196,23 @@ legacy-release:
 configurator:
     sh scripts/check4.sh full
 
-standalone:
-    sh scripts/check425.sh standalone
-
-external-consumer:
-    sh scripts/check425.sh external-consumer
-
-disposable-integration:
-    sh scripts/check425.sh disposable-integration
-
 virtual-display stage:
     xvfb-run -a -s '-screen 0 1600x1100x24' sh scripts/virtual425.sh "{{stage}}"
 
 profile-viewport:
     sh scripts/probe425.sh
 
-viewport-parity:
-    python3 scripts/parity646.py
+viewport-check:
+    python3 scripts/graphs2.py > /dev/null
+    cargo test --locked --release -p cad-runtime --test geometry
+    cargo check --locked --target wasm32-unknown-unknown -p studio
+    cargo check --locked --target wasm32-unknown-unknown -p demo --features b
+    for backend in webgl webgpu webgpu,webgl; do \
+        cargo check --locked --target wasm32-unknown-unknown -p lab --no-default-features --features "$backend" || exit 1; \
+    done
 
 viewport-workflows:
-    actionlint .github/workflows/viewport.yaml projects/dioxus-viewport/.github/workflows/*.yaml
+    actionlint .github/workflows/viewport.yaml
 
 solid-contract:
     cargo test --locked --release -p generators -p cad-runtime -p dioxus-parameters
@@ -334,9 +331,9 @@ editor-summary dir="docs/m6.2/evidence":
 
 studio-contract:
     cargo fmt --all --check
-    cargo test --locked --release -p dioxus-viewport -p view-wgpu -p generators -p cad-runtime
-    cargo test --locked --release -p preview --test geometry
-    cargo clippy --locked --release --target wasm32-unknown-unknown -p studio -p dioxus-viewport -p view-wgpu -- -D warnings
+    python3 scripts/graphs2.py > /dev/null
+    cargo test --locked --release -p generators -p cad-runtime
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p studio -p lab -- -D warnings
 
 studio-build:
     sh scripts/ui.sh studio

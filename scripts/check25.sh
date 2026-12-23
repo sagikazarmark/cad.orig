@@ -2,20 +2,12 @@
 # Run in an isolated source tree. Set CHROME and ENGINE as for check2.
 set -eu
 sh scripts/check2.sh
-scripts/verified.sh cargo test --locked --release -p view-wgpu -p cad-kit
-scripts/verified.sh cargo clippy --locked --release -p view-wgpu -p cad-kit --all-targets -- -D warnings
-fixtures=M0-rust-cad-dioxus/fixtures/nuc-v2
-if [ -f "$fixtures/NUC7-v2-gauge.stl" ] && [ -f "$fixtures/NUC8-v2-gauge.stl" ]; then
-  cargo test --locked --release -p preview
-  cargo clippy --locked --release -p preview --all-targets -- -D warnings
-else
-  echo "Private STL fixtures absent; running synthetic preview suite without legacy unit tests and picking example"
-  cargo test --locked --release -p preview --test geometry
-  cargo clippy --locked --release -p preview --lib --test geometry -- -D warnings
-fi
+scripts/verified.sh cargo test --locked --release -p cad-kit
+scripts/verified.sh cargo clippy --locked --release -p cad-kit --all-targets -- -D warnings
+# check2 already runs the CAD scene contract in cad-runtime.
 for f in webgl webgpu webgpu,webgl; do
   cargo clippy --locked --release --target wasm32-unknown-unknown \
-    -p view-wgpu --no-default-features --features "$f" -- -D warnings
+    -p lab --no-default-features --features "$f" -- -D warnings
 done
 node scripts/adapters25.mjs >out/adapters25.json
 node --input-type=module <<'JS'

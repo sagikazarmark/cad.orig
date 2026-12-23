@@ -1,5 +1,6 @@
-use dioxus_viewport_core::*;
+//! CAD's compatibility contract with the published scene and wire formats.
 use glam::{Mat3, Mat4, Vec3};
+use preview::*;
 use std::sync::Arc;
 
 fn body(id: u32, mesh: &Arc<Packet>, translation: [f32; 3]) -> Body {
@@ -20,7 +21,7 @@ fn legacy_and_versioned_packets() {
     let mut packet = Packet::fixed();
     packet.revision = u32::from_le_bytes(*b"CADP");
     packet.parts = Some(vec![12; packet.faces.len()]);
-    // Frozen legacy field sequence, including a revision colliding with the magic prefix.
+    // Frozen M0 field sequence, including a revision colliding with the magic prefix.
     let legacy = bincode::serialize(&(
         packet.revision,
         &packet.units,
@@ -35,6 +36,10 @@ fn legacy_and_versioned_packets() {
     assert_eq!(Packet::decode(&legacy).unwrap(), packet);
     packet.edges.push([[0., 0., 0.], [90., 0., 0.]]);
     let current = packet.encode();
+    let mut expected = b"CADPV\x01".to_vec();
+    expected.extend_from_slice(&legacy);
+    expected.extend(bincode::serialize(&packet.edges).unwrap());
+    assert_eq!(current, expected);
     assert_eq!(Packet::decode(&current).unwrap(), packet);
     for mut bytes in [legacy, current.clone()] {
         assert!(Packet::decode(&bytes[..bytes.len() - 1]).is_err());
@@ -46,6 +51,44 @@ fn legacy_and_versioned_packets() {
     assert!(Packet::decode(&future).is_err());
     assert!(Packet::decode(b"CADPV").is_err());
     assert!(Packet::decode(&[255; 64]).is_err());
+}
+
+#[test]
+fn worker_scene_v2_wire_layout() {
+    // Build the pre-migration worker format without serializing any viewport types.
+    let mesh = Arc::new(Packet::fixed());
+    let mut placed = body(5, &mesh, [7., 8., 9.]);
+    placed.rotation = [[0., 1., 0.], [-1., 0., 0.], [0., 0., 1.]];
+    placed.tessellation = Some(Tessellation {
+        linear: 0.025,
+        angular: 0.12,
+        relative_linear: false,
+    });
+    let packet = (
+        mesh.revision,
+        &mesh.units,
+        &mesh.positions,
+        &mesh.normals,
+        &mesh.triangles,
+        &mesh.faces,
+        &mesh.parts,
+        mesh.bounds,
+        &mesh.edges,
+    );
+    let instance = (
+        0u32,
+        5u32,
+        42u32,
+        [7f32, 8., 9.],
+        true,
+        [0.5f32; 3],
+        placed.rotation,
+        Some((0.025f64, 0.12f64, false)),
+    );
+    let mut expected = b"CADSC\x02".to_vec();
+    expected.extend(bincode::serialize(&(vec![packet], vec![instance])).unwrap());
+    assert_eq!(Scene::new(vec![placed]).unwrap().encode(), expected);
+    assert_eq!(Scene::decode(&expected).unwrap().encode(), expected);
 }
 
 #[test]

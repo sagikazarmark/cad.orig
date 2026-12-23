@@ -3,9 +3,6 @@
 set -eu
 unset RESULTS
 sh scripts/check25.sh
-cargo test --locked --release -p dioxus-viewport
-cargo clippy --locked --release -p dioxus-viewport --all-targets -- -D warnings
-cargo clippy --locked --release --target wasm32-unknown-unknown -p dioxus-viewport -- -D warnings
 node scripts/findings3.mjs
 node scripts/assembly3.mjs
 node scripts/reference3.mjs

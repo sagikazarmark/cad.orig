@@ -1,5 +1,8 @@
 # Part Studio · Rust parametric CAD
 
+**Viewport integration** · [Dioxus Viewport 0.1.0](https://github.com/sagikazarmark/dioxus-viewport/releases/tag/v0.1.0)
+· [CAD checks and rollback](docs/viewport.md)
+
 **M6.45 · private evaluation, release held** · [Build and inspect a plate](docs/m6.45/guide.md)
 · [Gate](docs/m6.45/plan.md) · [Decision and commands](docs/m6.45/decision.md)
 · [Rack studies](docs/m6.45/laboratory.md) · [Study card](docs/m6.45/study.md)
@@ -290,8 +293,8 @@ E needs system fonts, a graphical session, winit and a supported wgpu driver (Li
 
 ```sh
 cargo fmt --all --check
-cargo test --locked --release -p preview -p model -p cad-cli
-cargo clippy --locked --release -p preview -p model -p cad-cli --all-targets
+cargo test --locked --release -p cad-runtime -p model -p cad-cli
+cargo clippy --locked --release -p cad-runtime -p model -p cad-cli --all-targets
 for f in a b ''; do cargo clippy --locked --release --target wasm32-unknown-unknown -p demo --features "$f"; done
 ACTION=clippy sh scripts/worker.sh
 cargo clippy --locked --release -p native

@@ -5,7 +5,6 @@
 }
 @source "../crates/dioxus-parameters/src";
 @source "../crates/studio/src";
-@source "../crates/dioxus-viewport/src";
 @source "../target/css-components";
 
 .parameter-form :where(fieldset, input, select, [data-array-item]) { min-width: 0; max-width: 100%; }

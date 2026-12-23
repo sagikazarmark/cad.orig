@@ -7,7 +7,7 @@ build_app() {
   # Speed matters for packet decode and building the picking index.
   set --
   if [ "$build" = studio ]; then
-    set -- --config profile.release.package.preview.opt-level=3 \
+    set -- --config profile.release.package.dioxus-viewport-core.opt-level=3 \
       --config profile.release.package.bvh.opt-level=3 \
       --config profile.release.package.glam.opt-level=3
   fi

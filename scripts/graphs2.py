@@ -1,33 +1,74 @@
 """Verify Cargo feature boundaries for each separately built application."""
 import json
+from pathlib import Path
 import subprocess
+import tomllib
 
 
-def graph(package, wasm=True):
+core = "dioxus-viewport-core"
+renderer = "dioxus-viewport-wgpu"
+viewport = {core, renderer, "dioxus-viewport"}
+
+
+def graph(package, wasm=True, features=None):
     args = ["cargo", "tree", "--locked", "--prefix", "none", "-e", "normal,build",
-            "--no-dedupe", "--format", "{p}", "-p", package]
+            "--no-dedupe", "--format", "{p}\t{f}", "-p", package]
     if wasm:
         args += ["--target", "wasm32-unknown-unknown"]
-    lines = subprocess.check_output(args, text=True).splitlines()
+    if features:
+        args += ["--no-default-features", "--features", features]
+    lines = set()
+    for row in subprocess.check_output(args, text=True).splitlines():
+        identity, _, enabled = row.partition("\t")
+        lines.add(identity)
+        name = identity.split()[0]
+        flags = set(enabled.split(","))
+        if name == core:
+            assert {"wire", "stl"} <= flags, (package, row)
+        if package in ("studio", "lab") and name in (renderer, "dioxus-viewport"):
+            backends = {"webgpu", "webgl"}
+            expected = set(features.split(",")) if features else backends
+            assert flags & backends == expected, (package, features, row)
     # Cargo appends the source to Git packages. Compare full identities so
     # the same version from Git and crates.io cannot pass as a single type.
     for crate in ("dioform", "dioform-core", "dioxus-field", "schemaform",
-                  "schemaform-dioxus", "dioxus-daisyui-components", "dioxus"):
+                  "schemaform-dioxus", "dioxus-daisyui-components", "dioxus", *viewport):
         sources = {line for line in lines if line.startswith(crate + " ")}
         assert len(sources) <= 1, (package, sources)
     return {tuple(line.split()[:2]) for line in lines}
 
 
+# Require a single published release across all the independently built targets.
+locked = tomllib.loads(Path("Cargo.lock").read_text())["package"]
+versions = set()
+for name in viewport:
+    resolved, = (p for p in locked if p["name"] == name)
+    assert resolved.get("source") == "registry+https://github.com/rust-lang/crates.io-index", name
+    versions.add(resolved["version"])
+assert len(versions) == 1, versions
+
+# An accidental default on the component can enable both backends in a
+# single-backend Lab build, even when each variant still compiles.
+for backend in ("webgpu", "webgl"):
+    graph("lab", features=backend)
+
+expected = {
+    "cad-cli": {core}, "cad-worker": {core}, "dioxus-parameters": set(),
+    "studio": viewport, "lab": viewport, "native": {core, renderer},
+    "demo": {core, renderer},
+}
 result = {}
-for package in ["cad-cli", "cad-worker", "dioxus-parameters", "studio"]:
-    packages = graph(package, package != "cad-cli")
+for package, required in expected.items():
+    packages = graph(package, package not in ("cad-cli", "native"), "b" if package == "demo" else None)
     names = {name for name, _ in packages}
+    assert not names & {"preview", "view-wgpu", "dioxus-viewport-three-d"}
+    assert names & viewport == required, (package, names & viewport)
     if package in ("cad-cli", "cad-worker"):
-        assert not any(n.startswith(("dioform", "schemaform", "dioxus", "wgpu")) for n in names)
-    else:
+        assert not any(n.startswith(("dioform", "schemaform", "dioxus", "wgpu")) for n in names - {core})
+    elif package in ("studio", "dioxus-parameters"):
         assert not names & {"model", "cad-kit", "cadrum", "cad-worker"}
         if package == "dioxus-parameters":
-            assert not names & {"cad-runtime", "preview", "wgpu", "view-wgpu", "dioxus-viewport"}
+            assert not names & {"cad-runtime", "wgpu"}
         assert {"schemaform-dioxus", "dioform", "dioxus-daisyui-components"} <= names
         for crate in ["dioxus", "dioxus-core", "dioxus-signals", "dioxus-hooks"]:
             assert [v for n, v in packages if n == crate] == ["v0.7.10"]

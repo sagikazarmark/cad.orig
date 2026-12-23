@@ -1,10 +1,13 @@
 [workspace]
 resolver = "2"
 members = ["crates/*"]
-default-members = ["crates/preview"]
+default-members = ["crates/cad-runtime"]
 
 [workspace.dependencies]
-preview = {path="crates/preview"}
+# Keep one scene type across the UI, worker and native tools.
+preview = { package = "dioxus-viewport-core", version = "=0.1.0", features = ["wire", "stl"] }
+view-wgpu = { package = "dioxus-viewport-wgpu", version = "=0.1.0" }
+dioxus-viewport = { version = "=0.1.0", default-features = false }
 serde = {version="1",features=["derive"]}
 serde_json = "1"
 wasm-bindgen = "=0.2.130"

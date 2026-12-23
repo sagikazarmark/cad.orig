@@ -27,8 +27,11 @@ for key, package in targets.items():
         if " (/" in name:
             name = name.split(" (/")[0] + " (local)"
         packages[name, license_id or "undeclared"].add(key)
-    if key in "FV" and "generators" in names:
+    # The forms app uses the catalog's schemas without its kernel feature.
+    if key == "V" and "generators" in names:
         raise SystemExit(f"{package} pulls in the model catalog")
+    if key == "F" and any(n.startswith("dioxus-viewport") for n in names):
+        raise SystemExit(f"{package} pulls in the viewport")
     kernel = names & {"cadrum", "cad-kit", "model"}
     if (key in "FVGS" and kernel) or (key in "WC" and "cadrum" not in kernel):
         raise SystemExit(f"unexpected kernel dependencies: {package} {kernel}")
