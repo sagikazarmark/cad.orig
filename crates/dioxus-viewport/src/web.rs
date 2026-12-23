@@ -239,25 +239,35 @@ impl Drag {
 
 // A host may synchronously blur the window from Begin or Move. Release
 // capture immediately, but never invoke a Dioxus callback recursively.
+#[derive(Default)]
+struct Delivery {
+    calling: Cell<bool>,
+    deferred: RefCell<VecDeque<(EventHandler<Manipulation>, Manipulation)>>,
+}
+
+#[derive(Clone)]
 struct Reporter {
     callback: EventHandler<Manipulation>,
-    calling: Cell<bool>,
-    deferred: RefCell<VecDeque<Manipulation>>,
+    delivery: Rc<Delivery>,
 }
 
 impl Reporter {
     fn call(&self, event: Manipulation) {
-        if self.calling.replace(true) {
-            self.deferred.borrow_mut().push_back(event);
+        let queue = &self.delivery;
+        if queue.calling.replace(true) {
+            queue
+                .deferred
+                .borrow_mut()
+                .push_back((self.callback, event));
             return;
         }
         self.callback.call(event);
         loop {
-            let next = self.deferred.borrow_mut().pop_front();
-            let Some(event) = next else { break };
-            self.callback.call(event);
+            let next = queue.deferred.borrow_mut().pop_front();
+            let Some((callback, event)) = next else { break };
+            callback.call(event);
         }
-        self.calling.set(false);
+        queue.calling.set(false);
     }
 }
 
@@ -267,17 +277,21 @@ struct Handle {
     size: [f64; 2],
     origin: [f64; 2],
     gesture: Gesture,
-    report: Rc<Reporter>,
+    report: Reporter,
     _escape: EventListener,
 }
 
 type Active = Signal<Option<Handle>>;
 
-fn cancel(mut active: Active) {
-    let handle = active.write().take();
-    if let Some(h) = handle {
-        let _ = h.canvas.release_pointer_capture(h.id);
-        h.report.call(Manipulation::Cancel);
+fn detach(mut active: Active) -> Option<Reporter> {
+    let h = active.write().take()?;
+    let _ = h.canvas.release_pointer_capture(h.id);
+    Some(h.report)
+}
+
+fn cancel(active: Active) {
+    if let Some(report) = detach(active) {
+        report.call(Manipulation::Cancel);
     }
 }
 
@@ -294,7 +308,7 @@ fn begin(
     canvas: &HtmlCanvasElement,
     size: [f64; 2],
     gesture: Gesture,
-    report: EventHandler<Manipulation>,
+    report: Reporter,
 ) {
     let id = ev.pointer_id();
     // Capture on the persistent canvas: even a disappearing or clipped SVG
@@ -304,11 +318,6 @@ fn begin(
     }
     let window = web_sys::window().unwrap();
     let rect = canvas.get_bounding_client_rect();
-    let report = Rc::new(Reporter {
-        callback: report,
-        calling: Cell::new(false),
-        deferred: RefCell::default(),
-    });
     active.set(Some(Handle {
         id,
         canvas: canvas.clone(),
@@ -409,6 +418,10 @@ pub fn Viewport(
     let mut screen = use_signal(|| None::<Screen>);
     let mut drag = use_signal(|| None::<Drag>);
     let active = use_signal(|| None::<Handle>);
+    // A handler may be shared by multiple handles or linked views. Keep
+    // the delivery guard alive even after a nested blur detaches a handle.
+    let delivery =
+        use_root_context(|| Signal::new_in_scope(Rc::<Delivery>::default(), ScopeId::ROOT));
     let mut framing = use_signal(|| Framing {
         bounds: mesh.0.bounds(),
         pose: *pose.peek(),
@@ -461,19 +474,32 @@ pub fn Viewport(
     let mut latest = use_signal(|| None);
     let mut watcher = use_signal(|| None::<EventListener>);
     let mut dpi_change = use_signal(|| 0u64);
-    let mut fail = move |message: String| {
+    // Invalidate immediately during a failed draw. A successful sibling's
+    // report can send input before this view's own error report runs.
+    let mut invalidate = move |message: String| -> Option<Box<dyn FnOnce()>> {
         if !error.peek().is_empty() {
-            return;
+            return None;
         }
         ready.set(false);
         screen.set(None);
         latest.set(None);
         pick_time.set(None);
         error.set(message.clone());
-        stop();
+        drag.set(None);
+        let cancelled = detach(active);
         let report = callbacks.peek().2;
-        if let Some(report) = report {
-            report.call(message);
+        Some(Box::new(move || {
+            if let Some(gesture) = cancelled {
+                gesture.call(Manipulation::Cancel);
+            }
+            if let Some(report) = report {
+                report.call(message);
+            }
+        }))
+    };
+    let mut fail = move |message: String| {
+        if let Some(notify) = invalidate(message) {
+            notify();
         }
     };
     // Drop listeners after the error handler returns, never inside its
@@ -526,10 +552,12 @@ pub fn Viewport(
                     let report = callbacks.peek().1?;
                     Some(Box::new(move || report.call(frame)))
                 }
-                Some(Err(message)) => Some(Box::new(move || fail(message))),
+                Some(Err(message)) => invalidate(message),
                 Some(Ok(None)) => {
                     screen.set(None);
-                    Some(Box::new(stop))
+                    drag.set(None);
+                    let gesture = detach(active)?;
+                    Some(Box::new(move || gesture.call(Manipulation::Cancel)))
                 }
                 _ => None,
             }
@@ -620,6 +648,9 @@ pub fn Viewport(
     };
     let scene_id = Rc::as_ptr(&mesh.0);
     let start = move |ev: Pointer, axis: usize, rotation: bool, frame: Projected| {
+        if delivery.peek().calling.get() {
+            return;
+        }
         // A second touch may hit the SVG sibling rather than the canvas.
         let mut contacts = drag;
         if *ready.peek()
@@ -654,7 +685,11 @@ pub fn Viewport(
                 && let Some(g) =
                     Gesture::start(frame, axis, rotation, gizmo.snap, pointer(&ev, &rect))
             {
-                begin(active, &ev, &s.canvas, drawn.size, g, report);
+                let reporter = Reporter {
+                    callback: report,
+                    delivery: Rc::clone(&delivery.peek()),
+                };
+                begin(active, &ev, &s.canvas, drawn.size, g, reporter);
                 if active.peek().is_some()
                     && let Some(clear) = onhover
                 {
@@ -735,7 +770,7 @@ pub fn Viewport(
                 },
                 oncontextmenu: move |e| e.prevent_default(),
                 onpointerdown: move |e| {
-                    if !*ready.peek() || locked || active.peek().is_some() { return; }
+                    if !*ready.peek() || locked || active.peek().is_some() || delivery.peek().calling.get() { return; }
                     let ev = e.data().as_web_event();
                     let touch = ev.pointer_type()=="touch";
                     if let Some(d)=drag.write().as_mut(){
