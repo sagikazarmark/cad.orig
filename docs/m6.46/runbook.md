@@ -129,6 +129,23 @@ bash scripts/hosts646.sh "$run/base" "$run/candidate" "$run/pairs" \
 python3 scripts/results646.py studio "$run/pairs"
 ```
 
+Copy `scripts/{worker,retention}646.mjs` into the candidate's `scripts`
+directory and, from that tree, run separately after timings:
+
+```sh
+node scripts/worker646.mjs "$run/base/dist" dist "$run/worker.jsonl"
+node scripts/retention646.mjs "$run/viewport/demo/dist/public" "$run/controls.jsonl"
+```
+
+Worker checks compare the transferred bytes at matched revisions. The
+five retention cases run in new Chromium processes without the GL probes.
+The unavailable case loads the demo with context creation denied. Each
+checkpoint records values before and after forced collection. Even the
+before samples are affected by earlier collections; use the natural run
+for an uninterrupted GC policy. Review first-idle and post-churn changes
+against start and check churn on each of the three surfaces. The parent
+`results646.py` adds these checks to the independent viewer's trace checks.
+
 The base is the same revision with its original package paths. Historical
 M4.25 and M6.45 measurements remain separate. Compare each pair before
 pooling. Record selection, width and other edit timings, cache and upload

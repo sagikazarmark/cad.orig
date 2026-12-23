@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Two disposable integration trees built from the same commit, in alternating order.
-set -eu
+set -euo pipefail
 base=$(realpath "$1")
 candidate=$(realpath "$2")
 dest=$(realpath -m "$3")
@@ -28,7 +28,7 @@ for n in 1 2 3 4 5 6; do
         cd "${!side}"
         export RESULTS="$dest/$n-$side"
         mkdir "$RESULTS"
-        sha256sum dist/{cad,studio}/* >"$RESULTS/assets"
+        find dist/{cad,studio} -type f -print0 | sort -z | xargs -0 sha256sum >"$RESULTS/assets"
         run "$n-$side-picks" timeout 120 node scripts/pick425.mjs
         run "$n-$side-bench" timeout 600 node scripts/subrack4.mjs bench dist
         if (( n <= 2 )); then
@@ -39,7 +39,7 @@ for n in 1 2 3 4 5 6; do
 done
 cd "$candidate"
 export DIST="$candidate/counted" CYCLES=1500
-sha256sum counted/{cad,studio}/* "$fixture" >"$dest/control-assets"
+find counted/{cad,studio} "$fixture" -type f -print0 | sort -z | xargs -0 sha256sum >"$dest/control-assets"
 run preview timeout 3600 node scripts/cycles645.mjs "$dest/preview.json" preview
 run assembly timeout 3600 node scripts/cycles645.mjs "$dest/assembly.json" assembly "$fixture"
 sha256sum -c "$dest/control-assets" >"$dest/control-verified"
