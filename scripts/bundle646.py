@@ -14,9 +14,9 @@ import zipfile
 from orbit646 import compare as compare_orbit
 import memory646
 
-RELEASE = 26
-REVISION = "9b1f73994612aea667dddb561b427067be570df2"
-PROJECT = "00de1ff164dcf96368dfb2d1dd9c5f8c136d9b64"
+RELEASE = 27
+REVISION = "1bd0a963286da67bb9b18b9eebfc40f5e483b0e6"
+PROJECT = "aaa7e75499ac0125dc935e4a1b60276c300f1c2e"
 
 
 def digest(data):
@@ -227,6 +227,61 @@ def check_updated_traces(files, version, revision):
                (revision,bundle,5,"stress","reload") and r["gc"] is False for r in reload_rows)
 
 
+def check_callbacks(files, version):
+    """Check both linked poses and intentional miscounts, including the failing step."""
+    prefix=f"logs/r{version}-"
+    records=[line.split() for line in files[prefix+"runs"].decode().splitlines()]
+    def receipt(stage, expected):
+        rows=[row for row in records if row[1]==f"r{version}-{stage}"]
+        assert [row[2] for row in rows]==["start",str(expected)] and rows[0][0]<=rows[1][0]
+        return files[prefix+stage]
+    for mode,view in [("duplicate",0),("missing",1)]:
+        body=receipt("inject-"+mode,1)
+        assert f"producer saw wrong step 6, leader 0, view {view}:".encode() in body
+    log=receipt("reentry",0)
+    def data(label):
+        value,=[line.removeprefix(label) for line in log.splitlines() if line.startswith(label)]
+        return json.loads(value)
+    orders=data(b"linked Frame.pose and drain ")
+    assert len(orders)==2
+    for leader,order in enumerate(orders):
+        assert order["firstReport"]==dict(view=leader,draws=[1,1])
+        assert order["draws"]==[12,12] and order["unit"]==[1,1]
+        left,right=order["seq"]
+        assert left==right and len(left)==12
+        for i,pose in enumerate(left,1):
+            assert abs(pose[0]-(.3053982-.16*i))<1e-5
+            assert pose[1:]==[-.23452032,0,0,0]
+    for marker,n in [(b"zoom limit round trip ",4),(b"linked rotation round trip ",4),
+                     (b"pan gain ",2),(b"collapsed capture ",2),(b"nested blur ",6),
+                     (b"failed sibling ",4)]:
+        assert sum(line.startswith(marker) for line in log.splitlines())==n
+    if version==26:
+        for name,marker in {
+            "old-reentry":b"RuntimeError: unreachable",
+            "nested-frames":b'reports preceded linked submission or leader {"view":0,"draws":[1,0]}',
+            "nested-begin":b"RuntimeError: unreachable","nested-move":b"RuntimeError: unreachable",
+            "nested-restart":b"RuntimeError: unreachable","nested-failure":b"actual: '1'",
+            "stale-dimension":b"actual: [ 'edit', 'error', 'edit' ]",
+            "stale-identity":b"actual: [ 18 ]","stale-markers":b"actual: 2,",
+            "stale-pinch":b"actual: [ 0.3053982, -0.23452032 ]",
+            "stale-resize":b"pinch after resize:", "stale-clamp":b"zoom limit round trip: 2.8 -> 2.306",
+            "stale-gain":b"expected 20 px, got 40.", "stale-collapse":b"collapse retained capture: width",
+            "stale-rotation":b"linked rotation round trip: 2.8 -> 2.306",
+        }.items():
+            assert marker in receipt(name,1),name
+        assert b"synchronous blur retained hover" in files[prefix+"before-blur-hover"]
+        return
+    assert REVISION.encode() in log.splitlines()
+    assert data(b"blur cleared hover ")==dict(captured=False,events=[
+        "host-hover-0-true","host-begin",True,"host-cancel","host-hover-0-false"])
+    owner=data(b"last owner cancelled ")
+    assert owner["retired"]==dict(ids=[1000001],cancelled=[1000001],reports=[],views=0)
+    assert owner["fresh"]["batches"]==1
+    a,b=sorted(s.split() for s in owner["fresh"]["reports"])
+    assert (a[0],b[0])==("0","1") and a[1:]==b[1:] and len(a)==6
+
+
 def check_diagnostics(files):
     """Keep control results separate from the decision to release."""
     prefix=f"logs/r{RELEASE}-"
@@ -407,13 +462,28 @@ def check(files):
             assert {k for k in old if old[k]!=new[k]}=={"scripts/test05.mjs","crates/lab/src/main.rs"}
             for name,sha in new.items():
                 if name.startswith("scripts/"):
-                    assert digest(files[name])==sha
+                    retained={"scripts/reentry646.mjs":"logs/r26-reentry-driver.mjs",
+                              "scripts/reentry646.rs":"logs/r26-reentry-host.rs"}
+                    assert digest(files[retained.get(name,name)])==sha
         if version==26:
             assert digest(files[source])=="bb575591cce531d9f4cfc9ee6bcad8d30fff62d985e5d0a609eed6d1312923b5"
             assert {p for p in updated if updated[p]!=failed_build[p]}=={scheduler,"tests/browser.mjs"}
             assert files["logs/r26-verified-sources"]==files["logs/r25-verified-sources"]
             for stage in ("check","build","reentry"):
                 assert b"error[E0503]" in files["logs/r25-"+stage]
+            check_callbacks(files,version)
+            corrected=updated
+        if version==27:
+            assert digest(files[source])=="a8f47df63a3bc0f502745846bf4cecdd65b1ac211e01f7ee45d781dbea2ce04e"
+            assert {p for p in updated if updated[p]!=corrected[p]}=={
+                "crates/dioxus-viewport/src/web.rs","demo/src/compare.rs","tests/browser.mjs"}
+            current=parent_sources(version)
+            assert current.keys()==new.keys() and {p for p in new if current[p]!=new[p]}=={
+                "scripts/reentry646.mjs","scripts/reentry646.rs"}
+            for name,sha in current.items():
+                if name.startswith("scripts/"):
+                    assert digest(files[name])==sha
+            check_callbacks(files,version)
         if version==RELEASE:
             prefix=f"release{version}/"
             assert files[prefix+"SOURCE.txt"].decode().split()==[REVISION,PROJECT]
@@ -430,7 +500,7 @@ def check(files):
         assert valid(name) and not name.endswith((".wasm",".exe",".so",".pem",".key"))
         if name.startswith("notices/") or name.endswith((".crate",".png",".ppm")) or blob.startswith(b"P6\n"):
             continue
-        if re.fullmatch(r"followup(?:1[0-9]|2[0-6])/tests/packages\.py",name):
+        if re.fullmatch(r"followup(?:1[0-9]|2[0-7])/tests/packages\.py",name):
             # The source itself checks this exact denylist of path prefixes.
             prefixes = b'("/' + b'home/", "/' + b'Users/", "/tmp/", "file://")'
             blob=blob.replace(prefixes,b'',1)
