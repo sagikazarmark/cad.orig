@@ -1,0 +1,139 @@
+# Reproducing M6.46 locally
+
+The candidate is `babd612654e7a486003a76d2c54c92f617941ca1`.
+The isolated project tree is `5926162519a9563a9a977fe3e86e67739e2ed58d`.
+Use an empty directory on a machine with ample space, offline caches, no
+registry, hosting or account credentials and no personal browser profile.
+Keep results private. Use only synthetic fixtures. A fresh target **and**
+a fresh Cargo home prevent Cargo from silently reusing unpacked local
+registry sources from a different build of the same version.
+
+## Independent installation
+
+Start at the matching parent revision. Use the pinned shell or the tools in
+[CONTRIBUTING](../../projects/dioxus-viewport/CONTRIBUTING.md). Supply an
+absolute `run` outside the checkout. Use separate compiler targets and
+record actual `cargo -V`, `rustc -Vv` and `rustup show active-toolchain`.
+
+```sh
+rev=babd612654e7a486003a76d2c54c92f617941ca1
+parent=$PWD
+mkdir "$run/viewport"
+git archive "$rev:projects/dioxus-viewport" | tar -xf - -C "$run/viewport"
+just viewport-parity viewport-workflows
+just external-consumer
+cd "$run/viewport"
+just check
+just rehearse
+python3 "$parent/scripts/dry646.py"
+just notices "$run/notices"
+just test-platform
+WEBGPU=1 node tests/browser.mjs
+DPR=2 node tests/browser.mjs
+```
+
+`dry646.py` requires a populated sparse cache and Cargo's local package
+index. It maps crates.io resolution to a read-only mirror of locked
+records, including the three staged packages. The second loopback index
+simulates an existing release. Expect three dry-run aborts. The separate
+registry rehearsal begins with **none** of those packages, interrupts after
+the renderer, proves recovery with the earlier lock, then adds the facade.
+Its `triangle.lock`, `tree.txt` and `consumer/Cargo.lock` are in the printed
+stage. Preserve these and the three `.crate` archives with their SHA-256s.
+The snapshot constrains third-party versions. Repeat on a complete,
+independently refreshed index before deciding publication.
+
+Follow [RELEASE](../../projects/dioxus-viewport/RELEASE.md) for the other
+compilers, local serving and attended protocol. Confirm the adapter from
+diagnostics. Software flags alone are inconclusive. The manual record
+hashes an all-file checksum manifest; the automated trace hashes sorted
+relative paths followed by HTML, JS, CSS and WASM bytes. The two hashes
+have different definitions. Preserve both. Review observations manually
+even if the integrity checker accepts a card.
+
+## Serial qualification
+
+Finish all builds before timing. Use the release viewer and reference
+bundles left by `just check`, no inherited performance flags or competing
+load. Set `CARGO_TARGET_DIR` to the same absolute target used to build
+the examples. `sequence646.sh` never builds a demo.
+
+```sh
+export CARGO_TARGET_DIR="$run/viewport/target"
+cargo build --locked --release -p dioxus-viewport-core --examples --features wire
+bash "$parent/scripts/sequence646.sh" "$PWD" "$rev" "$run/sequence"
+python3 "$parent/scripts/results646.py" standalone "$run/sequence"
+```
+
+Keep the directory even on failure. Review `runs` and all `.err` files;
+18 steps must have terminal statuses. Preserve timeouts, partial JSONL,
+denominators and every slow sample. Independently compare `identity` to
+the Git tree and built assets. Review actual service gaps, idle draws,
+context creation and per-phase resource trends. `trace.py` can flag
+inconclusive results. Never discard an outlier or substitute an earlier
+trace for a missing phase. A fresh remount creates new GL resources;
+unchanged upload counters through that phase invalidate the probe.
+
+The measured wheel events are synthetic. Fit setup is outside the timed
+window. Only the main view should respond. A gap in input is the stall
+control. The instrumented GL microtask measures CPU submission; record
+physical presentation separately. For growth, compare settled states
+with the same controls visible. Cross-check DOM/listener counts, JS,
+embedder and backing storage, WASM capacity, worker count, active jobs
+and geometry. Isolate any trend using idle shell, application without
+the viewer, static viewer, moving camera, placement churn and worker-only
+controls, with instrumentation disabled and GC policy varied. Retain the
+raw samples and allocation owners before clearing a growth flag.
+
+## Disposable Studio comparison
+
+Use the parent source and its offline worker SDK, without credentials,
+with a verified existing OCCT cache. `scripts/integrate425.py` requires
+the candidate as HEAD, even when called from a later documentation
+revision. Stage into fresh directories. Never change the parent lock or
+the real Studio dependency paths.
+
+```sh
+cd "$parent"
+python3 scripts/integrate425.py "$run/base" base
+python3 scripts/integrate425.py "$run/candidate" candidate
+```
+
+In each disposable copy install locked npm tools with scripts disabled,
+then run `sh scripts/ui.sh studio`, `sh scripts/worker.sh`, and
+`RESULTS=out/quick node scripts/worker4.mjs dist` after creating `out/quick`.
+Use matching worker caches with `CARGO_NET_OFFLINE=true` and independent
+build targets. In the candidate copy also run:
+
+```sh
+sh scripts/profile35.sh counted dist
+RESULTS=out/quick node scripts/cancel4.mjs dist
+for part in carrier ear rail; do
+  TOUR=1 node scripts/editor62.mjs "out/$part" rack "$part"
+done
+node "$parent/scripts/dimensions646.mjs"
+```
+
+For the last command, copy the test beside `scripts/browser05.mjs` in
+the disposable copy if the parent lacks installed npm dependencies.
+Copy `scripts/touch646.mjs` there as well and run `node scripts/touch646.mjs
+"$run/viewport/demo/dist/public"`. This is a Chromium contact-routing
+test. When the protocol continues to report two contacts after a reduced
+move list, it tests moving either finger independently. Verify individual
+finger lifts and survivor orbit during the attended trial.
+After the viewer run and builds finish, from the parent:
+
+```sh
+bash scripts/hosts646.sh "$run/base" "$run/candidate" "$run/pairs" \
+  "$run/candidate/out/rail/shared.json"
+python3 scripts/results646.py studio "$run/pairs"
+```
+
+The base is the same revision with its original package paths. Historical
+M4.25 and M6.45 measurements remain separate. Compare each pair before
+pooling. Record selection, width and other edit timings, cache and upload
+invariants. Missing substage measurements need a new instrumented pair.
+Run full `just disposable-integration` separately for the historical
+crossovers, native tests, export, recovery and soak suite. Restore by
+discarding only the new staged trees. Recheck parent metadata and lock,
+and keep all earlier reference and release evidence unchanged.

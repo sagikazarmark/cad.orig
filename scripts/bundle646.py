@@ -1,0 +1,122 @@
+"""Private M6.46 evidence. Package a reviewed staging directory or verify a ZIP."""
+import hashlib
+import io
+import json
+from pathlib import Path
+import re
+import stat
+import sys
+import tarfile
+import tempfile
+import tomllib
+import zipfile
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def valid(name):
+    return (re.fullmatch(r"[a-zA-Z0-9._ +()-]+(?:/[a-zA-Z0-9._ +()-]+)*",name)
+            and all(part not in (".","..") for part in name.split("/")))
+
+
+def manifest(files):
+    return "".join(f"{digest(blob)}  {key}\n" for key,blob in sorted(files.items())).encode()
+
+
+def check(files):
+    rev,tree=files["SOURCE.txt"].decode().split()
+    assert all(re.fullmatch("[a-f0-9]{40}",s) for s in (rev,tree))
+    for name in ("README.txt","docs/m6.46/decision.md","docs/m6.46/ledger.md",
+                 "logs/r6-source.tsv","logs/r6-package","logs/r6-dry",
+                 "logs/r6-97","logs/r6-check","logs/r6-parity","logs/r6-smoke.jsonl",
+                 "logs/r6-sizes.tsv","scripts/sequence646.sh","tests/trace.py"):
+        assert files[name],name
+    assert files["logs/r6-dry"].count(b"aborting upload due to dry run")==3
+    smoke=list(map(json.loads,files["logs/r6-smoke.jsonl"].splitlines()))
+    assert smoke[-1]["phase"]=="complete" and all(r["revision"]==rev and r["schema"]==4 for r in smoke)
+    for row in json.loads(files["notices/inventory.json"]):
+        for value in row["texts"].values():
+            assert digest(files["notices/"+value])==value
+    shipped={"dioxus-viewport"+suffix for suffix in ("","-core","-wgpu")}
+    archives={n:f"packages/{n}-0.1.0.crate" for n in shipped}
+    assert set(archives.values())=={s for s in files if s.endswith(".crate")}
+    sources={path:sha for sha,path in (line.split("\t") for line in
+             files["logs/r6-source.tsv"].decode().splitlines())}
+    for path in ("tests/trace.py","tests/browser.mjs","tests/qualification.mjs","tests/measure.mjs"):
+        assert digest(files[path])==sources[path]
+    for name,path in archives.items():
+        sha=digest(files[path])
+        assert sha.encode() in files["logs/r6-package"]
+        record=json.loads(files[f"index/{name}"])
+        assert (record["name"],record["vers"],record["cksum"])==(name,"0.1.0",sha)
+        with tarfile.open(fileobj=io.BytesIO(files[path])) as tar:
+            members=tar.getmembers()
+            assert len({m.name for m in members})==len(members)
+            for entry in members:
+                root,leaf=entry.name.split("/",1)
+                assert root==name+"-0.1.0" and entry.isfile() and valid(leaf)
+                blob=tar.extractfile(entry).read()
+                if leaf=="Cargo.toml":
+                    package=tomllib.loads(blob.decode())["package"]
+                    assert package["name"]==name and package["rust-version"]=="1.97"
+                elif leaf!="Cargo.lock":
+                    assert sources[f"crates/{name}/{leaf.removesuffix('.orig')}"]==digest(blob)
+    for client in ("triangle","linked"):
+        lock=tomllib.loads(files[f"logs/r6-{client}.lock"].decode())
+        resolved=[p for p in lock["package"] if p["name"] in shipped]
+        assert len(resolved)==3 and {p["name"] for p in resolved}==shipped
+        for pkg in resolved:
+            assert pkg["source"].startswith("registry+") and pkg["checksum"]==digest(files[archives[pkg["name"]]])
+    for name,blob in files.items():
+        assert valid(name) and not name.endswith((".wasm",".exe",".so",".pem",".key"))
+        if name.startswith("notices/") or name.endswith((".crate",".png",".ppm")) or blob.startswith(b"P6\n"):
+            continue
+        assert not re.search(rb"/(?:home|Users|dev/shm|nix/store)/|ghp_[A-Za-z0-9]{20}|github_pat_[A-Za-z0-9]{20}",blob),name
+        if name.endswith(".json"):
+            json.loads(blob)
+    if "timed/identity" in files:
+        assert files["timed/identity"].decode().split()==[rev,smoke[0]["bundle"]]
+        for line in files["timed/traces"].decode().splitlines():
+            sha,path=line.split(maxsplit=1)
+            assert digest(files["timed/"+Path(path).name])==sha
+    print("Verified package bytes, staged checksums, consumer locks and notice texts")
+
+
+def pack(root,out):
+    files={}
+    for path in root.rglob("*"):
+        assert not path.is_symlink() and path.resolve().is_relative_to(root.resolve())
+        if path.is_file():
+            files[path.relative_to(root).as_posix()]=path.read_bytes()
+    check(files)
+    assert "SHA256SUMS" not in files
+    files["SHA256SUMS"]=manifest(files)
+    with zipfile.ZipFile(out,"x") as archive:
+        for name,blob in sorted(files.items()):
+            info=zipfile.ZipInfo(name,(1980,1,1,0,0,0))
+            info.external_attr=0o100644<<16
+            archive.writestr(info,blob,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+
+
+def verify(path):
+    with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(path) as archive:
+        names=archive.namelist()
+        assert names==sorted(set(names)) and all(map(valid,names))
+        assert sum(i.file_size for i in archive.infolist())<128*1024**2
+        assert all(stat.S_ISREG(i.external_attr>>16) for i in archive.infolist())
+        assert archive.testzip() is None
+        archive.extractall(temp)
+        files={name:(Path(temp)/name).read_bytes() for name in names}
+        assert files.pop("SHA256SUMS")==manifest(files)
+        check(files)
+        print(len(names),"files",path.stat().st_size,"bytes",digest(path.read_bytes()))
+
+
+if __name__=="__main__":
+    if not __debug__ or len(sys.argv) not in (2,3):
+        sys.exit("python3 -B scripts/bundle646.py [reviewed-stage] archive.zip")
+    if len(sys.argv)==3:
+        pack(Path(sys.argv[1]),Path(sys.argv[2]))
+    verify(Path(sys.argv[-1]))
