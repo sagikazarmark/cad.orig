@@ -139,19 +139,29 @@ export async function qualify(page,mode,errors,root){
       const activity=await page.evaluate(async phase=>{
         const start=performance.now(),end=start+15000;
         let actions=0,previous=start,lastActionMs=0,maxGapMs=0;
+        const churnDeltas=[];
+        let lastDraws=q.draws.slice();
+        const finishToggle=()=>{
+          churnDeltas.push(q.draws.map((v,i)=>v-lastDraws[i]));
+          lastDraws=q.draws.slice();
+        };
         while(performance.now()<end){
           const now=performance.now();
           maxGapMs=Math.max(maxGapMs,now-previous);
           previous=now;
           if(phase!=='idle'){actions++;lastActionMs=now-start;}
           if(phase==='moving')q.canvases()[0].dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'ArrowRight'}));
-          if(phase==='churn')q.button('Edges').click();
+          if(phase==='churn'){
+            if(actions>1)finishToggle();
+            q.button('Edges').click();
+          }
           await new Promise(r=>setTimeout(r,phase==='moving'?33:250));
         }
         const stopped=performance.now();
         maxGapMs=Math.max(maxGapMs,stopped-previous);
         await q.frame();await q.frame();
-        return {actions,lastActionMs,maxGapMs,activeMs:stopped-start,drainMs:performance.now()-stopped};
+        if(phase==='churn')finishToggle();
+        return {actions,lastActionMs,maxGapMs,churnDeltas,activeMs:stopped-start,drainMs:performance.now()-stopped};
       },phase);
       const after=await page.evaluate(()=>q.draws);
       await record(phase,i+1,{elapsed:Date.now()-started,...activity,...restore});

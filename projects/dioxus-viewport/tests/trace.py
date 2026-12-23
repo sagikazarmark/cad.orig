@@ -16,15 +16,21 @@ def compare_series(label, field, values, issues):
     """Compare like states; flag a recurring rise even below one percent."""
     early,late = (statistics.median(v) for v in (values[:5],values[-5:]))
     print(label,field,"first/last five medians, peak",early,late,max(values))
-    limit = early if field in ("nodes","jsEventListeners","wasm") else early*1.01
-    if max(late,values[-1]) > limit or max(values)>2*early:
+    initial = min(early,values[0])
+    limit = initial if field in ("nodes","jsEventListeners","wasm") else initial*1.01
+    rises = sum(b>a for a,b in zip(values,values[1:]))
+    if max(late,values[-1]) > limit or max(values)>2*initial:
         issues.append((label,field,"growth or peak",early,late,values[-1],max(values)))
-    elif late>early and sum(b>a for a,b in zip(values,values[1:])) >= .8*(len(values)-1):
+    elif late>early and (rises>=.8*(len(values)-1) or
+                         (rises>=3 and all(b>=a for a,b in zip(values,values[1:])))):
         issues.append((label,field,"recurring growth",early,late))
 
 
-def active_intervals(samples, end, stall):
-    return [b-a for a,b in zip(samples,samples[1:]) if b<=end and not (stall and b-a>150)]
+def active_intervals(samples, events, stall):
+    windows = ([(events[0],events[179]), (events[180],events[-1])] if stall
+               else [(events[0],events[-1])])
+    return [b-a for a,b in zip(samples,samples[1:])
+            if any(start<=a<=b<=end for start,end in windows)]
 
 
 def retention(rows, issues):
@@ -145,6 +151,7 @@ def validate(rows):
                 else:
                     assert 0<r["lastActionMs"]<=15001
                     assert 0<=r["activeMs"]-r["lastActionMs"]<=r["maxGapMs"]+1
+                    assert r["activeMs"]<=(r["actions"]+1)*r["maxGapMs"]+1, "impossible action cadence"
             prev=rows[i]["draws"]
             delta=[a-b for a,b in zip(r["draws"],prev)]
             if r["phase"]=="moving":
@@ -168,6 +175,8 @@ def validate(rows):
                 assert 50<=r["actions"]<=61
                 # The driver toggles edges only every 250 ms, on all views.
                 assert delta==[r["actions"]]*3, ("linked submissions",r["n"],delta,r["actions"])
+                if first["schema"]==5:
+                    assert r["churnDeltas"]==[[1,1,1]]*r["actions"], ("missed or duplicate draw",r["n"])
         for field,get in (("usedSize",lambda r:r["heap"]["usedSize"]),
                           ("embedder",lambda r:r["heap"]["embedderHeapUsedSize"]),
                           ("backing",lambda r:r["heap"]["backingStorageSize"]),
@@ -224,7 +233,7 @@ def validate(rows):
                 print(rate,kind,len(dt),"median/p95/p99/max ms",
                       *[round(v,3) for v in (statistics.median(dt),p95,p99,max(dt))])
                 if mode=="motion":
-                    active=sorted(active_intervals(samples,events[-1],rate=="stall"))
+                    active=sorted(active_intervals(samples,events,rate=="stall"))
                     active95=active[math.ceil(.95*len(active))-1] if active else math.inf
                     print(rate,kind,"active n / p95",len(active),round(active95,3))
                     if len(active)<300 or (rate==60 and max(p95,active95)>33):

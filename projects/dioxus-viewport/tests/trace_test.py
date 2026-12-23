@@ -39,6 +39,8 @@ def fixture(mode, schema=5):
                 draws[0]+=actions
             else:
                 draws=[v+actions for v in draws]
+                if phase=="churn" and schema==5:
+                    extra=dict(churnDeltas=[[1]*3 for _ in range(actions)])
             emit(phase,i+1,actions=actions,activeMs=15020,elapsed=time-1000,
                  lastActionMs=(14990 if phase=="moving" else 14800 if phase=="churn" else 0),
                  maxGapMs=40 if phase=="moving" else 255,drainMs=20,**extra)
@@ -92,6 +94,13 @@ class TraceTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError,"restore draws"):
             validate(rows)
 
+    def test_equal_totals_cannot_mask_missed_toggle(self):
+        rows=fixture("hour")
+        rows[3]["churnDeltas"][0][2]=0
+        rows[3]["churnDeltas"][1][2]=2
+        with self.assertRaisesRegex(AssertionError,"missed or duplicate"):
+            validate(rows)
+
     def test_extra_documents_still_checks_later_batches(self):
         rows=fixture("stress")
         for row in rows:
@@ -128,10 +137,45 @@ class TraceTests(unittest.TestCase):
                 validate(rows)
 
     def test_pauses_and_drain_are_not_active(self):
-        samples=[i*16+(250 if i>=180 else 0) for i in range(302)]
-        self.assertEqual(len(active_intervals(samples,samples[300],True)),299)
-        self.assertEqual(len(active_intervals(samples,samples[301],True)),300)
-        self.assertEqual(len(active_intervals(samples,samples[299],False)),299)
+        events=[i*16+(250 if i>=180 else 0) for i in range(302)]
+        samples=[t+5 for t in events]
+        self.assertEqual(len(active_intervals(samples,events,True)),298)
+        self.assertEqual(len(active_intervals(samples,events,False)),300)
+
+    def test_early_step_and_staircase(self):
+        for series in (lambda i:3000000 if i else 2000000,lambda i:2000000+300*(i//2)):
+            rows=fixture("hour")
+            for i,r in enumerate(rows[1:-1:4]):
+                r["restoreHeap"]["usedSize"]=series(i)
+            with self.assertRaisesRegex(SystemExit,"restore.*usedSize"):
+                validate(rows)
+
+    def test_stall_boundary(self):
+        rows=fixture("stress")
+        rows=rows[:1]+rows[-1:]
+        for r in rows:
+            r["mode"]="motion"
+        for rate in [30,60,120,"irregular","stall"]:
+            events=[rows[-2]["time"]+50]
+            for i in range(1,900 if rate==120 else 500):
+                gap=([7,31,20,9][(i-1)%4] if rate=="irregular" else
+                     1000/(60 if rate=="stall" else rate))
+                events.append(events[-1]+gap+(250 if rate=="stall" and i==180 else 0))
+            samples=[t+5 for t in events]
+            if rate=="stall":
+                # 150 + 149 active intervals, plus late pre-gap draw, gap and drain.
+                idx=[*[round(i*178/150) for i in range(151)],179,
+                     *[180+round(i*318/149) for i in range(150)],499]
+                samples=[samples[i] for i in idx]
+            baseline=rows[-2]["draws"]
+            rows.insert(-1,dict(rows[0],phase="wheel",hz=rate,n=len(events),events=events,
+                 times=[samples,[],[]],baseline=baseline,uploadsBefore=27,uploadDelta=0,
+                 draws=[baseline[0]+len(samples),2,2],time=samples[-1]+20))
+        rows[-1].update(time=rows[-2]["time"]+20,draws=rows[-2]["draws"],created=3,uploads=27)
+        with self.assertRaisesRegex(SystemExit,"insufficient intervals"):
+            validate(rows)
+        samples[151]=events[179]-1
+        validate(rows)
 
     def test_growth(self):
         for mode,start in (("hour",2),("hour",3),("stress",2)):
@@ -157,6 +201,10 @@ class TraceTests(unittest.TestCase):
             validate(rows)
 
     def test_cadence(self):
+        rows=fixture("hour")
+        rows[1]["actions"]=300
+        with self.assertRaisesRegex(AssertionError,"impossible action cadence"):
+            validate(rows)
         for field in ("maxGapMs","drainMs"):
             rows=fixture("hour")
             rows[1][field]=500
