@@ -51,6 +51,12 @@ qualify mode trace: demo-build browser-deps
 verify-trace trace:
     python3 tests/trace.py {{quote(trace)}}
 
+scale:
+    cargo run --release --locked -p dioxus-viewport-core --features wire --example scale
+
+occlusion:
+    cargo run --release --locked -p dioxus-viewport-core --example occlusion
+
 independence:
     python3 tests/independence.py
 
