@@ -1,5 +1,4 @@
 """Compare equivalent browser states and isolate restore costs in schema 5."""
-from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -105,6 +104,42 @@ def resources(rows):
     return held
 
 
+def wrappers(rows):
+    """Compare live JS wrappers with explicit WebGL deletions before remount."""
+    held = False
+    sizes = adapter = None
+    for mode, group in cases(rows, ("canvas","targets","viewer-idle","viewer-restore"),
+                             (0,20,60,100,200,"remount")):
+        sizes = sizes or group[0]["initial"]
+        adapter = adapter or group[0]["adapter"]
+        assert adapter and len(sizes)==3 and all(len(s)==2 and min(s)>1 for s in sizes)
+        assert all(r["adapter"]==adapter and r["initial"]==sizes and r["errors"]==[] for r in group)
+        for kind in ("Texture","Framebuffer","Renderbuffer"):
+            totals = [r["totals"][kind] for r in group]
+            assert all(set(t)=={"made","deleted","reachable","deletedReachable"} and
+                       all(type(v) is int and v>=0 for v in t.values()) and
+                       t["deletedReachable"]<=min(t["reachable"],t["deleted"]) and
+                       t["reachable"]-t["deletedReachable"]<=t["made"]-t["deleted"] for t in totals)
+            for key in ("made","deleted"):
+                assert min(changes([t[key] for t in totals]))>=0
+            for row,t in zip(group[:-1],totals[:-1],strict=True):
+                if mode=="canvas":
+                    assert not t["made"]
+                if mode=="targets" and kind!="Renderbuffer":
+                    assert t["deleted"]==6*(5+row["n"]) and t["made"]==3+t["deleted"]
+                if mode=="viewer-restore" and kind=="Framebuffer":
+                    assert t["deleted"]>=6*(5+row["n"])
+            if totals[-1]["made"]:
+                alive=[t["reachable"] for t in totals]
+                deleted=[t["deletedReachable"] for t in totals]
+                print(mode,kind,"reachable",alive,"including deleted",deleted)
+                held |= any(min(series[-3:-1])>series[0] for series in (alive,deleted))
+        sizes_used=[r["heap"][EMBEDDER] for r in group]
+        print("embedder, last sample after remount",sizes_used)
+        held |= min(sizes_used[-3:-1])>1.01*sizes_used[0]
+    return held
+
+
 def owners(rows):
     held = False
     for mode, group in cases(rows, ("idle","reload","tools","restore","mount","cancel"), (0,20,100,200)):
@@ -144,6 +179,7 @@ def check(root, version):
     held |= owners(diagnostic("owners"))
     if version != "10":
         held |= resources(diagnostic("resources"))
+        held |= wrappers(diagnostic("wrappers"))
     print("HOLD for memory review" if held else "No additional flags; retain the standalone trace decision")
     return int(held)
 

@@ -213,6 +213,17 @@ across idle, edge toggles, visible resize, full restore and single-view
 restore. It keeps only weak references. A call to delete an object
 does not establish the time that the driver released its storage.
 
+On the same viewer and viewport size run
+`node scripts/restore646.mjs "$site" "$run/logs/r25-wrappers.jsonl"`.
+This compares resizing plain GL canvases, replacing GL textures and
+framebuffers, keeping the viewer idle and hiding/restoring all views.
+Each trial ends with a remount. The probe keeps a weak reference per
+creation, so its JS heap size includes instrumentation. Compare how
+many explicitly deleted wrappers remain reachable after collection,
+including after the old contexts have been lost. The controls omit
+the renderer's other attachments and draw commands. Neither a positive
+count nor its disappearance proves a driver leak.
+
 Store the resource, owner and visibility JSONL files as
 `logs/r25-{resources,owners,visibility}.jsonl` under the run directory.
 After the standalone checker, run `python3 -B scripts/memory646.py "$run" 25`.
@@ -221,7 +232,8 @@ phase and compares idle samples with the same preceding activity. It
 flags recurring increases, retained counts and differences in outstanding
 GL calls. Check the printed digests, measured adapters and browser
 versions. Class counts alone cannot establish what retains an object.
-Use version 10 for the earlier schema 5 data without GL counters.
+Use version 10 for the earlier schema 5 data without GL counters or
+wrapper observations.
 
 ## Disposable Studio comparison
 
