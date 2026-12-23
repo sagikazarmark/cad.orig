@@ -53,8 +53,10 @@ private manifest in `demo/reference` to compile the shared host source.
 Only the demo accepts `--no-default-features --features three-d`.
 The current orbit driver repeats the original 90-move path forward and
 backward four times during one capture. It records all 720 scheduled input
-timestamps and draw submissions, and requires at least 300 intervals before
-release. Retain the raw series and inspect p95 separately. A difference
+timestamps and draw submissions, and requires at least 300 intervals ending
+within demand, with capture held throughout. The driver reports a hold for
+an active p95 above 33 ms or a gap above 150 ms. `just compare` still runs
+both builds and propagates failures. Retain the raw series. A difference
 between counts alone cannot identify which poses reached the display.
 
 Run `just compare` in the workspace shell. It builds both demos and runs

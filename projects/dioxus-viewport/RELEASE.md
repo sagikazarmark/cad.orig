@@ -57,12 +57,19 @@ archive, logs, traces and device information private. Use synthetic data.
    traces with the same GC policy. A connected element count excludes text
    nodes; do not subtract it from Chromium's total to infer detached nodes.
 
-   Hour checks require one draw per linked view per edge change. Only the
-   main view should draw during camera motion after restoration. Rerun the
+   Hour checks require 60 full cycles with 15-second windows and one draw
+   per linked view per edge change. Only the main view should draw during
+   camera motion after restoration. Inspect any difference between camera
+   commands and draws. Scheduled time excludes final frame waits and is
+   capped at 15 seconds per window. The maximum timer gap, last action and
+   frame-drain delay are checked separately. Compare the post-restore heap,
+   post-motion idle and post-toggle idle independently. Rerun the
    same checks on archived schema 4 traces; restore and motion counts are
    combined in those rows. Keep original outcomes alongside reanalysis.
    Review initial changes, intermediate peaks, cross-phase growth, duration
-   and paired idle trends even when activity counts match.
+   and paired idle trends even when activity counts match. Set
+   `QUALIFY_RELOAD=0` or `1` when checking a saved schema 5 trace to require
+   the intended navigation. Keep both failed and successful results.
 5. On each physical machine run `just attended`, then open the printed
    loopback URL in a fresh browser profile. Create one blank record with
    `just blank-card > "$run/card.json"` per platform, backend and task.
