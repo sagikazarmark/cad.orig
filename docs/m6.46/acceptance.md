@@ -1,5 +1,9 @@
 # M6.46 · Manual acceptance
 
+> **Archived checklist.** The physical platform checks still apply to
+> [current Studio](../viewport.md). The component recipes refer to the
+> [historical checkout](../viewport.md#historical-checkouts).
+
 Candidate `1bd0a963286da67bb9b18b9eebfc40f5e483b0e6`. All four decisions
 are **HOLD**. This list covers evidence that requires equipment, a participant,
 or an accountable owner. The [decision](decision.md) and [ledger](ledger.md)
@@ -28,7 +32,7 @@ An unresolved requirement keeps the affected decision on hold.
   narrow touch, pen, two-finger pinch and each lift order. Interrupt
   gestures, lose focus, retry after graphics loss and verify no stale
   selection, stuck capture or late change. Record failures and time to recover.
-- [ ] From the [independent workspace](../../projects/dioxus-viewport/RELEASE.md),
+- [ ] From `projects/dioxus-viewport` (see its `RELEASE.md`),
   run `just attended` after building the exact candidate. In a separate
   terminal use `just blank-card > "$run/card.json"` with a new private
   directory per platform/backend/task. Record the printed bundle hash and

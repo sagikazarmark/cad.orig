@@ -13,9 +13,12 @@ on:
       - scripts/summary425.py
       - scripts/graphs2.py
       - scripts/css.py
+      - scripts/browser05.mjs
+      - scripts/test05.mjs
       - scripts/ui.sh
       - scripts/profile35.sh
       - web/app.css
+      - web/lab.html
       - package*.json
       - docs/m4.25/evidence/**
       - justfile
@@ -41,9 +44,11 @@ jobs:
           node-version: 24.22.3
       - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
-          tool: just@1.59.0,actionlint@1.7.12
+          tool: just@1.59.0,actionlint@1.7.12,wasm-bindgen-cli@0.2.130
       - run: just viewport-workflows
       - run: just summary
       - run: npm ci
       - run: python3 scripts/css.py
       - run: just viewport-check
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: just viewport-smoke

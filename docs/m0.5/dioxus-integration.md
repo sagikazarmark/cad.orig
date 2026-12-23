@@ -1,6 +1,9 @@
 # Reusing the viewport
 
-The [component](../../crates/dioxus-viewport/src/lib.rs) uses Dioxus Web
+> **M0.5 example.** For the published component's version, imports and feature
+> settings, see [Studio's current integration](../viewport.md).
+
+The [component](https://docs.rs/dioxus-viewport/0.1.0/dioxus_viewport/) uses Dioxus Web
 0.7.10. Give its parent a definite height. The simplest caller needs a
 valid scene and no CAD engine:
 

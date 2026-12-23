@@ -2,7 +2,8 @@ import {serve,session,ready,frames,diagnostics,pixels} from './browser05.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const dir=process.env.RESULTS||'out/test05';
+const smoke=process.argv[2]==='--smoke';
+const dir=process.env.RESULTS||(smoke?'out/viewport-smoke':'out/test05');
 fs.mkdirSync(dir,{recursive:true});
 const server=await serve();
 const tests=[];
@@ -89,15 +90,18 @@ async function checkHome(p,i,initial){
     await p.waitForFunction(({i,initial})=>JSON.parse(document.querySelectorAll('section')[i].dataset.frame).pose===initial,{i,initial});
   }
 }
-async function multi(p,url,test){
+async function linkedViews(p,url,test){
   await p.goto(url+'?multi');await ready(p,3);
   test.diagnostics=await diagnostics(p);
+  if(test.opts.noGpu)assert.match(test.diagnostics.backend,/^WebGL2 .*fallback after WebGPU/);
+  assert.equal(p.workers().length,0);
   const start=await frames(p);
   for(const i of [1,2])await checkHome(p,i,start[i].pose);
   const {point}=await pixels(p);
   await click(p,point);
   await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(s=>JSON.parse(s.dataset.frame).hit));
   const hits=await frames(p);
+  assert.equal(hits.length,3);
   assert(hits.every(f=>JSON.stringify(f.hit)===JSON.stringify(hits[0].hit)&&f.uploads===1));
   assert.match(await p.locator('.selection').innerText(),/^Face /);
   await p.screenshot({path:`${dir}/multi.png`});
@@ -108,8 +112,14 @@ async function multi(p,url,test){
   for(const i of [1,2])assert.equal(moved[i].pose,start[i].pose);
   await button(p,'Change spacing').click();
   await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(s=>JSON.parse(s.dataset.frame).revision===2));
-  assert((await frames(p)).every(f=>!f.hit&&f.uploads===2));
+  const updated=await frames(p);
+  assert.equal(updated.length,3);
+  assert(updated.every(f=>!f.hit&&f.uploads===2));
   assert.equal(await p.locator('.selection').innerText(),'None');
+  return moved;
+}
+async function multi(p,url,test){
+  const moved=await linkedViews(p,url,test);
   await button(p,'Change spacing').click();
   await p.waitForFunction(()=>[...document.querySelectorAll('section')].every(s=>JSON.parse(s.dataset.frame).revision===1));
   assert((await frames(p)).every(f=>!f.hit));
@@ -257,7 +267,8 @@ async function unavailable(p,url,test){
   await p.waitForFunction(()=>JSON.parse(document.querySelector('[data-engine]').dataset.engine).can_export);
   assert(await button(p,'STEP').isEnabled());
 }
-try {
+async function suite(){
+  if(smoke)return exercise('auto',{noGpu:true},linkedViews);
   for(const build of ['webgl','webgpu','auto'])await exercise(build,{noGpu:build==='webgl'},mesh);
   await exercise('auto',{noGpu:true},mesh);
   await exercise('auto',{nullAdapter:true},mesh);
@@ -274,4 +285,5 @@ try {
   await exercise('webgpu',{noGpu:true},cad);
   await exercise('webgpu',{},lostDevice);
   await exercise('auto',{noGpu:true},sample);
-}finally{server.close()}
+}
+try{await suite()}finally{server.close()}

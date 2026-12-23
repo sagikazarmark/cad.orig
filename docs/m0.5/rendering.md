@@ -1,5 +1,9 @@
 # M0.5 renderer: wgpu 26.0.1
 
+> **Archived renderer.** Paths below are relative to `crates/view-wgpu` in a
+> [historical checkout](../viewport.md#historical-checkouts). For the published
+> renderer, use [Studio's current checks](../viewport.md#checking-an-update).
+
 ## Choosing a backend
 
 `view-wgpu` defaults to `webgpu` for compatibility with the original B demo. Consumers
@@ -15,7 +19,7 @@ Build each browser bundle separately: Cargo unifies features within a build.
 The [pinned instance API](https://docs.rs/wgpu/26.0.1/wgpu/struct.Instance.html#method.new)
 commits to a backend at instance creation. A `navigator.gpu` property alone does
 not establish that an adapter exists. The [upstream detection helper](https://docs.rs/wgpu/26.0.1/wgpu/util/fn.new_instance_with_webgpu_detection.html)
-checks for an adapter. [Web::new](../../crates/view-wgpu/src/web.rs) requests the
+checks for an adapter. `Web::new` in `src/web.rs` requests the
 actual adapter **and device** before asking for the WebGPU surface. Missing API,
 null adapter, rejected device request or unavailable context can all leave the
 canvas free for fallback. WebGL2 needs its own instance, a canvas surface
@@ -47,7 +51,7 @@ guards, input and frame scheduling.
 
 ## Shared geometry and drawing
 
-* [Upload](../../crates/view-wgpu/src/geometry.rs) groups visible bodies by
+* Upload (`src/geometry.rs`) groups visible bodies by
   `Arc<Packet>` allocation in first-seen order. Identical deep copies count as
   different meshes. A weak reference prevents address reuse while GPU buffers
   are cached; source arrays can still be freed. A scene replacement that keeps
@@ -67,8 +71,8 @@ guards, input and frame scheduling.
   bytes passed to `Queue::write_buffer`, excluding staging overhead, driver
   storage and the view uniform. Large individual buffers are limited by the
   device; there is no chunking or out-of-memory recovery.
-* The [same WGSL](../../crates/view-wgpu/src/mesh.wgsl) and
-  [render pass](../../crates/view-wgpu/src/lib.rs) run on native and both web
+* The same WGSL (`src/mesh.wgsl`) and
+  render pass (`src/lib.rs`) run on native and both web
   targets. Right-handed Z-up millimetres, clip depth 0..1; wgpu handles GL
   conversion. One indexed instanced solid draw per batch, vertex-normal lighting
   matching M0, then optionally one instanced line-list draw per nonempty line
@@ -95,7 +99,7 @@ cargo test --release -p view-wgpu --features wgpu/vulkan --lib -- \
 ```
 
 The two GPU tests are opt-in and require a working Vulkan loader and ICD.
-The [test source](../../crates/view-wgpu/src/tests.rs) uses a 256 × 256
+The test source (`src/tests.rs`) uses a 256 × 256
 `Rgba8Unorm` target, downlevel limits, GPU readback and separate CPU timings.
 Browser screenshots, interactive timings and bundle comparisons belong to the
 browser runs; a successful WASM compile alone cannot verify the selected backend.

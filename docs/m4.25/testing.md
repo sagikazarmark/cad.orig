@@ -1,6 +1,10 @@
 # Verification and replay
 
-Use the [candidate setup](../../projects/dioxus-viewport/CONTRIBUTING.md)
+> **Archived replay.** Except for the offline `just summary`, use a
+> [historical checkout](../viewport.md#historical-checkouts) for these recipes.
+> For the published crates, run [the current checks](../viewport.md#checking-an-update).
+
+Use the candidate setup in `projects/dioxus-viewport/CONTRIBUTING.md`
 and, for integration only, the [parent release environment](../m4/testing.md).
 Start in the root. Use a fresh temporary directory outside the checkout
 with enough build space. Do not select any private inputs. Recipes leave
@@ -47,7 +51,7 @@ CARGO_BUILD_JOBS=6`. Historical checks and current results are separate.
    updated the checks during debugging, and verified every tracked file
    with `cmp` against that copy. Ran `just --list`, `just check`,
    `just test-platform`, `cargo run --locked --release -p viewport-core
-   --example picking`. [Recipes](../../projects/dioxus-viewport/justfile)
+   --example picking`. Recipes in `projects/dioxus-viewport/justfile`
    include locked metadata, normal native and wasm trees, separate backend
    checks on renderer and facade, expected wasm compile errors with neither,
    native renderer without browser features, native and Web Clippy and

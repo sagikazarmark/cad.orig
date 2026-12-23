@@ -1,5 +1,8 @@
 # M6.46 release ledger
 
+> **Archived ledger.** These decisions and recipes refer to the local
+> candidate. See [current Studio integration and testing](../viewport.md).
+
 Baseline `f86869914feca6513df22b69e58b09d6ac899c39`, clean main, 2026-12-23 UTC.
 Scope C = standalone component, P = crates.io, S = Studio migration, D = public demo.
 C holds propagate to P/S/D. All rows start OPEN, severity release blocker for

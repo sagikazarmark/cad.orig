@@ -1,12 +1,15 @@
 # M4.25 decision · 2026-12-21
 
-**Keep the viewport as a local extraction candidate. Leave production on
-the original crates.** The copy works by itself and in disposable Studio
-builds. Performance parity remains open.
+> **Archived decision.** This evaluation preceded the [registry migration](../viewport.md).
+> The local candidate and its recipes are available in a [historical checkout](../viewport.md#historical-checkouts).
+
+At M4.25 we kept the viewport as a local extraction candidate and left
+production on the original crates. The copy worked by itself and in
+disposable Studio builds. Performance parity remained open.
 
 |Question|Verdict|Basis|
 |---|---|---|
-|Can the directory stand alone?|**Yes, locally.**|The [workspace](../../projects/dioxus-viewport) passed `just check` outside this checkout, including a production Web demo and Cargo verification of all three packages. A separate two-dependency consumer resolved its own lock and rendered the indexed triangle.|
+|Can the directory stand alone?|**Yes, locally.**|The `projects/dioxus-viewport` workspace passed `just check` outside this checkout, including a production Web demo and Cargo verification of all three packages. A separate two-dependency consumer resolved its own lock and rendered the indexed triangle.|
 |Can Studio use these APIs?|**Yes, in the disposable integration.**|A single core served the UI and worker. The original CLI and editor code worked with manifest aliases, explicit compatibility features and renamed optimization overrides. Release tests covered real devices, loss, worker recovery, motion, saving and exports.|
 |Migrate now?|**No.**|WebGL2 motion passed. Both builds missed 33 ms on virtual WebGPU. The width-edit p95 increase repeated in both orders and the cross-check. Three-view selection varied by run. Physical presentation remains unverified. Keep the existing backend defaults.|
 |Publish or deploy?|**No.**|Names are provisional. Resolve inherited licensing, bundle notices, minimum compiler coverage, hosted CI and repository ownership first. Deployment is disabled; no public demo or registry release.|

@@ -211,6 +211,10 @@ viewport-check:
         cargo check --locked --target wasm32-unknown-unknown -p lab --no-default-features --features "$backend" || exit 1; \
     done
 
+viewport-smoke:
+    sh scripts/ui.sh auto
+    CHROME_ARGS="--enable-unsafe-swiftshader --use-angle=swiftshader" node scripts/test05.mjs --smoke
+
 viewport-workflows:
     actionlint .github/workflows/viewport.yaml
 

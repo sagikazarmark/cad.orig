@@ -1,5 +1,7 @@
 # Naming and conventions · 2026-12-21
 
+> **Archived naming survey.** See the [published packages](../viewport.md) for current names and versions.
+
 Use **Dioxus Viewport**, future repository and facade `dioxus-viewport`,
 `dioxus-viewport-core` and `dioxus-viewport-wgpu`. The shared prefix
 identifies the package family. The lower layers have no Dioxus dependency.

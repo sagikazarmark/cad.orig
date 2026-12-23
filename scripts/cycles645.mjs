@@ -34,9 +34,20 @@ await p.addInitScript(()=>{
   };
 });
 const report={mode,errors,checkpoints:[],version:browser.version()};
-await p.exposeFunction('record',async row=>{
+const settledHeap=process.env.SETTLED_HEAP==='1';
+async function collect(){
   await cdp.send('HeapProfiler.collectGarbage');
-  report.checkpoints.push({...row,...await cdp.send('Runtime.getHeapUsage'),...await cdp.send('Memory.getDOMCounters')});
+  return {...await cdp.send('Runtime.getHeapUsage'),...await cdp.send('Memory.getDOMCounters')};
+}
+await p.exposeFunction('record',async row=>{
+  const checkpoint={...row,...await collect()};
+  // Keep the original reading. Measure again after the browser can process
+  // deferred cleanup, with the workload still paused at the same revision.
+  if(settledHeap){
+    await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+    checkpoint.settled=await collect();
+  }
+  report.checkpoints.push(checkpoint);
   fs.writeFileSync(out,JSON.stringify(report,null,2));
 });
 try{
@@ -46,6 +57,10 @@ try{
   const assembly=mode==='assembly';
   if(assembly)await p.locator('#edit-component:enabled').waitFor();
   else {await p.click('#row-size');await p.check('#preview-draft');}
+  if(settledHeap){
+    await p.waitForFunction(()=>document.querySelector('.adapter')?.textContent.startsWith('WebGL2'));
+    report.adapter=await p.locator('.adapter').first().textContent();
+  }
   await p.evaluate(async ({assembly,n})=>{
     const api=await import('./studio.js');
     const el=s=>document.querySelector(s), raf=()=>new Promise(r=>requestAnimationFrame(r));

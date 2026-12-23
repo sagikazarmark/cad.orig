@@ -1,6 +1,9 @@
 # Architecture and divergence
 
-The [copy root](../../projects/dioxus-viewport) is a resolver-3 workspace.
+> **Archived architecture.** See [current dependencies](../viewport.md) or
+> [restore the historical checkout](../viewport.md#historical-checkouts).
+
+The copy at `projects/dioxus-viewport` is a resolver-3 workspace.
 The parent `crates/*` glob does not include it. No parent exclusion,
 patch or lock change. The demo has an excluded manifest with its own
 workspace and lock. Both locks were seeded from the baseline then pruned

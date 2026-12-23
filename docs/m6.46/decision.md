@@ -1,5 +1,9 @@
 # M6.46 · Dioxus Viewport · 23 December 2026
 
+> **Archived evaluation.** The decisions below concern the local candidate.
+> See [Studio's published dependencies and measurements](../viewport.md) for
+> the later migration. Reproduce the original tests in a [historical checkout](../viewport.md#historical-checkouts).
+
 |Decision|Verdict|What changes it|
 |---|---|---|
 |Independent component|**HOLD qualification**. Local evaluation with synthetic data is supported.|Resolve input and retention findings, finish the workload and physical matrix, rerun against one unchanged tree and obtain independent acceptance.|
@@ -19,9 +23,8 @@ The [ledger](ledger.md) records owners, reproducible findings and remaining
 gates. The [runbook](runbook.md) distinguishes collection from acceptance.
 The [manual acceptance checklist](acceptance.md) separates physical
 observations and owner decisions from local automation.
-The [consumer README](../../projects/dioxus-viewport/README.md) and
-[release rehearsal](../../projects/dioxus-viewport/RELEASE.md) live in the
-independent workspace. All work was local. No extraction, upstream filing,
+The consumer README and release rehearsal (`RELEASE.md`) lived in
+`projects/dioxus-viewport`. All work was local. No extraction, upstream filing,
 publication, tag, deployment, or change of Studio's dependency paths.
 
 ## Separate repository feasibility
@@ -1076,7 +1079,7 @@ equivalence leaves independent hosted resolution and CI open.
   including local and development packages. Source and review missing
   texts and obligations against actual delivered artifacts, including
   generated JS, bindgen snippets and CSS. Both declared license files
-  are in every release archive. See [NOTICES](../../projects/dioxus-viewport/NOTICES.md).
+  are in every release archive. See `projects/dioxus-viewport/NOTICES.md` at that revision.
 * **I01.** Local actionlint, parity and historical summaries passed.
   The parent workflow runs on matching push and PR paths. Nested workflows
   only apply in a future independent repository. Hosted CI, timeouts,

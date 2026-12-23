@@ -1,7 +1,7 @@
 # Part Studio · Rust parametric CAD
 
 **Viewport integration** · [Dioxus Viewport 0.1.0](https://github.com/sagikazarmark/dioxus-viewport/releases/tag/v0.1.0)
-· [CAD checks and rollback](docs/viewport.md)
+· [CAD checks and rollback](docs/viewport.md) · [Archived extraction work](docs/viewport.md#historical-checkouts)
 
 **M6.45 · private evaluation, release held** · [Build and inspect a plate](docs/m6.45/guide.md)
 · [Gate](docs/m6.45/plan.md) · [Decision and commands](docs/m6.45/decision.md)
@@ -62,7 +62,7 @@ clearance coupon and fasteners before committing to a full print.
 [Crash recovery](docs/m4.5/recovery.md) ·
 [Project files and CLI](docs/m4.5/format.md) ·
 [M4.5 decision](docs/m4.5/decision.md) ·
-[Dioxus Viewport · M4.25 staging decision](docs/m4.25/decision.md) ·
+[Dioxus Viewport · archived M4.25 decision](docs/m4.25/decision.md) ·
 [Modular subrack · private M4 study](docs/m4/demo.md) · [M4 decision](docs/m4/decision.md) ·
 [M4 replay](docs/m4/testing.md) · [Fit test card](docs/m4/test-card.md) ·
 [M3.5 decision](docs/m3.5/decision.md) · [Replay](docs/m3.5/testing.md) ·

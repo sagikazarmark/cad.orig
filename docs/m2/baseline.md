@@ -143,7 +143,8 @@ at 207,307 and 1,633,717 bytes respectively. Firefox emitted the same Mesa
 DRI3 and renderer-info warnings as M1. These runs cover Linux WebGL2;
 Safari, Metal and physical presentation remain unverified.
 
-[`Web::connect`](../../crates/view-wgpu/src/web.rs) now pre-creates the
+In the [historical renderer](../viewport.md#historical-checkouts),
+`Web::connect` (`crates/view-wgpu/src/web.rs`) pre-creates the
 WebGL2 context **before** wgpu's `create_surface` on affected canvases.
 The first request sets `antialias:false` and `preserveDrawingBuffer:true`;
 subsequent requests reuse that context. If pre-creation fails, wgpu still

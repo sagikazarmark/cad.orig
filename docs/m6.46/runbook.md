@@ -1,5 +1,9 @@
 # Reproducing M6.46 locally
 
+> **Archived replay.** Run the extraction and parity recipes in a
+> [historical checkout](../viewport.md#historical-checkouts) at the indicated
+> revision. For Studio's registry build use [the current checks](../viewport.md#checking-an-update).
+
 The original candidate is `babd612654e7a486003a76d2c54c92f617941ca1`.
 The isolated project tree is `5926162519a9563a9a977fe3e86e67739e2ed58d`.
 Use an empty directory on a machine with ample space, offline caches, no
@@ -11,7 +15,7 @@ registry sources from a different build of the same version.
 ## Independent installation
 
 Start at the matching parent revision. Use the pinned shell or the tools in
-[CONTRIBUTING](../../projects/dioxus-viewport/CONTRIBUTING.md). Supply an
+`projects/dioxus-viewport/CONTRIBUTING.md`. Supply an
 absolute `run` outside the checkout. Use separate compiler targets and
 record actual `cargo -V`, `rustc -Vv` and `rustup show active-toolchain`.
 
@@ -43,7 +47,7 @@ stage. Preserve these and the three `.crate` archives with their SHA-256s.
 The snapshot constrains third-party versions. Repeat on a complete,
 independently refreshed index before deciding publication.
 
-Follow [RELEASE](../../projects/dioxus-viewport/RELEASE.md) for the other
+Follow `projects/dioxus-viewport/RELEASE.md` for the other
 compilers, local serving and attended protocol. Confirm the adapter from
 diagnostics. Software flags alone are inconclusive. The manual record
 hashes an all-file checksum manifest; the automated trace hashes sorted

@@ -2,7 +2,7 @@
 
 ## Trace today
 
-1. In the active `crates` tree, [Scene::trace](../../crates/preview/src/scene.rs#L362)
+1. In the [published scene core](https://github.com/sagikazarmark/dioxus-viewport/blob/v0.1.0/crates/dioxus-viewport-core/src/scene.rs), `Scene::trace`
    transforms the camera ray into body coordinates and tests local
    triangles. `Hit` carries mesh revision, part, instance, triangle, local
    face key, world point and distance. Match occurrence identity through
@@ -16,8 +16,8 @@
    previous job before building and transfers bytes. [Runtime](../../crates/cad-runtime/src/lib.rs#L393)
    checks tickets and scene/manifest. A last-good visible mesh can thus
    outlive its exact solid. Mesh revision alone cannot distinguish
-   replacement, document switch or worker restart. The staged viewport
-   is separate; changing it would not fix this path.
+   replacement, document switch or worker restart. The host owns those
+   lifetimes across [viewport updates](../viewport.md).
 4. With a *future* same-job query, return `(epoch,request,revision,
    document,occurrence,root,mesh generation,triangle)` to the worker.
    Validate all fields, current ticket and triangle range; check that

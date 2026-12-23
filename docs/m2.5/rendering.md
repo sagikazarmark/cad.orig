@@ -1,5 +1,9 @@
 # Retaining preview geometry
 
+> **Archived implementation.** The renderer and scene paths below refer to
+> a [historical checkout](../viewport.md#historical-checkouts). Studio now uses
+> the [published viewport crates](../viewport.md).
+
 ## Measurement interface
 
 Open `/studio/?model=assembly&multi&debug` and read each
@@ -52,12 +56,12 @@ on every worker round trip.
   per definition. Each occurrence carries the rotation derived from the
   existing XYZ pose, translation, RGB, part and instance IDs. The internal
   `CADSC` v2 message adds the rotation and effective linear, angular and
-  relative tessellation settings. [Preview](../../crates/preview/src/scene.rs)
+  relative tessellation settings. `crates/preview/src/scene.rs`
   still reads v1 as pre-rotated geometry with no settings. Standalone packet,
   design and export formats are unchanged. Manufacturing continues to use
   exact solids and independent tessellation. Scene transfers, validation and
   CPU index construction still occur on each accepted worker revision.
-* [The renderer](../../crates/view-wgpu/src/geometry.rs) groups visible
+* The renderer (`crates/view-wgpu/src/geometry.rs`) groups visible
   instances by local content, including independent copies. It compares
   effective settings first. Live immutable references permit a same-`Arc`
   shortcut within the UI. Otherwise it checks units, bounds, every position,
@@ -72,7 +76,7 @@ on every worker round trip.
   packet. A changed stream replaces the entire affected group. The 72-byte
   instance record includes the new revision and current occurrence IDs.
   The renderer rewrites each active instance buffer, reusing exact-size
-  slots. The [shaders](../../crates/view-wgpu/src/mesh.wgsl) rotate
+  slots. The shaders (`crates/view-wgpu/src/mesh.wgsl`) rotate
   positions, normals and edge endpoints before applying translation to
   points. Each draw writes the 96-byte view uniform; its single allocation
   is counted on the first frame. Camera and selection draws skip scene
@@ -139,14 +143,14 @@ env LD_LIBRARY_PATH=/nix/store/1l0a4cq8ahhpgwx0byq2zcsi316mlzm1-vulkan-loader-1.
   VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json
 ```
 
-The [offscreen Vulkan test](../../crates/view-wgpu/src/tests.rs) passed on
+The offscreen Vulkan test (`crates/view-wgpu/src/tests.rs`) passed on
 the RTX 3060 (595.112.07) and Mesa llvmpipe (26.3.1). On each adapter the
 256×256 RGBA readback of a translated, rotated, highlighted wedge with
 edges matched both a fresh upload and a separately CPU-rotated mesh
 byte for byte. It also checked occlusion, stale selection and actual
-buffer counters. [CPU tests](../../crates/preview/tests/geometry.rs)
+buffer counters. [CPU tests](../../crates/cad-runtime/tests/geometry.rs)
 compare 5,766 rays over three orientations and two projections against
-linear traversal and a separately transformed mesh. [Cache tests](../../crates/view-wgpu/src/geometry.rs)
+linear traversal and a separately transformed mesh. Cache tests (`crates/view-wgpu/src/geometry.rs`)
 cover independent copies, hidden bodies, undo/redo, failed preparation,
 both eviction limits and changes to individual streams or settings under
 stable IDs and bounds.
