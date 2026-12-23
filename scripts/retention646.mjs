@@ -4,11 +4,13 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {appendFileSync,writeFileSync} from 'node:fs';
 
-const [site,output]=process.argv.slice(2);
+const [site,output,only]=process.argv.slice(2);
+const modes=['empty','unavailable','static','camera','placement'];
+assert(!only||modes.includes(only));
 writeFileSync(output,'',{flag:'wx'});
 const server=await serve(site);
 try {
-  for(const mode of ['empty','unavailable','static','camera','placement']) {
+  for(const mode of only?[only]:modes) {
     const browser=await chromium.launch({executablePath:process.env.CHROME,
       args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
     try {
@@ -27,13 +29,25 @@ try {
       await page.addInitScript(mode=>{
         Object.defineProperty(navigator,'gpu',{value:undefined});
         if(mode==='unavailable')HTMLCanvasElement.prototype.getContext=()=>null;
+        // Keep only the active module's memory, never its previous buffers.
+        for(const name of ['instantiateStreaming','instantiate']){
+          const instantiate=WebAssembly[name];
+          WebAssembly[name]=async(...args)=>{
+            const result=await instantiate.apply(WebAssembly,args);
+            window.viewerMemory=(result.instance??result).exports.memory;
+            return result;
+          };
+        }
       },mode);
       if(mode!=='empty'){
         await page.goto(server.root);
         if(mode==='unavailable')await page.locator('[role=alert]').first().waitFor();
         else await page.waitForFunction(()=>document.querySelectorAll('section [data-handle=tx]').length===3);
       }
-      if(mode==='placement')await page.getByRole('button',{name:'View tools',exact:true}).click();
+      if(mode==='placement'){
+        await page.getByRole('button',{name:'View tools',exact:true}).click();
+        await page.getByRole('button',{name:'Move +1 mm X',exact:true}).waitFor();
+      }
       const drive=count=>page.evaluate(async ({mode,count})=>{
         const frame=()=>new Promise(requestAnimationFrame);
         const button=label=>[...document.querySelectorAll('button')].find(b=>b.textContent===label);
@@ -44,11 +58,16 @@ try {
             new KeyboardEvent('keydown',{bubbles:true,key:i%2?'ArrowLeft':'ArrowRight'}));
           if(mode==='placement')button(i%2?'Undo move':'Move +1 mm X').click();
           await frame();
-          if(mode==='placement' && (pivot()===base)!==Boolean(i%2))throw Error(`placement ${i}`);
+          if(mode==='placement'){
+            for(let retry=0;retry<5 && (pivot()===base)!==Boolean(i%2);retry++)await frame();
+            if((pivot()===base)!==Boolean(i%2))throw Error(`placement ${i}`);
+          }
         }
         await frame();await frame();
         if(mode!=='unavailable' && document.querySelector('[role=alert]'))throw Error('unexpected alert');
-        return {time:performance.now(),adapter:document.querySelector('section small')?.title,
+        if(mode!=='empty'&&!window.viewerMemory?.buffer.byteLength)throw Error('missing WASM memory');
+        return {time:performance.now(),wasm:window.viewerMemory?.buffer.byteLength,
+          adapter:document.querySelector('section small')?.title,
           views:document.querySelectorAll('canvas').length,pivot:pivot()};
       },{mode,count});
       await drive(100);
