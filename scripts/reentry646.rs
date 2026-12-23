@@ -12,13 +12,28 @@ fn app() -> Element {
     let mut second = use_signal(|| true);
     let mut count = use_signal(|| 0u32);
     let readings = [(); 2].map(|_| use_signal(|| (0u32, 0f32)));
+    let gizmo = Gizmo {
+        origin: [45., 30., 19.],
+        axes: [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
+        snap: false,
+    };
     rsx! {
         button { onclick:move |_|second.toggle(), "Toggle second" }
         output { "{count}" }
         for i in 0..2 {
             if i==0 || second() {
                 section { key:"{i}", style:"width: 540px;height: 320px;",
-                    Viewport { mesh:mesh.clone(),camera,
+                    Viewport { mesh:mesh.clone(),camera,gizmo,
+                        onmanipulate:move |event:Manipulation| {
+                            let name=match event {
+                                Manipulation::Begin=>"begin",
+                                Manipulation::Move{..}=>"move",
+                                Manipulation::Cancel=>"cancel",
+                                Manipulation::End=>"end",
+                            };
+                            let event=web_sys::Event::new(&format!("host-{name}")).unwrap();
+                            web_sys::window().unwrap().dispatch_event(&event).unwrap();
+                        },
                         onselect:move |hit:Option<Hit>| {
                             if hit.is_some() {
                                 count+=1;
@@ -30,6 +45,11 @@ fn app() -> Element {
                             let mut reading=readings[i];
                             let n=reading.peek().0+1;
                             reading.set((n,f.pose.yaw));
+                            let window=web_sys::window().unwrap();
+                            let p=f.pose;
+                            window.document().unwrap().set_title(&format!(
+                                "{i} {} {} {} {} {}",p.yaw,p.pitch,p.zoom,p.pan[0],p.pan[1]));
+                            window.dispatch_event(&web_sys::Event::new("host-frame").unwrap()).unwrap();
                         }
                     }
                 }
