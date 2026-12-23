@@ -671,6 +671,14 @@ and Studio runs, not the revised runtime. Its 743 members and manifest
 verified on fresh extraction. SHA-256:
 `6295fdd156238e015fdfbb8bf78a8216b7e0c24330d820d157ecf8efa7046ea8`.
 
+The separate historical archive
+`out/m6.46-b0baae7/evidence-through-b0baae7.zip` contains 939 members
+(3,464,904 bytes compressed). It adds the `b0baae7` viewer's raw runs,
+memory controls, trace rechecks and the repeat registry install. Its
+packages still belong to `babd612`. Both the archive verifier and
+`sha256sum -c SHA256SUMS` passed on clean extractions. SHA-256:
+`00bc8cdac08006eeeb1bfa54256d62c6064fc72c09ad599a091979f734f25f3c`.
+
 ## Distribution and maintenance
 
 * **P02/P03.** Both spellings of each crate returned 404 from the sparse
