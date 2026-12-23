@@ -24,9 +24,12 @@ clippy:
     cargo clippy --manifest-path demo/Cargo.toml --locked --target wasm32-unknown-unknown -- -D warnings
     cargo clippy --manifest-path demo/Cargo.toml --locked --target wasm32-unknown-unknown --no-default-features --features three-d -- -D warnings
 
-test:
+test: test-traces
     cargo test --locked -p dioxus-viewport-core
     cargo test --locked --workspace --all-features
+
+test-traces:
+    python3 -B tests/trace_test.py
 
 [env("RUSTDOCFLAGS", "-D warnings")]
 doc:

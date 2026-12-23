@@ -55,7 +55,7 @@ export async function qualify(page,mode,errors,root){
   for(const name of readdirSync(root,{recursive:true}).sort().filter(n=>/\.(html|js|wasm|css)$/.test(n))){
     hash.update(name).update(readFileSync(`${root}/${name}`));
   }
-  const identity={schema:4,revision:process.env.REVISION??'development',bundle:hash.digest('hex'),
+  const identity={schema:5,revision:process.env.REVISION??'development',bundle:hash.digest('hex'),
     browser:page.context().browser().version(),flags:process.env.CHROME_ARGS??'GL defaults'};
   const watchdog=setTimeout(()=>{console.error('qualification timeout');process.exit(2);},
     {smoke:120000,motion:300000,stress:2400000,hour:3900000}[mode]);
@@ -71,6 +71,8 @@ export async function qualify(page,mode,errors,root){
     const heap=await cdp.send('Runtime.getHeapUsage');
     const dom=await cdp.send('Memory.getDOMCounters');
     const state=await page.evaluate(()=>({time:performance.now(),created:q.created,late:q.late,
+      navigation:performance.getEntriesByType('navigation')[0].type,timeOrigin:performance.timeOrigin,
+      toolsOpen:!!q.button('Move +1 mm X'),elements:document.getElementsByTagName('*').length,
       draws:q.draws,retainedTimes:probe.draws.length,wasm:probe.memory.buffer.byteLength,uploads:probe.uploads,
       size:q.canvases().map(c=>[c.width,c.height]),dpr:devicePixelRatio,visibility:document.visibilityState,
       adapter:document.querySelector('section small').title}));
@@ -80,6 +82,11 @@ export async function qualify(page,mode,errors,root){
     assert(state.draws.every(n=>n>0));
   };
   await page.evaluate(()=>q.ready([0,0,0]));
+  const tools=async open=>page.evaluate(async open=>{
+    q.button('View tools').click();
+    await q.until(()=>!!q.button('Move +1 mm X')===open);
+    await q.frame();await q.frame();
+  },open);
   await record('start',0);
   if(mode==='motion'||mode==='smoke'){
     for(const hz of full?[30,60,120,'irregular','stall']: [60]){
@@ -113,6 +120,7 @@ export async function qualify(page,mode,errors,root){
     const started=Date.now();
     for(let i=0;Date.now()-started<3600000 || i%2;i++){
       const phase=['moving','idle','churn','idle'][i%4];
+      const restore={};
       if(i%4===0){
         await page.evaluate(async ()=>{
           const previous=q.draws.slice();
@@ -123,8 +131,11 @@ export async function qualify(page,mode,errors,root){
           await q.ready(previous);
           await q.frame();
         });
+        if(gc)await cdp.send('HeapProfiler.collectGarbage');
+        restore.restoreHeap=await cdp.send('Runtime.getHeapUsage');
       }
       const before=await page.evaluate(()=>q.draws);
+      if(phase==='moving')restore.afterRestore=before;
       const activity=await page.evaluate(async phase=>{
         const start=performance.now(),end=start+15000;
         let actions=0;
@@ -138,7 +149,7 @@ export async function qualify(page,mode,errors,root){
         return {actions,activeMs:performance.now()-start};
       },phase);
       const after=await page.evaluate(()=>q.draws);
-      await record(phase,i+1,{elapsed:Date.now()-started,...activity});
+      await record(phase,i+1,{elapsed:Date.now()-started,...activity,...restore});
       if(phase==='idle')assert.deepEqual(before,after);
       else assert(after[0]>before[0]);
     }
@@ -146,7 +157,7 @@ export async function qualify(page,mode,errors,root){
   if(mode==='stress'||mode==='smoke'){
     for(const [phase,target] of Object.entries({cancel:1000,loss:100,mount:1000,resize:1000,scene:5000,motion:10000})){
       const total=full?target:4;
-      if(phase==='scene')await page.evaluate(()=>q.button('View tools').click());
+      if(phase==='scene')await tools(true);
       await record(phase,0);
       for(let n=0;n<total;){
         const count=Math.min(phase==='loss'?10:100,total-n);
@@ -217,7 +228,7 @@ export async function qualify(page,mode,errors,root){
         if(phase==='motion')assert.equal(counts.uploadDelta,0);
         if(phase==='cancel')assert.deepEqual(counts.delta,[1,1,1]);
       }
-      if(phase==='scene')await page.evaluate(()=>q.button('View tools').click());
+      if(phase==='scene')await tools(false);
     }
   }
   await record('complete',1);

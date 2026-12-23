@@ -77,9 +77,13 @@ try {
   await page.goto(origin);
   await ready();
   if(!triangle) console.log(await page.locator('section small').first().getAttribute('title'));
-  await page.reload();
-  await ready();
-  assert.equal(wasm,2);
+  // Keep the reload tour; isolate the first navigation in qualification.
+  const reload=!process.env.QUALIFY||process.env.QUALIFY_RELOAD==='1';
+  if(reload){
+    await page.reload();
+    await ready();
+  }
+  assert.equal(wasm,reload?2:1);
   if(process.env.QUALIFY){
     await qualify(page,process.env.QUALIFY,errors,root);
   }else{

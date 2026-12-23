@@ -7,13 +7,31 @@ import statistics
 import sys
 
 
-def check(path):
-    with open(path) as file:
-        rows = [json.loads(line,parse_constant=lambda v:sys.exit(f"invalid constant {v}")) for line in file]
+METRICS = (("heap","usedSize"),("heap","embedderHeapUsedSize"),
+           ("heap","backingStorageSize"),("dom","nodes"),
+           ("dom","jsEventListeners"),(None,"wasm"))
+
+
+def retention(rows, issues):
+    """Keep setup changes and peaks visible even if every later batch is flat."""
+    for group,field in METRICS:
+        values = [(r[group] if group else r)[field] for r in rows]
+        peak = max(values)
+        if peak > 2*values[0]:
+            issues.append(("peak",field,values.index(peak),peak))
+        limit = values[0]*(1.01 if group=="heap" else 1)
+        high = [i for i,(r,v) in enumerate(zip(rows,values)) if v>limit and
+                (r["mode"]!="hour" or r["phase"] in ("idle","complete"))]
+        if high:
+            issues.append(("above start",field,values[0],"first/last row",high[0],high[-1],
+                           "count",len(high),"end",values[-1]))
+
+
+def validate(rows):
     first, last = rows[0], rows[-1]
     assert first["phase"] == "start" and last["phase"] == "complete"
     mode = first["mode"]
-    assert first["schema"]==4 and re.fullmatch("[a-f0-9]{64}",first["bundle"])
+    assert first["schema"] in (4,5) and re.fullmatch("[a-f0-9]{64}",first["bundle"])
     assert first["n"]==0 and last["n"]==1 and last["draws"]==rows[-2]["draws"]
     assert first["created"]==3 and first["uploads"]==27 and first["adapter"].startswith("WebGL2")
     assert first["bundle"]==os.environ.get("BUNDLE",first["bundle"])
@@ -29,7 +47,12 @@ def check(path):
         assert all(len(pair)==2 and all(type(v) is int for v in pair) for pair in r["size"])
         assert min(map(min,r["size"]))>1 and min(r["dom"][k] for k in ("nodes","jsEventListeners"))>0
         assert all(r["heap"][key]>0 for key in ("usedSize","backingStorageSize","embedderHeapUsedSize"))
-        assert r["dom"]["documents"]==1 and type(r["gc"]) is bool
+        assert r["dom"]["documents"]>=1 and type(r["gc"]) is bool
+        if first["schema"]==5:
+            assert r["navigation"]==first["navigation"] and r["navigation"] in ("navigate","reload")
+            assert r["timeOrigin"]==first["timeOrigin"] and r["timeOrigin"]>0
+            assert r["toolsOpen"] is (r["phase"]=="scene")
+            assert type(r["elements"]) is int and r["elements"]>0
         assert all(type(v) is int and v>=0 for v in [r["n"],r["created"],r["uploads"],r["late"],
             r["wasm"],*r["draws"],*r["dom"].values(),*r["heap"].values()])
         assert math.isfinite(r["time"])
@@ -48,13 +71,18 @@ def check(path):
                    first["adapter"].split("; fallback")[0] for r in rows)
     assert all(a["time"] < b["time"] and a["wasm"]<=b["wasm"] for a,b in zip(rows, rows[1:]))
     issues = []
+    documents = [(r["phase"],r["n"],r["dom"]["documents"]) for r in rows if r["dom"]["documents"]!=1]
+    if documents:
+        # A reload can leave an uncollected document. Keep the HOLD without
+        # skipping all later activity, batch and retention checks.
+        print("extra documents",len(documents),"first/last",documents[0],documents[-1],file=sys.stderr)
+        issues.append(("extra documents",len(documents),documents[0],documents[-1]))
     if mode in ("stress","hour"):
+        retention(rows,issues)
         for a,b in zip(rows,rows[1:]):
             if a["phase"]==b["phase"] and a["n"]!=0:
                 continue
-            for key,field in (("heap","usedSize"),("heap","embedderHeapUsedSize"),
-                              ("heap","backingStorageSize"),("dom","nodes"),
-                              ("dom","jsEventListeners"),(None,"wasm")):
+            for key,field in METRICS:
                 x,y=[(r[key] if key else r)[field] for r in (a,b)]
                 if mode=="hour" and a!=first and b!=last and field!="wasm":
                     continue  # Compare equivalent idle samples below.
@@ -67,6 +95,9 @@ def check(path):
         assert rows[-2]["time"]-first["time"]>=3600000
         assert last["time"]-rows[-2]["time"]<5000
         assert rows[-2]["phase"]=="idle"
+        fraction=sum(r["activeMs"] for r in rows[1:-1])/(last["time"]-first["time"])
+        if not .95<=fraction<=1.001:
+            issues.append(("activity fraction",fraction))
         for i, r in enumerate(rows[1:-1]):
             assert r["phase"] == ["moving","idle","churn","idle"][i%4] and r["n"] == i+1
             assert 14990 <= r["time"] - rows[i]["time"] < 30000
@@ -74,12 +105,28 @@ def check(path):
             assert r["uploads"]==first["uploads"] and r["created"]==first["created"]
             assert 14990<=r["activeMs"]<=r["time"]-rows[i]["time"]+5
             assert type(r["actions"]) is int
-            if r["phase"]=="idle":
-                assert r["actions"]==0 and r["draws"] == rows[i]["draws"]
+            prev=rows[i]["draws"]
+            delta=[a-b for a,b in zip(r["draws"],prev)]
+            if r["phase"]=="moving":
+                assert 300<=r["actions"]<=460
+                if first["schema"]==5:
+                    before=r["afterRestore"]
+                    assert len(before)==3 and all(type(n) is int for n in before)
+                    assert all(1<=n-p<=2 for n,p in zip(before,prev)), "missing or excessive restore draws"
+                    assert all(r["restoreHeap"][key]>0 for group,key in METRICS if group=="heap")
+                    delta=[a-b for a,b in zip(r["draws"],before)]
+                    assert delta[1:]==[0,0], "secondary view redrew during main camera motion"
+                else:
+                    # Older traces combined restore and camera commands.
+                    assert all(1<=d<=2 for d in delta[1:]), "secondary restore count"
+                    delta[0]-=1
+                assert .75*r["actions"]<=delta[0]<=r["actions"]+1, "camera submission count"
+            elif r["phase"]=="idle":
+                assert r["actions"]==0 and delta==[0,0,0]
             else:
-                assert (300<=r["actions"]<=460 if r["phase"]=="moving" else 50<=r["actions"]<=61)
-                assert r["draws"][0]-rows[i]["draws"][0]>=r["actions"]*.75
-                assert all(a>b for a,b in zip(r["draws"],rows[i]["draws"]))
+                assert 50<=r["actions"]<=61
+                # The driver toggles edges only every 250 ms, on all views.
+                assert delta==[r["actions"]]*3, ("linked submissions",r["n"],delta,r["actions"])
         for field,get in (("usedSize",lambda r:r["heap"]["usedSize"]),
                           ("embedder",lambda r:r["heap"]["embedderHeapUsedSize"]),
                           ("backing",lambda r:r["heap"]["backingStorageSize"]),
@@ -149,6 +196,9 @@ def check(path):
                 issues.append((phase,"capacity increased",block[0]["wasm"],block[-1]["wasm"]))
             for a,b in zip(block,block[1:]):
                 delta = [y-x for x,y in zip(a["draws"],b["draws"])]
+                count=b["n"]-a["n"]
+                if b["time"]-a["time"]<count or max(delta)>count*2+2:
+                    issues.append(("batch cadence",phase,b["n"],delta))
                 assert b["delta"] == delta
                 assert b["uploads"]-a["uploads"] == b["uploadDelta"]
                 expected={"cancel":3,"loss":1,"mount":3}.get(phase,0)
@@ -180,6 +230,11 @@ def check(path):
                         issues.append((phase,name,early,late))
     if issues:
         raise SystemExit(f"HOLD: investigate {issues}")
+
+
+def check(path):
+    with open(path) as file:
+        validate([json.loads(line,parse_constant=lambda v:sys.exit(f"invalid constant {v}")) for line in file])
 
 
 if __name__ == "__main__":
