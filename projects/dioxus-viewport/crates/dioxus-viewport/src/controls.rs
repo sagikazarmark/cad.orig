@@ -1,5 +1,57 @@
 use crate::Pose;
 
+// Keep the span reference across resizes, including when zoom is clamped.
+// The pan origin is separate because its units depend on the canvas size.
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(crate) struct Pinch {
+    base: Pose,
+    applied: Pose,
+    short_side: f32,
+    sum: [f32; 2],
+    span: f32,
+}
+
+#[cfg(any(test, target_arch = "wasm32"))]
+impl Pinch {
+    pub(crate) fn new(pose: Pose, size: [f32; 2], [x, y]: [f32; 2], [sx, sy]: [f32; 2]) -> Self {
+        Self {
+            base: pose,
+            applied: pose,
+            short_side: size[0].min(size[1]),
+            sum: [x + sx, y + sy],
+            span: (x - sx).hypot(y - sy).max(1.),
+        }
+    }
+
+    pub(crate) fn update(
+        &mut self,
+        pose: &mut Pose,
+        size: [f32; 2],
+        previous: [[f32; 2]; 2],
+        [[x, y], [sx, sy]]: [[f32; 2]; 2],
+    ) {
+        let short_side = size[0].min(size[1]);
+        if self.applied != *pose {
+            // A linked controller edited the camera during capture.
+            *self = Self::new(*pose, size, previous[0], previous[1]);
+        } else if short_side != self.short_side {
+            self.base.pan = pose.pan;
+            self.sum = std::array::from_fn(|i| previous[0][i] + previous[1][i]);
+            self.short_side = short_side;
+        }
+        // Compute from the full contact pair. This avoids integrating the
+        // transient span between individual pointer moves in a translation.
+        *pose = self.base;
+        let span = (x - sx).hypot(y - sy).max(1.);
+        pose.wheel(-1000. * (span / self.span).ln());
+        let dx = x + sx - self.sum[0];
+        let dy = y + sy - self.sum[1];
+        let [w, h] = size;
+        pose.drag(dx / (2. * h), dy / (2. * h), w / h, true);
+        self.applied = *pose;
+    }
+}
+
 /// Principal plane through the world origin, in millimetres.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Plane {
@@ -126,6 +178,52 @@ pub use cube::*;
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn pinch_preserves_zoom_reference_at_both_limits() {
+        let start = [[150., 80.], [250., 80.]];
+        for (zoom, span, limit) in [(2.8, 200., 3.), (-2.8, 50., -3.)] {
+            for size in [[540., 320.], [541., 320.], [540., 180.], [170., 320.]] {
+                let mut pose = Pose {
+                    zoom,
+                    ..Default::default()
+                };
+                let mut pinch = Pinch::new(pose, [540., 320.], start[0], start[1]);
+                let pair = [[200. - span / 2., 80.], [200. + span / 2., 80.]];
+                pinch.update(&mut pose, [540., 320.], start, pair);
+                assert_eq!(pose.zoom, limit);
+                pinch.update(&mut pose, size, pair, start);
+                assert_eq!(pose.zoom, zoom);
+                assert_eq!(pose.pan, [0.; 2]);
+            }
+        }
+    }
+
+    #[test]
+    fn pinch_uses_current_magnification_and_respects_linked_edits() {
+        let start = [[150., 80.], [250., 80.]];
+        let spread = [[100., 80.], [300., 80.]];
+        let moving = [[100., 100.], [300., 80.]];
+        let translated = [[100., 100.], [300., 100.]];
+        for size in [[540., 320.], [541., 320.], [540., 180.], [170., 320.]] {
+            let mut pose = Pose::default();
+            let mut pinch = Pinch::new(pose, [540., 320.], start[0], start[1]);
+            pinch.update(&mut pose, [540., 320.], start, spread);
+            pinch.update(&mut pose, size, spread, moving);
+            pinch.update(&mut pose, size, moving, translated);
+            assert!((pose.zoom.exp() - 2.).abs() < 1e-5);
+            let pixels = pose.pan[1] * size[0].min(size[1]) * pose.zoom.exp() / 1.07;
+            assert!((pixels - 20.).abs() < 1e-4);
+            let pan = pose.pan[1];
+            let next = [[100., 100.], [310., 100.]];
+            pinch.update(&mut pose, [540., 160.], translated, next);
+            assert_eq!(pose.pan[1], pan);
+            pose = Pose::oriented(crate::Orientation::Top);
+            let linked = pose;
+            pinch.update(&mut pose, size, next, next);
+            assert_eq!(pose, linked);
+        }
+    }
+
     #[test]
     fn directions_and_grid() {
         let mut pose = Pose {

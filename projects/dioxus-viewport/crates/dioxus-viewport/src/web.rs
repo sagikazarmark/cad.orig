@@ -1,5 +1,5 @@
 use crate::gizmo::{Framing, Gesture, Projected};
-use crate::{Gizmo, Manipulation, Marker};
+use crate::{Gizmo, Manipulation, Marker, controls::Pinch};
 use dioxus::{prelude::*, web::WebEventExt};
 use dioxus_viewport_core::render::{Metrics, Style};
 use dioxus_viewport_core::{Camera, Hit, Orientation, Pose, Projection, Scene};
@@ -154,26 +154,6 @@ impl Surface {
     }
 }
 
-struct Pinch {
-    base: Pose,
-    applied: Pose,
-    size: [f32; 2],
-    sum: [f32; 2],
-    span: f32,
-}
-
-impl Pinch {
-    fn new(pose: Pose, size: [f32; 2], x: f32, y: f32, sx: f32, sy: f32) -> Self {
-        Self {
-            base: pose,
-            applied: pose,
-            size,
-            sum: [x + sx, y + sy],
-            span: (x - sx).hypot(y - sy),
-        }
-    }
-}
-
 struct Drag {
     scene: Weak<Scene>,
     press: Option<Screen>,
@@ -200,42 +180,37 @@ impl Drop for Drag {
 }
 
 impl Drag {
+    fn size(&self) -> Option<[f32; 2]> {
+        let rect = self.canvas.get_bounding_client_rect();
+        let size = [rect.width() as f32, rect.height() as f32];
+        size.iter().all(|v| *v > 0.).then_some(size)
+    }
+
     fn add_contact(&mut self, ev: &Pointer, pose: Pose) {
         let id = ev.pointer_id();
         if self.touch
             && ev.pointer_type() == "touch"
             && self.second.is_none()
             && self.id != id
+            && let Some(size) = self.size()
             && self.canvas.set_pointer_capture(id).is_ok()
             && self.canvas.has_pointer_capture(id)
         {
             let (x, y) = (ev.client_x() as f32, ev.client_y() as f32);
-            let rect = self.canvas.get_bounding_client_rect();
-            let size = [rect.width() as f32, rect.height() as f32];
-            self.pinch = Some(Pinch::new(pose, size, self.x, self.y, x, y));
+            self.pinch = Some(Pinch::new(pose, size, [self.x, self.y], [x, y]));
             self.second = Some((id, x, y));
             self.distance = 4.;
         }
     }
 
-    fn move_to(&mut self, ev: &Pointer, pose: &mut Pose) {
-        let rect = self.canvas.get_bounding_client_rect();
-        let h = rect.height() as f32;
-        if h <= 0. {
-            return;
-        }
-        let aspect = rect.width() as f32 / h;
+    fn move_to(&mut self, ev: &Pointer, pose: &mut Pose, size: [f32; 2]) {
+        let [w, h] = size;
         let (x, y) = (ev.client_x() as f32, ev.client_y() as f32);
         if let Some((id, sx, sy)) = &mut self.second {
             let Some(pinch) = &mut self.pinch else {
                 return;
             };
-            // Preserve motion already applied at the old size or before
-            // a linked camera edit. Only the next contact delta is new.
-            let size = [rect.width() as f32, h];
-            if pinch.applied != *pose || pinch.size != size {
-                *pinch = Pinch::new(*pose, size, self.x, self.y, *sx, *sy);
-            }
+            let previous = [[self.x, self.y], [*sx, *sy]];
             if *id == ev.pointer_id() {
                 (*sx, *sy) = (x, y);
             } else if ev.pointer_id() == self.id {
@@ -243,14 +218,7 @@ impl Drag {
             } else {
                 return;
             };
-            let [cx, cy] = pinch.sum;
-            *pose = pinch.base;
-            let (dx, dy) = (self.x + *sx - cx, self.y + *sy - cy);
-            let next = (self.x - *sx).hypot(self.y - *sy);
-            pose.drag(dx / (2. * h), dy / (2. * h), aspect, true);
-            // Crossing contacts must not restore the starting zoom.
-            pose.wheel(-1000. * (next.max(1.) / pinch.span.max(1.)).ln());
-            pinch.applied = *pose;
+            pinch.update(pose, size, previous, [[self.x, self.y], [*sx, *sy]]);
         } else if ev.pointer_id() == self.id {
             let (dx, dy) = (x - self.x, y - self.y);
             let pending = self.distance < 4.;
@@ -262,7 +230,7 @@ impl Drag {
                 } else {
                     (dx, dy)
                 };
-                pose.drag(dx / h, dy / h, aspect, self.pan);
+                pose.drag(dx / h, dy / h, w / h, self.pan);
             }
         }
     }
@@ -829,8 +797,12 @@ pub fn Viewport(
                     if !*ready.peek() || locked { return; }
                     let mut guard = drag.write();
                     if let Some(d) = guard.as_mut() {
+                        let Some(size)=d.size() else {
+                            guard.take();
+                            return;
+                        };
                         let mut next=*pose.peek();
-                        d.move_to(&ev,&mut next);
+                        d.move_to(&ev,&mut next,size);
                         if *pose.peek()!=next {
                             pose.set(next);
                             schedule();
