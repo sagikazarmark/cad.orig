@@ -19,18 +19,30 @@ def compare_series(label, field, values, issues):
     initial = min(early,values[0])
     limit = initial if field in ("nodes","jsEventListeners","wasm") else initial*1.01
     rises = sum(b>a for a,b in zip(values,values[1:]))
+    # A dip of a few bytes shouldn't hide a sustained staircase. Count
+    # ordered pairs across the series as well as adjacent increases.
+    pairs = len(values)*(len(values)-1)//2
+    score = sum((b>a)-(b<a) for i,a in enumerate(values) for b in values[i+1:])
     if max(late,values[-1]) > limit or max(values)>2*initial:
         issues.append((label,field,"growth or peak",early,late,values[-1],max(values)))
-    elif late>early and (rises>=.8*(len(values)-1) or
-                         (rises>=3 and all(b>=a for a,b in zip(values,values[1:])))):
+    elif late>early and (rises>=.8*(len(values)-1) or (rises>=3 and
+                         (score>=.5*pairs or all(b>=a for a,b in zip(values,values[1:]))))):
         issues.append((label,field,"recurring growth",early,late))
+    # Flag a rebound above two consecutive lower checkpoints even if the
+    # initial warm-up was higher. Report the first such transition only.
+    low = max(values[:2])
+    for i in range(2,len(values)-1):
+        low = min(low,max(values[i-2:i]))
+        if min(values[i:i+2])>1.01*low:
+            issues.append((label,field,"sustained rebound",low,i,values[i:i+2]))
+            break
 
 
 def active_intervals(samples, events, stall):
     windows = ([(events[0],events[179]), (events[180],events[-1])] if stall
                else [(events[0],events[-1])])
     return [b-a for a,b in zip(samples,samples[1:])
-            if any(start<=a<=b<=end for start,end in windows)]
+            if any(start<=a<b<=end for start,end in windows)]
 
 
 def retention(rows, issues):
@@ -152,6 +164,7 @@ def validate(rows):
                     assert 0<r["lastActionMs"]<=15001
                     assert 0<=r["activeMs"]-r["lastActionMs"]<=r["maxGapMs"]+1
                     assert r["activeMs"]<=(r["actions"]+1)*r["maxGapMs"]+1, "impossible action cadence"
+                    assert r["lastActionMs"]<=r["actions"]*r["maxGapMs"]+1, "impossible last action"
             prev=rows[i]["draws"]
             delta=[a-b for a,b in zip(r["draws"],prev)]
             if r["phase"]=="moving":
@@ -210,15 +223,18 @@ def validate(rows):
             assert all(0<=b-a<=2 for a,b in zip(prev["draws"],r["baseline"]))
             assert [a-b for a,b in zip(r["draws"],r["baseline"])]==[len(times),0,0]
             assert len(events) == r["n"] == (30 if mode=="smoke" else 900 if rate==120 else 500)
+            assert all(a<b for a,b in zip(events,events[1:])), "non-increasing input timestamps"
             assert prev["time"]<=events[0] <= times[0] and times[-1] <= r["time"]
             assert times[0]-events[0]<150
-            assert events[-1]<=times[-1] and times[-1]-events[-1]<1000
+            assert events[-1]<=times[-1] and times[-1]-events[-1]<=150, "late final response"
             if rate=="stall":
                 assert 200<=events[180]-events[179]<=400
                 assert abs(1000*(len(events)-1)/(events[-1]-events[0]-250)-60)<6
                 for series in (events,times):
                     gaps=[(a,b) for a,b in zip(series,series[1:]) if b-a>150]
                     assert len(gaps)==1 and gaps[0][0]<events[179]+150 and gaps[0][1]>=events[180]
+                    a,b=gaps[0]
+                    assert abs(a-events[179])<=150 and b-events[180]<=150, "stall boundary service gap"
             elif rate=="irregular":
                 gaps=[b-a for a,b in zip(events,events[1:])]
                 assert all(abs(statistics.median(gaps[i::4])-expected)<5

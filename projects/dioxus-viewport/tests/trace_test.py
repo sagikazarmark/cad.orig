@@ -150,7 +150,26 @@ class TraceTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit,"restore.*usedSize"):
                 validate(rows)
 
-    def test_stall_boundary(self):
+    def test_noisy_staircase_and_rebound(self):
+        for series,reason in (
+            (lambda i:2000000+300*(i//2)-(8 if i==31 else 0),"recurring growth"),
+            (lambda i:2000000 if i<2 else 1000000 if i<4 else 1500000,"sustained rebound"),
+        ):
+            for mode,phase,key,label in (("hour","moving","restoreHeap","restore"),
+                                         ("hour","idle","heap","idle after churn"),
+                                         ("stress","motion","heap","motion")):
+                rows=fixture(mode)
+                cohort=[r for r in rows if r["phase"]==phase and r["n"]]
+                if phase=="idle":
+                    cohort=cohort[1::2]
+                for i,r in enumerate(cohort):
+                    r[key]["usedSize"]=series(i)
+                if key=="heap":
+                    rows[-1]["heap"]=cohort[-1]["heap"].copy()
+                with self.assertRaisesRegex(SystemExit,label+f"[^)]*{reason}"):
+                    validate(rows)
+
+    def motion_rows(self):
         rows=fixture("stress")
         rows=rows[:1]+rows[-1:]
         for r in rows:
@@ -172,10 +191,33 @@ class TraceTests(unittest.TestCase):
                  times=[samples,[],[]],baseline=baseline,uploadsBefore=27,uploadDelta=0,
                  draws=[baseline[0]+len(samples),2,2],time=samples[-1]+20))
         rows[-1].update(time=rows[-2]["time"]+20,draws=rows[-2]["draws"],created=3,uploads=27)
+        return rows
+
+    def test_stall_boundary(self):
+        rows=self.motion_rows()
+        samples,events=rows[-2]["times"][0],rows[-2]["events"]
         with self.assertRaisesRegex(SystemExit,"insufficient intervals"):
             validate(rows)
         samples[151]=events[179]-1
         validate(rows)
+
+    def test_stall_service(self):
+        rows=self.motion_rows()
+        samples,events=rows[-2]["times"][0],rows[-2]["events"]
+        events[1::2]=events[::2]
+        with self.assertRaisesRegex(AssertionError,"non-increasing input"):
+            validate(rows)
+        for before,after in [(40,160),(-160,5)]:
+            rows=self.motion_rows()
+            samples,events=rows[-2]["times"][0],rows[-2]["events"]
+            samples[151]=events[179]+before
+            samples[152]=events[180]+after
+            for i in range(150,-1,-1):
+                samples[i]=min(samples[i],samples[i+1]-10)
+            for i in range(153,len(samples)):
+                samples[i]=max(samples[i],samples[i-1]+10)
+            with self.assertRaisesRegex(AssertionError,"stall boundary service gap"):
+                validate(rows)
 
     def test_growth(self):
         for mode,start in (("hour",2),("hour",3),("stress",2)):
@@ -201,6 +243,10 @@ class TraceTests(unittest.TestCase):
             validate(rows)
 
     def test_cadence(self):
+        rows=fixture("hour")
+        rows[1].update(maxGapMs=33.31,lastActionMs=14999)
+        with self.assertRaisesRegex(AssertionError,"impossible last action"):
+            validate(rows)
         rows=fixture("hour")
         rows[1]["actions"]=300
         with self.assertRaisesRegex(AssertionError,"impossible action cadence"):
