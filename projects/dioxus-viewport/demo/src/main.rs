@@ -264,6 +264,8 @@ fn app() -> Element {
             div { class: "views",
                 for (i, label) in ["Orbit", "Top", "Front"].into_iter().enumerate() {
                     section { key: "{epoch}-{i}",
+                        // A resize changes framing without writing a camera pose.
+                        onresize: move |_| if hover.peek().is_some() { hover.set(None); },
                         Viewport {
                             label:label.to_owned(),
                             projection:if perspective(){Projection::Perspective}else{Projection::Orthographic},

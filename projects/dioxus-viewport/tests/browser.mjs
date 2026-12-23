@@ -206,21 +206,49 @@ try {
     }
     await button('Sample').click();
     await button('View tools').click();
-    // Reuse the known solid point in canvas coordinates after the toolbar
-    // has shifted the canvas. No further pointer motion should be needed.
-    await first.focus();
-    await first.evaluate((c,p)=>{
-      const rect=c.getBoundingClientRect();
-      c.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',
-        clientX:rect.x+p.x,clientY:rect.y+p.y}));
-    },point);
     const hoverLabel=page.getByText(/^Hover: copy/);
-    await hoverLabel.waitFor();
+    const settleHover=()=>first.evaluate(async()=>{
+      for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
+    });
+    const acquireHover=async()=>{
+      await settleHover();
+      assert.equal(await hoverLabel.count(),0,'stale hover before acquisition');
+      // The component intentionally skips moves during pending frames.
+      // Retry only acquisition; no pointerleave or moves during invalidation.
+      for(let attempt=0;attempt<4;attempt++){
+        await first.evaluate((c,p)=>{
+          const rect=c.getBoundingClientRect();
+          c.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',
+            clientX:rect.x+p.x,clientY:rect.y+p.y}));
+        },point);
+        await settleHover();
+        if(await hoverLabel.count())return;
+      }
+      assert.fail('no fresh hover on sample');
+    };
+    const activate=name=>button(name).evaluate(b=>{
+      if(b.disabled)throw Error('disabled '+b.textContent);
+      b.click();
+    });
+    await first.focus();
+    await acquireHover();
     await page.keyboard.press('Shift+ArrowLeft');
     await hoverLabel.waitFor({state:'detached'});
-    await button('View tools').click();
-    await button('View tools').click();
-    assert.equal(await hoverLabel.count(),0);
+    await page.keyboard.press('Home');
+    await acquireHover();
+    await activate('View tools');
+    await hoverLabel.waitFor({state:'detached'});
+    await activate('View tools');
+    await acquireHover();
+    for(const action of ['Move +1 mm X','Undo move']){
+      await activate(action);
+      await hoverLabel.waitFor({state:'detached'});
+      await acquireHover();
+    }
+    await first.evaluate(c=>c.closest('.views').style.width='75%');
+    await hoverLabel.waitFor({state:'detached'});
+    await first.evaluate(c=>c.closest('.views').style.width='');
+    await acquireHover();
     const directions=page.getByRole('combobox');
     for(let i=0;i<26;i++){
       await directions.selectOption(String(i));
