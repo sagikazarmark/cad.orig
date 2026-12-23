@@ -10,7 +10,9 @@
 Original candidate `babd612654e7a486003a76d2c54c92f617941ca1`, project tree
 `5926162519a9563a9a977fe3e86e67739e2ed58d`. Baseline `f868699`.
 See [post-freeze work](#post-freeze-fixes-and-matched-controls) for the
-viewer and checker revisions. All use the same shipping crate sources.
+viewer and checker revisions. The latest candidate is `074da69`, which
+shares its Rust sources and browser tests with `ab961aa`. Its facade
+differs from `babd612`. The frozen results below retain their original scope.
 The [ledger](ledger.md) records owners, reproducible findings and remaining
 gates. The [runbook](runbook.md) distinguishes collection from acceptance.
 The [consumer README](../../projects/dioxus-viewport/README.md) and
@@ -18,7 +20,7 @@ The [consumer README](../../projects/dioxus-viewport/README.md) and
 independent workspace. All work was local. No extraction, upstream filing,
 publication, tag, deployment, or change of Studio's dependency paths.
 
-## What was verified
+## What was verified on the original candidate
 
 * **A01, R01.** Six baseline reviews and six rounds of three independent
   reviews. The frozen install review passed; code and evidence reviews
@@ -355,7 +357,7 @@ supplement catches that failure. No such drop appeared in the real trace.
 
 ## Post-freeze fixes and matched controls
 
-The three package trees remain unchanged. Each viewer has separate
+Through `ff6bd4a` the three package trees remain unchanged. Each viewer has separate
 evidence. `cba1b86` reuses the callback and invalidates
 hover on camera or scene changes. The Chromium WebGL2, DPR 2, WebGPU,
 three-d and smoke checks passed on that build. Running its keyboard
@@ -446,6 +448,39 @@ and install update leaves that viewer and all collectors unchanged. All
 14 Python tests passed on the clean export. The stricter checker still
 passes the original smoke and motion traces and holds the two stress
 traces and hour. See the ledger for the specific failure controls.
+
+On `b0baae7` Clippy, Chromium WebGL2 and WebGPU, DPR 2, the three-d
+tour, smoke trace and both clean registry clients passed. The nine
+synthetic lift and cancellation checks passed on canvas, translation
+and rotation handles. The resize probe on Orbit cleared the stationary
+readout; a fresh pick at the same coordinate missed. The linked client
+WASM SHA-256 was `907cbecfa7eebf74c2aead0e2bdef3f2cb0152c2569349debfeb90138be3ed28`.
+Both client locks matched the original locks. This still used the
+original facade.
+
+### Revised facade and evidence checks
+
+`2d4eef3` and `ab961aa` changed the shared `web.rs` in both trees.
+Hover now clears if a pending frame prevents a valid pick, on display
+scale changes and on successful pointer capture. The last case covers
+movements below the four-pixel drag threshold. The host still owns
+invalidation after an external pose change, resize, replacement or
+failure. The main and secondary view tests separately check hit
+acquisition, invalidation and unrelated-view events.
+
+`ff6bd4a`, `8298546` and `074da69` extended growth detection after
+warm-up, a late rise, or a terminal collection. The checker validates
+numeric clocks and retains earlier observations when there is an extra
+document. The clean `074da69` export passed 18 synthetic tests and
+formatting. The original smoke and motion remain passes; forced,
+natural and hour remain holds. A short rising sequence is a review
+signal even if the last collection frees it. It cannot establish
+retention on its own.
+
+The private `evidence-frozen-studio.zip` covers the original viewer
+and Studio runs, not the revised runtime. Its 743 members and manifest
+verified on fresh extraction. SHA-256:
+`6295fdd156238e015fdfbb8bf78a8216b7e0c24330d820d157ecf8efa7046ea8`.
 
 ## Distribution and maintenance
 

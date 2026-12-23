@@ -1,6 +1,6 @@
 # Reproducing M6.46 locally
 
-The candidate is `babd612654e7a486003a76d2c54c92f617941ca1`.
+The original candidate is `babd612654e7a486003a76d2c54c92f617941ca1`.
 The isolated project tree is `5926162519a9563a9a977fe3e86e67739e2ed58d`.
 Use an empty directory on a machine with ample space, offline caches, no
 registry, hosting or account credentials and no personal browser profile.
@@ -144,6 +144,30 @@ Preserve the previous checks too. For the repeat registry install, point
 at its matching package target. Verify both locks, selected Rust versions
 and printed SHA-256 values against those archives.
 
+## Revised facade
+
+Repeat the clean export, packaging and serial work in new directories
+with revision `ab961aa2980ff43f1c66e787a19e94d28c05044b`. Use fresh
+package targets. Keep the new archives separate even though the version
+number is still 0.1.0. Compare with the original client locks: the
+facade checksum must change. The two other archives should be identical.
+Run `DPR=1.75 node tests/browser.mjs` in addition to the earlier tours.
+Run the new browser test and the linked control against `b0baae7` too.
+Record expected failures separately from any setup failure.
+
+The follow-up `074da690c9e785d9c25e63605d22b9a1ba446392` has the
+same runtime and package source. Verify the only changes are the two
+trace checker files. Run `just test-traces`, repeat `tests/registry.py`
+with `VIEWPORT_ARCHIVES` and the matching target, and recheck all six
+traces, leaving the measured viewer's identity in place.
+
+Run `node scripts/resources646.mjs "$site" "$run/resources.jsonl"`
+beside the other browser probes outside the timed workloads. With a
+fresh process per case it counts creation and deletion of WebGL objects
+across idle, edge toggles, visible resize, full restore and single-view
+restore. It keeps only weak references. A call to delete an object
+does not establish the time that the driver released its storage.
+
 ## Disposable Studio comparison
 
 Use the parent source and its offline worker SDK, without credentials,
@@ -250,6 +274,16 @@ worker and remaining time, per-pair flags and differences by order. The
 remaining time includes unmeasured stages and scheduling. The script also
 checks the 16 checkpoints in each 1,500-cycle control. A review flag makes
 the command exit nonzero independently of the original producer status.
+For the updated hosts use a new pair directory and append `--stages`
+to `hosts646.sh`. This adds two temporary collector variants. Each
+accepted edit retains the dispatch, receive and first submission times,
+packet size, encoding, return transfer, decode, upload and submission
+durations. Encoding and transfer are inside the worker round trip.
+Decode includes the copy to WASM, validation and index construction.
+Subtract decode, upload and submission only once from the time after
+receipt. Keep the remaining interval separate; it includes scheduling
+and UI work. Each completed gesture also records all three accepted
+frame timestamps and revisions for release-latency verification.
 Run full `just disposable-integration` separately for the historical
 crossovers, native tests, export, recovery and soak suite. Restore by
 discarding only the new staged trees. Recheck parent metadata and lock,

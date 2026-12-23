@@ -53,7 +53,7 @@ def check_traces(files, rev, bundle, folder="timed", schema=4):
             assert r["mode"] == ("stress" if name=="natural" else name)
 
 
-def check_studio(files):
+def check_studio(files, extended=False):
     """Bind the host observations to their run order and checked inputs."""
     runs = [line.split() for line in files["paired/runs"].decode().splitlines()]
     names = []
@@ -62,16 +62,34 @@ def check_studio(files):
         for side in (("base","candidate") if pair%2 else ("candidate","base")):
             prefix = f"{pair}-{side}"
             directory = f"paired/{prefix}/"
+            if extended:
+                benchmark=files["scripts/subrack4.mjs"].replace(b"      mesh:e.timings.mesh,",
+                    b"      input,start:e.start,received:e.received,submitted:f.submitted,encoding:e.encoding,transfer:e.transfer,decode:e.decode,packetBytes:e.bytes,upload:f.uploadMs,submit:f.submitMs,\n      mesh:e.timings.mesh,")
+                assert files[directory+"bench-source.mjs"]==benchmark
             for kind in ("picks","bench"):
                 names.append(f"{prefix}-{kind}")
                 rows=json.loads(files[directory+kind+".json"])["samples"]
                 assert len(rows)==(20 if kind=="picks" else 360)
+                if extended and kind=="bench":
+                    edits=[row for row in rows if row["action"] in ("width","device")]
+                    assert len(edits)==40
+                    for row in edits:
+                        assert row["worker"]==row["received"]-row["start"]
+                        assert row["ms"]==row["submitted"]-row["input"]
+                        assert min(row[k] for k in ("encoding","transfer","decode","upload","submit"))>=0
+                        assert row["packetBytes"]>0
             if pair<=2:
                 names.append(f"{prefix}-motion")
                 data=json.loads(files[directory+"gestures.json"])
                 assert len(data["gestures"])==160 and data["summary"]==json.loads(files[directory+"summary.json"])
                 source=files["scripts/gestures3.mjs"].replace(b"const rounds = smoke ? 3 : 30;",
                                                              b"const rounds = smoke ? 3 : 40;")
+                if extended:
+                    source=source.replace(b"    t.commitMs = Math.max",
+                        b"    t.accepted = current.frames.map(({revision,submitted}) => ({revision,submitted}));\n    t.commitMs = Math.max")
+                    for g in data["gestures"]:
+                        assert len(g["accepted"])==3
+                        assert g["commitMs"]==max(f["submitted"] for f in g["accepted"])-g["pointerup"]
                 assert digest(source)==files[directory+"motion-source"].decode().strip()
             body=files[directory+"assets"]
             assert assets.setdefault(side,body)==body
@@ -226,6 +244,8 @@ def check(files):
             assert "logs/r14-source.tsv" in files
             assert digest(files[source])=="e84a409c1b55a36c7da8841cb3529a9caf46a742e84532443478e1bfe31fa015"
             assert {p for p in updated if updated[p]!=captured[p]}=={"tests/trace.py","tests/trace_test.py"}
+            for client in ("triangle","linked"):
+                assert files[f"logs/r15-{client}.lock"]==files[f"logs/r14-{client}.lock"]
     for version in (7,10,11):
         for client in ("linked","triangle"):
             lock=f"logs/r{version}-{client}.lock"
@@ -247,6 +267,10 @@ def check(files):
         check_traces(files, rev, smoke[0]["bundle"])
     if "paired/runs" in files:
         check_studio(files)
+    if "paired15/runs" in files:
+        assert files["logs/r15-host-source"].splitlines()[0]==b"074da690c9e785d9c25e63605d22b9a1ba446392"
+        check_studio({name.replace("paired15/","paired/",1):blob for name,blob in files.items()
+                      if name.startswith(("paired15/","scripts/"))},extended=True)
     if "timed10/identity" in files:
         check_updated_traces(files,10,"b0baae7937c722e91625839884aa8311f0ce238d")
     if "timed14/identity" in files:

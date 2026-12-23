@@ -217,3 +217,25 @@ are named by subject and abbreviated revision.
 |S02a|Studio performance|`a1d03a7` checks six alternating pairs. No width p95 crossed +10%. Three device-edit p95s and four device residual p95s crossed +10%; see decision. Open: instrument handoff and submission separately. Gesture checks passed both orders.|
 |L06a|Studio memory|Both 1,500-cycle runs completed, 16 checkpoints each. Worker/allocator counts and geometry stable. Keep preview embedder +3.49% and both recurring JS trends on HOLD pending attribution.|
 |7I1,7C1–3 repeat|Packaging and demo|`cba1b86` clean triangle and linked WebGL2 tours passed with both earlier locks and exact staged archives. Separate controls in `logs/r6-hover` and `logs/r7-hover` confirm the keyboard and move change and reproduce stale hover on resize, addressed in `7bcebe2`.|
+
+### Hover, retention and Studio review follow-ups
+
+`12` = `ff6bd4a` (checker only). `13` = `2d4eef3` (source review only;
+queued runners stopped before starting, status 143). `14` = `ab961aa`
+(project `b604c82e2c2862961f68cb628d6199a5b7efddab`). `15` = `074da69`
+(project `a3cd387629296d93d3f791a1d57aeba19a4a4f70`). Both 14 and 15
+use crate tree `3c2a66d4e59aac9b9a0a2070fd1e6083eedaa827`.
+Only `tests/trace.py` and `tests/trace_test.py` changed between them.
+
+|IDs|Owner / gate|Disposition and verification|
+|---|---|---|
+|Paired 1|Studio S02/L06|Independent recomputation confirmed all six pairs and both retention controls. `6dc8141` rejects changed bounds, geometry, release, missing Front frame, traffic, producer exit, control receipt, source, assets and display count. Original summaries reproduced byte-for-byte; see `r6-pair-negatives`.|
+|Paired 2|QA S02|`0f3bf6f` adds optional accepted revision and timestamp capture and retains transfer, decode, upload and submission fields. Historical gestures stored the derived release interval only. Preserve that limitation.|
+|10C1–3, 11C1,2,4|Input C02/C04|`2d4eef3` clears a skipped pick and reports scale changes. `ab961aa` exercises pending solid and background moves with draw checks. Verify the old viewer fails the new checks and require independent secondary sources.|
+|11C3, 11E1,2|QA L05/B01|`ff6bd4a` detects warm-up drops followed by growth and late noisy staircases. Negative row clocks fail. `8298546` rejects boolean and nonfinite clocks. See terminal reset cases below.|
+|11C5|QA F01|Reviewer confirmed 10 → 11 runtime equivalence. Carry the original revision on traces. No reuse across 10 → 14.|
+|13C01, CK-01–04|QA L05|High. `8298546` preserves the median check when the last collection erases a 58-step rise. Tested restore, idle after churn, stress motion, a noisy final window and invalid clocks. Historical rechecks retained the five pass/hold outcomes.|
+|13C02|Packaging P05|`062e6ba` separates release14 archives and index from the original; require exact contents, source hashes and sibling checksums, and both new locks. Earlier ZIPs verified again.|
+|13C03–05|Input C04|`ab961aa` adds held moves at a known solid, distinct fractional scale when starting at 1.75, and clears on successful capture. See the one-pixel test and per-view `linked646.mjs` probes.|
+|14 HOV-01,02|QA T04|Static review accepted the implementation. `82c3051` adds immediate capture and release selection checks, isolated Top/Front loss and resize, and same-view reacquisition. Emulated Chromium only; WebGPU and physical display changes need their own evidence.|
+|14 checker|QA L05|`074da69` checks the interval before a final drop as well. Ten-batch staircase, warm-up drop, noisy rank, flat and single-step controls exercised on cancellation, loss, mount and resize. All 18 tests passed.|
