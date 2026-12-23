@@ -25,6 +25,34 @@ def manifest(files):
     return "".join(f"{digest(blob)}  {key}\n" for key,blob in sorted(files.items())).encode()
 
 
+def check_traces(files, rev, bundle):
+    assert files["timed/identity"].decode().split() == [rev, bundle]
+    preliminary = files["README.txt"].startswith(b"PRELIMINARY:")
+    names = ["smoke", "motion", "stress"]
+    if not preliminary:
+        names.extend(["natural", "hour"])
+    stages = [f"{kind}{i}" for i in range(1,4) for kind in ("scale","occlusion")]
+    stages.extend(["wgpu","reference"])
+    stages.extend(item for name in names for item in (name, name+"-check"))
+    runs = [line.split() for line in files["timed/runs"].decode().splitlines()]
+    assert len(runs) == 2*len(stages)
+    for name,start,end in zip(stages, runs[::2], runs[1::2]):
+        assert start[1:] == [name,"start"] and end[1] == name and end[2].isdigit()
+        assert f"timed/{name}.out" in files and f"timed/{name}.err" in files
+    assert all(a[0] <= b[0] for a,b in zip(runs, runs[1:]))
+    records = [line.split(maxsplit=1) for line in files["timed/traces"].decode().splitlines()]
+    assert [Path(path).name for _,path in records] == [name+".jsonl" for name in names]
+    for name,(sha,path) in zip(names,records):
+        blob = files["timed/"+Path(path).name]
+        assert digest(blob) == sha
+        rows = list(map(json.loads,blob.splitlines()))
+        assert rows[0]["phase"] == "start" and rows[-1]["phase"] == "complete"
+        for r in rows:
+            assert r["schema"] == 4 and (r["revision"],r["bundle"]) == (rev,bundle)
+            assert r["gc"] is (name!="natural")
+            assert r["mode"] == ("stress" if name=="natural" else name)
+
+
 def check(files):
     rev,tree=files["SOURCE.txt"].decode().split()
     assert all(re.fullmatch("[a-f0-9]{40}",s) for s in (rev,tree))
@@ -46,6 +74,15 @@ def check(files):
              files["logs/r6-source.tsv"].decode().splitlines())}
     for path in ("tests/trace.py","tests/browser.mjs","tests/qualification.mjs","tests/measure.mjs"):
         assert digest(files[path])==sources[path]
+    if "logs/r7-source.tsv" in files:
+        followup = {path:sha for sha,path in (line.split("\t") for line in
+                    files["logs/r7-source.tsv"].decode().splitlines())}
+        assert sources.keys() == followup.keys()
+        changes = {path for path in sources if sources[path]!=followup[path]}
+        assert changes == {"demo/src/main.rs","tests/browser.mjs"}
+        for path in changes:
+            assert digest(files["project/"+path]) == sources[path]
+            assert digest(files["followup/"+path]) == followup[path]
     for name,path in archives.items():
         sha=digest(files[path])
         assert sha.encode() in files["logs/r6-package"]
@@ -77,10 +114,7 @@ def check(files):
         if name.endswith(".json"):
             json.loads(blob)
     if "timed/identity" in files:
-        assert files["timed/identity"].decode().split()==[rev,smoke[0]["bundle"]]
-        for line in files["timed/traces"].decode().splitlines():
-            sha,path=line.split(maxsplit=1)
-            assert digest(files["timed/"+Path(path).name])==sha
+        check_traces(files, rev, smoke[0]["bundle"])
     print("Verified package bytes, staged checksums, consumer locks and notice texts")
 
 
