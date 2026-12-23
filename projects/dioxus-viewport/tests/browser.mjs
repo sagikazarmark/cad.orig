@@ -27,7 +27,8 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 let browser;
 try {
   const gpu=process.env.WEBGPU==='1';
-  browser = await chromium.launch({executablePath:process.env.CHROME,
+  const headed=process.env.HEADED==='1';
+  browser = await chromium.launch({executablePath:process.env.CHROME,headless:!headed,
     args:process.env.CHROME_ARGS?.split(' ') ?? (gpu ?
       ['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--enable-features=Vulkan','--use-vulkan=swiftshader','--use-angle=vulkan']:
       ['--enable-unsafe-swiftshader','--use-angle=swiftshader'])});
@@ -76,6 +77,11 @@ try {
   }
   await page.goto(origin);
   await ready();
+  if(headed){
+    await page.bringToFront();
+    assert(await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus()));
+    console.log('headed Chromium',browser.version(),'DPR',await page.evaluate(()=>devicePixelRatio));
+  }
   if(!triangle) console.log(await page.locator('section small').first().getAttribute('title'));
   // Keep the reload tour; isolate the first navigation in qualification.
   const reload=!process.env.QUALIFY||process.env.QUALIFY_RELOAD==='1';
@@ -138,14 +144,22 @@ try {
     // dispatch returns. A burst must draw once before that tick, then go idle.
     // Check state transitions here; the long orbit measures wall-clock p95.
     if(!gpu){
-      await page.mouse.move(box.x+30,box.y+30);
+      const start={x:Math.round(box.x+30),y:Math.round(box.y+30)};
+      await page.mouse.move(start.x,start.y);
       await page.mouse.down();
-      const cadence=await first.evaluate(async c=>{
+      const cadence=await first.evaluate(async(c,start)=>{
         const tick=()=>new Promise(requestAnimationFrame);
         for(let i=0;i<4;i++)await tick();
         const proto=WebGL2RenderingContext.prototype;
         const originals=['drawElements','drawElementsInstanced'].map(k=>[k,proto[k]]);
         const rect=c.getBoundingClientRect();
+        const checkPose=distance=>{
+          const axes=[...c.parentElement.querySelectorAll('line[x1="50"][y1="50"]')];
+          const yaw=Math.PI/4-4*distance/rect.height;
+          if(axes.length!==3||![Math.cos(yaw),Math.sin(yaw)].every((v,i)=>
+            Math.abs(+axes[i].getAttribute('x2')-50-v*32)<.001))throw Error('wrong pose at '+distance);
+        };
+        checkPose(0);
         let draws=0,inside=false;
         const frames=[];
         for(const [name,draw] of originals)proto[name]=function(...args){
@@ -161,21 +175,24 @@ try {
             if(!c.hasPointerCapture(1))throw Error('missing orbit capture');
             for(let j=1;j<=3;j++){
               c.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',
-                pointerId:1,buttons:1,clientX:rect.left+30+6*i+2*j,clientY:rect.top+30}));
+                pointerId:1,buttons:1,clientX:start.x+6*i+2*j,clientY:start.y}));
             }
+            if(draws!==i)throw Error('synchronous or missed draw at burst '+i);
             await tick();
             frames.push(draws);
+            checkPose(6*(i+1));
           }
           await tick();await tick();
+          checkPose(72);
+          if(!c.hasPointerCapture(1))throw Error('lost capture during drain');
           return {frames,draws};
         }finally{
           for(const [name,draw] of originals)proto[name]=draw;
         }
-      });
+      },start);
       await page.mouse.up();
       assert.deepEqual(cadence,{frames:Array.from({length:12},(_,i)=>i+1),draws:12},
         'frame-paced camera bursts should draw once each without trailing work');
-      assert(!original.equals(await first.screenshot()),'camera did not orbit');
       await page.keyboard.press('Home');
     }
     const highlighted = async (index=0) => {
@@ -500,6 +517,32 @@ try {
       await page.locator('section small').filter({hasText:'CPU submit'}).nth(1).waitFor();
       await page.addStyleTag({content:'section small{visibility:hidden}'});
       assert.equal(await canvas.count(),2);
+      // Input and a producer RAF are registered in the same task. The next
+      // input must not split two views sharing a camera across different poses.
+      await button('Legacy').click();
+      await page.evaluate(async()=>{
+        const tick=()=>new Promise(requestAnimationFrame);
+        for(let i=0;i<4;i++)await tick();
+        const views=[...document.querySelectorAll('canvas')];
+        const check=step=>{
+          for(const [i,c] of views.entries()){
+            const axes=[...c.parentElement.querySelectorAll('line[x1="50"][y1="50"]')];
+            const yaw=Math.PI/4-step*.16;
+            if(axes.length!==3||![Math.cos(yaw),Math.sin(yaw)].every((v,j)=>
+              Math.abs(+axes[j].getAttribute('x2')-50-32*v)<.001))
+              throw Error(`linked camera ${i} disagrees at step ${step}`);
+          }
+        };
+        check(0);
+        for(let i=0;i<12;i++){
+          views[i%2].dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'ArrowRight'}));
+          await tick();
+          check(i+1);
+        }
+        await tick();await tick();
+        check(12);
+      });
+      await button('Reset cameras').click();
       for (const name of ['Legacy','Light only','Key shadows','Scale only','AA only','Fast','High']) {
         await button(name).click();
         await page.waitForTimeout(300);

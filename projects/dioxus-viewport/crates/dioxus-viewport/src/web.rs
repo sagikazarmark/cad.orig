@@ -5,12 +5,13 @@ use dioxus_viewport_core::render::{Metrics, Style};
 use dioxus_viewport_core::{Camera, Hit, Orientation, Pose, Projection, Scene};
 use dioxus_viewport_wgpu::Web;
 use gloo_events::{EventListener, EventListenerOptions};
-use gloo_render::{AnimationFrame, request_animation_frame};
 use std::rc::{Rc, Weak};
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlCanvasElement, KeyboardEvent as Key, PointerEvent as Pointer};
 
 mod overlay;
+mod schedule;
+use schedule::{Frames, Pending};
 
 /// Cheap prop equality even for multi-million triangle meshes.
 #[derive(Clone)]
@@ -426,8 +427,9 @@ pub fn Viewport(
     let mut pick_time = use_signal(|| None::<f64>);
     let mut size_change = use_signal(|| 0u64);
     let mut ready = use_signal(|| false);
-    // Both handles cancel on drop, including during an in-flight component removal.
-    let mut pending = use_signal(|| None::<AnimationFrame>);
+    // The app owns the queue. Only a mounted view keeps its draw alive.
+    let frames = use_root_context(|| Signal::new_in_scope(Frames::default(), ScopeId::ROOT));
+    let mut pending = use_signal(|| None::<Pending>);
     let mut latest = use_signal(|| None);
     let mut watcher = use_signal(|| None::<EventListener>);
     let mut dpi_change = use_signal(|| 0u64);
@@ -476,10 +478,10 @@ pub fn Viewport(
     // into the pending draw on every other tick. The effect still owns the
     // render state, so a burst replaces the input without queuing more draws.
     let mut schedule = move || {
-        if pending.peek().is_some() {
+        if pending.peek().as_ref().is_some_and(|p| p.camera == pose) {
             return;
         }
-        pending.set(Some(request_animation_frame(move |_| {
+        pending.set(Some(Pending::new(frames, pose, move || {
             pending.set(None);
             let Some((mesh, view, style, appearance, locked)) = latest.write().take() else {
                 return;
@@ -768,17 +770,21 @@ pub fn Viewport(
                         return;
                     }
                     if !drag.peek().as_ref().is_some_and(|d| d.id == ev.pointer_id()) { return; }
-                    if let Some(d) = drag.write().take()
+                    // A host can synchronously blur or dispatch another input
+                    // from onselect. Finish capture and release all guards first.
+                    let released = drag.write().take();
+                    if let Some(d) = released
                         && !inspection_only && appearance.clip_z.is_none()
                         && !d.pan && d.distance + (d.x-ev.client_x() as f32).hypot(d.y-ev.client_y() as f32) < 4.
                         && pending.peek().is_none()
                         && let Some(drawn) = drawn
-                        && let Some(s) = &*surface.peek()
-                        && s.geometry.as_ref() == Some(&mesh)
                         && d.scene.upgrade().is_some_and(|scene| Rc::ptr_eq(&scene, &mesh.0)) {
-                        let rect = s.canvas.get_bounding_client_rect();
+                        let Some(rect) = surface.peek().as_ref()
+                            .filter(|s|s.geometry.as_ref()==Some(&mesh))
+                            .map(|s|s.canvas.get_bounding_client_rect()) else {return;};
                         if d.press!=Some(drawn) || d.origin!=[rect.left(),rect.top()]
                             || drawn.size != [rect.width(),rect.height()] || *screen.peek()!=Some(drawn) {return;}
+                        drop(d);
                         let x = (f64::from(ev.client_x()) - rect.left()) / rect.width();
                         let y = (f64::from(ev.client_y()) - rect.top()) / rect.height();
                         let t = now();

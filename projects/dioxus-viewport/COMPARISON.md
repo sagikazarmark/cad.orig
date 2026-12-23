@@ -67,6 +67,10 @@ node tests/browser.mjs demo/target/three-d/public three-d measure
 node tests/browser.mjs demo/dist/public wgpu measure
 ```
 
-The [measurement script](tests/measure.mjs) instruments WebGL calls only
-in measurement mode. `just check` runs both functional tours without this
-instrumentation.
+The [measurement script](tests/measure.mjs) instruments WebGL calls for
+comparison and qualification. The functional GL tours also temporarily
+count draws in their input-order checks. They compare the projected axes
+after each burst and after a two-tick drain. For a visible window, set
+`HEADED=1` on each command and keep the window focused. Use a process
+timeout (for example `timeout 180 node ...`) and retain failed runs.
+Virtual displays are useful for window-mode checks only.

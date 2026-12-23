@@ -8,5 +8,5 @@
   "crates/view-wgpu/src/web.rs": "c385cfe63b04faf6b4ed3330568ee2df49590e20c9d2c58963bc284fd03da4c0",
   "crates/dioxus-viewport/src/gizmo.rs": "bf6429981d73f1efb8e1c8d6ad07b52254c86cb6dd4b15025c6aa42ecf9aa3ab",
   "crates/dioxus-viewport/src/lib.rs": "a53b940f92b3c8d96ff34bad85a6a840af21bc0e2a0ffc357ff4b04a5ce46d22",
-  "crates/dioxus-viewport/src/web.rs": "b8ac657ea9ae250a4cccb619f8d0ad7a82dd0f6293ed61517ba49ed09cba4dd1"
+  "crates/dioxus-viewport/src/web.rs": "fd001c4c45c5de9b9566507b95285c1ddfee6df6d23a043e82128bbaddfb2ec0"
 }

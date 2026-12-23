@@ -115,6 +115,9 @@ export async function measure(page,ready,root,backend) {
     // capture; never include release or another gesture in its intervals.
     const inputs=[];
     let captured=true;
+    const losses=[];
+    const lost=e=>{if(e.pointerId===1)losses.push(performance.now());};
+    c.addEventListener('lostpointercapture',lost);
     for (let i=1;i<=720;i++) {
       await new Promise(requestAnimationFrame);
       captured &&= c.hasPointerCapture(1);
@@ -125,7 +128,14 @@ export async function measure(page,ready,root,backend) {
     }
     await new Promise(requestAnimationFrame);
     await new Promise(requestAnimationFrame);
-    return {wasmBytes:probe.memory.buffer.byteLength,captured,inputs,submits:probe.draws.slice(),uploads:probe.uploads};
+    c.removeEventListener('lostpointercapture',lost);
+    captured &&= c.hasPointerCapture(1)&&losses.length===0;
+    const gl=c.getContext('webgl2');
+    const ext=gl.getExtension('WEBGL_debug_renderer_info');
+    const adapter=gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
+    return {wasmBytes:probe.memory.buffer.byteLength,captured,losses,inputs,submits:probe.draws.slice(),
+      adapter,dpr:devicePixelRatio,visible:document.visibilityState==='visible',focused:document.hasFocus(),
+      uploads:probe.uploads};
   });
   await page.mouse.up();
   await settle();
@@ -134,10 +144,13 @@ export async function measure(page,ready,root,backend) {
   const active=intervals(result.submits.filter(t=>t<=result.inputs.at(-1)));
   const p95=active.toSorted((a,b)=>a-b)[Math.ceil(.95*active.length)-1];
   console.log(JSON.stringify({backend,raw,gzip,wasmBytes:result.wasmBytes,captured:result.captured,
+    losses:result.losses,uploadDelta:result.uploads-uploads,adapter:result.adapter,dpr:result.dpr,
+    visible:result.visible,focused:result.focused,headed:process.env.HEADED==='1',
     activeIntervals:active.length,activeP95:p95,
     startupMs:stats(starts),selectionMs:stats(clicks),orbitMs,
     orbitInputMs:stats(intervals(result.inputs)),inputs:result.inputs,submits:result.submits}));
   assert.equal(result.uploads,uploads,'geometry uploads during selection or orbit');
+  assert(result.visible&&result.focused,'obscured or unfocused orbit');
   assert(result.captured,'lost orbit pointer capture');
   assert(active.length>=300,'insufficient active submissions');
   assert(result.submits[0]>=result.inputs[0] && result.submits.at(-1)>=result.inputs.at(-1),
