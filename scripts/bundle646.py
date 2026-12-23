@@ -83,7 +83,7 @@ def check(files):
         for path in changes:
             assert digest(files["project/"+path]) == sources[path]
             assert digest(files["followup/"+path]) == followup[path]
-    for version in (8,9):
+    for version in (8,9,10):
         source = f"logs/r{version}-source.tsv"
         if source not in files:
             continue
@@ -94,12 +94,14 @@ def check(files):
         expected = {"demo/src/main.rs","tests/browser.mjs","tests/trace.py",
                     "tests/trace_test.py","tests/qualification.mjs","tests/measure.mjs",
                     "justfile","COMPARISON.md","RELEASE.md"}
-        if version==9:
+        if version>=9:
             expected.add("demo/src/style.css")
+        if version>=10:
+            expected.update({"tests/packages.py","tests/registry.py"})
         assert changes == expected
         for path in changes:
             assert digest(files[f"followup{version}/"+path]) == updated[path]
-    for version in (7,9):
+    for version in (7,10):
         for client in ("linked","triangle"):
             lock=f"logs/r{version}-{client}.lock"
             if lock in files:
@@ -131,16 +133,30 @@ def check(files):
         assert valid(name) and not name.endswith((".wasm",".exe",".so",".pem",".key"))
         if name.startswith("notices/") or name.endswith((".crate",".png",".ppm")) or blob.startswith(b"P6\n"):
             continue
+        if name=="followup10/tests/packages.py":
+            # The source itself checks this exact denylist of path prefixes.
+            blob=blob.replace(b'("/home/", "/Users/", "/tmp/", "file://")',b'',1)
         assert not re.search(rb"/(?:home|Users|dev/shm|nix/store)/|ghp_[A-Za-z0-9]{20}|github_pat_[A-Za-z0-9]{20}",blob),name
         if name.endswith(".json"):
             json.loads(blob)
     if "timed/identity" in files:
         check_traces(files, rev, smoke[0]["bundle"])
-    if "timed9/identity" in files:
-        new_smoke = list(map(json.loads,files["logs/r9-smoke.jsonl"].splitlines()))
-        newer = "6f57a9c4efaee29e9ba474344b03b1cd237d002e"
-        assert new_smoke[-1]["phase"]=="complete" and all(r["revision"]==newer for r in new_smoke)
-        check_traces(files,newer,new_smoke[0]["bundle"],"timed9",5)
+    if "timed10/identity" in files:
+        assert "logs/r10-source.tsv" in files
+        new_smoke = list(map(json.loads,files["logs/r10-smoke.jsonl"].splitlines()))
+        newer = "b0baae7937c722e91625839884aa8311f0ce238d"
+        bundle = new_smoke[0]["bundle"]
+        assert new_smoke[-1]["phase"]=="complete"
+        assert all((r["revision"],r["bundle"],r["schema"],r["mode"],r["navigation"])==
+                   (newer,bundle,5,"smoke","navigate") for r in new_smoke)
+        check_traces(files,newer,bundle,"timed10",5)
+        for key in ("smoke","motion","stress","natural","hour"):
+            assert all(json.loads(line)["navigation"]=="navigate"
+                       for line in files[f"timed10/{key}.jsonl"].splitlines())
+        reload_rows = list(map(json.loads,files["logs/r10-reload.jsonl"].splitlines()))
+        assert len(reload_rows)==198 and reload_rows[-1]["phase"]=="complete"
+        assert all((r["revision"],r["bundle"],r["schema"],r["mode"],r["navigation"])==
+                   (newer,bundle,5,"stress","reload") and r["gc"] is False for r in reload_rows)
     print("Verified package bytes, staged checksums, consumer locks and notice texts")
 
 
