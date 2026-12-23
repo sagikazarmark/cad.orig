@@ -13,7 +13,10 @@ def check(path):
     first, last = rows[0], rows[-1]
     assert first["phase"] == "start" and last["phase"] == "complete"
     mode = first["mode"]
-    assert first["schema"]==2 and re.fullmatch("[a-f0-9]{64}",first["bundle"])
+    assert first["schema"]==3 and re.fullmatch("[a-f0-9]{64}",first["bundle"])
+    assert first["bundle"]==os.environ.get("BUNDLE",first["bundle"])
+    if "FORCE_GC" in os.environ:
+        assert first["gc"] == (os.environ["FORCE_GC"]!="0")
     assert mode==os.environ.get("QUALIFY",mode)
     if "REVISION" in os.environ:
         assert first["revision"]==os.environ["REVISION"]
@@ -41,37 +44,55 @@ def check(path):
     if mode == "hour":
         assert last["time"] - first["time"] >= 3600000
         assert rows[-2]["elapsed"] >= 3600000
+        assert rows[-2]["time"]-first["time"]>=3600000
+        assert last["time"]-rows[-2]["time"]<5000
         for i, r in enumerate(rows[1:-1]):
             assert r["phase"] == ["moving","idle","churn","idle"][i%4] and r["n"] == i+1
             assert 14990 <= r["time"] - rows[i]["time"] < 30000
+            assert abs(r["elapsed"]-(r["time"]-first["time"]))<2000
             assert r["uploads"]==first["uploads"] and r["created"]==first["created"]
             if r["phase"]=="idle":
                 assert r["draws"] == rows[i]["draws"]
             else:
                 assert r["draws"][0]-rows[i]["draws"][0]>=30
-        for field in ("usedSize","embedderHeapUsedSize","backingStorageSize"):
-            values=[r["heap"][field] for r in rows if r["phase"]=="idle"]
+                assert all(a>b for a,b in zip(r["draws"],rows[i]["draws"]))
+        for field,get in (("usedSize",lambda r:r["heap"]["usedSize"]),
+                          ("embedder",lambda r:r["heap"]["embedderHeapUsedSize"]),
+                          ("backing",lambda r:r["heap"]["backingStorageSize"]),
+                          ("nodes",lambda r:r["dom"]["nodes"]),
+                          ("listeners",lambda r:r["dom"]["jsEventListeners"]),
+                          ("wasm",lambda r:r["wasm"])):
+            values=[get(r) for r in rows if r["phase"]=="idle"]
             early,late=statistics.median(values[:10]),statistics.median(values[-10:])
-            if late>early*1.01:
+            print("hour idle",field,early,late,max(values))
+            if late>early*1.01 or (field in ("nodes","listeners","wasm") and late>early):
                 issues.append(("hour",field,early,late))
     else:
         expected=["start"]+["wheel"]*{"motion":5,"smoke":1,"stress":0}[mode]
         if mode!="motion":
-            for name,count in dict(cancel=10,loss=1,mount=10,resize=10,scene=50,motion=100).items():
+            for name,count in dict(cancel=10,loss=10,mount=10,resize=10,scene=50,motion=100).items():
                 expected += [name]*(2 if mode=="smoke" else count+1)
         assert [r["phase"] for r in rows]==expected+["complete"]
     if mode in ("motion","smoke"):
         wheels = [r for r in rows if r["phase"] == "wheel"]
         assert [r["hz"] for r in wheels] == ([60] if mode == "smoke" else [30,60,120,"irregular","stall"])
-        for r in wheels:
+        for prev,r in zip(rows,wheels):
             rate, events = r["hz"], r["events"]
             times, left, right = r["times"]
             assert not left and not right and r["uploadDelta"] == 0
+            assert r["uploadsBefore"]==r["uploads"]==prev["uploads"]
+            assert len(times)>5 and len(r["baseline"])==3
+            assert all(a<=b for a,b in zip(prev["draws"],r["baseline"]))
+            assert [a-b for a,b in zip(r["draws"],r["baseline"])]==[len(times),0,0]
             assert len(events) == r["n"] == (30 if mode=="smoke" else 900 if rate==120 else 500)
             assert events[0] <= times[0] and times[-1] <= r["time"]
             assert events[-1]<=times[-1] and times[-1]-events[-1]<1000
             if rate=="stall":
                 assert events[180]-events[179]>=200
+            elif rate=="irregular":
+                gaps=[b-a for a,b in zip(events,events[1:])]
+                assert all(abs(statistics.median(gaps[i::4])-expected)<5
+                           for i,expected in enumerate([7,31,20,9]))
             elif type(rate) is int:
                 actual=1000*(len(events)-1)/(events[-1]-events[0])
                 assert abs(actual-rate)/rate<0.1
@@ -83,11 +104,16 @@ def check(path):
                       *[round(v,3) for v in (statistics.median(dt),p95,p99,max(dt))])
                 if mode=="motion" and (len(dt)<300 or (rate==60 and p95>33)):
                     issues.append((rate,kind,"insufficient intervals or p95 miss"))
+                if max(dt)>(400 if rate=="stall" else 150):
+                    issues.append((rate,kind,"unexplained gap",max(dt)))
             print("demand minus submissions",len(events)-len(times))
     if mode in ("stress","smoke"):
         for phase, target in dict(cancel=1000,loss=100,mount=1000,resize=1000,scene=5000,motion=10000).items():
             block = [r for r in rows if r["phase"] == phase]
-            assert [r["n"] for r in block] == ([0,4] if mode=="smoke" else list(range(0,target+1,100)))
+            step=10 if phase=="loss" else 100
+            assert [r["n"] for r in block] == ([0,4] if mode=="smoke" else list(range(0,target+1,step)))
+            if phase!="cancel" and block[-1]["wasm"]>block[0]["wasm"]:
+                issues.append((phase,"capacity increased",block[0]["wasm"],block[-1]["wasm"]))
             for a,b in zip(block,block[1:]):
                 delta = [y-x for x,y in zip(a["draws"],b["draws"])]
                 assert b["delta"] == delta

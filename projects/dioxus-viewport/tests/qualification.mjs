@@ -55,7 +55,7 @@ export async function qualify(page,mode,errors,root){
   for(const name of readdirSync(root,{recursive:true}).sort().filter(n=>/\.(html|js|wasm|css)$/.test(n))){
     hash.update(name).update(readFileSync(`${root}/${name}`));
   }
-  const identity={schema:2,revision:process.env.REVISION??'development',bundle:hash.digest('hex'),
+  const identity={schema:3,revision:process.env.REVISION??'development',bundle:hash.digest('hex'),
     browser:page.context().browser().version(),flags:process.env.CHROME_ARGS??'GL defaults'};
   const watchdog=setTimeout(()=>{console.error('qualification timeout');process.exit(2);},
     {smoke:120000,motion:300000,stress:2400000,hour:3900000}[mode]);
@@ -87,6 +87,7 @@ export async function qualify(page,mode,errors,root){
         q.button('Fit').click();
         await q.frame();await q.frame();await q.frame();
         const uploads=probe.uploads;
+        const baseline=q.draws.slice();
         const c=q.canvases()[0];
         const events=[];
         const delta=hz==='irregular'?[7,31,20,9]:[1000/(hz==='stall'?60:hz)];
@@ -101,7 +102,7 @@ export async function qualify(page,mode,errors,root){
         }
         await q.frame();await q.frame();await q.frame();
         const times=q.times;q.times=null;
-        return {hz,events,times,uploadDelta:probe.uploads-uploads};
+        return {hz,events,times,baseline,uploadsBefore:uploads,uploadDelta:probe.uploads-uploads};
       },{hz,count:full?(hz===120?900:500):30});
       await record('wheel',data.events.length,data);
       assert.equal(data.uploadDelta,0);
@@ -145,9 +146,11 @@ export async function qualify(page,mode,errors,root){
       if(phase==='scene')await page.evaluate(()=>q.button('View tools').click());
       await record(phase,0);
       for(let n=0;n<total;){
-        const count=Math.min(100,total-n);
+        const count=Math.min(phase==='loss'?10:100,total-n);
         const counts=await page.evaluate(async ({phase,count})=>{
           const before=q.draws.slice(),uploads=probe.uploads;
+          const pivot=()=>document.querySelector('#position').textContent;
+          const initial=phase==='scene'?pivot():null;
           if(phase==='cancel'){
             // Hold adapter promises while the real Dioxus mount is removed.
             Object.defineProperty(navigator,'gpu',{configurable:true,value:{
@@ -180,10 +183,14 @@ export async function qualify(page,mode,errors,root){
               document.querySelector('.views').style.width=i%2?'100%':'90%';
               q.button('Studio lighting').click();
               await q.ready(prev);
-              await q.until(()=>q.canvases().every(c=>c.width===Math.round(c.getBoundingClientRect().width*devicePixelRatio)));
+              await q.until(()=>q.canvases().every(c=>{
+                const r=c.getBoundingClientRect();
+                return c.width===Math.round(r.width*devicePixelRatio) && c.height===Math.round(r.height*devicePixelRatio);
+              }));
             }else if(phase==='scene'){
               q.button(i%2?'Undo move':'Move +1 mm X').click();
               await q.ready(prev);
+              if((pivot()===initial)!==Boolean(i%2))throw Error('wrong pivot after placement or undo');
             }else{
               const c=old[0];
               if(i%3)c.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:i%2?'ArrowLeft':'ArrowRight',shiftKey:i%4===0}));

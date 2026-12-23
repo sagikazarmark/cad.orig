@@ -27,6 +27,10 @@ for package in data["packages"]:
                 file.startswith(("src/", "tests/", "examples/")) and file.endswith((".rs", ".wgsl", ".vert"))
             ), file
             text = archive.extractfile(item).read().decode()
+            assert file not in files
+            if file not in {"Cargo.lock","Cargo.toml",".cargo_vcs_info.json"}:
+                src=Path(package["manifest_path"]).parent/file.removesuffix(".orig")
+                assert text.encode()==src.read_bytes(),file
             assert "dioxus-viewport-three-d" not in text, file
             if file == "Cargo.toml":
                 manifest = tomllib.loads(text)

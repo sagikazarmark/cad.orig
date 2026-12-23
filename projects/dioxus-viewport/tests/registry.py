@@ -120,6 +120,12 @@ for mode in ["triangle", "linked"]:
         cargo("generate-lockfile")
         for src in (root/"demo/src").iterdir():
             shutil.copyfile(src, client/"src"/src.name)
+    packages=tomllib.loads((client/"Cargo.lock").read_text())["package"]
+    for name in names:
+        entry,=[p for p in packages if p["name"]==name]
+        assert entry["source"].startswith("registry+")
+        assert entry["checksum"]==hashlib.sha256((pkg/f"{name}-0.1.0.crate").read_bytes()).hexdigest()
+    assert not any("three-d" in p["name"] for p in packages)
     cargo("build", "--locked", "--release", "--target", wasm)
     public = stage / mode
     subprocess.run(["wasm-bindgen", "--target", "web", "--out-dir", public,
