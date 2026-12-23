@@ -29,7 +29,13 @@ try {
     console.log(key,await page.evaluate(()=>document.activeElement.value));
   }
   await panel.evaluate(el=>{el.style.height='96px';});
-  await page.waitForFunction(()=>document.querySelector('.cad-viewport button[title^="Width "]')?.parentElement.clientHeight===72);
+  // CSS layout is synchronous. The projection changes on a later submitted frame.
+  await page.waitForFunction(()=>{
+    const list=document.querySelector('.cad-viewport button[title^="Width "]')?.parentElement;
+    const panel=list?.closest('.cad-viewport');
+    return list?.clientHeight===72 && list.scrollHeight>72 &&
+      panel.querySelector('canvas').height===96 && !panel.querySelector('line[stroke-dasharray="3 3"]');
+  });
   const list=labels.first().locator('..');
   assert.equal(await panel.locator('line[stroke-dasharray="3 3"]').count(),0);
   const draws=()=>panel.evaluate(el=>JSON.parse(el.closest('[data-frame]').dataset.frame).draws);
