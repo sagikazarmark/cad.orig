@@ -88,7 +88,7 @@ fn app() -> Element {
     let mut grid = use_signal(|| None::<Plane>);
     let mut tools = use_signal(|| false);
     let mut perspective = use_signal(|| false);
-    let mut hover = use_signal(|| None::<Hit>);
+    let mut hover = use_signal(|| None::<(usize, Hit)>);
     let mut anchor = use_signal(|| None::<[f64; 3]>);
     let mut undo = use_signal(|| None::<Geometry>);
     let mut isolate = use_signal(|| false);
@@ -104,14 +104,31 @@ fn app() -> Element {
         ))
     });
     let mut views = PRESETS.map(|orientation| use_signal(|| Pose::oriented(orientation)));
-    // Callback::new owns its allocation until the app unmounts. Reuse one
-    // handler across views and scene updates, even when tools are hidden.
-    let report_hover = use_callback(move |value| hover.set(value));
+    let mut clear_hover = move |i: usize| {
+        if hover
+            .peek()
+            .as_ref()
+            .is_some_and(|(source, _)| *source == i)
+        {
+            hover.set(None);
+        }
+    };
+    // Keep a fixed hook per view. Callback::new in the render loop would
+    // accumulate scope-owned entries until the entire app unmounts.
+    let report_hover = [0, 1, 2].map(|i| {
+        use_effect(move || {
+            if tools() {
+                let _ = views[i].read();
+                clear_hover(i);
+            }
+        });
+        use_callback(move |value: Option<Hit>| match value {
+            Some(hit) => hover.set(Some((i, hit))),
+            None => clear_hover(i),
+        })
+    });
     use_effect(move || {
         if tools() {
-            for view in views {
-                let _ = view.read();
-            }
             let _ = mesh.read();
             let _ = (perspective(), epoch(), isolate(), comparing());
             if hover.peek().is_some() {
@@ -258,7 +275,7 @@ fn app() -> Element {
                         },{format!("Pick at pivot {}",b.instance.0+1)}}
                     }
                     span { class:"hover-readout",
-                        if let Some(h)=hover() { {format!("Hover: copy {} · face {}",h.instance.0+1,h.face.0)} }
+                        if let Some((_,h))=hover() { {format!("Hover: copy {} · face {}",h.instance.0+1,h.face.0)} }
                     }
                 }
             }
@@ -267,12 +284,14 @@ fn app() -> Element {
                 for (i, label) in ["Orbit", "Top", "Front"].into_iter().enumerate() {
                     section { key: "{epoch}-{i}",
                         // A resize changes framing without writing a camera pose.
-                        onresize: move |_| if hover.peek().is_some() { hover.set(None); },
+                        onresize: move |_| clear_hover(i),
                         Viewport {
                             label:label.to_owned(),
+                            orientation:PRESETS[i],
                             projection:if perspective(){Projection::Perspective}else{Projection::Orthographic},
                             grid:if tools(){grid()}else{None},
-                            onhover:tools().then_some(report_hover),
+                            onhover:tools().then_some(report_hover[i]),
+                            onerror:move |_|clear_hover(i),
                             dimensions:if tools() && !busy {
                                 anchor().zip(selection()).and_then(|(p,h)|Dimension::estimate(0,[p,h.position.map(f64::from)])).into_iter().collect()
                             }else{vec![]},

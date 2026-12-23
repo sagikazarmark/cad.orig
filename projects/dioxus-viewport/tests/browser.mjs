@@ -237,6 +237,21 @@ try {
     });
     await first.focus();
     await acquireHover();
+    assert.equal(await hoverLabel.innerText(),`Hover: ${selected.toLowerCase()}`);
+    for(const i of [1,2]){
+      const axes=()=>page.locator('section').nth(i).locator('line[x1="50"][y1="50"]')
+        .evaluateAll(lines=>lines.map(l=>[l.getAttribute('x2'),l.getAttribute('y2')]));
+      const originalAxes=await axes();
+      assert.equal(originalAxes.length,3);
+      await canvas.nth(i).press('ArrowRight');
+      await settleHover();
+      assert.notDeepEqual(await axes(),originalAxes);
+      assert.equal(await hoverLabel.count(),1,'another camera cleared an unrelated hover');
+      await canvas.nth(i).press('Home');
+      await settleHover();
+      assert.deepEqual(await axes(),originalAxes,'Home changed the view preset');
+    }
+    await first.focus();
     await page.keyboard.press('Shift+ArrowLeft');
     await hoverLabel.waitFor({state:'detached'});
     await page.keyboard.press('Home');
@@ -324,12 +339,22 @@ try {
       c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(),gpu);
     const lost=page.getByRole('alert').filter({hasText:/(context|device) lost/i});
     const previous=await canvas.first().elementHandle();
+    await activate('View tools');
+    await acquireHover();
     await lose();
     await lost.waitFor();
-    await button('Retry viewport').click();
+    await hoverLabel.waitFor({state:'detached'});
+    await activate('Retry viewport');
     await previous.waitForElementState('hidden');
     await previous.dispose();
     await ready();
+    await acquireHover();
+    await activate('Remount');
+    await hoverLabel.waitFor({state:'detached'});
+    await ready();
+    await acquireHover();
+    await button('View tools').click();
+    await settleHover();
     const oldPivot=await startEdit();
     await lose();
     await lost.waitFor();
