@@ -41,10 +41,14 @@ def compare_series(label, field, values, issues):
     initial = min(early,values[0])
     limit = initial if field in ("nodes","jsEventListeners","wasm") else initial*1.01
     onset = recurring_growth(values)
+    if onset is None and values[-1]<values[-2]:
+        # A ten-batch phase can have fewer than ten observations after a
+        # warm-up drop. Check for a staircase up to the final collection.
+        onset = recurring_growth(values[:-1])
     if max(late,values[-1]) > limit or max(values)>2*initial:
         issues.append((label,field,"growth or peak",early,late,values[-1],max(values)))
     elif onset is not None:
-        issues.append((label,field,"recurring growth","suffix",onset,values[onset],values[-1]))
+        issues.append((label,field,"recurring growth","suffix",onset,values[onset],max(values[onset:]),values[-1]))
     # Flag a rebound above two consecutive lower checkpoints even if the
     # initial warm-up was higher. Report the first such transition only.
     low = max(values[:2])

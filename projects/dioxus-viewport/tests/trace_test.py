@@ -192,6 +192,23 @@ class TraceTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit,"restore.*recurring growth"):
             validate(rows)
 
+    def test_short_phase_collection(self):
+        for phase in ("cancel","loss","mount","resize"):
+            for step,offsets in ((4096,[0,1,1,1,2,2,2,3,3,0]),
+                                 (1024,[9,0,1,2,3,4,5,6,7,0]),
+                                 (100,[0,1,2,3,4,5,4,6,7,0]),
+                                 (100,[0,0,0,0,0,1,1,1,1,0]),
+                                 (0,[0]*10)):
+                rows=fixture("stress")
+                cohort=[r for r in rows if r["phase"]==phase and r["n"]]
+                for r,delta in zip(cohort,offsets,strict=True):
+                    r["heap"]["usedSize"]+=step*delta
+                if max(offsets)>1:
+                    with self.assertRaisesRegex(SystemExit,phase+"[^)]*recurring growth"):
+                        validate(rows)
+                else:
+                    validate(rows)
+
     def motion_rows(self):
         rows=fixture("stress")
         rows=rows[:1]+rows[-1:]
