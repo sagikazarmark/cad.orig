@@ -13,6 +13,7 @@ import zipfile
 
 from orbit646 import compare as compare_orbit
 import memory646
+import history646
 
 RELEASE = 27
 REVISION = "1bd0a963286da67bb9b18b9eebfc40f5e483b0e6"
@@ -282,6 +283,25 @@ def check_callbacks(files, version):
     assert (a[0],b[0])==("0","1") and a[1:]==b[1:] and len(a)==6
 
 
+def check_inventory(files):
+    original=json.loads(files["notices/inventory.json"])
+    locked=json.loads(files["logs/r27-inventory.json"])
+    fresh=json.loads(files["logs/r27-fresh-inventory.json"])
+    assert original==locked and len(locked)==392 and len(fresh)==393
+    for records in (locked,fresh):
+        assert sum(not row["texts"] for row in records)==54
+        texts={sha for row in records for sha in row["texts"].values()}
+        assert len(texts)==233 and all(digest(files["notices/"+sha])==sha for sha in texts)
+    def packages(data):
+        return {(row["name"],row["version"]) for row in tomllib.loads(data.decode())["package"]}
+    for old,new in (("Cargo.lock","fresh27"),("demo/Cargo.lock","demo")):
+        before=packages(files["project/"+old])
+        after=packages(files[f"logs/r27-fresh-{new}.lock"])
+        assert before-after=={("tokio","1.54.2"),("toml_edit","0.25.21+spec-1.1.0")}
+        assert after-before=={("tokio","1.55.0"),("toml_edit","0.25.22+spec-1.1.0"),
+                              ("windows-link","0.101.0")}
+
+
 def check_diagnostics(files):
     """Keep control results separate from the decision to release."""
     prefix=f"logs/r{RELEASE}-"
@@ -474,6 +494,7 @@ def check(files):
             check_callbacks(files,version)
             corrected=updated
         if version==27:
+            check_inventory(files)
             assert digest(files[source])=="a8f47df63a3bc0f502745846bf4cecdd65b1ac211e01f7ee45d781dbea2ce04e"
             assert {p for p in updated if updated[p]!=corrected[p]}=={
                 "crates/dioxus-viewport/src/web.rs","demo/src/compare.rs","tests/browser.mjs"}
@@ -490,6 +511,7 @@ def check(files):
             archives.update(check_packages(files,updated,version,prefix))
             assert f"timed{version}/identity" in files and f"paired{version}/runs" in files
             check_diagnostics(files)
+            history646.check(files.__getitem__,version)
     for version in (7,10,11):
         for client in ("linked","triangle"):
             lock=f"logs/r{version}-{client}.lock"
