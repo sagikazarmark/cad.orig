@@ -50,7 +50,7 @@ try{
     assert.equal(await marks.count(),2);
     console.log('marker clipping and restoration passed');
   }
-  if(mode==='all'||mode==='pinch'){
+  if(mode==='all'||mode==='pinch'||mode==='resize'){
     const cdp=await page.context().newCDPSession(page);
     const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
     await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
@@ -75,6 +75,22 @@ try{
       assert.deepEqual(after.slice(0,2),before.slice(0,2));
       assert(Math.abs(after[2]-before[2]-Math.log((b.x-a.x)/(b.x-20-a.x)))<1e-4);
       console.log('linked pinch',key,before,after);
+    }
+    if(mode!=='pinch'){
+      a.y+=40;b.y+=40;
+      await touch('touchMove',[a,b]);await settle();
+      const before=await pose();
+      assert(before[4]>.05);
+      await first.evaluate(c=>c.closest('section').style.height='180px');
+      await settle();
+      const resized=await first.boundingBox();
+      assert(resized.height<rect.height*.75);
+      b.x+=12;
+      await touch('touchMove',[a,b]);await settle();
+      const after=await pose();
+      assert(after[2]>before[2]);
+      assert(Math.abs(after[4]-before[4])<1e-5,`pinch after resize: ${before} -> ${after}`);
+      console.log('pinch after resize',rect.height,resized.height,before,after);
     }
     await touch('touchCancel',[]);
     await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
@@ -296,7 +312,7 @@ try{
   }
   if(!['all','selection'].includes(mode)){
     if(['duplicate','missing'].includes(mode))throw Error('missed injected fault');
-    assert(['begin','move','restart','frames','failure','dimension','identity','markers','pinch'].includes(mode));
+    assert(['begin','move','restart','frames','failure','dimension','identity','markers','pinch','resize'].includes(mode));
     assert.deepEqual(errors,[]);
   }else{
     await page.evaluate(()=>{

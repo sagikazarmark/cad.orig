@@ -156,15 +156,17 @@ impl Surface {
 struct Pinch {
     base: Pose,
     applied: Pose,
+    size: [f32; 2],
     sum: [f32; 2],
     span: f32,
 }
 
 impl Pinch {
-    fn new(pose: Pose, x: f32, y: f32, sx: f32, sy: f32) -> Self {
+    fn new(pose: Pose, size: [f32; 2], x: f32, y: f32, sx: f32, sy: f32) -> Self {
         Self {
             base: pose,
             applied: pose,
+            size,
             sum: [x + sx, y + sy],
             span: (x - sx).hypot(y - sy),
         }
@@ -207,7 +209,9 @@ impl Drag {
             && self.canvas.has_pointer_capture(id)
         {
             let (x, y) = (ev.client_x() as f32, ev.client_y() as f32);
-            self.pinch = Some(Pinch::new(pose, self.x, self.y, x, y));
+            let rect = self.canvas.get_bounding_client_rect();
+            let size = [rect.width() as f32, rect.height() as f32];
+            self.pinch = Some(Pinch::new(pose, size, self.x, self.y, x, y));
             self.second = Some((id, x, y));
             self.distance = 4.;
         }
@@ -225,10 +229,11 @@ impl Drag {
             let Some(pinch) = &mut self.pinch else {
                 return;
             };
-            // A linked view or the host can move/reset the camera during
-            // capture. Start from that pose and the previous contact pair.
-            if pinch.applied != *pose {
-                *pinch = Pinch::new(*pose, self.x, self.y, *sx, *sy);
+            // Preserve motion already applied at the old size or before
+            // a linked camera edit. Only the next contact delta is new.
+            let size = [rect.width() as f32, h];
+            if pinch.applied != *pose || pinch.size != size {
+                *pinch = Pinch::new(*pose, size, self.x, self.y, *sx, *sy);
             }
             if *id == ev.pointer_id() {
                 (*sx, *sy) = (x, y);
