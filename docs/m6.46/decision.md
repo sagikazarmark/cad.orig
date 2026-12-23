@@ -13,14 +13,55 @@ See [post-freeze work](#post-freeze-fixes-and-matched-controls) for the
 viewer and checker revisions. Current candidate:
 `1bd0a963286da67bb9b18b9eebfc40f5e483b0e6`, project tree
 `aaa7e75499ac0125dc935e4a1b60276c300f1c2e`, crate tree
-`ddeb08b67f8f90af8bf71b887ce14a6784961bfd`. Its facade requires new
-packages and qualification. The results below retain their original scope.
+`ddeb08b67f8f90af8bf71b887ce14a6784961bfd`. The private packages are
+in `out/m6.46-1bd0a96/`. The results below retain their original scope.
 The [ledger](ledger.md) records owners, reproducible findings and remaining
 gates. The [runbook](runbook.md) distinguishes collection from acceptance.
 The [consumer README](../../projects/dioxus-viewport/README.md) and
 [release rehearsal](../../projects/dioxus-viewport/RELEASE.md) live in the
 independent workspace. All work was local. No extraction, upstream filing,
 publication, tag, deployment, or change of Studio's dependency paths.
+
+## Corrected candidate · `1bd0a96`
+
+The clean build and install ran from 06:56:37 to 07:09:23 UTC.
+All 19 positive stages passed. Six controls failed at the intended
+condition: missing and duplicate callbacks at step six, two earlier
+backends with the wrong yaw, a split linked camera on step one and
+hover retained at capture. This explains the overall nonzero status.
+The checkout disk filled while the terminal was saving output. The
+separate run receipts, all stage logs and binaries were on the RAM
+filesystem. Source and asset checks passed again after installation.
+
+* Rust 1.100.1 passed formatting, Clippy, native tests, docs, all 32
+  feature/target combinations including expected diagnostics, examples,
+  builds and dependency boundaries. The checker passed 18 tests. Two
+  explicit Vulkan tests passed on NVIDIA RTX 3060, driver 595.112.07.
+  At overlap the front selection produced 16,748 orange pixels and
+  the rear selection zero.
+* Chromium 157.0.8103.78 passed WebGL2 on NVIDIA via ANGLE, software
+  WebGPU on Google SwiftShader, the experimental three-d tour, DPR 1.75
+  and 2, all nine touch-routing cases, linked controls, hover and smoke.
+  The full two-view test passed both leader orders, synchronous blur
+  and final-owner cancellation. The seven Compare presets met the
+  submission, target and crop checks in these tours. A blank attended
+  card was rejected. Physical presentation remains unverified.
+* Release WASM: 2,566,659 bytes, 970,670 gzip, SHA-256
+  `51dbfbb98d68e82048f3c661bc06538d9e2102d562ac8c3f849921dcb37c779c`.
+  Automated bundle identity:
+  `aa70fabb35be0ac4227c1c5ca4f72c30a18447b2f1617b668e7a50ccf93fb45b`.
+  Attended manifest:
+  `558fd97e8f921a457e16cf1f0377e8786cf91c8c1617cb95c1bd59707f6ee184`.
+* The private facade `dioxus-viewport-0.1.0.crate` is 52,005 bytes,
+  SHA-256 `ec5adb7d38c22cdb29a146f92b31cf6d748094e136de919a02acf143cf269af6`.
+  Core and wgpu are byte-identical to the two originals listed below.
+  All three dry runs aborted before upload. The local-registry rehearsal
+  rejected the missing facade, rechecked the old lock, then resolved,
+  built, rendered and reloaded the default triangle and linked viewer
+  from version-only dependencies. Both 380-entry locks matched the
+  originals after changing only the facade checksum. The archive, staged
+  index and retained bytes matched. Verify with `sha256sum -c packages.sha256`
+  from the private output directory. Public publication remains blocked.
 
 ## What was verified on the original candidate
 
