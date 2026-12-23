@@ -112,3 +112,36 @@ The stress reviewer reproduced all five heap alerts and held qualification.
 |FI2,4,5|Packaging P04/P05|`cb68254` separates the default-only triangle lock from the linked app with STL and glam. Preserve independent byte comparison and fresh unconstrained sibling check.|
 |FE1,2,3|QA L01–05|`cb68254` bounds the otherwise growing benchmark timestamp array and records its length. Earlier traces remain diagnostic. JS attribution and controls still open.|
 |FE4,5,6,7|QA B01/B02 L01–06|`cb68254` adds trace identity, schema, watchdog, total and phase validation, canvas visibility transitions and rate checks. Presentation, terminal event identity, full workload matrix and negative controls remain gates.|
+
+## Subsequent independent reviews · 23 December 2026
+
+`2` = `5cf4ce8`, `3` = `962e35d`, `4` = `f5f7d8c`, `5` = `d8110d4`,
+`6` = `babd612`. C, I and E here identify the code, clean installation
+and stress/evidence reports respectively. For example `3C1` means finding
+1 in `reviews/code-962e35d.md`. The reports retain their original severities,
+scope and reproduction details. Each review used separate scratch space.
+The code and stress reviewers reviewed collection and synthetic controls
+before the final timed runs. Their holds remain in force.
+
+|IDs|Owner / gate|Disposition and verification|
+|---|---|---|
+|2C1,2|Input C04, host C02|`fc0c616`: floor both pinch spans at one CSS pixel. Separate wheel scrolling from canvas zoom and remove leaders when the list overflows. `dimensions646.mjs` waits for the submitted size (`a93e3bf`); the initial synchronous CSS assertion raced rendering.|
+|2C3,4; 2E3–6|QA B01/L01–05|`962e35d`: demand baselines and cumulative counters, ten batches of loss, elapsed hour and idle comparisons. Replaced the development smoke identity. Subsequent synthetic controls found additional holes below.|
+|2C5,6|Web C05/C09|`fc0c616`: document connected WebGPU monitoring requirements, exercise locked Begin. Physical loss and callback replacement during capture remain open.|
+|2I2–5; 3I2–4|Packaging P04/P05|Offline installs passed. `962e35d` checks archive bytes and consumer checksums; `31f56f0` requires Cargo to name the absent facade exactly. Source cache, environment and registry freshness limitations remain.|
+|3C1|Web C05|High. `31f56f0` cancels a placement if the canvas origin changes. Reproduce in the browser tour by shifting the captured Z handle's parent 30 CSS px before release. Pivot must remain unchanged.|
+|3C2; 4C3|Input C04|`31f56f0`, `f5f7d8c`: second contacts on SVG handles use the canvas capture path. `touch646.mjs` covers canvas, translation and rotation handles, independent finger motion and cancellation. Two contacts still reported after reducing the move list; physical lift order remains OPEN.|
+|3C3; 3E3|QA B01|High. `31f56f0` preserves child failures in aggregate exit and hashes the reference and native examples. Stub timeout 124 produces exit 1 even with a valid trace.|
+|3C4; 3E4,5; 4C2; 4E4,5|QA B01/L05|`31f56f0`, `d8110d4`: bound first response and stall schedule, reconcile context and upload deltas and check backing, embedder and terminal growth. `babd612` verifies initial uploads, strictly increasing timestamps and terminal draws. See `logs/r6-negatives` and `synthetic/results.txt`.|
+|4C1; 5C1|Web C05/T02|`d8110d4` requires the same rendered camera and canvas origin on release. `babd612` rejects selection if the live press size differs from the frame. Browser regressions translate after pressing and restore scale after a scaled press. Separate callback-count and camera-change controls remain open.|
+|4I1–3; 5I; 6I1–3|Packaging P05|PASS for local archive inspection and fresh-lock wasm type checks. Final reviewer matched 35 originals, 41 total members, no extra experimental dependency. Reviewer used local patches for a supplementary unpacked client. Our separate `just rehearse` exercised actual version-only resolution and renders without patches.|
+|5C2; 5E3,4,6|QA B01/L01–05|`babd612`: schema 4 checks sentinels, activity, types, first-batch and completion changes, terminal idle, 27 initial buffer calls, per-wheel setup/submission bounds. Holds include possible warmup.|
+|5C3; 6C3|Demo C02/D01|`babd612` removes the idle hover callback when tools are closed. **OPEN low:** with tools open hover a face, keep the pointer still and Shift+Arrow away. A previous hover may remain until pointer motion. Clear or recompute on camera change, add stationary-pointer and reopen checks before demo approval. Studio has no hover subscriber.|
+|6C1,2; 6E3,4|QA B01/L03/L05|High retention risk. `c54e3e5` adds mandatory parent checks for all three churn views, first idle, first churn, whole-run growth, spikes, activity fraction and implausible batches. `logs/r6-supplement` reproduces both clean cases and flags all eleven mutations, including 1/60 secondary responses. The isolated checker alone still accepts these; integrate checks and rerun before independent qualification. Moving windows include restoration submissions.|
+|2E1,2,7; 3E1,2,6; 4E1–3,6,7; 5E1,2,5,7; 6E1,2,5|QA R01/B02/H01|Supervised collection only. Preserve revision, SHA-256, ordered statuses, actual adapter and sample counts. Compiler, runtime and manual checks complement reviewer scope. Browser flags do not prove a software adapter. Physical presentation and retained object ownership cannot be inferred.|
+
+Six baseline reports plus six successive sets of three are retained. The
+final three independently inspected the frozen revision. No edits to that
+component tree followed the freeze. Later parent scripts and documentation
+support evidence collection and review. Changing the component invalidates
+the current freeze and requires new installation, code and evidence reviews.
