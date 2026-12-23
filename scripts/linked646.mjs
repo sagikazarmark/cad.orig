@@ -11,14 +11,16 @@ try{
   const orbit=canvases.first();
   await page.evaluate(()=>{
     const proto=WebGL2RenderingContext.prototype;
-    const draw=proto.drawElementsInstanced;
     window.draws=[0,0,0];
-    proto.drawElementsInstanced=function(...args){
-      const ret=draw.apply(this,args);
-      const i=[...document.querySelectorAll('canvas')].indexOf(this.canvas);
-      if(i>=0)window.draws[i]++;
-      return ret;
-    };
+    for(const name of ['drawElements','drawElementsInstanced']){
+      const draw=proto[name];
+      proto[name]=function(...args){
+        const ret=draw.apply(this,args);
+        const i=[...document.querySelectorAll('canvas')].indexOf(this.canvas);
+        if(i>=0)window.draws[i]++;
+        return ret;
+      };
+    }
   });
   const axes=()=>page.locator('section').first().locator('line[x1="50"][y1="50"]')
     .evaluateAll(lines=>lines.map(l=>[l.getAttribute('x2'),l.getAttribute('y2')]));

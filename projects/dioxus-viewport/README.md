@@ -90,7 +90,9 @@ and sharp creases. Enable `stl` for `Mesh::binary_stl`.
   labels the distance between two mesh hits as approximate. Only editable
   labels with `ondimension` accept clicks, forwarding the host's ID. Validate
   the model revision before editing. Subscribe to `onhover` only if needed:
-  it performs synchronous picking. Clear hover and anchors on replacement.
+  it performs synchronous picking. A pending frame, an unusable pick or a
+  change in display scale can report `None`. In a linked host, clear only
+  the readout from that source. Clear hover and anchors on replacement.
 - For isolation build a separate scene of the retained bodies. Optional
   `ghost` draws up to 4096 explicit feature edges from visible context
   bodies as a dashed x-ray overlay. It cannot affect bounds, picking, depth,

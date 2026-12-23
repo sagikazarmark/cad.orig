@@ -250,6 +250,7 @@ try {
       await canvas.nth(i).press('Home');
       await settleHover();
       assert.deepEqual(await axes(),originalAxes,'Home changed the view preset');
+      assert.equal(await hoverLabel.count(),1,'unrelated Home cleared hover');
     }
     await first.focus();
     await page.keyboard.press('Shift+ArrowLeft');
@@ -274,6 +275,62 @@ try {
     await page.waitForFunction(w=>document.querySelector('canvas').width===w,fullWidth);
     await hoverLabel.waitFor({state:'detached'});
     await acquireHover();
+    if(!gpu&&backend==='wgpu'){
+      const background=async hold=>first.evaluate(async(c,hold)=>{
+        const raf=window.requestAnimationFrame.bind(window);
+        const queue=[];
+        const proto=WebGL2RenderingContext.prototype;
+        const originals=['drawElements','drawElementsInstanced'].map(name=>[name,proto[name]]);
+        let draws=0;
+        for(const [name,draw] of originals)proto[name]=function(...args){
+          if(this.canvas===c)draws++;
+          return draw.apply(this,args);
+        };
+        try{
+          if(hold){
+            window.requestAnimationFrame=f=>queue.push(f);
+            [...document.querySelectorAll('button')].find(b=>b.textContent==='Edges').click();
+            for(let i=0;i<6&&!queue.length;i++)await new Promise(raf);
+            if(!queue.length||draws)throw Error('failed to hold edge draw');
+          }
+          const b=c.getBoundingClientRect();
+          c.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',
+            clientX:b.left+4,clientY:b.top+4}));
+          window.requestAnimationFrame=raf;
+          queue.forEach(f=>raf(f));
+          for(let i=0;i<5;i++)await new Promise(raf);
+          if(hold&&!draws)throw Error('missing Orbit submission on release');
+        }finally{
+          window.requestAnimationFrame=raf;
+          for(const [name,draw] of originals)proto[name]=draw;
+        }
+      },hold);
+      for(const hold of [false,true]){
+        await background(hold);
+        assert.equal(await hoverLabel.count(),0,`background hover, pending=${hold}`);
+        await acquireHover();
+      }
+      const cdp=await page.context().newCDPSession(page);
+      const {width,height}=page.viewportSize();
+      const framing=()=>first.evaluate(c=>{
+        const b=c.getBoundingClientRect();
+        return {css:[b.width,b.height],w:c.width,h:c.height,dpr:devicePixelRatio};
+      });
+      const initial=await framing();
+      for(const deviceScaleFactor of [1.75,initial.dpr]){
+        const before=await framing();
+        await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,mobile:false,deviceScaleFactor});
+        await page.waitForFunction(w=>document.querySelector('canvas').width!==w,before.w);
+        await settleHover();
+        const after=await framing();
+        assert.deepEqual(before.css,after.css);
+        assert.equal(after.dpr,deviceScaleFactor);
+        assert.notEqual(before.w*after.h,after.w*before.h);
+        assert.equal(await hoverLabel.count(),0,'stale hover after display scale change');
+        await acquireHover();
+      }
+      await cdp.detach();
+    }
     const directions=page.getByRole('combobox');
     for(let i=0;i<26;i++){
       await directions.selectOption(String(i));

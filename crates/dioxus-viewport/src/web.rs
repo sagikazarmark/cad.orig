@@ -64,6 +64,19 @@ fn now() -> f64 {
 }
 
 impl Surface {
+    fn hover(&self, ev: &Pointer, drawn: Screen) -> Option<Hit> {
+        let rect = self.canvas.get_bounding_client_rect();
+        if drawn.size != [rect.width(), rect.height()] {
+            return None;
+        }
+        let [x, y] = pointer(ev, &rect);
+        self.geometry.as_ref()?.0.pick(
+            &drawn.camera,
+            (x / rect.width()) as f32,
+            (y / rect.height()) as f32,
+        )
+    }
+
     fn render(
         &mut self,
         mesh: Geometry,
@@ -349,6 +362,8 @@ pub fn Viewport(
     #[props(default)]
     locked: bool,
     onselect: Option<EventHandler<Option<Hit>>>,
+    /// Also reports `None` when a pending frame prevents a pick or the
+    /// display scale changes. In a linked host, clear only this view's hit.
     onhover: Option<EventHandler<Option<Hit>>>,
     onerror: Option<EventHandler<String>>,
     onready: Option<EventHandler<String>>,
@@ -382,8 +397,8 @@ pub fn Viewport(
     } else {
         appearance
     };
-    let mut callbacks = use_signal(|| (onready, onframe, onerror));
-    callbacks.set((onready, onframe, onerror));
+    let mut callbacks = use_signal(|| (onready, onframe, onerror, onhover));
+    callbacks.set((onready, onframe, onerror, onhover));
     let mut stop = move || {
         drag.set(None);
         cancel(active);
@@ -444,7 +459,13 @@ pub fn Viewport(
         let query = format!("(resolution: {}dppx)", window.device_pixel_ratio());
         if let Ok(Some(media)) = window.match_media(&query) {
             watcher.set(Some(EventListener::new(&media, "change", move |_| {
-                dpi_change += 1
+                // Rounding backing dimensions can change the camera aspect
+                // even when the CSS box and the pointer haven't moved.
+                dpi_change += 1;
+                let report = callbacks.peek().3;
+                if let Some(report) = report {
+                    report.call(None);
+                }
             })));
         }
     });
@@ -702,13 +723,15 @@ pub fn Viewport(
                         let mut next=*pose.peek();
                         d.move_to(&ev,&mut next);
                         if *pose.peek()!=next {pose.set(next);}
-                    } else if let Some(report)=onhover && !inspection_only && appearance.clip_z.is_none()
-                        && let Some(drawn)=drawn && let Some(s)=&*surface.peek() && let Some(g)=&s.geometry {
-                        let rect=s.canvas.get_bounding_client_rect();
-                        let [x,y]=pointer(&ev,&rect);
-                        if drawn.size==[rect.width(),rect.height()] && latest.peek().is_none() {
-                            report.call(g.0.pick(&drawn.camera,(x/rect.width()) as f32,(y/rect.height()) as f32));
-                        }
+                    } else if let Some(report)=onhover {
+                        // This may be the last move. Never leave the previous
+                        // hit visible if the submitted frame cannot be used.
+                        let hit = if !inspection_only && appearance.clip_z.is_none()
+                            && latest.peek().is_none() && let Some(drawn)=drawn
+                            && *screen.peek()==Some(drawn) {
+                            surface.peek().as_ref().and_then(|s|s.hover(&ev,drawn))
+                        } else { None };
+                        report.call(hit);
                     }
                 },
                 onpointerleave:move |_|if let Some(report)=onhover {report.call(None);},
