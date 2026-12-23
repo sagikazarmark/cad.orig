@@ -147,7 +147,7 @@ and printed SHA-256 values against those archives.
 ## Revised facade
 
 Repeat the clean export, packaging and serial work in new directories
-with revision `7892d1d03921ee300ee37aabd3f2df538e2afa86`. Use fresh
+with revision `a8fb34cf2ece188ba968680a22e7c026d62c7654`. Use fresh
 package targets. Keep the new archives separate even though the version
 number is still 0.1.0. Compare with the original client locks: the
 facade checksum must change. The two other archives should be identical.
@@ -161,11 +161,11 @@ can share that build. Run `just test-traces`, repeat `tests/registry.py`
 with `VIEWPORT_ARCHIVES` and the matching target, and recheck all six
 traces, leaving the measured viewer's identity in place.
 
-Use the parent scripts at `7892d1d` or later. Run the callback fixture
+Use the parent scripts at `a8fb34c` or later. Run the callback fixture
 from the parent checkout before timings:
 
 ```sh
-rev=7892d1d03921ee300ee37aabd3f2df538e2afa86
+rev=a8fb34cf2ece188ba968680a22e7c026d62c7654
 bash scripts/reentry646.sh "$rev" "$run/reentry"
 ```
 
@@ -188,14 +188,14 @@ Unset `HEADED`, `DPR`, `CHROME_ARGS`, `WEBGPU`, `QUALIFY` and `TRACE`
 before the headless orbit runs. Run the reference first, then wgpu, with
 `timeout 180 node tests/browser.mjs demo/target/three-d/public three-d measure`
 and `timeout 180 node tests/browser.mjs demo/dist/public wgpu measure`.
-Save both streams in `logs/r24-reverse-{reference,wgpu}` and start/end
-receipts in `logs/r24-runs` using the `sequence646.sh` format with stages
-`r24-reverse-reference` and `r24-reverse-wgpu`. Use `timed24/` for the
+Save both streams in `logs/r25-reverse-{reference,wgpu}` and start/end
+receipts in `logs/r25-runs` using the `sequence646.sh` format with stages
+`r25-reverse-reference` and `r25-reverse-wgpu`. Use `timed25/` for the
 forward sequence. From the parent checkout run:
 
 ```sh
-python3 -B scripts/orbit646.py "$run" 24
-python3 -B scripts/orbit_test646.py "$run" 24
+python3 -B scripts/orbit646.py "$run" 25
+python3 -B scripts/orbit_test646.py "$run" 25
 ```
 
 The first exit code includes timing holds. The second command checks
@@ -214,8 +214,8 @@ restore. It keeps only weak references. A call to delete an object
 does not establish the time that the driver released its storage.
 
 Store the resource, owner and visibility JSONL files as
-`logs/r24-{resources,owners,visibility}.jsonl` under the run directory.
-After the standalone checker, run `python3 -B scripts/memory646.py "$run" 24`.
+`logs/r25-{resources,owners,visibility}.jsonl` under the run directory.
+After the standalone checker, run `python3 -B scripts/memory646.py "$run" 25`.
 This compares restore, motion and churn observations against the preceding
 phase and compares idle samples with the same preceding activity. It
 flags recurring increases, retained counts and differences in outstanding

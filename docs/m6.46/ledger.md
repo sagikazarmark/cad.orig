@@ -244,10 +244,11 @@ Only `tests/trace.py` and `tests/trace_test.py` changed between them.
 
 `16` = `737cc35`, `17` = `5cc5be3`, `18` = `5fd64c4`, `19` = `2e7d443`,
 `20` = `05d349e`, `21` = `ac82c0d`, `22` = `4908db3`, `23` = `ac64bc6`,
-`24` = `7892d1d`. Each numbered
-revision changes the shipping facade. Superseded waiting
+`24` = `7892d1d`, `25` = `a8fb34c`. Revisions 16–24 change the
+shipping facade. Revision 25 retains the same project and changes only
+Lab and its browser test among the ten audited host files. Superseded waiting
 jobs were stopped before execution (143). Keep 14 for build and install,
-15 for the checker, and 16–23 for focused controls. Use the actual 24
+15 for the checker, and 16–23 for focused controls. Use the actual 25
 packages, serial measurements and disposable Studio hosts for decisions.
 No earlier hour, installation or pair qualifies this build.
 
@@ -281,3 +282,4 @@ No earlier hour, installation or pair qualifies this build.
 |23 code 2,3|Lab integration C04|Medium, low. `7892d1d` validates gauge hits even with an unmounted panel. Test invalid input, valid replacement, restart and repeated gauges. Compare Front and Top Home and Reset against initial poses.|
 |23 QA-01,02|Input QA T04|Medium. `c5914a5` checks both contacts and doubled zoom before collapsing, then a fresh restored frame. `7892d1d` exercises an unmounted Top with a selection across two spacing changes.|
 |23 QA-03,04|Studio QA T04|Low. The one-panel case verifies observed bytes only for Prepare; its single-sample ceiling precludes proving a two-way split from allocation size. The four-panel case exercises the cap. `c5914a5` checks clean harness files and records the separate parent revision and hashes.|
+|24 VP-7892-01|Lab integration C04|Low. Scoped static pass. `a8fb34c` restores the legacy benchmark camera when the canvas handles Home. Orbit before each of Home and Reset and compare both poses with the original frame on `?bench&gauges`.|

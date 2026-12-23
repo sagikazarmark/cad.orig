@@ -13,8 +13,8 @@ import zipfile
 
 from orbit646 import compare as compare_orbit
 
-RELEASE = 24
-REVISION = "7892d1d03921ee300ee37aabd3f2df538e2afa86"
+RELEASE = 25
+REVISION = "a8fb34cf2ece188ba968680a22e7c026d62c7654"
 PROJECT = "54380b32fea269251dd41a912964a5ceb9cd56c3"
 
 
@@ -326,6 +326,17 @@ def check(files):
         if version==24:
             assert digest(files[source])=="5a89ebbde93bcf2743d497a8e922bad39c08c2526d4a8ebcfc14702bd9d79c00"
             assert {p for p in updated if updated[p]!=limits[p]}=={"crates/dioxus-viewport/src/controls.rs"}
+        if version==25:
+            assert files[source]==files["logs/r24-source.tsv"]
+            def parent_sources(v):
+                return {name:sha for sha,name in (row.split() for row in
+                    files[f"logs/r{v}-verified-sources"].decode().splitlines())}
+            old,new=map(parent_sources,(24,25))
+            assert old.keys()==new.keys() and len(new)==10
+            assert {k for k in old if old[k]!=new[k]}=={"scripts/test05.mjs","crates/lab/src/main.rs"}
+            for name,sha in new.items():
+                if name.startswith("scripts/"):
+                    assert digest(files[name])==sha
         if version==RELEASE:
             prefix=f"release{version}/"
             assert files[prefix+"SOURCE.txt"].decode().split()==[REVISION,PROJECT]
@@ -341,7 +352,7 @@ def check(files):
         assert valid(name) and not name.endswith((".wasm",".exe",".so",".pem",".key"))
         if name.startswith("notices/") or name.endswith((".crate",".png",".ppm")) or blob.startswith(b"P6\n"):
             continue
-        if re.fullmatch(r"followup(?:1[0-9]|2[0-4])/tests/packages\.py",name):
+        if re.fullmatch(r"followup(?:1[0-9]|2[0-5])/tests/packages\.py",name):
             # The source itself checks this exact denylist of path prefixes.
             prefixes = b'("/' + b'home/", "/' + b'Users/", "/tmp/", "file://")'
             blob=blob.replace(prefixes,b'',1)
