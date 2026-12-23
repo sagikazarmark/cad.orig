@@ -30,6 +30,7 @@ archive, logs, traces and device information private. Use synthetic data.
    just qualify smoke "$run/smoke.jsonl"
    just qualify stress "$run/stress.jsonl"
    FORCE_GC=0 just qualify stress "$run/natural.jsonl"
+   FORCE_GC=0 QUALIFY_RELOAD=1 just qualify stress "$run/natural-reload.jsonl"
    just qualify hour "$run/hour.jsonl"
    just qualify motion "$run/motion.jsonl"
    just verify-trace "$run/motion.jsonl"
@@ -46,6 +47,22 @@ archive, logs, traces and device information private. Use synthetic data.
    Investigate sustained growth over 1%, recurring growth below that and
    paired regressions over 10%. Retain failed and partial runs separately.
    A passing smoke trace cannot substitute for qualification.
+
+   `just test-traces` exercises the checker without a browser. Schema 5
+   records navigation type and time origin, connected element count, tool
+   visibility and a separate draw and heap checkpoint after each restore.
+   The standard qualification path uses a fresh page. The reload control
+   retains the earlier two-navigation pattern. An extra document remains a
+   HOLD while the checker continues through later batches. Compare both
+   traces with the same GC policy. A connected element count excludes text
+   nodes; do not subtract it from Chromium's total to infer detached nodes.
+
+   Hour checks require one draw per linked view per edge change. Only the
+   main view should draw during camera motion after restoration. Rerun the
+   same checks on archived schema 4 traces; restore and motion counts are
+   combined in those rows. Keep original outcomes alongside reanalysis.
+   Review initial changes, intermediate peaks, cross-phase growth, duration
+   and paired idle trends even when activity counts match.
 5. On each physical machine run `just attended`, then open the printed
    loopback URL in a fresh browser profile. Create one blank record with
    `just blank-card > "$run/card.json"` per platform, backend and task.

@@ -73,7 +73,8 @@ def standalone(root):
         assert hashlib.sha256(trace.read_bytes()).hexdigest()==hashes[trace.name]
         rows=[json.loads(line) for line in trace.read_text().splitlines()]
         assert rows[-1]["phase"]=="complete"
-        assert all(r["schema"]==4 and r["mode"]==("stress" if name=="natural" else name) for r in rows)
+        assert rows[0]["schema"] in (4,5)
+        assert all(r["schema"]==rows[0]["schema"] and r["mode"]==("stress" if name=="natural" else name) for r in rows)
         assert all((r["revision"],r["bundle"],r["gc"])==(rev,bundle,name!="natural") for r in rows)
         print(name,len(rows),"elapsed s",round((rows[-1]["time"]-rows[0]["time"])/1000,3))
         for issue in coverage(rows):
