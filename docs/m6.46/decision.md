@@ -24,6 +24,22 @@ The [consumer README](../../projects/dioxus-viewport/README.md) and
 independent workspace. All work was local. No extraction, upstream filing,
 publication, tag, deployment, or change of Studio's dependency paths.
 
+## Separate repository feasibility
+
+The 83-file standalone tree is technically suitable for an owner-approved
+private evaluation in a separate repository. The tests used isolated
+source exports and local registry clients. No repository was created and
+there is no verified Git dependency URL or release tag. Keep access within
+the authorized group; a private repository does not establish redistribution
+rights. Preserve the parent and its current dependency paths.
+
+The retained packages declare `0.1.0`. A Cargo prerelease such as
+`0.1.0-rc.1` requires updating the workspace version, sibling requirements
+and affected locks and fixtures, then regenerating and rechecking the
+packages and clients. The present checksums apply only to the existing
+bytes. For a future Git consumer, use the new repository's full commit ID,
+confirm one source for the three crates and repeat the clean-client tests.
+
 ## Corrected candidate · `1bd0a96`
 
 The clean build and install ran from 06:56:37 to 07:09:23 UTC.
@@ -149,6 +165,39 @@ the intermediate peaks and recurring small increases for owner review.
 In the separate 5,000-operation placement control, collected WASM stayed
 at 2,228,224 bytes, 597 nodes and 57 listeners. JS grew from 3,277,868
 to 3,358,152 bytes (+2.45%); from operation 500 it grew by 3,912 bytes.
+
+The natural reload control completed another 19,100 operations in
+447.449 seconds, with identical draw, creation and upload totals. Five
+checkpoints through cancellation 300 reported six documents, the
+following 193 one. The final row had 681 nodes and 45 listeners.
+Motion medians rose 13.847% for JS, 115.709% for embedder memory and
+198.419% for backing storage. The fresh natural run decreased across
+the same phase. The reload checker returned **HOLD**. Keep the two
+navigation policies separate; the figures include uncollected allocations.
+
+The hour run completed 60 cycles in 3,614.271 seconds (99.605% scheduled
+window coverage, 242 rows). All 60 restores and 3,600 edge toggles
+produced one submission per surface. All 27,079 camera changes drew
+on the main surface only. No submissions occurred in the 120 idle windows.
+The three views finished at 30,741/3,662/3,662 submissions. There were
+three contexts, 27 buffer calls, one document and 58 listeners at the end.
+WASM capacity rose once, from 2,162,688 to 2,228,224 bytes in window 3.
+
+|First vs last five medians|JS|Embedder|Backing|
+|---|---:|---:|---:|
+|After restore|−0.501%|+6.105%|−0.066%|
+|Idle after motion|−0.559%|+6.273%|−0.103%|
+|Idle after toggles|−0.559%|+6.185%|−0.068%|
+
+Embedder memory rose at all 59 measured restore boundaries, median
++2,256 bytes. Motion then changed it by a median −1,344 bytes. Of 120
+idle windows, 119 had no change and one decreased. The median change
+between successive post-toggle idle samples was +912 bytes. The separate
+layout probe below supports a browser-history contribution. The hour
+series alone does not establish a plateau. **Memory remains on HOLD.**
+Fifteen of the 18 serial stages passed; only the forced, natural and hour
+memory checks returned 1. The reload control ran separately. All five
+serial trace hashes, 12 input hashes and eight collector hashes matched.
 
 ### Display and restore controls
 
