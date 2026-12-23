@@ -688,7 +688,8 @@ pub fn Viewport(
                         if s.canvas.set_pointer_capture(ev.pointer_id()).is_err() || !s.canvas.has_pointer_capture(ev.pointer_id()) { return; }
                         let rect=s.canvas.get_bounding_client_rect();
                         drag.set(Some(Drag { scene: Rc::downgrade(&shown.0),
-                            press:*screen.peek(),origin:[rect.left(),rect.top()],
+                            press:screen.peek().filter(|frame|frame.size==[rect.width(),rect.height()]),
+                            origin:[rect.left(),rect.top()],
                             start:[ev.client_x() as f32,ev.client_y() as f32],touch,second:None,pinch:None,canvas:s.canvas.clone(),
                             id: ev.pointer_id(), x: ev.client_x() as f32,
                             y: ev.client_y() as f32, distance: 0., pan: ev.shift_key() || ev.button()!=0 }));

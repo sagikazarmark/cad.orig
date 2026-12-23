@@ -115,6 +115,12 @@ try {
     await page.mouse.up();
     await first.evaluate(c=>c.parentNode.style.transform='');
     assert.equal(await page.locator('output').innerText(),selected);
+    await first.evaluate(c=>Object.assign(c.parentNode.style,{transformOrigin:'0 0',transform:'scaleX(0.1)'}));
+    await page.mouse.move(box.x+point.x/10,box.y+point.y);
+    await page.mouse.down();
+    await first.evaluate(c=>Object.assign(c.parentNode.style,{transformOrigin:'',transform:''}));
+    await page.mouse.up();
+    assert.equal(await page.locator('output').innerText(),selected,'scaled press picked a different target');
     await first.click({button:'right',position:{x:6,y:6},force:true});
     await first.click({modifiers:['Shift'],position:{x:6,y:6},force:true});
     assert.equal(await page.locator('output').innerText(),selected);

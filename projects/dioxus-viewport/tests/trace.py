@@ -13,7 +13,9 @@ def check(path):
     first, last = rows[0], rows[-1]
     assert first["phase"] == "start" and last["phase"] == "complete"
     mode = first["mode"]
-    assert first["schema"]==3 and re.fullmatch("[a-f0-9]{64}",first["bundle"])
+    assert first["schema"]==4 and re.fullmatch("[a-f0-9]{64}",first["bundle"])
+    assert first["n"]==0 and last["n"]==1 and last["draws"]==rows[-2]["draws"]
+    assert first["created"]==3 and first["uploads"]==27 and first["adapter"].startswith("WebGL2")
     assert first["bundle"]==os.environ.get("BUNDLE",first["bundle"])
     if "FORCE_GC" in os.environ:
         assert first["gc"] == (os.environ["FORCE_GC"]!="0")
@@ -25,6 +27,7 @@ def check(path):
         assert r["visibility"]=="visible" and r["retainedTimes"]==1
         assert r["browser"] and r["errors"]==[] and 0<r["dpr"]<=10 and r["created"]>=3
         assert all(len(pair)==2 and all(type(v) is int for v in pair) for pair in r["size"])
+        assert min(map(min,r["size"]))>1 and min(r["dom"][k] for k in ("nodes","jsEventListeners"))>0
         assert all(r["heap"][key]>0 for key in ("usedSize","backingStorageSize","embedderHeapUsedSize"))
         assert r["dom"]["documents"]==1 and type(r["gc"]) is bool
         assert all(type(v) is int and v>=0 for v in [r["n"],r["created"],r["uploads"],r["late"],
@@ -43,23 +46,39 @@ def check(path):
                and min(r["draws"]) > 0 and min(map(min, r["size"])) > 0
                and r["wasm"] > 0 and r["adapter"].split("; fallback")[0] ==
                    first["adapter"].split("; fallback")[0] for r in rows)
-    assert all(a["time"] <= b["time"] for a,b in zip(rows, rows[1:]))
+    assert all(a["time"] < b["time"] and a["wasm"]<=b["wasm"] for a,b in zip(rows, rows[1:]))
     issues = []
+    if mode in ("stress","hour"):
+        for a,b in zip(rows,rows[1:]):
+            if a["phase"]==b["phase"] and a["n"]!=0:
+                continue
+            for key,field in (("heap","usedSize"),("heap","embedderHeapUsedSize"),
+                              ("heap","backingStorageSize"),("dom","nodes"),
+                              ("dom","jsEventListeners"),(None,"wasm")):
+                x,y=[(r[key] if key else r)[field] for r in (a,b)]
+                if mode=="hour" and a!=first and b!=last and field!="wasm":
+                    continue  # Compare equivalent idle samples below.
+                if y>x*1.01 or (field in ("jsEventListeners","wasm") and y>x):
+                    issues.append(("review transition",a["phase"],b["phase"],b["n"],field,x,y))
     print(mode, "forced GC:", first["gc"], first["adapter"])
     if mode == "hour":
         assert last["time"] - first["time"] >= 3600000
         assert rows[-2]["elapsed"] >= 3600000
         assert rows[-2]["time"]-first["time"]>=3600000
         assert last["time"]-rows[-2]["time"]<5000
+        assert rows[-2]["phase"]=="idle"
         for i, r in enumerate(rows[1:-1]):
             assert r["phase"] == ["moving","idle","churn","idle"][i%4] and r["n"] == i+1
             assert 14990 <= r["time"] - rows[i]["time"] < 30000
             assert abs(r["elapsed"]-(r["time"]-first["time"]))<2000
             assert r["uploads"]==first["uploads"] and r["created"]==first["created"]
+            assert 14990<=r["activeMs"]<=r["time"]-rows[i]["time"]+5
+            assert type(r["actions"]) is int
             if r["phase"]=="idle":
-                assert r["draws"] == rows[i]["draws"]
+                assert r["actions"]==0 and r["draws"] == rows[i]["draws"]
             else:
-                assert r["draws"][0]-rows[i]["draws"][0]>=30
+                assert (300<=r["actions"]<=460 if r["phase"]=="moving" else 50<=r["actions"]<=61)
+                assert r["draws"][0]-rows[i]["draws"][0]>=r["actions"]*.75
                 assert all(a>b for a,b in zip(r["draws"],rows[i]["draws"]))
         for field,get in (("usedSize",lambda r:r["heap"]["usedSize"]),
                           ("embedder",lambda r:r["heap"]["embedderHeapUsedSize"]),
@@ -72,7 +91,7 @@ def check(path):
             print("hour idle",field,early,late,max(values))
             if (max(late,values[-1])>early*1.01
                     or (field in ("nodes","listeners","wasm") and max(late,values[-1])>early)):
-                issues.append(("hour",field,early,late))
+                issues.append(("hour",field,early,late,values[-1]))
     else:
         expected=["start"]+["wheel"]*{"motion":5,"smoke":1,"stress":0}[mode]
         if mode!="motion":
@@ -86,11 +105,12 @@ def check(path):
             rate, events = r["hz"], r["events"]
             assert type(rate) in (str,int)
             times, left, right = r["times"]
-            assert not left and not right and r["uploadDelta"] == 0
+            assert left==right==[] and r["uploadDelta"] == 0
+            assert len(times)<=len(events) and all(a<b for a,b in zip(times,times[1:]))
             assert r["uploadsBefore"]==r["uploads"]==prev["uploads"]
             assert r["created"]==first["created"]
             assert len(times)>5 and len(r["baseline"])==3
-            assert all(a<=b for a,b in zip(prev["draws"],r["baseline"]))
+            assert all(0<=b-a<=2 for a,b in zip(prev["draws"],r["baseline"]))
             assert [a-b for a,b in zip(r["draws"],r["baseline"])]==[len(times),0,0]
             assert len(events) == r["n"] == (30 if mode=="smoke" else 900 if rate==120 else 500)
             assert prev["time"]<=events[0] <= times[0] and times[-1] <= r["time"]

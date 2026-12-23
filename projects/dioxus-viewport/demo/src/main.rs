@@ -205,7 +205,7 @@ fn app() -> Element {
                 button { aria_pressed: whole(), onclick: move |_| whole.toggle(), "Whole copy" }
                 button { aria_pressed: snap(), disabled: busy, onclick: move |_| snap.toggle(), "Snap" }
                 button { disabled: busy, onclick: move |_| epoch += 1, "Remount" }
-                button { disabled:busy,aria_pressed:tools(),onclick:move |_|{isolate.set(false);tools.toggle();},"View tools" }
+                button { disabled:busy,aria_pressed:tools(),onclick:move |_|{isolate.set(false);hover.set(None);tools.toggle();},"View tools" }
             }
             if tools(){
                 nav{aria_label:"Camera and measurement",
@@ -253,7 +253,7 @@ fn app() -> Element {
                             label:label.to_owned(),
                             projection:if perspective(){Projection::Perspective}else{Projection::Orthographic},
                             grid:if tools(){grid()}else{None},
-                            onhover:move |value|if tools() {hover.set(value);},
+                            onhover:tools().then(||EventHandler::new(move |value|hover.set(value))),
                             dimensions:if tools() && !busy {
                                 anchor().zip(selection()).and_then(|(p,h)|Dimension::estimate(0,[p,h.position.map(f64::from)])).into_iter().collect()
                             }else{vec![]},

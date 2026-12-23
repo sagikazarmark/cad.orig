@@ -55,7 +55,7 @@ export async function qualify(page,mode,errors,root){
   for(const name of readdirSync(root,{recursive:true}).sort().filter(n=>/\.(html|js|wasm|css)$/.test(n))){
     hash.update(name).update(readFileSync(`${root}/${name}`));
   }
-  const identity={schema:3,revision:process.env.REVISION??'development',bundle:hash.digest('hex'),
+  const identity={schema:4,revision:process.env.REVISION??'development',bundle:hash.digest('hex'),
     browser:page.context().browser().version(),flags:process.env.CHROME_ARGS??'GL defaults'};
   const watchdog=setTimeout(()=>{console.error('qualification timeout');process.exit(2);},
     {smoke:120000,motion:300000,stress:2400000,hour:3900000}[mode]);
@@ -111,7 +111,7 @@ export async function qualify(page,mode,errors,root){
   }
   if(mode==='hour'){
     const started=Date.now();
-    for(let i=0;Date.now()-started<3600000;i++){
+    for(let i=0;Date.now()-started<3600000 || i%2;i++){
       const phase=['moving','idle','churn','idle'][i%4];
       if(i%4===0){
         await page.evaluate(async ()=>{
@@ -125,17 +125,20 @@ export async function qualify(page,mode,errors,root){
         });
       }
       const before=await page.evaluate(()=>q.draws);
-      await page.evaluate(async phase=>{
-        const end=performance.now()+15000;
+      const activity=await page.evaluate(async phase=>{
+        const start=performance.now(),end=start+15000;
+        let actions=0;
         while(performance.now()<end){
+          if(phase!=='idle')actions++;
           if(phase==='moving')q.canvases()[0].dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'ArrowRight'}));
           if(phase==='churn')q.button('Edges').click();
           await new Promise(r=>setTimeout(r,phase==='moving'?33:250));
         }
         await q.frame();await q.frame();
+        return {actions,activeMs:performance.now()-start};
       },phase);
       const after=await page.evaluate(()=>q.draws);
-      await record(phase,i+1,{elapsed:Date.now()-started});
+      await record(phase,i+1,{elapsed:Date.now()-started,...activity});
       if(phase==='idle')assert.deepEqual(before,after);
       else assert(after[0]>before[0]);
     }
