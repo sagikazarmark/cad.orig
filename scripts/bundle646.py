@@ -53,6 +53,43 @@ def check_traces(files, rev, bundle, folder="timed", schema=4):
             assert r["mode"] == ("stress" if name=="natural" else name)
 
 
+def check_studio(files):
+    """Bind the host observations to their run order and checked inputs."""
+    runs = [line.split() for line in files["paired/runs"].decode().splitlines()]
+    names = []
+    assets = {}
+    for pair in range(1,7):
+        for side in (("base","candidate") if pair%2 else ("candidate","base")):
+            prefix = f"{pair}-{side}"
+            directory = f"paired/{prefix}/"
+            for kind in ("picks","bench"):
+                names.append(f"{prefix}-{kind}")
+                rows=json.loads(files[directory+kind+".json"])["samples"]
+                assert len(rows)==(20 if kind=="picks" else 360)
+            if pair<=2:
+                names.append(f"{prefix}-motion")
+                data=json.loads(files[directory+"gestures.json"])
+                assert len(data["gestures"])==160 and data["summary"]==json.loads(files[directory+"summary.json"])
+                source=files["scripts/gestures3.mjs"].replace(b"const rounds = smoke ? 3 : 30;",
+                                                             b"const rounds = smoke ? 3 : 40;")
+                assert digest(source)==files[directory+"motion-source"].decode().strip()
+            body=files[directory+"assets"]
+            assert assets.setdefault(side,body)==body
+            paths=[line.split(maxsplit=1)[1] for line in body.decode().splitlines()]
+            assert paths and [p+": OK" for p in paths]==files[directory+"verified"].decode().splitlines()
+    assert assets["base"]!=assets["candidate"]
+    for mode in ("preview","assembly"):
+        names.append(mode)
+        data=json.loads(files[f"paired/{mode}.json"])
+        assert data["mode"]==mode and [r["cycle"] for r in data["checkpoints"]]==list(range(0,1501,100))
+    assert len(runs)==2*len(names) and all(a[0]<=b[0] for a,b in zip(runs,runs[1:]))
+    for name,start,end in zip(names,runs[::2],runs[1::2]):
+        assert start[1:]==[name,"start"] and end[1]==name and end[2].isdigit()
+        assert all(f"paired/{name}.{ext}" in files for ext in ("out","err"))
+    paths=[line.split(maxsplit=1)[1] for line in files["paired/control-assets"].decode().splitlines()]
+    assert paths and [p+": OK" for p in paths]==files["paired/control-verified"].decode().splitlines()
+
+
 def check(files):
     rev,tree=files["SOURCE.txt"].decode().split()
     assert all(re.fullmatch("[a-f0-9]{40}",s) for s in (rev,tree))
@@ -147,6 +184,8 @@ def check(files):
             json.loads(blob)
     if "timed/identity" in files:
         check_traces(files, rev, smoke[0]["bundle"])
+    if "paired/runs" in files:
+        check_studio(files)
     if "timed10/identity" in files:
         assert "logs/r10-source.tsv" in files
         new_smoke = list(map(json.loads,files["logs/r10-smoke.jsonl"].splitlines()))

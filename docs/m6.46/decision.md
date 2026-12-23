@@ -185,6 +185,34 @@ No paired gesture flag, geometry upload during motion, warm solid build
 or mesh miss. These are short held-gesture intervals; physical
 presentation and sustained continuous gestures remain separate gates.
 
+### Studio retention controls
+
+The counted Studio build completed 20 warmups and 1,500 measured
+cycles per workload. Preview took 145 s and assembly 178 s including browser setup.
+The 16 checkpoints per mode show two created and live workers, zero
+in-flight displays and no active job. Each run added 600 build jobs.
+Preview added 1,900 display requests and assembly added 1,500. All
+30 Studio stages finished with status 0. Asset and fixture digests
+verified. The separate paired audit returned 1 for timing and memory
+review.
+
+|Metric|Preview|Assembly|
+|---|---:|---:|
+|Live UI bytes, 0 → 1,500|1,195,576 → 1,195,577|2,806,437 → 2,806,469|
+|Live allocations|19,269|39,810|
+|Worker / display capacity, bytes|8,781,824 / 8,781,824|13,303,808 / 12,976,128|
+|Geometry entries / resident bytes|3 / 3,312|5 / 119,504|
+|Documents / nodes / listeners|3 / 1,364 / 63|3 / 1,700 / 65|
+|Collected JS bytes, 0 → 500 → 1,500|3,868,624 → 4,027,096 → 4,039,984|4,003,580 → 4,155,088 → 4,166,648|
+|Embedder heap, median 500–700 → 1,300–1,500|4,522,256 → 4,679,944|3,833,488 → 3,773,312|
+
+**L05/L06:** The workloads and restore checks completed. JS grew
+4.43% and 4.07% from cycle zero, 0.32% and 0.28% from cycle 500.
+It rose in nine and eight of the last ten intervals respectively.
+Preview embedder medians rose 3.49%, peaking at 5,431,872 bytes in
+cycle 1,400; assembly medians fell 1.57%. These figures require owner
+analysis despite the stable live allocation counts and worker capacities.
+
 ### Frozen payloads
 
 |Wasm payload|Raw bytes|gzip-9 bytes|

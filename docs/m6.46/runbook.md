@@ -116,6 +116,14 @@ activation without pointer movement, requires fresh hover after reopening
 the tools, and compares a stationary label with a new pick after resize.
 These synthetic checks do not replace physical input tests.
 
+For `b0baae7` copy `scripts/linked646.mjs` into the same disposable
+scripts directory. Invoke it with the viewer's public directory. It
+acquires hover on each secondary camera, changes Orbit alone, and checks
+invalidation after source camera, perspective and isolation changes.
+The final probes hold animation frame delivery across one background
+move, then change DPR while keeping CSS geometry fixed. Review the
+results as synthetic diagnostics; the DPR probe requires Chromium CDP.
+
 The updated viewer replay uses `b0baae7937c722e91625839884aa8311f0ce238d`
 (viewport tree `41ab76716c1626b1161055230e46f762bf22c10f`). Export this
 revision separately. Its shipping crates match the earlier revisions.
