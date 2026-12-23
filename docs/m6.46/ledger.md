@@ -243,9 +243,10 @@ Only `tests/trace.py` and `tests/trace_test.py` changed between them.
 ### Camera scheduling and callback delivery
 
 `16` = `737cc35`, `17` = `5cc5be3`, `18` = `5fd64c4`, `19` = `2e7d443`,
-`20` = `05d349e`. Each changes the shipping facade. Superseded waiting
+`20` = `05d349e`, `21` = `ac82c0d`, `22` = `4908db3`. Each numbered
+revision changes the shipping facade. Superseded waiting
 jobs were stopped before execution (143). Keep 14 for build and install,
-15 for the checker, and 16–19 for focused controls. Use the actual 20
+15 for the checker, and 16–21 for focused controls. Use the actual 22
 packages, serial measurements and disposable Studio hosts for decisions.
 No earlier hour, installation or pair qualifies this build.
 
@@ -264,3 +265,9 @@ No earlier hour, installation or pair qualifies this build.
 |18 CODE-646-02|Input C04|Medium. `2e7d443` guards starts across linked mounts during delivery. Try both handles and both canvases after a nested blur; verify fresh input afterward.|
 |19 VP-UI-01|Controls C02|Low. Static review accepted the other interaction paths. `05d349e` checks the submitted screen at click time. Click the old dimension button in a loss callback and require suppression until a successful retry.|
 |19 QA-01–05|QA T04|`9fa1bbf` hashes files under `snippets/`, counts empty and positive selections through physical release, covers sibling presses, captures blur boundaries and checks both GL counters at the first report. Require successful runner startup and mode-specific negative failures.|
+|20 UI-01|Overlay C02|Medium. `450bb9d` keys by stable ID. Hold Width, remove it, release over Depth. Require no edit, then click Depth afresh and require ID 18.|
+|20 UI-02|Input C04|Medium. `450bb9d` rebases a pinch on linked pose changes. Orbit then Home from the sibling between two-contact moves. Verify angles and incremental zoom.|
+|20 UI-03|Overlay C02|Medium. `450bb9d` suppresses both passive markers below the section cut, retains transform handles and restores the markers on clearing the clip.|
+|20 UI-04|Studio C05|Medium. `ac82c0d` reserves a share of the configured target budget for Prepare. Use `budget646.mjs` with 128 MiB in both layouts and check the covered, perspective and restored states.|
+|20 UI-05|Demo and Studio C02|Low. `450bb9d` and `ac82c0d` supply unique accessible labels. Check Compare across presets and Studio in one and three views with and without Prepare.|
+|21 VP646-AC82-01|Input C04|Low. Scoped static pass with follow-up. `4908db3` rebases on canvas dimensions too. Pan with two contacts, reduce height, then move one contact horizontally. Require unchanged vertical pan and increasing zoom.|

@@ -11,9 +11,9 @@ Original candidate `babd612654e7a486003a76d2c54c92f617941ca1`, project tree
 `5926162519a9563a9a977fe3e86e67739e2ed58d`. Baseline `f868699`.
 See [post-freeze work](#post-freeze-fixes-and-matched-controls) for the
 viewer and checker revisions. Current candidate:
-`05d349efc83d21106fe0230dba987180426976ac`, project tree
-`46d8438daff3a7bb025aa158473c31a2a697af19`, crate tree
-`a956d3bb5e9ce0b3eab3d2d936d5367097cbce94`. Its facade requires new
+`4908db33f94bfc5f936f99eca83f28a49ca1c528`, project tree
+`22ee3f4b6c4b5eb82fd7aeb4f990c4140db7f503`, crate tree
+`54ab29c52e619fdc5d6ed1c74f47795e435748cc`. Its facade requires new
 packages and qualification. The results below retain their original scope.
 The [ledger](ledger.md) records owners, reproducible findings and remaining
 gates. The [runbook](runbook.md) distinguishes collection from acceptance.
@@ -538,9 +538,18 @@ during input, batch live jobs sharing a camera inside the app and submit
 before reporting to the host. A failed view loses its active input and
 screen immediately. Selection releases capture before callbacks. Nested
 blur defers manipulation cancellation until the host returns. Dimension
-clicks verify the live screen. The project export matched all 83 tracked
-files; its source manifest SHA-256 is
-`e87356aa60731c8a67e8ed1f8c1a021e227fe4364dcdf74efdcd4c2a0d071bd6`.
+clicks verify the live screen.
+
+`450bb9d` keeps dimension buttons tied to stable host IDs, hides passive
+markers during clipping, distinguishes the Compare canvases and rebases a
+pinch after a linked camera edit. `ac82c0d` names Studio canvases and
+reserves two or four budget shares while Prepare covers Design. This
+reserves room for the optional perspective surface even in bed view.
+`4908db3` also rebases a held pinch on CSS size changes, so earlier motion
+keeps its original scale. These changes apply to the existing host and
+the independent component as appropriate. The `4908db3` project export
+matched all 83 tracked files; its source manifest SHA-256 is
+`5272c7f1f0daf46ac5b2ad017be2b8e900fb0a6331fa59126665676def16d9a1`.
 Formatting, 18 synthetic checker tests, workflow lint and parity (seven
 identical modules, ten reviewed deltas) passed. Keep the four decisions
 on hold until fresh runtime, packaging, integration and review evidence
