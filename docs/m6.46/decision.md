@@ -180,8 +180,9 @@ zero submissions in these windows. The gap control delays input by 250 ms.
 |Irregular|500|467|31.2|17.9 / 29.0 / 36.7|
 |Gap control|500|498|17.3|16.6 / 17.2 / 267.1|
 
-The 60 Hz CPU proxy passed the 33 ms threshold. The 120 Hz run coalesced
-450 input events. The separate large-grid comparison recorded only 44 orbit
+The 60 Hz CPU proxy passed the 33 ms threshold. At 120 Hz there were
+450 fewer submissions than inputs. Coalescing could explain that difference;
+the trace does not acknowledge individual poses. The separate large-grid comparison recorded only 44 orbit
 intervals per backend. Its wgpu / reference p95 values were 33.4 / 33.5 ms;
 both exceed 33 ms and are too short for sustained qualification. Selection
 p95 was 14.1 / 15.3 ms (20 samples) and startup median was 123.6 / 80.6 ms
@@ -205,10 +206,12 @@ terminal counters were preserved; no late draws were reported.
 
 ¹ Last three checkpoints versus first three after each phase baseline.
 Cancellation settles three real contexts after each 100-operation batch.
-The resize observer contributed follow-up frames. Background storage
-and embedder heap also raised alerts. Counted JS listeners settled at
-44 after cancellation and 42 after reopening the tools. Review these
-alongside the control pages before assigning retained allocations.
+Each resize batch added one extra submission per view. The probe does not
+identify the cause. Camera backing storage rose 1.03% and cancellation
+embedder heap rose 21.18% on the same median comparison. Counted JS
+listeners rose from 42 to 44, then returned to 42 at the placement
+baseline. Nodes rose from 382 to 598 when tools opened and ended at 600.
+The driver clicks close but does not record visibility or detached nodes.
 
 **L07 · demo owner · high.** During placement WASM capacity increased
 from 2,490,368 to 4,784,128 bytes, then stayed constant during the camera
@@ -237,9 +240,9 @@ status and repeat with a fresh navigation and document-lifetime tracing.
 **L03/L05: duration met, retention HOLD.** The hour produced 242 rows
 over 3,614.326 s. Recorded activity windows covered 99.78% of elapsed
 time, including the planned idle periods. In 60 cycles there were 27,116
-camera inputs and 3,600 edge toggles. Each hide/restore added one draw
-per surface, each toggle added one per surface and each camera command
-added one on the main surface in aggregate. All 120 idle intervals had
+camera inputs and 3,600 edge toggles. Each combined restore/motion window
+added one draw per surface plus one per camera command on the main surface.
+Each toggle window added 60 draws per surface. All 120 idle intervals had
 zero submissions. No new contexts or geometry buffer calls; three
 contexts, 27 calls, 42 listeners and 2,162,688 WASM bytes at completion.
 The hide test sets CSS `display:none` and checks 1 × 1 canvas backing;
@@ -262,6 +265,11 @@ cannot establish driver residency. All 18 serial stages have terminal
 statuses, all five JSONL digests and 12 asset hashes verified, and the
 overall result is exit 1: forced stress, natural stress and hour **checks**
 failed even though each producer completed.
+
+The independent serial reviewer verified all 660 rows and reproduced
+the recorded checks and metrics. In a separate negative control the
+viewer checker missed 3,540 removed front-view submissions. The parent
+supplement catches that failure. No such drop appeared in the real trace.
 
 ## Distribution and maintenance
 

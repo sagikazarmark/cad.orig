@@ -159,3 +159,17 @@ Use `reviews/{code,install}-cba1b86.md` for the two independent inspections.
 |7C3|Demo C02|OPEN low. A stationary label can outlive a change of canvas size. Resize and repick control in `hover646.mjs`. Check real pointer hit targets and rendered state before demo clearance.|
 |7I1|Integration P05|Medium. The old linked executable lacks the hover change. Rebuild the version-only consumer with the follow-up demo source and run the new browser test, comparing both regenerated locks.|
 |7I2–4|Packaging P05|PASS for reuse of archive bytes. Independent inspection matched all 35 original files and normalized metadata, 379 registry records per consumer and all embedded locks. Both demo source and test driver stay outside the crates. The reviewer did not rebuild the consumers.|
+
+## Independent serial evidence review
+
+`Q` = `reviews/serial-babd612.md`. The reviewer replayed the frozen
+checker in memory and independently examined the real serial traces.
+
+|IDs|Owner / gate|Disposition and verification|
+|---|---|---|
+|Q1|Demo L07|High. Both GC policies show the same 27 placement increases, first at 600. Compare the follow-up with and without draw instrumentation and check a repeated plateau.|
+|Q2,3|QA L01/L02/L05|High. Forced growth flags remain. Natural collection fails at the initial document count. Independent reconciliation confirmed all batch totals. Separate fresh navigation, reload and document detachments. Instrument live owners and tool visibility before clearing either result.|
+|Q4|Lifecycle L03/L05|High. Full duration and measured activity, embedder +6.099%. `visibility646.mjs` separates the restore and keyboard actions. Repeat at matching cadence and compare retained owners.|
+|Q5|QA L03|Medium. Reproduced 6E4 on real timestamps with 59 of 60 front submissions removed per churn window. Require both the frozen and parent checks; bring per-view checks into the independent suite at next freeze.|
+|Q6|Performance B01/B02|Medium. 60 Hz main-surface wheel CPU proxy passes. Camera delivery acknowledgments, physical presentation and long large-grid samples remain open.|
+|Q7|Release F01|Verified serial evidence: 81 tracked files, 12 assets, 18 terminal statuses, 660 rows, five digests and three native runs each for scale and occlusion. Accept the measured outcomes, including the three failed checks.|
