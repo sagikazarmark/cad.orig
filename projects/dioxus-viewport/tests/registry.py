@@ -1,0 +1,124 @@
+"""Rehearse release offline against Cargo's staged index and real archives.
+
+Run after just package. Copy the locked third-party artifacts to a local
+registry; use a new Cargo home with no credentials, config or source cache.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import tomllib
+
+root = Path.cwd()
+stage = Path(tempfile.mkdtemp(prefix="viewport-registry-")).resolve()
+assert not stage.is_relative_to(root)
+print("Rehearsal:", stage, flush=True)
+registry = stage / "registry"
+client = stage / "consumer"
+(client / "src").mkdir(parents=True)
+pkg = Path(json.loads(subprocess.check_output(
+    ["cargo", "metadata", "--locked", "--format-version", "1", "--no-deps"]
+))["target_directory"]) / "package"
+cache = Path(os.environ.get("CARGO_HOME", Path.home()/".cargo")) / "registry"
+env = {k:v for k,v in os.environ.items() if not k.startswith("CARGO_")}
+env.update(CARGO_HOME=str(stage/"cargo"), CARGO_NET_OFFLINE="true",
+           CARGO_PROFILE_DEV_DEBUG="0", CARGO_INCREMENTAL="0", CARGO_BUILD_JOBS="4")
+wasm = "wasm32-unknown-unknown"
+names = ["dioxus-viewport-core", "dioxus-viewport-wgpu", "dioxus-viewport"]
+
+def relative(name):
+    prefix = (str(len(name)) if len(name) <= 2 else "3/"+name[0]
+              if len(name) == 3 else name[:2]+"/"+name[2:4])
+    return Path(prefix)/name
+
+def install(src, record):
+    data = json.loads(record)
+    name = data["name"]
+    assert hashlib.sha256(src.read_bytes()).hexdigest() == data["cksum"]
+    index = registry/"index"/relative(name)
+    index.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(src, registry/src.name)
+    with index.open("ab") as f:
+        f.write(record.strip()+b"\n")
+
+# Explicit local-registry replacement for the entire crates.io source.
+# No path dependencies or patches. Limit available versions to this snapshot.
+for dep in tomllib.loads(Path("Cargo.lock").read_text())["package"]:
+    if "source" not in dep:
+        continue
+    name, v = dep["name"], dep["version"]
+    src = next((cache/"cache").glob(f"index.crates.io-*/{name}-{v}.crate"))
+    idx = cache/"index"/src.parent.name/".cache"/relative(name)
+    records = idx.read_bytes().split(b"\0")
+    record = records[records.index(v.encode())+1]
+    assert json.loads(record)["cksum"] == dep["checksum"]
+    install(src, record)
+
+def cargo(*args, fail=False):
+    cmd = ["cargo", "--config", 'source.crates-io.replace-with="rehearsal"',
+           "--config", f'source.rehearsal.local-registry={json.dumps(str(registry))}', *args]
+    p = subprocess.run(cmd, env=env, cwd=client, capture_output=True, text=True)
+    if fail:
+        assert p.returncode and "no matching package" in p.stderr and names[-1] in p.stderr, p.stderr
+        print("Interrupted after renderer: facade resolution rejected")
+    elif p.returncode:
+        raise RuntimeError(p.stderr)
+    return p.stdout
+
+def manifest(n):
+    (client/"Cargo.toml").write_text("""[workspace]
+resolver = "3"
+[package]
+name = "viewer"
+version = "0.0.0"
+edition = "2024"
+publish = false
+[dependencies]
+""" + "\n".join(f'{name} = "=0.1.0"' for name in names[:n]) + "\n")
+
+(client/"src/main.rs").write_text("fn main() {}\n")
+for i, name in enumerate(names, 1):
+    if i == 3:
+        lock = (client/"Cargo.lock").read_bytes()
+        manifest(3)
+        cargo("generate-lockfile", fail=True)
+        manifest(2)
+        assert (client/"Cargo.lock").read_bytes() == lock
+        cargo("check", "--locked")
+    archive = pkg/f"{name}-0.1.0.crate"
+    install(archive, (pkg/"tmp-registry/index/di/ox"/name).read_bytes())
+    manifest(i)
+    cargo("generate-lockfile")
+    cargo("check", "--locked")
+    print(name, "resolved and checked", flush=True)
+
+manifest_text = (client/"Cargo.toml").read_text().split("[dependencies]")[0]
+(client/"Cargo.toml").write_text(manifest_text+"""[dependencies]
+dioxus = { version = "=0.7.10", default-features = false, features = ["minimal", "web"] }
+dioxus-viewport = { version = "=0.1.0", features = ["stl"] }
+glam = "0.30"
+""")
+(client/"Cargo.lock").unlink()
+with tarfile.open(pkg/"dioxus-viewport-0.1.0.crate") as archive:
+    (client/"src/main.rs").write_bytes(archive.extractfile(
+        "dioxus-viewport-0.1.0/examples/triangle.rs").read())
+cargo("generate-lockfile")
+tree = cargo("tree", "--locked", "--target", wasm, "-e", "normal")
+assert str(root) not in tree and "three-d" not in tree
+assert all(name+" v0.1.0" in tree for name in names)
+(stage/"tree.txt").write_text(tree)
+for mode in ["triangle", "linked"]:
+    if mode == "linked":
+        for src in (root/"demo/src").iterdir():
+            shutil.copyfile(src, client/"src"/src.name)
+    cargo("build", "--locked", "--release", "--target", wasm)
+    public = stage / mode
+    subprocess.run(["wasm-bindgen", "--target", "web", "--out-dir", public,
+                    client/"target"/wasm/"release/viewer.wasm"], check=True, env=env)
+    (public/"index.html").write_text("""<!doctype html><meta charset="utf-8"><div id="main"></div>
+<script type="module">import init from './viewer.js';await init();</script>""")
+    subprocess.run(["node", "tests/browser.mjs", public, mode], check=True, env=env)

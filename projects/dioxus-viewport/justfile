@@ -90,6 +90,9 @@ package:
 test-platform:
     cargo test --locked --release -p dioxus-viewport-wgpu --features wgpu/vulkan --lib -- --ignored --nocapture --test-threads=1
 
+rehearse: package browser-deps
+    python3 tests/registry.py
+
 [group("deployment")]
 [working-directory("demo")]
 demo-deploy:
