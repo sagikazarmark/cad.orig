@@ -360,6 +360,14 @@ evidence. `cba1b86` reuses the callback and invalidates
 hover on camera or scene changes. The Chromium WebGL2, DPR 2, WebGPU,
 three-d and smoke checks passed on that build. Running its keyboard
 test against `babd612` timed out with the old hover still visible.
+The `cba1b86` clean registry reinstall passed both reload tours; the
+two 380-entry locks matched the frozen clients, including all three
+staged package checksums. The linked WASM SHA-256 was
+`abf7763059bacdfef7bb910ff244e5cfa2efc7bcd8469e56900618460123bee8`.
+The separate hover probe reproduced stale copy 1, face 1 after both pan
+and move in `babd612`. In `cba1b86` it cleared after pan, move and undo,
+and reacquired after reopening. The probe then failed on resize: the
+stationary label remained on copy 1, face 1 while a new pick hit nothing.
 
 The separate placement control ran without the draw probe, warmed 100
 changes, then verified the pivot after each of 5,000 moves and undos.
@@ -387,6 +395,29 @@ JS median changes were +1.62% cancellation, +1.02% loss, +1.91% remount,
 checkpoint comparison. Cancellation embedder growth was +29.32% and
 camera backing storage grew +1.03%. The checker returned 1. This closes
 the observed placement capacity increase on this revision only.
+
+The `babd612` no-draw-probe control below isolates the hour's
+embedder growth to the viewer hide/restore path. Six fresh browsers,
+five warmup cycles and 61 collected samples each. Nodes and listener
+counts held steady in each case. The three plain canvases use explicit
+backing resize. The viewer also runs the framework, overlays, resize
+handlers and renderer. These are accelerated controls.
+
+|Action|Embedder change over 60 cycles (bytes)|Median change per two cycles|
+|---|---:|---:|
+|Viewer idle|0|0|
+|Eight camera keys per cycle|−472|0|
+|Plain canvases|0|0|
+|Plain WebGL clears|0|0|
+|Viewer hide and restore|+53,272|+1,824|
+|Viewer edge toggles|0|0|
+
+In 29 of 30 non-overlapping pairs the restored viewer's embedder
+usage increased. The paired median agrees with the +912 bytes per
+combined restore/motion window in the hour. The single-cycle median
+was +972 bytes; changes often alternated between +1,936 and −112.
+This narrows the reproducer. It does not identify a live object or
+prove that a specific dependency retains it.
 
 `c86917e` (project `76279a4e4b5bd205309f3d4012fa620b443f8fee`)
 also clears hover on section resize. Its standalone checker enforces
