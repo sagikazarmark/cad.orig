@@ -3,6 +3,8 @@ use crate::{Gizmo, Manipulation, Marker};
 use dioxus::{prelude::*, web::WebEventExt};
 use gloo_events::{EventListener, EventListenerOptions};
 use preview::{Camera, Hit, Orientation, Pose, Projection, Scene};
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
 use std::rc::{Rc, Weak};
 use view_wgpu::{Metrics, Style, Web};
 use wasm_bindgen::JsCast;
@@ -235,15 +237,38 @@ impl Drag {
     }
 }
 
+// A host may synchronously blur the window from Begin or Move. Release
+// capture immediately, but never invoke a Dioxus callback recursively.
+struct Reporter {
+    callback: EventHandler<Manipulation>,
+    calling: Cell<bool>,
+    deferred: RefCell<VecDeque<Manipulation>>,
+}
+
+impl Reporter {
+    fn call(&self, event: Manipulation) {
+        if self.calling.replace(true) {
+            self.deferred.borrow_mut().push_back(event);
+            return;
+        }
+        self.callback.call(event);
+        loop {
+            let next = self.deferred.borrow_mut().pop_front();
+            let Some(event) = next else { break };
+            self.callback.call(event);
+        }
+        self.calling.set(false);
+    }
+}
+
 struct Handle {
     id: i32,
     canvas: HtmlCanvasElement,
     size: [f64; 2],
     origin: [f64; 2],
     gesture: Gesture,
-    report: EventHandler<Manipulation>,
+    report: Rc<Reporter>,
     _escape: EventListener,
-    _blur: EventListener,
 }
 
 type Active = Signal<Option<Handle>>;
@@ -279,13 +304,18 @@ fn begin(
     }
     let window = web_sys::window().unwrap();
     let rect = canvas.get_bounding_client_rect();
+    let report = Rc::new(Reporter {
+        callback: report,
+        calling: Cell::new(false),
+        deferred: RefCell::default(),
+    });
     active.set(Some(Handle {
         id,
         canvas: canvas.clone(),
         size,
         origin: [rect.left(), rect.top()],
         gesture,
-        report,
+        report: report.clone(),
         _escape: EventListener::new_with_options(
             &window,
             "keydown",
@@ -299,7 +329,6 @@ fn begin(
                 }
             },
         ),
-        _blur: EventListener::new(&window, "blur", move |_| cancel(active)),
     }));
     report.call(Manipulation::Begin);
 }
@@ -315,7 +344,7 @@ fn advance(mut active: Active, ev: &Pointer, release: bool) {
         cancel(active);
         return;
     }
-    let report = h.report;
+    let report = h.report.clone();
     let movement = h.gesture.update(pointer(ev, &rect));
     if release {
         guard.take();
@@ -482,9 +511,7 @@ pub fn Viewport(
         }
         pending.set(Some(Pending::new(frames, pose, move || {
             pending.set(None);
-            let Some((mesh, view, style, appearance, locked)) = latest.write().take() else {
-                return;
-            };
+            let (mesh, view, style, appearance, locked) = latest.write().take()?;
             let result = surface
                 .write()
                 .as_mut()
@@ -496,17 +523,15 @@ pub fn Viewport(
                     }
                     frame.pick_ms = pick_time.write().take();
                     frame.gesture = drag.peek().is_some() || active.peek().is_some() || locked;
-                    let report = callbacks.peek().1;
-                    if let Some(report) = report {
-                        report.call(frame);
-                    }
+                    let report = callbacks.peek().1?;
+                    Some(Box::new(move || report.call(frame)))
                 }
-                Some(Err(message)) => fail(message),
+                Some(Err(message)) => Some(Box::new(move || fail(message))),
                 Some(Ok(None)) => {
                     screen.set(None);
-                    stop();
+                    Some(Box::new(stop))
                 }
-                _ => {}
+                _ => None,
             }
         })));
     };
@@ -736,7 +761,8 @@ pub fn Viewport(
                     let ev = e.data().as_web_event();
                     if active.peek().is_some() { return advance(active, &ev, false); }
                     if !*ready.peek() || locked { return; }
-                    if let Some(d) = drag.write().as_mut() {
+                    let mut guard = drag.write();
+                    if let Some(d) = guard.as_mut() {
                         let mut next=*pose.peek();
                         d.move_to(&ev,&mut next);
                         if *pose.peek()!=next {
@@ -744,6 +770,7 @@ pub fn Viewport(
                             schedule();
                         }
                     } else if let Some(report)=onhover {
+                        drop(guard);
                         // This may be the last move. Never leave the previous
                         // hit visible if the submitted frame cannot be used.
                         let hit = if !inspection_only && appearance.clip_z.is_none()

@@ -193,6 +193,7 @@ try {
       await page.mouse.up();
       assert.deepEqual(cadence,{frames:Array.from({length:12},(_,i)=>i+1),draws:12},
         'frame-paced camera bursts should draw once each without trailing work');
+      assert(!original.equals(await first.screenshot()),'camera did not orbit');
       await page.keyboard.press('Home');
     }
     const highlighted = async (index=0) => {

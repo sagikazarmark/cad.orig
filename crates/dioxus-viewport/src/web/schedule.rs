@@ -5,7 +5,8 @@ use gloo_render::{AnimationFrame, request_animation_frame};
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
-type Draw = RefCell<dyn FnMut()>;
+type Report = Box<dyn FnOnce()>;
+type Draw = RefCell<dyn FnMut() -> Option<Report>>;
 
 struct Batch {
     camera: Signal<crate::Pose>,
@@ -27,7 +28,7 @@ impl Pending {
     pub fn new(
         mut frames: Signal<Frames>,
         camera: Signal<crate::Pose>,
-        draw: impl FnMut() + 'static,
+        draw: impl FnMut() -> Option<Report> + 'static,
     ) -> Self {
         let draw: Rc<Draw> = Rc::new(RefCell::new(draw));
         let mut queues = frames.write();
@@ -45,10 +46,16 @@ impl Pending {
                     let i = queues.0.iter().position(|b| b.camera == camera).unwrap();
                     queues.0.swap_remove(i)
                 };
-                for weak in batch.draws {
-                    if let Some(draw) = weak.upgrade() {
-                        draw.borrow_mut()();
-                    }
+                // Finish every live submission before a host can synchronously
+                // send new input to a sibling. All pending slots must be free
+                // for the next refresh by the time the first report runs.
+                let reports: Vec<_> = batch
+                    .draws
+                    .into_iter()
+                    .filter_map(|weak| weak.upgrade()?.borrow_mut()())
+                    .collect();
+                for report in reports {
+                    report();
                 }
             }));
             queues.0.push(Batch {
