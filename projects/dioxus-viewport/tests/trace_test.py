@@ -171,6 +171,27 @@ class TraceTests(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit,label+f"[^)]*{reason}"):
                     validate(rows)
 
+    def test_collection_at_final_checkpoint(self):
+        for mode,phase,key,label in (("hour","moving","restoreHeap","restore"),
+                                     ("hour","idle","heap","idle after churn"),
+                                     ("stress","motion","heap","motion")):
+            for start in (0,35):
+                rows=fixture(mode)
+                cohort=[r for r in rows if r["phase"]==phase and r["n"]]
+                if phase=="idle":
+                    cohort=cohort[1::2]
+                for i,r in enumerate(cohort[:-1]):
+                    r[key]["usedSize"]+=100*max(0,i-start)
+                with self.assertRaisesRegex(SystemExit,label+f"[^)]*recurring growth"):
+                    validate(rows)
+
+    def test_noisy_final_window(self):
+        rows=fixture("hour")
+        for r,delta in zip(rows[1:-1:4][-10:],[0,1,2,3,4,5,4,6,7,6]):
+            r["restoreHeap"]["usedSize"]+=delta
+        with self.assertRaisesRegex(SystemExit,"restore.*recurring growth"):
+            validate(rows)
+
     def motion_rows(self):
         rows=fixture("stress")
         rows=rows[:1]+rows[-1:]
@@ -222,6 +243,12 @@ class TraceTests(unittest.TestCase):
                 validate(rows)
 
     def test_invalid_clock_origin(self):
+        for field,value in (("time",False),("timeOrigin",True),("timeOrigin",float("inf"))):
+            rows=fixture("stress")
+            for r in rows if field=="timeOrigin" else rows[:1]:
+                r[field]=value
+            with self.assertRaises(AssertionError):
+                validate(rows)
         rows=self.motion_rows()
         rows[-2]["times"][0][151]=rows[-2]["events"][179]-1
         for r in rows:

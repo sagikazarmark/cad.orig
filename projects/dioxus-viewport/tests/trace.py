@@ -15,13 +15,17 @@ METRICS = (("heap","usedSize"),("heap","embedderHeapUsedSize"),
 def recurring_growth(values):
     """Look for repeated increases even after warm-up drops or long plateaus."""
     score = rises = falls = 0
+    late = statistics.median(values[-5:])
     for i in range(len(values)-2,-1,-1):
         x = values[i]
         rises += values[i+1]>x
         falls += values[i+1]<x
         score += sum((y>x)-(y<x) for y in values[i+1:])
         n = len(values)-i
-        if rises<3 or values[-1]<=x:
+        if rises<3:
+            continue
+        # A collection at the final checkpoint can hide a sustained rise.
+        if values[-1]<=x and (n<10 or late<=statistics.median(values[i:i+5])):
             continue
         # A monotone staircase or a strong upward rank trend on a suffix.
         # A flag requests review; it doesn't demonstrate a retained object.
@@ -83,6 +87,10 @@ def retention(rows, issues):
                 compare_series("restore",field,restored,issues)
 
 
+def clock(value):
+    return type(value) in (float,int) and math.isfinite(value) and value>=0
+
+
 def validate(rows):
     assert 2<=len(rows)<=242, "unexpected trace length"
     first, last = rows[0], rows[-1]
@@ -111,12 +119,12 @@ def validate(rows):
         assert r["dom"]["documents"]>=1 and type(r["gc"]) is bool
         if first["schema"]==5:
             assert r["navigation"]==first["navigation"] and r["navigation"] in ("navigate","reload")
-            assert r["timeOrigin"]==first["timeOrigin"] and r["timeOrigin"]>0
+            assert clock(r["timeOrigin"]) and r["timeOrigin"]==first["timeOrigin"] and r["timeOrigin"]>0
             assert r["toolsOpen"] is (r["phase"]=="scene")
             assert type(r["elements"]) is int and r["elements"]>0
         assert all(type(v) is int and v>=0 for v in [r["n"],r["created"],r["uploads"],r["late"],
             r["wasm"],*r["draws"],*r["dom"].values(),*r["heap"].values()])
-        assert math.isfinite(r["time"]) and r["time"]>=0, "invalid performance clock"
+        assert clock(r["time"]), "invalid performance clock"
     for a,b in zip(rows,rows[1:]):
         assert all(x<=y for x,y in zip(a["draws"],b["draws"]))
         assert a["uploads"]<=b["uploads"] and a["created"]<=b["created"]
@@ -161,6 +169,7 @@ def validate(rows):
         if not .95<=fraction<=1.001:
             issues.append(("activity fraction",fraction))
         for i, r in enumerate(rows[1:-1]):
+            assert clock(r["elapsed"]) and clock(r["activeMs"])
             assert r["phase"] == ["moving","idle","churn","idle"][i%4] and r["n"] == i+1
             assert 14990 <= r["time"] - rows[i]["time"] < 30000
             assert abs(r["elapsed"]-(r["time"]-first["time"]))<2000
@@ -168,6 +177,7 @@ def validate(rows):
             assert 14990<=r["activeMs"]<=r["time"]-rows[i]["time"]+5
             assert type(r["actions"]) is int
             if first["schema"]==5:
+                assert all(clock(r[key]) for key in ("maxGapMs","drainMs","lastActionMs"))
                 gap=150 if r["phase"]=="moving" else 400
                 assert 0<r["maxGapMs"]<=gap and 0<=r["drainMs"]<=150, "timer or drain stall"
                 assert r["activeMs"]<=15000+gap
@@ -229,6 +239,7 @@ def validate(rows):
             rate, events = r["hz"], r["events"]
             assert type(rate) in (str,int)
             times, left, right = r["times"]
+            assert all(clock(t) for t in events) and all(clock(t) for t in times)
             assert left==right==[] and r["uploadDelta"] == 0
             assert len(times)<=len(events) and all(a<b for a,b in zip(times,times[1:]))
             assert r["uploadsBefore"]==r["uploads"]==prev["uploads"]
