@@ -362,8 +362,8 @@ pub fn Viewport(
     #[props(default)]
     locked: bool,
     onselect: Option<EventHandler<Option<Hit>>>,
-    /// Also reports `None` when a pending frame prevents a pick or the
-    /// display scale changes. In a linked host, clear only this view's hit.
+    /// Also reports `None` on pointer capture, a skipped pick or a change
+    /// in display scale. In a linked host, clear only this view's hit.
     onhover: Option<EventHandler<Option<Hit>>>,
     onerror: Option<EventHandler<String>>,
     onready: Option<EventHandler<String>>,
@@ -623,6 +623,11 @@ pub fn Viewport(
                     Gesture::start(frame, axis, rotation, gizmo.snap, pointer(&ev, &rect))
             {
                 begin(active, &ev, &s.canvas, drawn.size, g, report);
+                if active.peek().is_some()
+                    && let Some(clear) = onhover
+                {
+                    clear.call(None);
+                }
             }
         }
     };
@@ -712,7 +717,10 @@ pub fn Viewport(
                             origin:[rect.left(),rect.top()],
                             start:[ev.client_x() as f32,ev.client_y() as f32],touch,second:None,pinch:None,canvas:s.canvas.clone(),
                             id: ev.pointer_id(), x: ev.client_x() as f32,
-                            y: ev.client_y() as f32, distance: 0., pan: ev.shift_key() || ev.button()!=0 }));
+                             y: ev.client_y() as f32, distance: 0., pan: ev.shift_key() || ev.button()!=0 }));
+                        // Captured moves under the drag threshold do not update
+                        // the pose, so a camera effect cannot clear this hit.
+                        if let Some(clear)=onhover {clear.call(None);}
                     }
                 },
                 onpointermove: move |e| {

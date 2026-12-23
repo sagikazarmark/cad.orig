@@ -33,6 +33,7 @@ try{
   };
   const click=name=>page.getByRole('button',{name,exact:true}).evaluate(b=>b.click());
   const read=()=>page.locator('.hover-readout').textContent();
+  const points=[];
   const acquire=async i=>{
     await settle();
     assert.equal(await read(),'');
@@ -48,6 +49,7 @@ try{
     });
     const label=await read();
     assert(point&&/^Hover: copy 1 · face \d+$/.test(label),`acquisition ${i}: ${label}`);
+    points[i]=point;
     return label;
   };
   const clear=async i=>{
@@ -106,31 +108,45 @@ try{
   });
   await settle();
   assert.equal(await read(),'','background control picked geometry');
-  const old=await acquire(0);
-  const count=await page.evaluate(()=>window.draws[0]);
   // Hold RAF delivery while allowing the component's effect to schedule a draw.
-  const held=await page.evaluate(async()=>{
-    const original=window.requestAnimationFrame.bind(window);
-    const queue=[];
-    window.requestAnimationFrame=f=>queue.push(f);
-    try{
-      [...document.querySelectorAll('button')].find(b=>b.textContent==='Edges').click();
-      for(let i=0;i<6&&!queue.length;i++)await new Promise(original);
-      const c=document.querySelector('canvas'),b=c.getBoundingClientRect();
-      c.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',
-        clientX:b.left+4,clientY:b.top+4}));
-      return {pending:queue.length,draws:window.draws[0]};
-    }finally{
-      window.requestAnimationFrame=original;
-      queue.forEach(f=>original(f));
+  const pendingMove=async(i,point)=>{
+    const count=await page.evaluate(i=>window.draws[i],i);
+    const held=await canvases.nth(i).evaluate(async(c,{i,point})=>{
+      const original=window.requestAnimationFrame.bind(window);
+      const queue=[];
+      window.requestAnimationFrame=f=>queue.push(f);
+      try{
+        [...document.querySelectorAll('button')].find(b=>b.textContent==='Edges').click();
+        for(let j=0;j<6&&queue.length<3;j++)await new Promise(original);
+        const b=c.getBoundingClientRect();
+        c.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',
+          clientX:b.left+(point?b.width*point.x:4),clientY:b.top+(point?b.height*point.y:4)}));
+        return {pending:queue.length,draws:window.draws[i]};
+      }finally{
+        window.requestAnimationFrame=original;
+        queue.forEach(f=>original(f));
+      }
+    },{i,point});
+    await settle();
+    assert(held.pending>=3&&held.draws===count,'failed to hold linked draw');
+    assert(await page.evaluate(i=>window.draws[i],i)>count,'no submission after releasing RAF');
+    return read();
+  };
+  let stale=false;
+  for(const i of [0,1,2]){
+    const old=await acquire(i);
+    const p=points[i];
+    assert.equal(await pendingMove((i+1)%3,null),old,'unrelated pending miss cleared source');
+    for(const point of [p,null]){
+      const label=await pendingMove(i,point);
+      console.log('pending move',i,point?'solid':'background',old,'=>',label||'clear');
+      stale ||= !!label;
+      if(label)await clear(i);
+      assert.equal(await acquire(i),old);
+      assert.deepEqual(points[i],p);
     }
-  });
-  await settle();
-  assert(held.pending>0&&held.draws===count,'failed to hold draw');
-  assert(await page.evaluate(()=>window.draws[0])>count,'no Orbit submission after releasing RAF');
-  const stale=await read();
-  console.log('one move to background during pending draw',held,old,'=>',stale||'clear');
-  await clear(0);
+    await clear(i);
+  }
   const {width,height}=page.viewportSize();
   let retained=false;
   for(const [i,dpr] of [[0,1.75],[1,1],[2,1.75]]){

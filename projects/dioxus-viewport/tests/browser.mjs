@@ -276,7 +276,7 @@ try {
     await hoverLabel.waitFor({state:'detached'});
     await acquireHover();
     if(!gpu&&backend==='wgpu'){
-      const background=async hold=>first.evaluate(async(c,hold)=>{
+      const move=async(hold,sample)=>first.evaluate(async(c,{hold,sample})=>{
         const raf=window.requestAnimationFrame.bind(window);
         const queue=[];
         const proto=WebGL2RenderingContext.prototype;
@@ -290,12 +290,12 @@ try {
           if(hold){
             window.requestAnimationFrame=f=>queue.push(f);
             [...document.querySelectorAll('button')].find(b=>b.textContent==='Edges').click();
-            for(let i=0;i<6&&!queue.length;i++)await new Promise(raf);
-            if(!queue.length||draws)throw Error('failed to hold edge draw');
+            for(let i=0;i<6&&queue.length<3;i++)await new Promise(raf);
+            if(queue.length<3||draws)throw Error('failed to hold linked edge draws');
           }
           const b=c.getBoundingClientRect();
           c.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',
-            clientX:b.left+4,clientY:b.top+4}));
+            clientX:b.left+sample.x,clientY:b.top+sample.y}));
           window.requestAnimationFrame=raf;
           queue.forEach(f=>raf(f));
           for(let i=0;i<5;i++)await new Promise(raf);
@@ -304,11 +304,14 @@ try {
           window.requestAnimationFrame=raf;
           for(const [name,draw] of originals)proto[name]=draw;
         }
-      },hold);
-      for(const hold of [false,true]){
-        await background(hold);
-        assert.equal(await hoverLabel.count(),0,`background hover, pending=${hold}`);
+      },{hold,sample});
+      const miss={x:4,y:4};
+      for(const [hold,sample] of [[false,miss],[true,miss],[true,point]]){
+        const label=await hoverLabel.innerText();
+        await move(hold,sample);
+        assert.equal(await hoverLabel.count(),0,`hover at ${JSON.stringify(sample)}, pending=${hold}`);
         await acquireHover();
+        assert.equal(await hoverLabel.innerText(),label);
       }
       const cdp=await page.context().newCDPSession(page);
       const {width,height}=page.viewportSize();
@@ -317,7 +320,7 @@ try {
         return {css:[b.width,b.height],w:c.width,h:c.height,dpr:devicePixelRatio};
       });
       const initial=await framing();
-      for(const deviceScaleFactor of [1.75,initial.dpr]){
+      for(const deviceScaleFactor of [initial.dpr===1.75?1:1.75,initial.dpr]){
         const before=await framing();
         await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,mobile:false,deviceScaleFactor});
         await page.waitForFunction(w=>document.querySelector('canvas').width!==w,before.w);
@@ -331,6 +334,23 @@ try {
       }
       await cdp.detach();
     }
+    // A real captured move below the 4 px dead zone leaves the pose alone.
+    // Clear on capture even if moving one pixel would pick the same face.
+    await first.scrollIntoViewIfNeeded();
+    const position=await first.boundingBox();
+    const x=position.x+point.x,y=position.y+point.y;
+    await page.mouse.move(x,y);
+    await settleHover();
+    assert.equal(await hoverLabel.count(),1);
+    await page.mouse.down();
+    assert(await first.evaluate(c=>c.hasPointerCapture(1)));
+    await page.mouse.move(x+1,y);
+    await settleHover();
+    assert.equal(await hoverLabel.count(),0,'hover while captured');
+    await page.mouse.up();
+    await settleHover();
+    assert.equal(await hoverLabel.count(),0,'stale hover after release');
+    await page.mouse.move(1,1);
     const directions=page.getByRole('combobox');
     for(let i=0;i<26;i++){
       await directions.selectOption(String(i));
