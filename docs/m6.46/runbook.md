@@ -235,6 +235,18 @@ versions. Class counts alone cannot establish what retains an object.
 Use version 10 for the earlier schema 5 data without GL counters or
 wrapper observations.
 
+For browser layout history, run `node scripts/layout646.mjs "$site"
+"$run/logs/r25-layout.jsonl"` beside `browser05.mjs`. Four fresh processes
+alternate the ordinary and reserved-space cases in both orders. Each
+cycle must shrink the three canvases to 1×1, restore their backing
+dimensions and issue new GL draws. The spacer holds the footer in place
+while the views are hidden. Check footer movement, live and buffered
+layout-shift counts and sources, collected embedder bytes and adapter.
+Compare 5→60 and 100→200, preserving the initial observations. Run the
+same probe on the earlier bundle separately under `r10-layout.jsonl`.
+Performance observers are confined to this diagnostic. Their presence
+can affect memory, so compare against the separate heap censuses.
+
 Run `python3 -B scripts/memory_test646.py` before assembling the evidence.
 It exercises missing samples, unmatched GL deletions, wrapper and class
 growth, changed controls and inconsistent archive receipts using synthetic

@@ -554,6 +554,62 @@ The checker at `a8fb34c` accepted smoke and wheel motion and held forced
 stress, natural stress, hour and reload under their original `b0baae7`
 identity. These runs precede the camera scheduling changes.
 
+### Browser allocation controls on `babd612` and `b0baae7`
+
+Both offline Chromium 157 censuses finished all 24 observations. The
+shell hit a disk limit while copying console output. Both RAM-backed
+result files contain all six cases at 0, 20, 100 and 200 cycles, and
+both logs have all six completion markers. Only aggregate counts and
+shallow sizes were saved. The idle and reload cases on `b0baae7` each
+had one document after collection at all four checkpoints, down from
+four and six respectively before the first collection.
+
+Both viewers produced the same counts during hide/show:
+
+|Cycles|LayoutShift|LayoutShiftAttribution|DOMRectReadOnly|Combined shallow bytes|
+|---:|---:|---:|---:|---:|
+|0|0|0|0|0|
+|20|40|80|160|18,240|
+|100|150|300|600|68,400|
+|200|150|300|600|68,400|
+
+Two shift records (152 bytes each), four attributions (40 each) and
+eight rectangles (56 each) total **912 bytes per early cycle**. This
+matches the hour's median increase. Counts leveled off between samples
+100 and 200. No WebGL class count increased in this restore case.
+On the `b0baae7` tool-toggle control, the same three classes reached
+114,000 bytes by 100 cycles, also unchanged at 200. These measurements
+support a browser performance history explanation for part of the
+increase. The heap census and the hour were separate processes. Check
+the buffered history against a run with the footer held stationary.
+
+In the `b0baae7` mount and cancellation trials, the native WebGL2
+context count went from three to four by 20 cycles and stayed at four
+through 200. Old canvases reported context loss. The count of entries
+marked detached rose from 40 to 87, then stayed at 87. The mount trial's
+long-animation-frame entries rose from one to 200. Five timing classes
+in `logs/r10-layout-attribution` grew from 1,392 to 121,856 shallow
+bytes. The JS code category grew by 282,136 bytes. Neither census
+establishes why one additional context object remains reachable or when
+the driver reclaimed its allocations. Keep the memory findings open.
+
+### Earlier controls and registry replay
+
+The `ab1da71` linked probe on `b0baae7` preserved Top and Front hover
+across unrelated changes. One background move with three pending
+callbacks left the old face text visible. The subsequent DPR test
+timed out waiting for a changed backing width at 1.75. Count the stale
+hover as reproduced; no after-resize label was sampled in this attempt.
+`logs/r10-linked-harness.mjs` preserves this earlier probe.
+
+`2447700` reinstalled the retained `babd612` archives offline on
+Rust 1.100.1. Staged and retained bytes, index records, sibling checksums
+and both 380-entry client locks matched. Missing-facade resolution failed
+as expected before retry. The default triangle and linked viewer each
+rendered and reloaded locally. The six `b0baae7` trace rechecks gave
+the same two passes and four holds described above. This rehearsal
+does not qualify the revised facade.
+
 ### Revised facade and evidence checks
 
 `2d4eef3` and `ab961aa` changed the shared `web.rs` in both trees.
