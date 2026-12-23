@@ -164,6 +164,15 @@ dimensions. The comparison checks the full request. At higher densities
 and resolve capability. Record the limit and actual samples. Keep such
 a trial separate from the full-quality comparison.
 
+For the emulated high-density control, run `node scripts/density646.mjs
+"$run/viewport/demo/dist/public"` beside `browser05.mjs` in the
+disposable host with its locked npm installation. Compare requested
+and actual pixels for High, Fast, Scale only, AA only and High again
+at 2.25 and 3. Check that the selected target area fits the per-view
+cap, that both High observations match and that the browser reports
+the expected sample count and MiB. A missing 4× resolve remains a
+separate capability gap.
+
 Keep the CDP session through the tour. In Chromium 157 a DPR override
 alone can leave `matchMedia` listeners silent. The driver toggles the
 screen media override, verifies the browser's trusted transition and
@@ -293,6 +302,13 @@ keeping class names along one shortest path per native context.
 An empty path means no route was found after excluding weak edges
 and shortcuts. Alternative paths, object ID reuse and driver storage
 remain outside this check.
+
+Save `10 0` and `27 0` on separate lines only for successful exits in
+`logs/r27-layout-runs` and `logs/r27-contexts-runs`, recording actual
+nonzero statuses on failure. `python3 -B scripts/history646.py "$run" 27`
+checks trial order, adapters, draws, recoveries, displacement and the
+idle identity control before reporting class paths. Preserve failed
+attempts separately if a probe needs to be corrected.
 
 Run `python3 -B scripts/memory_test646.py` before assembling the evidence.
 It exercises missing samples, unmatched GL deletions, wrapper and class

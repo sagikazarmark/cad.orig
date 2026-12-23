@@ -738,6 +738,18 @@ on collapse. `ac64bc6` lost the same zoom after a linked rotation.
 The archive checker rejected six altered copies of these receipts
 and the linked observations.
 
+On the superseded `9b1f739` build, the pinned Rust checks, demos,
+Chromium GL and WebGPU, both DPRs, three-d, touch, hover, linked controls,
+smoke, native examples, Vulkan tests and registry rehearsal all returned
+zero. The nonzero overall script status includes deliberate controls.
+Both earlier `ab961aa` backends reported a wrong pose at displacement 6,
+the `737cc35` camera pair disagreed on step one and `b0baae7` retained
+hover on handle capture. All 83 source files, three packages, three dry
+runs and two 380-entry locks verified. The superseded facade archive
+was 51,950 bytes, SHA-256
+`a4192d6d56f8cf1929652ee73583398ce601329eb9984abadec4c5aacc16b465`.
+No hour or Studio numbers are assigned to that build.
+
 Independent code review of `9b1f739` found a further case. With a hit
 already acquired, the host blurred the window synchronously while
 processing a handle Begin. The browser released capture and delivered
@@ -773,6 +785,22 @@ packages still belong to `babd612`. Both the archive verifier and
 `00bc8cdac08006eeeb1bfa54256d62c6064fc72c09ad599a091979f734f25f3c`.
 
 ## Distribution and maintenance
+
+The `1bd0a96` locked notice inventory matches the original 392 records
+after JSON parsing; the order of filenames in some `texts` maps changed.
+All 233 distinct text digests verified. The two lockfiles, manifests,
+toolchain pin and npm lock compared byte for byte with `babd612`. A
+separate offline resolution selected tokio 1.55.0 and toml_edit
+0.25.22+spec-1.1.0 and added windows-link 0.101.0. That inventory has
+393 records and the same 54 missing texts. Preserve both locks.
+
+The 2026-11-27 stable manifest returned for this check identifies the
+same Rust compiler commit as the local 1.100.1 pin. Its Cargo package
+metadata uses 0.101.0 and the parent Rust repository hash. A direct
+comparison to `cargo -Vv` failed on those fields. The official Cargo
+archive verified against the manifest; the binary matched local Cargo
+on release 1.100.1, full Cargo commit, date and host. Local compiler
+equivalence leaves independent hosted resolution and CI open.
 
 * **P02/P03.** Both spellings of each crate returned 404 from the sparse
   index, crates.io API and prospective owner's public repository endpoint.
