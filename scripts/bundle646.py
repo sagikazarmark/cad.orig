@@ -14,9 +14,9 @@ import zipfile
 from orbit646 import compare as compare_orbit
 import memory646
 
-RELEASE = 25
-REVISION = "a8fb34cf2ece188ba968680a22e7c026d62c7654"
-PROJECT = "54380b32fea269251dd41a912964a5ceb9cd56c3"
+RELEASE = 26
+REVISION = "9b1f73994612aea667dddb561b427067be570df2"
+PROJECT = "00de1ff164dcf96368dfb2d1dd9c5f8c136d9b64"
 
 
 def digest(data):
@@ -171,12 +171,32 @@ def check_packages(files, sources, version, prefix):
             assert lock==old
     if version>=14:
         install=files[logs+"install"]
+        linked=b"demo wgpu WebGL2 reload and local-only checks passed"
         for marker in (b"Interrupted after renderer: facade resolution rejected",
-                       b"triangle WebGL2 reload and local-only checks passed",
-                       b"demo wgpu WebGL2 reload and local-only checks passed",
-                       b"release: 1.100.1",b"/linked/viewer_bg.wasm",b"/triangle/viewer_bg.wasm"):
+                        b"triangle WebGL2 reload and local-only checks passed",
+                        b"release: 1.100.1",b"/linked/viewer_bg.wasm",b"/triangle/viewer_bg.wasm"):
             assert marker in install, (version,marker)
         assert sources["demo/src/main.rs"].encode() in install
+        if version==14:
+            # The original CDP scale override delivered no resolution event.
+            # Require both that failure and the same installed viewer's replay.
+            assert linked not in install and b"browser.mjs:326:20" in install and b"TimeoutError" in install
+            assert b"r14-install 1" in files[logs+"runs"]
+            replay=files[logs+"replay-install"]
+            assert linked in replay and b"install 1 0" in files[logs+"replay-runs"].splitlines()
+            wasm,=re.findall(rb"^([a-f0-9]{64})  .*?/linked/viewer_bg\.wasm$",install,re.M)
+            assert re.findall(rb"^([a-f0-9]{64})  .*?/linked/viewer_bg\.wasm$",replay,re.M)==[wasm]
+            assert digest(files[logs+"replay.mjs"])=="87f218192406c5eebf7498676fd250827cf57374e5ea7c0b81e7405fdc7e9ec8"
+            for name,key in [("14.mjs",logs+"replay.mjs"),("measure.mjs","followup26/tests/measure.mjs"),
+                             ("qualification.mjs","followup26/tests/qualification.mjs")]:
+                assert f"{digest(files[key])}  {name}".encode() in replay.splitlines()
+            assert b"AssertionError [ERR_ASSERTION]: Legacy" in files[logs+"replay-fractional"]
+            assert files[logs+"before-left.png"]!=files[logs+"before-right.png"]
+            assert files[logs+"before-left.png"]==files[logs+"aligned-right.png"]
+            assert files[logs+"final-replay-runs"].splitlines()==[b"1.75 0",b"2 0"]
+            assert all(linked in files[logs+"final-replay-"+scale] for scale in ("1.75","2"))
+        else:
+            assert linked in install
     return set(archives.values())
 
 
@@ -378,6 +398,7 @@ def check(files):
             assert {p for p in updated if updated[p]!=limits[p]}=={"crates/dioxus-viewport/src/controls.rs"}
         if version==25:
             assert files[source]==files["logs/r24-source.tsv"]
+            failed_build=updated
             def parent_sources(v):
                 return {name:sha for sha,name in (row.split() for row in
                     files[f"logs/r{v}-verified-sources"].decode().splitlines())}
@@ -387,6 +408,12 @@ def check(files):
             for name,sha in new.items():
                 if name.startswith("scripts/"):
                     assert digest(files[name])==sha
+        if version==26:
+            assert digest(files[source])=="bb575591cce531d9f4cfc9ee6bcad8d30fff62d985e5d0a609eed6d1312923b5"
+            assert {p for p in updated if updated[p]!=failed_build[p]}=={scheduler,"tests/browser.mjs"}
+            assert files["logs/r26-verified-sources"]==files["logs/r25-verified-sources"]
+            for stage in ("check","build","reentry"):
+                assert b"error[E0503]" in files["logs/r25-"+stage]
         if version==RELEASE:
             prefix=f"release{version}/"
             assert files[prefix+"SOURCE.txt"].decode().split()==[REVISION,PROJECT]
@@ -403,7 +430,7 @@ def check(files):
         assert valid(name) and not name.endswith((".wasm",".exe",".so",".pem",".key"))
         if name.startswith("notices/") or name.endswith((".crate",".png",".ppm")) or blob.startswith(b"P6\n"):
             continue
-        if re.fullmatch(r"followup(?:1[0-9]|2[0-5])/tests/packages\.py",name):
+        if re.fullmatch(r"followup(?:1[0-9]|2[0-6])/tests/packages\.py",name):
             # The source itself checks this exact denylist of path prefixes.
             prefixes = b'("/' + b'home/", "/' + b'Users/", "/tmp/", "file://")'
             blob=blob.replace(prefixes,b'',1)
