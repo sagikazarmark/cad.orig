@@ -147,13 +147,22 @@ and printed SHA-256 values against those archives.
 ## Revised facade
 
 Repeat the clean export, packaging and serial work in new directories
-with revision `9b1f73994612aea667dddb561b427067be570df2`. Use fresh
+with revision `1bd0a963286da67bb9b18b9eebfc40f5e483b0e6`. Use fresh
 package targets. Keep the new archives separate even though the version
 number is still 0.1.0. Compare with the original client locks: the
 facade checksum must change. The two other archives should be identical.
 Run `DPR=1.75 node tests/browser.mjs` in addition to the earlier tours.
 Run the new browser test and the linked control against `b0baae7` too.
 Record expected failures separately from any setup failure.
+
+The preset assertions are for 1280×840 CSS pixels at DPR 1, 1.75 and
+2 on an adapter with 4× colour/depth resolve and sufficient texture
+dimensions. The comparison checks the full request. At higher densities
+(for example, DPR 2.25) High may correctly reduce its backing to the
+80 MiB share. For a constrained target compare `Frame.targets` with
+`Appearance::targets` using the actual CSS rectangle, DPR, device limit
+and resolve capability. Record the limit and actual samples. Keep such
+a trial separate from the full-quality comparison.
 
 Keep the CDP session through the tour. In Chromium 157 a DPR override
 alone can leave `matchMedia` listeners silent. The driver toggles the
@@ -171,11 +180,11 @@ can share that build. Run `just test-traces`, repeat `tests/registry.py`
 with `VIEWPORT_ARCHIVES` and the matching target, and recheck all six
 traces, leaving the measured viewer's identity in place.
 
-Use the parent scripts at `9b1f739` or later. Run the callback fixture
+Use the parent scripts at `1bd0a96` or later. Run the callback fixture
 from the parent checkout before timings:
 
 ```sh
-rev=9b1f73994612aea667dddb561b427067be570df2
+rev=1bd0a963286da67bb9b18b9eebfc40f5e483b0e6
 bash scripts/reentry646.sh "$rev" "$run/reentry"
 ```
 
@@ -194,6 +203,13 @@ mode on an existing site with `REENTRY_MODE=missing timeout 95 node
 step six. Require the specific failure in each control. A build error,
 timeout or unrelated assertion invalidates the comparison.
 
+With the `1bd0a96` host, run `REENTRY_MODE=blur-hover` first against
+`9b1f739` in a fresh directory. Require the captured hit and Cancel
+followed by a missing hover clear. On `1bd0a96`, the full test must
+observe the clear before mouse-up. `REENTRY_MODE=retire` must cancel
+the queued callback after both unmount, preserve the camera across
+remount and submit one fresh report per view on renewed input.
+
 The original `5cc5be3` through `a8fb34c` scheduler fails E0503. First
 preserve the compiler failure. For the seven behavioral controls from
 `5cc5be3` through `ac64bc6`, use the reviewed `logs/r26-historical.sh`
@@ -206,14 +222,14 @@ Unset `HEADED`, `DPR`, `CHROME_ARGS`, `WEBGPU`, `QUALIFY` and `TRACE`
 before the headless orbit runs. Run the reference first, then wgpu, with
 `timeout 180 node tests/browser.mjs demo/target/three-d/public three-d measure`
 and `timeout 180 node tests/browser.mjs demo/dist/public wgpu measure`.
-Save both streams in `logs/r26-reverse-{reference,wgpu}` and start/end
-receipts in `logs/r26-runs` using the `sequence646.sh` format with stages
-`r26-reverse-reference` and `r26-reverse-wgpu`. Use `timed26/` for the
+Save both streams in `logs/r27-reverse-{reference,wgpu}` and start/end
+receipts in `logs/r27-runs` using the `sequence646.sh` format with stages
+`r27-reverse-reference` and `r27-reverse-wgpu`. Use `timed27/` for the
 forward sequence. From the parent checkout run:
 
 ```sh
-python3 -B scripts/orbit646.py "$run" 26
-python3 -B scripts/orbit_test646.py "$run" 26
+python3 -B scripts/orbit646.py "$run" 27
+python3 -B scripts/orbit_test646.py "$run" 27
 ```
 
 The first exit code includes timing holds. The second command checks
@@ -232,7 +248,7 @@ restore. It keeps only weak references. A call to delete an object
 does not establish the time that the driver released its storage.
 
 On the same viewer and viewport size run
-`node scripts/restore646.mjs "$site" "$run/logs/r26-wrappers.jsonl"`.
+`node scripts/restore646.mjs "$site" "$run/logs/r27-wrappers.jsonl"`.
 This compares resizing plain GL canvases, replacing GL textures and
 framebuffers, keeping the viewer idle and hiding/restoring all views.
 Each trial ends with a remount. The probe keeps a weak reference per
@@ -243,8 +259,8 @@ the renderer's other attachments and draw commands. Neither a positive
 count nor its disappearance proves a driver leak.
 
 Store the resource, owner and visibility JSONL files as
-`logs/r26-{resources,owners,visibility}.jsonl` under the run directory.
-After the standalone checker, run `python3 -B scripts/memory646.py "$run" 26`.
+`logs/r27-{resources,owners,visibility}.jsonl` under the run directory.
+After the standalone checker, run `python3 -B scripts/memory646.py "$run" 27`.
 This compares restore, motion and churn observations against the preceding
 phase and compares idle samples with the same preceding activity. It
 flags recurring increases, retained counts and differences in outstanding
@@ -254,7 +270,7 @@ Use version 10 for the earlier schema 5 data without GL counters or
 wrapper observations.
 
 For browser layout history, run `node scripts/layout646.mjs "$site"
-"$run/logs/r26-layout.jsonl"` beside `browser05.mjs`. Four fresh processes
+"$run/logs/r27-layout.jsonl"` beside `browser05.mjs`. Four fresh processes
 alternate the ordinary and reserved-space cases in both orders. Each
 cycle must shrink the three canvases to 1×1, restore their backing
 dimensions and issue new GL draws. The spacer holds the footer in place
@@ -266,7 +282,7 @@ Performance observers are confined to this diagnostic. Their presence
 can affect memory, so compare against the separate heap censuses.
 
 For the extra WebGL context after remount, use
-`node scripts/contexts646.mjs "$site" "$run/logs/r26-contexts.jsonl"`.
+`node scripts/contexts646.mjs "$site" "$run/logs/r27-contexts.jsonl"`.
 Compare the idle viewer, plain replacement canvases, ordinary viewer
 remount and a remount with three pending adapters cancelled. Each has
 three active contexts. Compare the initial class paths with those after

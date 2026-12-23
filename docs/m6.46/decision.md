@@ -11,9 +11,9 @@ Original candidate `babd612654e7a486003a76d2c54c92f617941ca1`, project tree
 `5926162519a9563a9a977fe3e86e67739e2ed58d`. Baseline `f868699`.
 See [post-freeze work](#post-freeze-fixes-and-matched-controls) for the
 viewer and checker revisions. Current candidate:
-`9b1f73994612aea667dddb561b427067be570df2`, project tree
-`00de1ff164dcf96368dfb2d1dd9c5f8c136d9b64`, crate tree
-`88ad2aeab07388f0118c58e40228de7a55a93eaf`. Its facade requires new
+`1bd0a963286da67bb9b18b9eebfc40f5e483b0e6`, project tree
+`aaa7e75499ac0125dc935e4a1b60276c300f1c2e`, crate tree
+`ddeb08b67f8f90af8bf71b887ce14a6784961bfd`. Its facade requires new
 packages and qualification. The results below retain their original scope.
 The [ledger](ledger.md) records owners, reproducible findings and remaining
 gates. The [runbook](runbook.md) distinguishes collection from acceptance.
@@ -720,6 +720,44 @@ a clean target for acceptance. For the earlier controls only, the
 disposable harness applies the same two-line compile correction to
 hash-checked historical sources. Keep these distinct from untouched
 builds and require the specific behavioral failure.
+
+### Reentrant callbacks and retained hover
+
+The clean `9b1f739` two-view fixture passed. The duplicate and missing
+controls both failed at step six on the intended view. With the earlier
+`737cc35` a blur at selection trapped. After applying only the signal
+copy to each historical control, `5cc5be3` reported the first pose
+while draw counts were `[1,0]` and trapped on blur during Begin and
+Move. `5fd64c4` trapped on a nested restart and reported one selection
+on the failed sibling. `2e7d443` allowed an edit after the error.
+`05d349e` redirected a held press to ID 18, retained two clipped markers
+and lost the linked rotation. `ac82c0d` changed vertical pan after a
+horizontal move following resize. `4908db3` returned 2.3068528 at a
+starting zoom of 2.8, doubled a 20 px pan and retained both captures
+on collapse. `ac64bc6` lost the same zoom after a linked rotation.
+The archive checker rejected six altered copies of these receipts
+and the linked observations.
+
+Independent code review of `9b1f739` found a further case. With a hit
+already acquired, the host blurred the window synchronously while
+processing a handle Begin. The browser released capture and delivered
+Cancel, but the hover was still set. `85f8675` records successful
+capture independently of whether that handle is still active after
+the host returns. A fresh build with the same fixture delivered the
+empty hit after Cancel and before mouse-up. On each build, unmounting
+both views cancelled the sole pending animation frame with no reports.
+Remount retained the yaw. One more key produced one batch and one
+report per view.
+
+`1bd0a96` also includes the revised Compare test and submission
+counter. The 83-file manifest SHA-256 is
+`a8f47df63a3bc0f502745846bf4cecdd65b1ac211e01f7ee45d781dbea2ce04e`.
+Only `web.rs`, `demo/src/compare.rs` and `tests/browser.mjs` changed
+in the project since `9b1f739`. Independent static review passed in
+scope. The preset check assumes full resolution and 4× resolve on the
+standard fixture. At DPR 2.25 High can correctly reduce resolution to
+stay within its target budget. Treat that test limitation separately
+from physical display and visual checks.
 
 The private `evidence-frozen-studio.zip` covers the original viewer
 and Studio runs, not the revised runtime. Its 743 members and manifest

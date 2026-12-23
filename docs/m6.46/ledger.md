@@ -253,7 +253,9 @@ Only `tests/trace.py` and `tests/trace_test.py` changed between them.
 shipping facade. Revision 25 retains the same project and changes only
 Lab and its browser test among the ten audited host files. Superseded waiting
 jobs were stopped before execution (143). Keep 14 for build and install,
-15 for the checker, and 16–23 for focused controls. Use the actual 25
+15 for the checker, and 16–23 for focused controls. Revision 25 failed
+the Web build. Revision 26 (`9b1f739`) fixed compilation and reproduced
+stale hover after nested cancellation. Use revision 27 (`1bd0a96`)
 packages, serial measurements and disposable Studio hosts for decisions.
 No earlier hour, installation or pair qualifies this build.
 
@@ -292,3 +294,7 @@ No earlier hour, installation or pair qualifies this build.
 |14 DPR-01|Browser QA C02/C04|High. `ab961aa` and its registry client timed out after Chromium CDP changed DPR without notifying resolution queries. `7a9f001` requires a trusted transition at the same CSS size. Fresh GL and linked probes and the same installed viewer passed. Keep original failures; verify physical displays separately.|
 |14 DPR-02|Rendering QA C06|Medium. At 1.75 the Legacy PNGs differed despite equal backing sizes. `6428f15` keeps the CDP session and aligns device pixel origins in the comparison test. At both 1.75 and 2, Legacy was byte-identical and six alternative conditions differed.|
 |25 BUILD-01|Scheduler P04/C05|Blocker. `a8fb34c` fixture, Clippy and demo failed E0503, also reproduced building seven earlier controls. `9b1f739` copies the signal before borrowing. An initial two-view fixture passed. Repeat with clean targets and identify patched historical controls explicitly.|
+|26 C9-01|Facade input C02|Low. Reproduced a missing hover clear on `9b1f739`: retain a hit and blur inside handle Begin. `85f8675` returns successful capture even if Cancel already detached the handle. With the same host the corrected callback sequence ended in an empty hit before pointer release.|
+|26 C9-02|Scheduler QA C05|Low. Issue was missing coverage. `1bd0a96` intercepts the reserved RAF and removes both owners. On both builds the one reservation was cancelled, no reports followed and the new pair drew once per view on the next key.|
+|26 C9-03|Rendering QA C06|Low. `167dcb6` waits for a submission after each preset change, checks pixels, samples and estimated target MiB and compares every right crop with earlier presets. Exact Legacy equality still required. Visual approval remains attended.|
+|27 VP646-C01|Rendering QA C06|Low. Scoped static pass. At DPR 2.25 High can hit its 80 MiB share. The test assumes a full request and 4× resolve and can flag a valid constrained allocation. Limit this automated comparison to the documented test conditions; inspect actual target limits separately for constrained platforms.|
