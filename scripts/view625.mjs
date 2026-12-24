@@ -27,7 +27,7 @@ const ready=()=>p.waitForFunction(()=>{
   const e=JSON.parse(document.querySelector('main')?.dataset.engine||'{}');
   return e.can_export&&JSON.parse(document.querySelector('[data-frame]')?.dataset.frame||'{}').revision===e.accepted;
 });
-const menu=()=>p.getByText('View · Quality',{exact:true}).click();
+const menu=()=>p.getByText('Display',{exact:true}).click();
 const snap=async label=>{
   await p.waitForTimeout(300);
   await canvas.screenshot({path:`${out}/${label}.png`});
@@ -110,7 +110,7 @@ try{
   assert.equal(await p.evaluate(()=>builds),jobs);
   if(mode!=='before'){
     await p.click('#multi');await p.click('#row-p1');
-    await p.check('#preview-draft');
+    await p.click('.inspection-display summary');await p.check('#preview-draft');
     await p.fill('#part-text','148mm');
     await p.fill('#part-text','152mm');
     await p.getByText('Temporary draft · display only').waitFor();

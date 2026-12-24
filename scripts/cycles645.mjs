@@ -56,7 +56,7 @@ try{
   if(fixture)await p.locator('#import').setInputFiles(fixture);
   const assembly=mode==='assembly';
   if(assembly)await p.locator('#edit-component:enabled').waitFor();
-  else {await p.click('#row-size');await p.check('#preview-draft');}
+  else {await p.click('#row-size');await p.click('.inspection-display summary');await p.check('#preview-draft');}
   if(settledHeap){
     await p.waitForFunction(()=>document.querySelector('.adapter')?.textContent.startsWith('WebGL2'));
     report.adapter=await p.locator('.adapter').first().textContent();

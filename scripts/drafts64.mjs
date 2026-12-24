@@ -45,7 +45,7 @@ try{
   await p.locator('#import').setInputFiles(part);
   await p.locator('#row-f13').waitFor();await ready();
   const original=await engine();
-  await p.click('#row-p1');await p.check('#preview-draft');
+  await p.click('#row-p1');await p.click('.inspection-display summary');await p.check('#preview-draft');
   await hold();await edit('152mm');await held();
   for(const s of ['#prepare','#export'])assert(await p.isDisabled(s));
   await edit('153mm');await edit('154mm');await deliver();await trial.waitFor();

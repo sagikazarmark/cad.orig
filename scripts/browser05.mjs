@@ -28,10 +28,17 @@ export const args = ['--enable-precise-memory-info',
   ...(swift ? ['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--enable-features=Vulkan','--use-vulkan=swiftshader','--use-angle=vulkan'] : []),
   ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean)];
 
-export async function session({noGpu=false, nullAdapter=false}={}) {
+export async function session({noGpu=false, nullAdapter=false, replaceDesign=false}={}) {
   const browser = await chromium.launch({executablePath:process.env.CHROME, args,headless:process.env.HEADED!=='1'});
   const page = await browser.newPage({viewport:{width:1280,height:800}});
   const errors = [];
+  // Fixture tours explicitly replace edited standalone designs during replay.
+  if(replaceDesign)page.on('dialog',dialog=>{
+    if(dialog.type()==='confirm' && dialog.message().startsWith('Replace this generator'))return dialog.accept();
+    if(dialog.type()==='beforeunload')return dialog.accept();
+    errors.push(`Unexpected ${dialog.type()}: ${dialog.message()}`);
+    return dialog.dismiss();
+  });
   page.on('pageerror',e=>errors.push(String(e)));
   page.on('console',m=>{ if(m.type()==='error')errors.push(m.text()); });
   page.setDefaultTimeout(20000);

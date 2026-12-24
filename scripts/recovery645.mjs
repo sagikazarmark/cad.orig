@@ -15,7 +15,7 @@ const ready=()=>p.waitForFunction(()=>{
   const e=JSON.parse(document.querySelector('main')?.dataset.engine||'{}');
   return e.can_export&&JSON.parse(document.querySelector('[data-frame]')?.dataset.frame||'{}').revision===e.accepted;
 });
-const menu=()=>p.getByText('View · Quality',{exact:true}).click();
+const menu=()=>p.getByText('Display',{exact:true}).click();
 const click=name=>p.getByRole('button',{name,exact:true}).click();
 const config=()=>p.evaluate(()=>JSON.parse(document.querySelector('main').dataset.engine).manifest.configuration);
 try {

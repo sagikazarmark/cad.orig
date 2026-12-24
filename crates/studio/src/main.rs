@@ -71,6 +71,7 @@ fn app() -> Element {
     let model_value = use_hook(|| ReadSignal::from(model));
     let model_binding = dioxus_parameters::use_select_binding(None);
     let mut message = use_signal(String::new);
+    let mut feedback = use_signal(String::new);
     let mut import_id = use_signal(|| 0u64);
     let multi = use_signal(|| query().has("multi"));
     let edges = use_signal(|| true);
@@ -106,17 +107,19 @@ fn app() -> Element {
         measurement: use_signal(assembly::Measurement::default),
         exploded,
     };
-    let desk = projects::Desk {
+    let mut desk = projects::Desk {
         editor,
         hidden,
         revision_key,
         original,
+        tabs: use_signal(Default::default),
     };
     use_hook(move || desk.list(!query().has("model") && !blank()));
     let removing = use_memo(move || library.deleting());
     let form_session = revision_key();
     let mut edit = move |next: Design, committed: bool| {
         import_id += 1;
+        feedback.set(String::new());
         message.set(String::new());
         let opening = next.model == "solid-part" || design.peek().model == "solid-part";
         if *design.peek() == next && !opening {
@@ -130,6 +133,15 @@ fn app() -> Element {
         hidden.set(vec![]);
         target.set(Some(String::new()));
         let valid = !generators::validate(&next).iter().any(|d| !d.warning);
+        // Live forms publish invalid drafts too. Preserve the last accepted
+        // value if the maker chooses to discard a draft during navigation.
+        if !library.active() && design.peek().model == next.model {
+            if !valid && !desk.tabs.peek().contains_key(&next.model) {
+                desk.remember();
+            } else if valid && desk.tabs.peek().contains_key(&next.model) {
+                desk.tabs.write().remove(&next.model);
+            }
+        }
         if valid && let Err(e) = library.accept(&next) {
             message.set(e);
             return;
@@ -145,6 +157,7 @@ fn app() -> Element {
         design.set(next);
     };
     let current = design();
+    let project = library.active();
     let modeling = parts_enabled && (blank() || current.model == "solid-part");
     let pending = draft() || blank();
     let assembling = current.model == "assembly";
@@ -164,7 +177,57 @@ fn app() -> Element {
         .find(|s| s.id == current.model)
         .unwrap()
         .clone();
-    let valid = !editor.pending() && !spec.validate(&current).iter().any(|d| !d.warning);
+    let accepted = !spec.validate(&current).iter().any(|d| !d.warning);
+    let valid = !editor.pending() && accepted;
+    let standalone_edited = !project && current != spec.defaults;
+    // Returning to a generator reopens its last design. Explicit creation and
+    // file import start a new one and must protect the destination slot too.
+    let mut open_design = move |next: Design, resume: bool| {
+        if library.active() {
+            desk.add(next);
+            return false;
+        }
+        let mut tabs = desk.tabs;
+        let switching = design.peek().model != next.model;
+        let replacing = if switching {
+            tabs.peek().get(&next.model).is_some_and(|d| d != &next)
+        } else {
+            standalone_edited && *design.peek() != next
+        };
+        if (!valid
+            && !projects::confirm("Discard the unfinished input? Cancel to correct it first."))
+            || (!resume
+                && replacing
+                && !projects::confirm(
+                    "Replace this generator’s design in this tab? Cancel to download its JSON first from the toolbar or Projects.",
+                ))
+        {
+            return false;
+        }
+        if switching && accepted {
+            desk.remember();
+        }
+        let previous = tabs.write().remove(&next.model);
+        let restored = resume && previous.is_some();
+        let next = if resume {
+            previous.unwrap_or(next)
+        } else {
+            next
+        };
+        editor.reset();
+        original.set(None);
+        if next.model != "solid-part" && design.peek().model != "solid-part" {
+            revision_key += 1;
+        }
+        edit(next, true);
+        creating.set(false);
+        if restored {
+            feedback.set("Reopened from this tab".into());
+        } else if switching && standalone_edited && valid {
+            feedback.set("Previous design kept in this tab".into());
+        }
+        true
+    };
     let manifest = engine.manifest();
     let mesh = use_memo(move || {
         let scene = engine.preview()?;
@@ -245,6 +308,9 @@ fn app() -> Element {
     };
     let info = if debug { trace.as_str() } else { "" };
     let theme = if dark() { "dark" } else { "light" };
+    if modeling && !blank() {
+        status = format!("Build: {status}");
+    }
     let dimensions = match current.model.as_str() {
         Bin::ID => parameters::decode::<Bin>(&current.parameters)
             .ok()
@@ -260,9 +326,10 @@ fn app() -> Element {
             desk.fork();
             return;
         }
-        original.set(Some(design()));
-        editor.reset();
-        edit(fork, true);
+        let source = design();
+        if open_design(fork, false) {
+            original.set(Some(source));
+        }
     };
     let models = catalog
         .iter()
@@ -278,6 +345,7 @@ fn app() -> Element {
                 if modeling && !draft() && !event.is_composing() && event.modifiers().is_empty() && event.key().to_string()=="/"
                     && web_sys::window().unwrap().document().unwrap().active_element().is_some_and(|e|!matches!(e.tag_name().as_str(),"INPUT"|"SELECT"|"TEXTAREA")){
                     event.prevent_default();
+                    part::click("show-history");
                     part::focus("find-operation".into());
                 }
                 if modeling && !pending && !event.is_composing() && event.modifiers().intersects(Modifiers::CONTROL|Modifiers::META)
@@ -305,20 +373,21 @@ fn app() -> Element {
                 }
                 if blank(){strong{"New solid part"}}
                 NativeSelect {
-                    id: "model", aria_label: "Generator", class: "min-w-0 flex-1 font-semibold md:max-w-64",
+                    id: "model", aria_label: "Generator", aria_describedby:"generator-action", class: "min-w-0 flex-1 font-semibold md:max-w-64",
                     options: models, value: model_value, binding:model_binding,
                     on_change: move |next: Option<String>| {
                         if let Some(s) = catalog.iter().find(|s| Some(s.id) == next.as_deref()) {
-                            if library.active(){desk.add(s.defaults.clone());return;}
-                            editor.reset();
-                            edit(s.defaults.clone(), true);
+                            open_design(s.defaults.clone(), true);
                         }
                     },
                 }
-                projects::Switcher{desk,valid:valid&&!pending}
+                span{id:"generator-action",class:"sr-only",if project{"Choosing a generator adds a new document."}else{"Choosing a generator resumes its design in this tab."}}
+                projects::Switcher{desk,valid,part_draft:pending,standalone_edited}
                 div { class: "actions ml-auto flex w-full items-center gap-2 md:w-auto",
                     if parts_enabled {
                         button{id:"new-part",class:"btn btn-sm btn-primary",disabled:!valid,onclick:move |_|{
+                            if !project && (modeling && standalone_edited || desk.tabs.peek().contains_key("solid-part")) &&
+                                !projects::confirm("Applying a new part replaces the solid part in this tab. Cancel to download its JSON first.") {return;}
                             import_id+=1;
                             creating.set(false);
                             blank.set(true);
@@ -329,7 +398,7 @@ fn app() -> Element {
                         if engine.stock().is_none(){engine.export(cad_runtime::ExportFormat::Stock,None);}
                         preparing.set(true);
                     },"Prepare"}
-                    if !modeling{button{id:"create",class:"btn btn-sm btn-primary",aria_expanded:"{creating}",onclick:move |_|creating.toggle(),"Create"}}
+                    if !modeling{button{id:"create",class:"btn btn-sm btn-primary",aria_expanded:"{creating}",onclick:move |_|creating.toggle(),if project{"Add design"}else{"Create"}}}
                     Label {
                         html_for: "import", appearance: LabelAppearance::None,
                         class: "file btn btn-sm relative overflow-hidden focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary",
@@ -337,7 +406,7 @@ fn app() -> Element {
                             stroke: "currentColor", stroke_width: 2, stroke_linejoin: "round",
                             path { d: "M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8Z" }
                         }
-                        "Open JSON"
+                        span{class:"file-label","Open JSON"}
                         FileInput {
                             id: "import", accept: ".json", aria_label: "Open JSON",
                             class: "absolute inset-0 h-full w-full cursor-pointer opacity-0",
@@ -357,7 +426,7 @@ fn app() -> Element {
                                                 desk.add(d);
                                             }
                                         }
-                                        Ok(d) => { editor.reset(); revision_key += 1; edit(d, true); }
+                                        Ok(d) => { open_design(d, false); }
                                         Err(m) => message.set(m),
                                     }
                                 });
@@ -371,9 +440,15 @@ fn app() -> Element {
                             library.save();
                             if files::save(&design()).is_err() {
                                 message.set("Could not save this configuration".into());
+                            } else {
+                                feedback.set("Design JSON download started".into());
                             }
                         },
-                        "Save JSON"
+                        svg {class:"file-icon", width:"18", height:"18", view_box:"0 0 24 24", fill:"none",
+                            "aria-hidden":"true", stroke:"currentColor",stroke_width:2,stroke_linecap:"round",stroke_linejoin:"round",
+                            path{d:"M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"}
+                        }
+                        span{class:"file-label","Download design JSON"}
                     }
                     Toggle {
                         id: "theme", class: "btn-square ml-auto", size: ToggleSize::Sm,
@@ -392,19 +467,22 @@ fn app() -> Element {
                 }
                 if embedded {
                     p { id:"source-save", role:"status", class:"w-full rounded-field bg-warning text-warning-content px-2 py-1 text-xs",
-                        "Save JSON includes original STEP text and private headers, even for hidden or reference-only parts."
+                        "Design JSON includes original STEP text and private headers, even for hidden or reference-only parts."
                     }
                 }
             }
             if modeling{
-                part::Workspace{key:"part-{form_session}",desk,blank,draft,debug,
+                for session in [form_session] {
+                part::Workspace{key:"part-{session}",desk,blank,draft,debug,
                     if !blank(){views::ExportPanel { engine, ready, parts:parts.clone(), target, embedded:false, layout:false, coupon:false, field:false }}
+                }
                 }
             } else {
             aside { class: "inputs border-r border-base-300 p-4", aria_labelledby: "parameters",
                 if creating(){
                     section{class:"grid gap-2 mb-4 rounded-box border border-base-300 p-2",
                         button{class:"btn btn-sm",onclick:move |_|creating.set(false),"Back to design"}
+                        p{class:"text-xs",if project{"Choose a template to add a new document."}else{"Start from a template. Use the generator menu to resume a design in this tab."}}
                         for family in generators::families(){
                             details{open:family=="Gridfinity",
                                 summary{class:"cursor-pointer font-semibold py-1","{family}"}
@@ -412,7 +490,7 @@ fn app() -> Element {
                                     button{id:"create-{s.id}",class:"btn btn-sm w-full h-auto my-1 py-2 grid text-left justify-start",
                                         onclick:move |_|{
                                             creating.set(false);
-                                            if library.active(){desk.add(s.defaults.clone());}else{editor.reset();edit(s.defaults.clone(),true);}
+                                            open_design(s.defaults.clone(),false);
                                         },
                                         span{if family=="Gridfinity"{span{aria_hidden:"true",class:"font-mono text-primary",match s.id{Bin::ID=>"╰─╯ ",Baseplate::ID=>"⊞⊞⊞ ",_=>"▰▥ "}}}"{s.name}"}
                                         small{class:"font-normal","{s.description}"}
@@ -432,12 +510,12 @@ fn app() -> Element {
                 if assembling {
                     if let Some(source)=original() {
                         div {class:"mb-3 grid gap-1 text-xs",
-                            "Independent fork. Save your assembly before returning."
+                            "Independent assembly. Return to the source design and keep this assembly in the tab."
                             button {id:"source",class:"btn btn-sm",onclick:move |_|{
                                 if files::save(&source).is_err(){message.set("Could not save source".into());}
                             },"Download source JSON"}
                             button {id:"return-rack",class:"btn btn-sm",onclick:move |_|{
-                                if let Some(d)=original(){editor.reset();edit(d,true);original.set(None);}
+                                if let Some(d)=original(){open_design(d,true);}
                             },if source.model==generators::subrack::Subrack::ID{"Return to subrack"}else{"Return to layout"}}
                         }
                     }
@@ -474,8 +552,12 @@ fn app() -> Element {
                 if blank(){
                     div {class:"grid flex-1 place-content-center gap-3 text-center p-6",
                         h1{class:"text-2xl font-bold","New part"}
-                        p{"Choose a primitive. Its base starts at the XY origin and grows along +Z."}
-                        p{"Use lengths like 20mm. Apply to create the first solid."}
+                        if draft(){
+                            p{"Set dimensions in the Inspector, then choose Apply."}
+                            p{"Include units for lengths, for example 20mm."}
+                        }else{
+                            p{"Choose a starting shape. Its base sits at the XY origin and grows along +Z."}
+                        }
                     }
                 }else{
                 div {inert:busy.then_some(""),views::Controls { camera, generation, edges, perspective, multi }}
@@ -565,7 +647,10 @@ fn app() -> Element {
                     color: if ready { StatusColor::Success } else if failure.is_some() { StatusColor::Error } else { StatusColor::Warning },
                 }
                 output { role: "status", class: "wrap-anywhere", if blank(){"New part · nothing saved yet"}else{"{status}"} }
-                if !blank() && (failure.is_some() || debug) {
+                if !feedback.read().is_empty() && !pending && !project && valid {
+                    span{role:"status","{feedback}"}
+                }
+                if !blank() && (matches!(failure, Some(FailureKind::Worker | FailureKind::Trap | FailureKind::Timeout | FailureKind::Serialization)) || debug) {
                     Button { id: "restart", disabled:busy, size: ButtonSize::Xs, class: "shrink-0", onclick: move |_| engine.restart(), "Restart CAD" }
                 }
                 span { class: "units ml-auto hidden text-base-content/75 sm:inline", "Millimetres" }

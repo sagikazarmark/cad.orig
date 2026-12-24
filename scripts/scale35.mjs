@@ -35,7 +35,7 @@ function boundary() {
   }
 }
 async function exercise(n,deep) {
-  const {page:p,browser,errors}=await session({noGpu:process.env.NO_GPU==='1'});
+  const {page:p,browser,errors}=await session({noGpu:process.env.NO_GPU==='1',replaceDesign:true});
   const name=`${deep?'chain':'wide'}-${n}`;
   const design=assembly(n,deep);
   let revision=0;

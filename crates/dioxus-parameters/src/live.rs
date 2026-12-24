@@ -289,6 +289,9 @@ fn BoundParameters(
         }
     });
     let mut issues = spec.validate(&current());
+    // Schemaform already reports the schema's range constraints inline and
+    // in the summary. Keep the CAD validator authoritative for the worker.
+    issues.retain(|d| d.code != "value.range");
     if current() == value {
         issues.extend(external);
     }
@@ -320,6 +323,14 @@ fn BoundParameters(
     let preset_value = use_hook(|| ReadSignal::from(placeholder));
     let preset_binding = crate::use_select_binding(None);
     let switch = form.clone();
+    let restore = form.clone();
+    let mut before_reset = use_signal(|| None::<Value>);
+    let at_defaults = current.read().parameters == defaults;
+    use_effect(use_reactive!(|at_defaults| {
+        if !at_defaults {
+            before_reset.set(None);
+        }
+    }));
     let has_advanced = spec.schema["properties"]
         .as_object()
         .unwrap()
@@ -338,7 +349,17 @@ fn BoundParameters(
                         }
                     }
                 }
-                Button { r#type:"button", onclick:move |_| {form.reinitialize(defaults.clone()).unwrap();}, "Reset" }
+                if at_defaults && before_reset.read().is_some(){
+                    Button { r#type:"button", onclick:move |_| {
+                        if let Some(previous)=before_reset.take(){
+                            restore.reinitialize(previous).unwrap();
+                        }
+                    }, "Undo reset" }
+                }
+                Button { r#type:"button", onclick:move |_| {
+                    if !at_defaults {before_reset.set(Some(current.peek().parameters.clone()));}
+                    form.reinitialize(defaults.clone()).unwrap();
+                }, "Reset" }
             }
             if has_advanced {
                 details { ontoggle:move |_| advanced.toggle(), summary {class:"cursor-pointer text-sm", "Advanced"} }

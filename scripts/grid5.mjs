@@ -240,7 +240,7 @@ async function tour(){
   await accept('snapshot',()=>p.getByRole('button',{name:/Copy .*gridfinity-bin snapshot/}).click());
   const copied=(await engine()).manifest.configuration.parameters.bins.at(-1);
   assert.deepEqual(copied.bin,read('examples/gridfinity-divided.json').parameters);
-  await accept('widen',()=>click('Plate +'));
+  await accept('widen',()=>click('Width +'));
   await accept('plate snapshot',()=>p.getByRole('button',{name:/Copy .*gridfinity-baseplate snapshot/}).click());
   await accept('local edit',()=>click('Height +'));await saved();
   const edited=await backup();
@@ -354,7 +354,7 @@ async function soak(){
         const key=phase%5;
         if(key===1){
           document.querySelector('#cell-1-1').click();
-          await wait(()=>document.querySelector('#grid-editor').textContent.includes('Selected d'));
+          await wait(()=>document.querySelector('#grid-editor').textContent.includes('Selected: Bin d'));
         }
         const target=['','←','Rotate','Undo','→'][key];
         [...document.querySelectorAll('#grid-editor button')].find(el=>el.textContent===target).click();

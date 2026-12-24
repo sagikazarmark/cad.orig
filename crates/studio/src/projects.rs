@@ -130,7 +130,7 @@ pub(super) fn use_unload_warning(warn: bool) {
     use_drop(move || remove(false));
     use_effect(use_reactive!(|warn| set(warn)));
 }
-fn confirm(text: &str) -> bool {
+pub(super) fn confirm(text: &str) -> bool {
     web_sys::window()
         .unwrap()
         .confirm_with_message(text)
@@ -409,9 +409,29 @@ pub struct Desk {
     pub hidden: Signal<Vec<String>>,
     pub revision_key: Signal<usize>,
     pub original: Signal<Option<Design>>,
+    // At most one standalone design per generator. Never serialize this map
+    // into a project (it can contain unrelated private reference files).
+    pub tabs: Signal<std::collections::BTreeMap<String, Design>>,
 }
 
 impl Desk {
+    pub fn remember(mut self) {
+        if self.library().active() {
+            return;
+        }
+        let current = self.editor.design.peek();
+        if generators::validate(&current).iter().any(|d| !d.warning) {
+            return;
+        }
+        if generators::catalog().iter().any(|s| s.defaults == *current) {
+            self.tabs.write().remove(&current.model);
+        } else {
+            self.tabs
+                .write()
+                .insert(current.model.clone(), current.clone());
+        }
+    }
+
     pub fn authority(self) -> generators::solid_part::editing::Authority {
         generators::solid_part::editing::Authority::capture(
             *self.revision_key.peek(),
@@ -451,6 +471,12 @@ impl Desk {
             accept(expected, *self.revision_key.peek(), &mut s.project, request)?
         };
         if first {
+            if !self.library().active() && self.editor.design.peek().model != "solid-part" {
+                self.remember();
+            }
+            if !self.library().active() {
+                self.tabs.write().remove("solid-part");
+            }
             self.editor.reset();
             self.hidden.set(vec![]);
             self.original.set(None);
@@ -526,6 +552,12 @@ impl Desk {
         self.editor.design.set(design);
     }
     fn install(self, p: Project, local: bool, head: Option<JsValue>) {
+        if !self.library().active()
+            && p.current().design != *self.editor.design.peek()
+            && !self.draft()
+        {
+            self.remember();
+        }
         let mut state = self.library().0;
         let new = head.is_none();
         {
@@ -784,12 +816,15 @@ impl Desk {
 }
 
 #[component]
-pub fn Switcher(desk: Desk, valid: bool) -> Element {
+pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bool) -> Element {
     let library = desk.library();
     let mut state = library.0;
     let s = state.read();
     let status = library.status(!valid);
-    let warn = s.dirty || s.writing || !valid;
+    // Part drafts already have a separate status below the viewport.
+    let valid = valid && !part_draft;
+    let tabs = desk.tabs.read();
+    let warn = s.dirty || s.writing || !valid || !tabs.is_empty() || standalone_edited;
     use_project_keys(warn);
     let waiting = s.writing || s.deleting;
     let current = s
@@ -797,7 +832,7 @@ pub fn Switcher(desk: Desk, valid: bool) -> Element {
         .as_ref()
         .map(|p| format!("{} · {}", p.name, p.current().name));
     rsx! {
-        div {class:"min-w-0 text-xs",
+        div {class:"project-switcher min-w-0 text-xs",
             if s.project.is_some(){
                 button{id:"project-shortcut",hidden:true,onclick:move |_|{
                     if library.local(){library.save();}else{library.backup();}
@@ -812,9 +847,7 @@ pub fn Switcher(desk: Desk, valid: bool) -> Element {
                 "Projects"
                 if let Some(title)=current {span {class:"hidden max-w-40 truncate sm:inline","{title}"}}
             }
-            if s.project.is_some()||s.open||!s.notice.is_empty(){
-                div{id:"save-status",role:"status",class:"pt-1 wrap-anywhere","{status}"}
-            }
+            div{id:"save-status",role:"status",class:"wrap-anywhere","{status}"}
             if s.open {
                 div{id:"library",role:"region",aria_label:"Projects",class:"fixed top-16 left-2 z-50 grid max-h-[78dvh] w-[min(26rem,94vw)] gap-3 overflow-auto rounded-box border border-base-300 bg-base-100 p-4 shadow-xl wrap-anywhere",
                     div{class:"flex items-center justify-between",
@@ -823,6 +856,20 @@ pub fn Switcher(desk: Desk, valid: bool) -> Element {
                     }
                     p{"Local to this browser profile and origin. Can be cleared. Keep private backups: names, trash and original STEP headers included. Switching resets undo and selection."}
                     if !s.notice.is_empty(){p{role:"status",class:"font-bold","{s.notice}"}}
+                    if s.project.is_none(){
+                        p{"Switch generators to resume designs in this tab. Reloading clears them. A new project saves only the current design."}
+                    }
+                    if !tabs.is_empty(){
+                        strong{"Designs kept in this tab"}
+                        for spec in generators::catalog().into_iter().filter(|spec|tabs.contains_key(spec.id)){
+                            button{class:"btn btn-sm",onclick:move |_|{
+                                if let Some(d)=desk.tabs.peek().get(spec.id) && crate::files::save(d).is_err(){
+                                    desk.notice("Could not download the design");
+                                }
+                            },"Download {spec.name} JSON"}
+                        }
+                        p{"Private files may include original STEP text and headers."}
+                    }
                     div{class:"flex flex-wrap gap-1",
                         for (local,title,import) in [(true,"New local project","Import project"),(false,"New session","Open in session")]{
                             button{class:"btn btn-sm",disabled:waiting||!valid,onclick:move |_|desk.create(local),"{title}"}

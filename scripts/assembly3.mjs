@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const dir=process.env.RESULTS||'out/m3-browser';
 await mkdir(dir,{recursive:true});
 const server=await serve(process.argv[2]||'dist');
-const {page:p,browser,errors}=await session({noGpu:process.env.NO_GPU==='1'});
+const {page:p,browser,errors}=await session({noGpu:process.env.NO_GPU==='1',replaceDesign:true});
 const log={browser:browser.version(),errors,steps:[]};
 const engine=()=>p.evaluate(()=>JSON.parse(document.querySelector('main').dataset.engine));
 const builds=()=>p.evaluate(()=>window.buildCount);

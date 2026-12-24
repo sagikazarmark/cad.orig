@@ -348,7 +348,7 @@ async function failures(){
   const recovered=await backup('previous');
   same(recovered,JSON.parse(good.body));
   await launch('races','?model=washer&debug');
-  await ready();assert.equal(await p.locator('#save-status').count(),0);
+  await ready();assert.equal(await p.locator('#save-status').textContent(),'Session only');
   assert.equal(JSON.parse((await record(start.id)).body).name,'Winner');
   // Corrupt current body. Never silently adopt previous.
   await p.evaluate(id=>new Promise(resolve=>{
@@ -508,7 +508,7 @@ async function soak(){
   await click('Remove local project and recovery');await status('Session only');
   assert.equal(await record(original.id),undefined);
   await launch('soak');await ready();
-  assert.equal(await p.locator('#save-status').count(),0);
+  assert.equal(await p.locator('#save-status').textContent(),'Session only');
   write('restart',{db:cycles,remaining:0});
 }
 
@@ -539,7 +539,7 @@ async function benchmark(baseline){
       const start=performance.now();
       el('#rack-apply').click();
       const painted=wait(()=>probe.engine().can_export && probe.frames()[0].revision===before+1);
-      if(!el('#save-status'))return {apply_ms:(await painted)-start};
+      if(!el('#save-status') || el('#save-status').textContent==='Session only')return {apply_ms:(await painted)-start};
       const [built,ack]=await Promise.all([painted,wait(()=>el('#save-status').textContent==='Saved locally'&&probe.engine().revision>before)]);
       return {apply_ms:built-start,ack_ms:ack-start};
     },i);

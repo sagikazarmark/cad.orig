@@ -32,6 +32,13 @@ pub fn focus(id: String) {
         }
         if let Some(b) = element(&id) {
             let _ = b.focus();
+            if id == "export-heading" {
+                b.scroll_into_view();
+            } else if id == "properties"
+                && let Some(panel) = element("part-output")
+            {
+                panel.set_scroll_top(0);
+            }
         }
     });
     let _ = web_sys::window()
@@ -47,6 +54,83 @@ const PRIMITIVES: [&str; 6] = [
     "Stepped",
     "Tapered",
 ];
+
+fn shape_icon(kind: &str) -> Element {
+    let path = match kind {
+        "Box" => "M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10",
+        "Rounded box" => {
+            "M3 9Q3 7 5 6L10 3Q12 2 14 3L19 6Q21 7 21 9V15Q21 17 19 18L14 21Q12 22 10 21L5 18Q3 17 3 15Z M4 8L10 11Q12 12 14 11L20 8M12 12V21"
+        }
+        "Cylinder" => "M4 6a8 3.5 0 1 0 16 0a8 3.5 0 1 0-16 0 M4 6v12a8 3.5 0 0 0 16 0V6",
+        "Obround" => "M5 10l8-6c5-4 11 2 6 6l-8 6c-5 4-11-2-6-6z M3 13v4c0 4 5 6 8 3l8-6q2-1 2-4V7",
+        "Stepped" => "M3 4H21V10H16V21H8V10H3Z M8 10H16",
+        "Tapered" => "M3 4H21L16 11V21H8V11Z M8 11H16",
+        _ => return rsx! {},
+    };
+    rsx! {svg { width: "20", height: "20", view_box: "0 0 24 24", fill:"none",
+        stroke:"currentColor",stroke_width:"1.6",stroke_linejoin:"round", "aria-hidden":"true",
+        path { d:path }
+    }}
+}
+
+fn dimension_unit(key: &str) -> Unit {
+    match key {
+        "count_x" | "count_y" => Unit::Scalar,
+        "angle" => Unit::Deg,
+        _ => Unit::Mm,
+    }
+}
+
+// Show the downstream operations from the committed graph, without running a
+// second build on every keystroke or committing the draft.
+fn changes(doc: &Document, plan: &Explanation, id: &str, form: &Form) -> Vec<String> {
+    let old = Form::selected(doc, id);
+    let mut result = vec![];
+    let mut affected = std::collections::BTreeSet::from([id.to_owned()]);
+    if form.kind == "Parameter" && old.text != form.text {
+        result.push(format!("{}: {} → {}", old.symbol, old.text, form.text));
+    }
+    if form.options.existing {
+        let bindings = doc
+            .history
+            .iter()
+            .find(|f| f.id == id)
+            .unwrap()
+            .op
+            .properties();
+        for (i, ((key, before), (_, after))) in old.fields.iter().zip(&form.fields).enumerate() {
+            if before != after || form.options.detached.contains(&i) {
+                let local = form.options.detached.contains(&i);
+                let scope = if local { " (local copy)" } else { "" };
+                result.push(format!("{key}: {before} → {after}{scope}"));
+                if !local
+                    && let Some(&(pid, _)) = bindings.get(i)
+                    && !matches!(doc.parse_expression(after), Ok(Expr::Ref { .. }))
+                {
+                    affected.insert(pid.to_owned());
+                }
+            }
+        }
+    }
+    if !result.is_empty() {
+        for key in &plan.order {
+            if !affected.is_disjoint(&plan.dependencies[key]) {
+                affected.insert(key.clone());
+            }
+        }
+        let labels = names(
+            doc,
+            doc.history
+                .iter()
+                .filter(|f| affected.contains(&f.id))
+                .map(|f| f.id.clone()),
+        );
+        if !labels.is_empty() {
+            result.push(format!("Affects: {labels}"));
+        }
+    }
+    result
+}
 
 #[derive(Default, Clone)]
 struct Form {
@@ -449,11 +533,21 @@ impl State {
         } else {
             serde_json::to_string(&cmd).unwrap()
         };
-        self.notice = format!(
-            "r{} · affected: {}",
-            a.session.revision(),
-            a.affected.into_iter().collect::<Vec<_>>().join(", ")
+        let doc = a.session.document();
+        let changed = names(
+            doc,
+            doc.history
+                .iter()
+                .filter(|f| a.affected.contains(&f.id))
+                .map(|f| f.id.clone()),
         );
+        self.notice = if blank {
+            format!("Created {}", names(doc, [doc.root.id.clone()]))
+        } else if changed.is_empty() {
+            "Changes applied".into()
+        } else {
+            format!("Updated: {changed}")
+        };
         self.session = Some(a.session);
         self.expected = desk.authority();
         self.select(next);
@@ -478,6 +572,7 @@ struct Ui {
     desk: Desk,
     blank: Signal<bool>,
     draft: Signal<bool>,
+    panel: Signal<&'static str>,
 }
 
 impl Ui {
@@ -496,17 +591,16 @@ impl Ui {
                 &s.selected,
             )
         };
+        let target = match form.fields.first() {
+            Some((key, _)) => format!("dim-{key}"),
+            None if kind == "Parameter table" => "symbol-0".into(),
+            None => "part-label".into(),
+        };
         self.change(|f| *f = form);
-        focus(
-            if kind == "Parameter table" {
-                "symbol-0"
-            } else {
-                "part-label"
-            }
-            .into(),
-        );
+        focus(target);
     }
     fn change(mut self, edit: impl FnOnce(&mut Form)) {
+        self.panel.set("Inspector");
         if !*self.draft.peek() {
             self.state.write().expected = self.desk.authority();
             self.desk.editor.import_id += 1;
@@ -527,9 +621,26 @@ impl Ui {
             Ok(()) => {
                 self.draft.set(false);
                 self.blank.set(false);
-                focus(format!("row-{}", s.selected));
+                self.panel.set("Inspector");
+                focus("properties".into());
             }
-            Err(error) => s.error = error,
+            Err(error) => {
+                s.error = error;
+                if s.form.kind == "Parameter" && s.error.starts_with("param.units") {
+                    focus("part-text".into());
+                }
+                if let Some(input) = web_sys::window()
+                    .unwrap()
+                    .document()
+                    .unwrap()
+                    .query_selector(".modeling .output input[aria-invalid=true]")
+                    .ok()
+                    .flatten()
+                    .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
+                {
+                    let _ = input.focus();
+                }
+            }
         }
     }
     fn cancel(mut self) {
@@ -544,7 +655,13 @@ impl Ui {
         }
         self.draft.set(false);
         self.desk.editor.engine.set_draft(*self.blank.peek());
-        focus(format!("row-{}", s.selected));
+        if *self.blank.peek() {
+            self.panel.set("History");
+            focus("find-operation".into());
+        } else {
+            self.panel.set("Inspector");
+            focus("properties".into());
+        }
     }
 }
 
@@ -574,11 +691,14 @@ pub fn Workspace(
         s.select(String::new());
         s
     });
+    let mut panel = use_signal(|| "History");
+    let mut more = use_signal(|| false);
     let ui = Ui {
         state,
         desk,
         blank,
         draft,
+        panel,
     };
     let s = state.read();
     let doc = s
@@ -602,6 +722,15 @@ pub fn Workspace(
     let diagnostics = desk.editor.engine.failure() == Some(cad_runtime::FailureKind::Modeling);
     let id = s.selected.clone();
     let bound = f.options.existing || f.kind == "Parameter";
+    let edits = if bound
+        && draft()
+        && !f.options.replace
+        && let Some(doc) = doc
+    {
+        changes(doc, plan.as_ref().unwrap(), &id, f)
+    } else {
+        vec![]
+    };
     let initial = blank().then(|| initial_values(&f.fields));
     let mut collapsed = use_signal(|| false);
     let mut preview = use_signal(|| false);
@@ -706,29 +835,58 @@ pub fn Workspace(
                     .is_some_and(|deps| deps.contains(&*focus))
         })
     };
+    let active = if blank() && !draft() {
+        "History"
+    } else {
+        panel()
+    };
+    let expanded = blank() || more() || !search.read().is_empty();
     rsx! {
-        aside{class:"inputs border-r border-base-300 p-4",aria_label:"History and parameters",
+        nav{class:"part-nav",aria_label:"Part panels",
+            button{id:"show-history",class:"btn btn-sm",aria_pressed:active=="History",disabled:draft(),
+                onclick:move |_|panel.set("History"),if blank(){"Shapes"}else{"History"}}
+            button{id:"show-inspector",class:"btn btn-sm",aria_pressed:active=="Inspector",disabled:blank()&&!draft(),
+                onclick:move |_|panel.set("Inspector"),"Inspector"}
+            if !blank(){
+                button{id:"show-export",class:"btn btn-sm",aria_pressed:active=="Export",disabled:draft(),
+                    onclick:move |_|panel.set("Export"),"Export"}
+            }else if !draft(){
+                button{class:"btn btn-sm",onclick:move |_|ui.cancel(),"Cancel"}
+            }
+        }
+        aside{class:"inputs border-r border-base-300 p-4",aria_label:"History and parameters","data-active":active=="History",
             "data-command":if debug{s.receipt.as_str()}else{""},"data-revision":"{s.revision}","data-undo":"{undo}","data-redo":"{redo}",
             h2{class:"font-semibold text-lg",if blank(){"First solid"}else{"Part history"}}
             if blank() && desk.editor.library.active(){
                 p{"Apply adds a new document to this project."}
-            }else if blank() && s.session.is_some(){
-                p{role:"status","Apply replaces your session-only part. Cancel to save it first."}
-            }
-            if !blank() && !desk.editor.library.active(){
-                p{class:"text-xs","Session only · Projects → New local project to autosave."}
+            }else if blank() && (s.session.is_some() || desk.tabs.peek().contains_key("solid-part")){
+                p{role:"status","Apply replaces the solid part in this tab. Cancel to download it first."}
             }
             fieldset{class:"grid gap-1 my-3",disabled:draft(),aria_label:"Add operation",
                 input{id:"find-operation",class:"input input-sm w-full",placeholder:"Find operation  /",aria_label:"Find operation",r#type:"search",value:"{search}",oninput:move |e|search.set(e.value().to_lowercase())}
-                for (title,icon,items) in [("Primitives","◇",&PRIMITIVES[..]),("Transform & pattern","↗",&OPERATIONS[..4]),("Booleans","◩",&OPERATIONS[4..7]),("Dimensions","ƒ",&OPERATIONS[7..])]{
-                    if (!blank()||title=="Primitives") && items.iter().any(|k|k.to_lowercase().contains(search.read().as_str())){
-                        div{class:"flex flex-wrap gap-1",
-                            small{class:"w-full font-semibold","{title}"}
+                if !blank() && search.read().is_empty(){
+                    div{class:"flex flex-wrap gap-1",
+                        if !more(){
+                            for kind in ["Subtract","Add parameter","Parameter table"]{
+                                button{class:"btn btn-sm",onclick:move |_|ui.start(kind),"{kind}"}
+                            }
+                        }
+                        button{id:"all-operations",class:"btn btn-sm btn-outline",aria_expanded:more(),onclick:move |_|more.toggle(),
+                            if more(){"Fewer operations"}else{"All operations"}}
+                    }
+                }
+                for (title,items) in [("Shapes",&PRIMITIVES[..]),("Transform & pattern",&OPERATIONS[..4]),("Booleans",&OPERATIONS[4..7]),("Dimensions",&OPERATIONS[7..])]{
+                    if expanded && (!blank()||title=="Shapes") && items.iter().any(|k|k.to_lowercase().contains(search.read().as_str())){
+                        div{class:if title=="Shapes"{"shape-list"}else{"flex flex-wrap gap-1"},
+                            if !blank(){small{class:"w-full font-semibold","{title}"}}
                             for kind in items.iter().copied().filter(|k|k.to_lowercase().contains(search.read().as_str())){
-                                button{class:"btn btn-sm",onclick:move |_|{search.set(String::new());ui.start(kind);},span{aria_hidden:"true","{icon}"}"{kind}"}
+                                button{class:"btn btn-sm",onclick:move |_|{search.set(String::new());more.set(false);ui.start(kind);},{shape_icon(kind)}"{kind}"}
                             }
                         }
                     }
+                }
+                if !PRIMITIVES.iter().chain(OPERATIONS.iter().filter(|_|!blank())).any(|k| k.to_lowercase().contains(search.read().as_str())){
+                    p{role:"status","No matches. Clear the search to see available operations."}
                 }
             }
             if let Some(doc)=doc{
@@ -742,11 +900,10 @@ pub fn Workspace(
                     details{open:true,
                     summary{class:"text-xs font-semibold cursor-pointer py-1","Features · {doc.history.len()}"}
                     for feature in doc.history.iter().filter(|f|format!("{} {} {}",f.id,f.label,kind(&f.op)).to_lowercase().contains(filter.read().as_str())){
-                        {let id=feature.id.clone();let hover=id.clone();let focus=id.clone();rsx!{
+                        {let id=feature.id.clone();let hover=id.clone();let focus_id=id.clone();rsx!{
                             button{key:"{id}",id:"row-{id}",title:"{id}",class:"part-row",class:if highlight(&id){"related"},aria_pressed:"{s.selected==id}",
-                                onmouseenter:move |_|related.set(hover.clone()),onmouseleave:move |_|related.set(String::new()),onfocus:move |_|related.set(focus.clone()),onblur:move |_|related.set(String::new()),
-                                onclick:move |_|state.write().select(id.clone()),
-                                span{aria_hidden:"true",if feature.op.links().is_empty(){"◇ "}else if feature.op.role()==Role::Pattern{"⠿ "}else{"↳ "}}
+                                onmouseenter:move |_|related.set(hover.clone()),onmouseleave:move |_|related.set(String::new()),onfocus:move |_|related.set(focus_id.clone()),onblur:move |_|related.set(String::new()),
+                                onclick:move |_|{state.write().select(id.clone());panel.set("Inspector");focus("properties".into());},
                                 "{feature.label}" if doc.root.id==feature.id{" · Output"}
                                 if feature.suppressed{" · Suppressed"}
                                 if !plan.as_ref().unwrap().active.contains(&feature.id){" · Inactive"}
@@ -758,8 +915,8 @@ pub fn Workspace(
                     }
                     }
                     h3{id:"dimensions",tabindex:"-1",class:"mt-2 font-semibold","Parameters"}
-                    for (category,title) in ["Shared or referenced by formulas","Derived","Single consumer","Unused"].into_iter().enumerate(){
-                        details{open:true,
+                    for (category,title) in ["Shared or used in formulas","Derived","Used once","Unused"].into_iter().enumerate(){
+                        details{class:"parameter-group",open:true,
                         summary{class:"text-xs font-semibold cursor-pointer py-1","{title}"}
                         for p in doc.parameters.iter().filter(|p|{
                             if !format!("{} {} {}",p.id,p.label,p.symbol).to_lowercase().contains(filter.read().as_str()){return false;}
@@ -767,9 +924,12 @@ pub fn Workspace(
                             category==if u.is_empty(){3}else if u.len()>1||doc.parameters.iter().any(|p|u.contains(&p.id)){0}else if matches!(p.expr,Expr::Literal{..}){2}else{1}
                         }){
                         {let id=p.id.clone();let display=doc.display_expression(&p.expr).unwrap();let (unit,value)=plan.as_ref().unwrap().values[&id];rsx!{
-                            button{key:"{id}",id:"row-{id}",title:"{id}",class:"part-row",class:if highlight(&id){"related"},aria_pressed:"{s.selected==id}",onclick:move |_|state.write().select(id.clone()),
+                            button{key:"{id}",id:"row-{id}",title:"{id}",class:"part-row",class:if highlight(&id){"related"},aria_pressed:"{s.selected==id}",onclick:move |_|{state.write().select(id.clone());panel.set("Inspector");focus("properties".into());},
                                 if p.label!=p.symbol{"{p.label} · "} "{p.symbol} = {display}"
-                                small{class:"block","{value} "{suffix(unit)}" · {uses(&id).len()} consumers"}
+                                small{class:"block",
+                                    if !matches!(p.expr,Expr::Literal{..}){"{value} "{suffix(unit)}" · "}
+                                    if uses(&id).is_empty(){"Unused"}else{"Used by "{names(doc,uses(&id))}}
+                                }
                             }
                         }}
                         }}
@@ -792,33 +952,20 @@ pub fn Workspace(
                 }
             }
         }
-        aside{class:"output border-l border-base-300 p-4",aria_label:"Inspector and export",
-            section{class:"grid min-w-0 gap-2 wrap-anywhere",oncompositionstart:move |_|composing.set(true),oncompositionend:move |_|composing.set(false),onkeydown:move |e|{
+        aside{id:"part-output",class:"output border-l border-base-300 p-4",aria_label:"Inspector and export","data-panel":active,
+            section{class:"inspector grid min-w-0 gap-2 wrap-anywhere",oncompositionstart:move |_|composing.set(true),oncompositionend:move |_|composing.set(false),onkeydown:move |e|{
                 if e.key()==Key::Enter && !e.is_composing() && !composing() && draft() && web_sys::window().unwrap().document().unwrap().active_element().is_some_and(|e|e.tag_name()=="INPUT" && e.get_attribute("type").as_deref()!=Some("checkbox")){
                     e.prevent_default();ui.submit(None);
                 }
             },
-                h2{id:"properties",tabindex:"-1",class:"font-semibold text-lg","Inspector"}
-                if !blank(){
-                    if desk.editor.library.active(){
-                        button{class:"btn btn-sm",id:"assembly-snapshot",disabled:draft()||!desk.editor.engine.can_export(),onclick:move |_|{
-                            if let Ok(assembly)=generators::assembly::v2::Document::snapshot((desk.editor.design)()){
-                                desk.add(parameters::Design::new(&assembly));
-                            }
-                        },"New assembly from snapshot"}
+                div{class:"inspector-head flex items-center justify-between",
+                    h2{id:"properties",tabindex:"-1",class:"font-semibold text-lg","Inspector"}
+                    if !blank() && !draft(){
+                        button{class:"jump-export btn btn-sm",onclick:move |_|focus("export-heading".into()),"Export"}
                     }
-                    crate::assembly::Measure{editor:desk.editor,ready:desk.editor.engine.can_export()&&!draft()&&!isolate()&&!fine()}
-                    label{class:"text-xs",input{id:"preview-draft",r#type:"checkbox",checked:preview(),onchange:move |e|preview.set(e.checked())}" Preview valid drafts · Apply to keep"}
-                    if !draft() && selected.is_some_and(|f|f.op.role()==Role::Solid){
-                        label{class:"text-xs",input{id:"isolate",r#type:"checkbox",checked:isolate(),onchange:move |e|isolate.set(e.checked())}" Isolate selection · downloads use output"}
-                    }
-                    if let Some((design,label))=trial{
-                        Trial{probe,design,label,fine:fine()}
-                    }
-                    label{class:"text-xs",input{id:"fine",r#type:"checkbox",checked:fine(),onchange:move |e|fine.set(e.checked())}" Fine display mesh · 0.025 mm / 0.12 rad"}
-                    if box_size.is_some(){
-                        label{input{r#type:"checkbox",checked:show_dimensions(),onchange:move |e|show_dimensions.set(e.checked())}" Show applied box dimensions · select a label to edit"}
-                    }
+                }
+                if !blank() && !draft() && !s.notice.is_empty(){
+                    p{role:"status",class:"text-xs","{s.notice} · Model revision {s.revision}"}
                 }
                 if diagnostics && !blank(){
                     div{role:"alert",class:"rounded-box bg-error text-error-content p-2",
@@ -851,31 +998,29 @@ pub fn Workspace(
                         small{"Patterns can only feed other patterns or cutter ports. Cycles are rejected."}
                     }
                 }else if !blank()||draft(){
-                    div{key:"{s.reset}",class:"grid gap-2 min-w-0",
+                    div{key:"{s.reset}",class:"part-fields grid gap-2 min-w-0",
                         strong{"{f.kind}"}
-                        if !f.fields.is_empty(){small{"Enter 20mm, a symbol or an expression. Bare numbers are scalar."}}
-                        label{"Name" input{id:"part-label",class:"input input-sm w-full",value:"{f.label}",oninput:move |e|ui.change(|f|f.label=e.value())}}
+                        if !f.fields.is_empty(){small{"Use 20mm, 90deg or a formula. Counts take numbers."}}
+                        if f.fields.is_empty(){
+                            label{"Name" input{id:"part-label",class:"input input-sm w-full",value:"{f.label}",oninput:move |e|ui.change(|f|f.label=e.value())}}
+                        }
                         if let Some(d)=doc && bound{
                             if d.root.id==id{small{"Printable output"}}
                             if !uses(&id).is_empty(){small{"Used by: "{names(d,uses(&id))}}}
                             if !plan.as_ref().unwrap().dependencies[&id].is_empty(){small{"Inputs: "{names(d,plan.as_ref().unwrap().dependencies[&id].iter().cloned())}}}
-                            if !draft(){
-                                div{class:"flex flex-wrap gap-1",
-                                    for key in plan.as_ref().unwrap().dependencies[&id].iter().cloned().chain(uses(&id)){
-                                        {let label=names(d,[key.clone()]);rsx!{
-                                            button{class:"btn btn-xs",title:"{key}",onclick:move |_|{filter.set(String::new());collapsed.set(false);state.write().select(key.clone());focus(format!("row-{key}"));},"↗ {label}"}
-                                        }}
-                                    }
-                                }
-                            }
                         }
                         if f.kind=="Parameter"||f.kind=="Add parameter"{
-                            if f.kind=="Parameter"{small{"Edit all {uses(&id).len()} consumers. For one field use Local copy on its feature."}}
+                            if f.kind=="Parameter" && !uses(&id).is_empty(){small{"This updates every use. To change one field, choose Local copy on its feature."}}
                             label{"Symbol" input{id:"part-symbol",class:"input input-sm w-full",value:"{f.symbol}",oninput:move |e|ui.change(|f|f.symbol=e.value())}}
-                            label{"Expression" input{id:"part-text",class:"input input-sm w-full",value:"{f.text}",oninput:move |e|ui.change(|f|f.text=e.value())}}
+                            label{"Expression" input{id:"part-text",class:"input input-sm w-full",value:"{f.text}",aria_invalid:!s.error.is_empty(),oninput:move |e|ui.change(|f|f.text=e.value())}}
                             if let Some(d)=doc{
                                 {match d.parse_expression(&f.text).and_then(|e|d.evaluate_expression(&e)){
-                                    Ok((unit,value))=>rsx!{p{"= {value} "{suffix(unit)}}},
+                                    Ok((unit,value))=>{
+                                        let expected = plan.as_ref().and_then(|p|p.values.get(&id)).map(|v|v.0);
+                                        if f.kind=="Parameter" && s.error.starts_with("param.units") && let Some(expected)=expected {
+                                            reading(expected,Ok((unit,value)),&f.text)
+                                        }else{rsx!{p{"= {value} "{suffix(unit)}}}}
+                                    },
                                     Err(e)=>rsx!{p{role:"alert",class:"bg-error text-error-content rounded-field p-2",{explain(e)}}}
                                 }}
                             }
@@ -939,19 +1084,22 @@ pub fn Workspace(
                         }
                         div{class:"dimensions-grid",
                         for (i,(key,text)) in f.fields.iter().enumerate(){
-                            {let unit=match key.as_str(){"count_x"|"count_y"=>Unit::Scalar,"angle"=>Unit::Deg,_=>Unit::Mm};rsx!{
+                            {let unit=dimension_unit(key);
+                            let value=if let Some(d)=doc{
+                                d.parse_expression(text).and_then(|e|d.evaluate_expression(&e)).map_err(explain)
+                            }else{initial.as_ref().unwrap()[i].clone()};
+                            let invalid=!matches!(&value,Ok((u,_)) if *u==unit);
+                            rsx!{
                                 div{class:"grid min-w-0 gap-1",
-                                    label{"{key}" input{id:"dim-{key}",class:"input input-sm w-full",list:"choices-{unit:?}",value:"{text}",oninput:move |e|ui.change(|f|f.fields[i].1=e.value())}}
+                                    label{"{key}" input{id:"dim-{key}",class:"input input-sm w-full",list:"choices-{unit:?}",value:"{text}",aria_invalid:invalid,aria_describedby:"reading-{key}",oninput:move |e|ui.change(|f|f.fields[i].1=e.value())}}
+                                    div{id:"reading-{key}",{reading(unit,value,text)}}
                                     if let Some(d)=doc{
-                                        {reading(unit,d.parse_expression(text).and_then(|e|d.evaluate_expression(&e)).map_err(explain))}
                                         if let Some(&(pid,_))=bindings.get(i){
                                             small{"Uses "{d.parameters.iter().find(|p|p.id==pid).unwrap().symbol.clone()}" → "{names(d,uses(pid))}}
                                             label{class:"text-xs",input{r#type:"checkbox",id:"detach-{key}",class:"checkbox checkbox-xs",checked:f.options.detached.contains(&i),onchange:move |e|ui.change(|f|{
                                                 if e.checked(){f.options.detached.insert(i);}else{f.options.detached.remove(&i);}
                                             })}" Local copy"}
                                         }
-                                    }else if let Some(values)=&initial{
-                                        {reading(unit,values[i].clone())}
                                     }
                                 }
                             }}
@@ -961,6 +1109,18 @@ pub fn Workspace(
                             for unit in [Unit::Mm,Unit::Deg,Unit::Scalar]{
                                 datalist{id:"choices-{unit:?}",
                                     for p in d.parameters.iter().filter(|p|plan.as_ref().unwrap().values[&p.id].0==unit){option{value:"{p.symbol}","{p.label}"}}
+                                }
+                            }
+                        }
+                        if !f.fields.is_empty(){
+                            label{"Name" input{id:"part-label",class:"input input-sm w-full",value:"{f.label}",oninput:move |e|ui.change(|f|f.label=e.value())}}
+                        }
+                        if let Some(d)=doc && bound && !draft(){
+                            div{class:"flex flex-wrap gap-1",
+                                for key in plan.as_ref().unwrap().dependencies[&id].iter().cloned().chain(uses(&id)){
+                                    {let label=names(d,[key.clone()]);rsx!{
+                                        button{class:"btn btn-xs",title:"{key}",onclick:move |_|{filter.set(String::new());collapsed.set(false);state.write().select(key.clone());focus("properties".into());},"↗ {label}"}
+                                    }}
                                 }
                             }
                         }
@@ -991,15 +1151,50 @@ pub fn Workspace(
                         button{class:"btn btn-sm btn-outline",onclick:move |_|ui.edit(Edit::Delete{id:id.clone()}),"Delete"}
                     }
                 }
-                if !s.error.is_empty(){p{role:"alert",class:"bg-error text-error-content rounded-field p-2","{s.error}"}}
+                if s.error.starts_with("param.units"){
+                    div{role:"alert",class:"bg-error text-error-content rounded-field p-2",
+                        "Check the units on the highlighted dimension."
+                        details{summary{class:"cursor-pointer","Details"}"{s.error}"}
+                    }
+                }else if !s.error.is_empty(){p{role:"alert",class:"bg-error text-error-content rounded-field p-2","{s.error}"}}
                 if draft()||blank(){
-                    div{class:"sticky bottom-0 flex gap-2 bg-base-100 py-1 z-1",
-                    if draft(){button{id:"part-apply",class:"btn btn-primary btn-sm",onclick:move |_|ui.submit(None),"Apply"}}
-                    button{id:"part-cancel",class:"btn btn-sm",onclick:move |_|ui.cancel(),"Cancel"}
+                    div{class:"sticky bottom-0 flex flex-wrap items-center gap-2 bg-base-100 py-1 z-1",
+                        if draft(){button{id:"part-apply",class:"btn btn-primary btn-sm",onclick:move |_|ui.submit(None),"Apply"}}
+                        button{id:"part-cancel",class:"btn btn-sm",onclick:move |_|ui.cancel(),"Cancel"}
+                        if !edits.is_empty(){
+                            div{class:"draft-impact text-xs",aria_live:"polite",
+                                for line in edits { p{"{line}"} }
+                            }
+                        }
                     }
                 }
-                if !blank(){p{role:"status",class:"text-xs","{s.notice}"}}
                 if !(desk.editor.message)().is_empty(){p{role:"alert","{desk.editor.message}"}}
+                if !blank(){
+                    div{class:"inspection-tools grid gap-2",
+                        if desk.editor.library.active(){
+                            button{class:"btn btn-sm",id:"assembly-snapshot",disabled:draft()||!desk.editor.engine.can_export(),onclick:move |_|{
+                                if let Ok(assembly)=generators::assembly::v2::Document::snapshot((desk.editor.design)()){
+                                    desk.add(parameters::Design::new(&assembly));
+                                }
+                            },"New assembly from snapshot"}
+                        }
+                        crate::assembly::Measure{editor:desk.editor,ready:desk.editor.engine.can_export()&&!draft()&&!isolate()&&!fine()}
+                        details{class:"inspection-display",
+                            summary{class:"cursor-pointer font-semibold py-1","Preview options"}
+                            label{class:"text-xs",input{id:"preview-draft",r#type:"checkbox",checked:preview(),onchange:move |e|preview.set(e.checked())}" Preview valid drafts · Apply to keep"}
+                            if !draft() && selected.is_some_and(|f|f.op.role()==Role::Solid){
+                                label{class:"text-xs",input{id:"isolate",r#type:"checkbox",checked:isolate(),onchange:move |e|isolate.set(e.checked())}" Isolate selection · downloads use output"}
+                            }
+                            label{class:"text-xs",input{id:"fine",r#type:"checkbox",checked:fine(),onchange:move |e|fine.set(e.checked())}" Fine display mesh · 0.025 mm / 0.12 rad"}
+                            if box_size.is_some(){
+                                label{input{r#type:"checkbox",checked:show_dimensions(),onchange:move |e|show_dimensions.set(e.checked())}" Show applied box dimensions · select a label to edit"}
+                            }
+                        }
+                        if let Some((design,label))=trial{
+                            Trial{probe,design,label,fine:fine()}
+                        }
+                    }
+                }
             }
             {children}
         }
@@ -1043,10 +1238,37 @@ fn suffix(unit: Unit) -> &'static str {
         Unit::Scalar => "scalar",
     }
 }
-fn reading(unit: Unit, value: Result<(Unit, f64), String>) -> Element {
+fn reading(unit: Unit, value: Result<(Unit, f64), String>, text: &str) -> Element {
     match value {
+        Ok((u, _))
+            if unit == u
+                && text
+                    .trim()
+                    .trim_end_matches(suffix(u))
+                    .parse::<f64>()
+                    .is_ok() =>
+        {
+            rsx! {}
+        }
         Ok((u, value)) if unit == u => rsx! {small{"= {value} "{suffix(u)}}},
-        Ok((u, _)) => rsx! {small{role:"alert","Expected "{suffix(unit)}", got "{suffix(u)}}},
+        Ok(_) if unit == Unit::Scalar => {
+            rsx! {small{role:"alert","Enter a count without units, e.g. 2."}}
+        }
+        Ok(_) => {
+            let example = if text.trim().parse::<f64>().is_ok() {
+                text.trim()
+            } else if unit == Unit::Mm {
+                "20"
+            } else {
+                "90"
+            };
+            let quantity = if unit == Unit::Mm {
+                "a length"
+            } else {
+                "an angle"
+            };
+            rsx! {small{role:"alert","Enter {example}"{suffix(unit)}" for {quantity}."}}
+        }
         Err(error) => rsx! {small{role:"alert","{error}"}},
     }
 }

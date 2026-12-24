@@ -37,7 +37,7 @@ try{
     const canvas=p.locator('canvas').first();
     const jobs=await p.evaluate(()=>builds);
     const backend=await p.locator('.adapter').first().textContent();
-    const menu=()=>p.getByText('View · Quality',{exact:true}).click();
+    const menu=()=>p.getByText('Display',{exact:true}).click();
     const button=name=>p.getByRole('button',{name,exact:true}).click();
     const shot=async label=>{
       await p.waitForTimeout(500);

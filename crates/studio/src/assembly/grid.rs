@@ -219,7 +219,7 @@ pub fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>) -> El
                                 ondragover:move |e|if let Some((dx,dy))=grab(){e.prevent_default();editor.go(x-dx,y-dy,true);},
                                 ondrop:move |e|if let Some((dx,dy))=grab(){e.prevent_default();grab.set(None);editor.go(x-dx,y-dy,false);},
                                 ondragend:move |_|{grab.set(None);cell.set(None);editor.cancel_layout();},
-                                "{name}" span{class:"text-[10px] font-normal","{x},{y}"}
+                                "{name}" span{class:"text-xs font-normal","{x},{y}"}
                             }
                         }
                     }
@@ -228,10 +228,12 @@ pub fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>) -> El
             div{class:"min-h-8",aria_live:"polite",
                 if let Some(e)=problem{span{class:"text-error","{e.message}"}}
                 else if let Some(p)=ghost{"Move {p.id} to ({p.x},{p.y})"}
+                else if filled==count{"Plate full. Remove a bin or increase the plate width or depth to make room."}
+                else if l.bins.is_empty(){"Add a bin to start your layout."}
                 else{"Choose a bin, then an empty cell."}
             }
             if let Some(p)=chosen {
-                strong{"Selected {p.id} · {p.bin.width} × {p.bin.depth} · {p.bin.height} U · {p.bin.columns} × {p.bin.rows} pockets"}
+                strong{"Selected: Bin {p.id} · {p.bin.width} × {p.bin.depth} · {p.bin.height} U · {p.bin.columns} × {p.bin.rows} pockets"}
                 div{class:"flex flex-wrap gap-1",
                     for (label,dx,dy) in [("←",-1,0),("→",1,0),("↑",0,1),("↓",0,-1),("Rotate",0,0)]{
                         button{class:"btn btn-sm",aria_label:"Move {label}",onclick:move |_|editor.motion(false,|p|{
@@ -257,7 +259,9 @@ pub fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>) -> El
                 for (width,depth) in [(1,1),(2,1),(1,2)]{
                     button{class:"btn btn-sm",onclick:move |_|editor.add_bin(Bin{width,depth,..Bin::default()},0),"Add {width}×{depth}"}
                 }
-                for (label,n) in [("Plate −",-1),("Plate +",1)]{
+            }
+            div{class:"grid grid-cols-2 gap-1",role:"group",aria_label:"Plate dimensions",
+                for (label,n) in [("Width −",-1),("Width +",1)]{
                     button{class:"btn btn-sm",onclick:move |_|{let mut l=editor.grid();l.plate.width=l.plate.width.saturating_add_signed(n);editor.grid_change(l,false);},"{label}"}
                 }
                 for (label,n) in [("Depth −",-1),("Depth +",1)]{

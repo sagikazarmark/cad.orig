@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const out=process.env.RESULTS||'out/reference3';
 await mkdir(out,{recursive:true});
 const server=await serve(process.argv[2]||'dist');
-const {page:p,browser,errors}=await session({noGpu:process.env.NO_GPU==='1'});
+const {page:p,browser,errors}=await session({noGpu:process.env.NO_GPU==='1',replaceDesign:true});
 const log={browser:browser.version(),errors,requests:[],steps:[]};
 const ready=async(prev=0)=>{
   await p.waitForFunction(prev=>{

@@ -379,7 +379,7 @@ async function details(p, run) {
 const server = await serve();
 try {
   for (let i=0; i<settings.rounds; i++) {
-    const {browser,page:p,errors} = await session({noGpu:settings.noGpu});
+    const {browser,page:p,errors} = await session({noGpu:settings.noGpu,replaceDesign:true});
     const run = {trial:i+1, browser:browser.version(), errors};
     data.runs.push(run);
     try {

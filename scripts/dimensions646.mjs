@@ -11,6 +11,7 @@ try {
   const rows=page.locator('.part-row');
   const ids=await rows.evaluateAll(items=>items.map(item=>item.id));
   console.log(browser.version(),ids);
+  await page.getByText('Preview options',{exact:true}).click();
   const show=page.getByRole('checkbox',{name:/Show applied box dimensions/});
   for(const id of ids) {
     if(await show.count())break;

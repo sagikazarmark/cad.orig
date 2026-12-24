@@ -124,7 +124,8 @@ try{
     summary.large=await p.evaluate(()=>JSON.parse(document.querySelector('main').dataset.engine).build);
     await p.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved locally');
     summary.long=await p.evaluate(series,{large:true,n:20});
-    await p.click('.inputs fieldset button');
+    await p.click('#all-operations');
+    await p.getByRole('button',{name:'Box',exact:true}).click();
     await p.click('#part-apply');
     await p.locator('.output [role=alert]').first().waitFor();
     assert.equal(await p.locator('.inputs').getAttribute('data-revision'),'44');

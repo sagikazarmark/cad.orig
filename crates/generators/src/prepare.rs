@@ -175,23 +175,30 @@ impl Part {
         m
     }
     pub fn reason(&self, c: &Copy, p: &Profile) -> &'static str {
+        self.placement_blocker(c, p)
+            .unwrap_or("Awaiting placement or heuristic found no space")
+    }
+    /// A known obstacle before packing, independent of other copies on the bed.
+    pub fn placement_blocker(&self, c: &Copy, p: &Profile) -> Option<&'static str> {
         let [_, _, w, h] = p.usable();
-        if self.restricted && self.size[0].max(self.size[1]) > w.max(h) {
-            "Oversize restricted rack study · use Fit coupon"
-        } else if self.restricted {
-            "Restricted rack study · use Fit coupon"
-        } else if self.size[2] > p.bed[2] {
-            "Exceeds height"
-        } else if !(0..4).any(|t| {
-            let [a, b] = self.extent(t);
-            c.allowed & (1 << t) != 0 && a <= w && b <= h
-        }) {
-            "Too large for permitted orientations"
-        } else if c.locked {
-            "Locked without placement"
-        } else {
-            "Awaiting placement or heuristic found no space"
-        }
+        Some(
+            if self.restricted && self.size[0].max(self.size[1]) > w.max(h) {
+                "Oversize restricted rack study · use Fit coupon"
+            } else if self.restricted {
+                "Restricted rack study · use Fit coupon"
+            } else if self.size[2] > p.bed[2] {
+                "Exceeds height"
+            } else if !(0..4).any(|t| {
+                let [a, b] = self.extent(t);
+                c.allowed & (1 << t) != 0 && a <= w && b <= h
+            }) {
+                "Too large for permitted orientations"
+            } else if c.locked {
+                "Locked without placement"
+            } else {
+                return None;
+            },
+        )
     }
 }
 impl Stock {

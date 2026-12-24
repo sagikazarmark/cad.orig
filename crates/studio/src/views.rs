@@ -72,7 +72,7 @@ fn Quality() -> Element {
     let studio = [0.35, 0.55, 0.22, 0.19];
     rsx! {
         details{class:"relative",
-            summary{class:"btn btn-sm","View · Quality"}
+            summary{class:"btn btn-sm","Display"}
             div{class:"absolute left-0 top-full z-10 bg-base-100 shadow-lg rounded-box p-3 grid gap-2 text-sm max-h-[50dvh] overflow-auto w-64",
                 label{input{id:"meter",r#type:"checkbox",checked:meter(),onchange:move |e|meter.set(e.checked())}" FPS · CPU submissions"}
                 div{class:"flex flex-wrap gap-1",
@@ -146,14 +146,21 @@ pub fn Controls(
 ) -> Element {
     // Keep a pick through consecutive arrow presses on classic native selects.
     // Once orbit/pan/zoom changes the pose, the same preset can be picked again.
-    let mut standard = use_signal(|| None::<Orientation>);
+    let mut standard = use_signal(|| Some(Orientation::Isometric));
     let standard_value = use_hook(|| ReadSignal::from(standard));
-    let standard_binding = dioxus_parameters::use_select_binding(None);
+    let standard_binding = dioxus_parameters::use_select_binding(Some(Orientation::Isometric));
     use_effect(move || {
-        if let Some(view) = standard()
-            && camera() != Pose::oriented(view)
-        {
-            standard.set(None);
+        let pose = camera();
+        let active = [
+            Orientation::Isometric,
+            Orientation::Front,
+            Orientation::Side,
+            Orientation::Top,
+        ]
+        .into_iter()
+        .find(|&view| pose == Pose::oriented(view));
+        if active != *standard.peek() {
+            standard.set(active);
         }
     });
     let choices = [
@@ -170,8 +177,8 @@ pub fn Controls(
             Quality{}
             Join {
                 NativeSelect {
-                    id: "orientation", class: "join-item w-28", aria_label: "Standard view",
-                    placeholder: "View", size: NativeSelectSize::Sm, options: choices.to_vec(),
+                    id: "orientation", class: "join-item w-32", aria_label: "Orientation",
+                    placeholder: "Orientation", size: NativeSelectSize::Sm, options: choices.to_vec(),
                     value: standard_value, binding:standard_binding,
                     on_change: move |next: Option<Orientation>| {
                         if let Some(view) = next {
@@ -336,6 +343,7 @@ pub fn Panel(
                     if let Some(key)=["width","depth","height"].get(id as usize)
                         && dimensions.peek().iter().any(|d|d.id==id && d.editable)
                         && editor.engine.can_export() {
+                        crate::part::click("show-inspector");
                         crate::part::focus(format!("dim-{key}"));
                     }
                 },
@@ -504,9 +512,9 @@ pub fn ExportPanel(
     .map(|(ext, label)| NativeSelectOption::new(ext, label).form_value(ext.extension()));
     rsx! {
         div { class: "manufacture mt-5 grid min-w-0 content-start gap-2.5 border-t border-base-300 pt-4",
-            h2 { class: "text-base font-semibold tracking-tight", "Export" }
+            h2 { id:"export-heading", tabindex:"-1", class: "text-base font-semibold tracking-tight", "Export" }
             if layout {
-                p {class:"text-xs", "Private: Save JSON, Manifest and All files ZIP contain source. ZIP includes BOM text + JSON. Assembly STEP uses world coordinates; part prints use local bed poses."}
+                p {class:"text-xs", "Private: Design JSON, Manifest and All files ZIP contain source. ZIP includes BOM text + JSON. Assembly STEP uses world coordinates; part prints use local bed poses."}
                 if coupon {
                     button {id:"prototype",class:"btn btn-primary btn-sm h-auto py-2",disabled:!ready,
                         onclick:move |_| engine.export(ExportFormat::Prototype,None),
@@ -558,7 +566,7 @@ pub fn ExportPanel(
                 "All files · ZIP"
             }
             p { class: "text-xs leading-relaxed text-base-content/75",
-                "Exports use full quality. Hiding a part only changes the preview."
+                "Full-quality exports ignore visibility."
             }
         }
     }

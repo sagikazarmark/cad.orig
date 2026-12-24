@@ -8,7 +8,7 @@ import os from 'node:os';
 const mode=process.argv[2]||'tour', root=process.env.RESULTS||'out/m4';
 fs.mkdirSync(root,{recursive:true});
 const server=await serve(process.argv[3]||'dist');
-const {page:p,browser,errors}=await session({noGpu:true});
+const {page:p,browser,errors}=await session({noGpu:true,replaceDesign:true});
 const cdp=await p.context().newCDPSession(p);
 const log={mode,browser:browser.version(),args,cpu:os.cpus()[0].model,started:new Date().toISOString(),samples:[]};
 const save=()=>fs.writeFileSync(`${root}/${mode}.json`,JSON.stringify(log,null,1)+'\n');

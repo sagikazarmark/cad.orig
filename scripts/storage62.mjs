@@ -49,11 +49,14 @@ try{
   await plain.goto(server.root+'/studio/?parts&new');
   await plain.getByRole('button',{name:'Cylinder',exact:true}).click();
   await plain.locator('#part-apply').click();
+  await plain.locator('#show-export').click();
   await plain.locator('#export:enabled').waitFor();
   await plain.locator('#theme').click();
+  await plain.locator('#show-history').click();
   await plain.locator('#row-p1').click();
   await plain.locator('#part-text').fill('12mm');
   await plain.locator('#part-apply').click();
+  await plain.locator('#show-export').click();
   await plain.locator('#export:enabled').waitFor();
   assert.equal(await plain.locator('main').getAttribute('data-engine'),'');
   assert.equal(await plain.locator('.inputs').getAttribute('data-command'),'');

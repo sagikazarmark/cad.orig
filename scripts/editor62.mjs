@@ -45,7 +45,14 @@ async function click(l){
   await tabTo(l);
   await p.keyboard.press('Enter');
 }
-const press=id=>click(loc('#'+id));
+async function operation(name){
+  if(!await button(name).isVisible())await press('all-operations');
+  await click(button(name));
+}
+async function press(id){
+  if(narrow && id.startsWith('row-') && !await loc('.inputs').isVisible())await click(loc('#show-history'));
+  await click(loc('#'+id));
+}
 async function fill(id,x){
   const l=loc('#'+id);
   if(!keyboard)return l.fill(String(x));
@@ -94,17 +101,19 @@ async function dimensions(fields){
   for(const [k,v] of Object.entries(fields))await fill('dim-'+k,v);
 }
 async function make(kind,fields,name){
-  await click(button(kind));
+  await operation(kind);
   await dimensions(fields);
   await apply(name);
 }
 async function files(name){
+  if(narrow)await press('show-export');
   await choose('target','root');
   for(const ext of ['step','stl','3mf']){
     await choose('format',ext);
     await download('export',name+'.'+ext);
     await ready();
   }
+  if(narrow)await press('show-inspector');
 }
 const log=[];
 const write=(file,data)=>fs.writeFileSync(root+'/'+file,JSON.stringify(data,null,2));
@@ -139,6 +148,7 @@ async function param(symbol,value,name){
   await fill('part-symbol',symbol);await fill('part-text',value);await apply(name);
 }
 async function action(label,name){
+  if(narrow && ['Undo','Redo'].includes(label) && !await loc('.inputs').isVisible())await press('show-history');
   await click(button(label));await ready();await capture(name);
 }
 async function shot(name,display=false){
@@ -371,7 +381,7 @@ async function profiles(){
   await make('Box',{width:'48mm',depth:'32mm',height:'6mm'},'blank');
   await make('Obround',{width:'5mm',length:'12mm',height:'8mm'},'tool');
   await make('Translate',{x:'9mm',y:'-5mm',z:'-1mm'},'shift');
-  await click(button('Mirror'));await choose('axis','X');await fill('dim-offset','1mm');await apply('reflected');
+  await operation('Mirror');await choose('axis','X');await fill('dim-offset','1mm');await apply('reflected');
   await press('row-f1');await click(button('Subtract'));await choose('port-1','f3');
   await click(button('Add cutter'));await choose('port-2','f4');await apply('pair');
   await press('row-f3');await fill('dim-x','11mm');await apply('linked');
@@ -408,14 +418,14 @@ async function other(){
   await reopen('windowOpen');
   await open('&new');
   await make('Box',{width:'60mm',depth:'40mm',height:'5mm'},'base');
-  await click(button('Translate'));await dimensions({x:'width / 2',y:'depth / 2'});
+  await operation('Translate');await dimensions({x:'width / 2',y:'depth / 2'});
   await loc('#publish').check();await apply('foot');
   await make('Box',{width:'height',depth:'depth',height:'40mm'},'upright');
   await make('Translate',{x:'height / 2',y:'depth / 2'},'web');
-  await click(button('Union'));await choose('port-0','f2');await choose('port-1','f4');await apply('joined');
+  await operation('Union');await choose('port-0','f2');await choose('port-1','f4');await apply('joined');
   await make('Cylinder',{diameter:'5mm',height:'height + 2mm'},'drill');
   await make('Translate',{x:'45mm',y:'20mm',z:'-1mm'},'vertical');
-  await press('row-f6');await click(button('Rotate'));await choose('axis','Y');await apply('turned');
+  await press('row-f6');await operation('Rotate');await choose('axis','Y');await apply('turned');
   await make('Translate',{x:'-1mm',y:'20mm',z:'28mm'},'horizontal');
   await press('row-f5');await click(button('Subtract'));await choose('port-1','f7');
   await click(button('Add cutter'));await choose('port-2','f9');await apply('bracket');
@@ -457,7 +467,7 @@ async function handoff(){
   await p.keyboard.press('Enter');await ready();
   await capture('keyWide');
   assert.deepEqual(log.at(-1).command,{expected_revision:0,action:{batch:{edits:[{formula:{id:'width',text:'120mm'}}]}}});
-  assert.match(await loc('.output').innerText(),/array, blank, first, holes, px, width, x/);
+  assert.match(await loc('.output').innerText(),/Updated: Blank, First, Array, Holes/);
   await press('row-tool');await click(button('Delete'));
   await p.getByText(/ref.missing/).first().waitFor();
   assert.equal(await loc('.inputs').getAttribute('data-revision'),'1');
@@ -467,7 +477,7 @@ async function handoff(){
   await press('row-holes');await action('Suppress','keySuppressed');assert.equal(log.at(-1).frames.length,0);
   await action('Restore','keyRestore');assert.equal(log.at(-1).frames.length,4);
   await press('row-tool');await click(button('Move up'));await ready();
-  await p.waitForFunction(()=>document.activeElement.id==='row-tool');
+  await p.waitForFunction(()=>document.activeElement.id==='properties');
   assert.equal(await loc('.part-row').first().getAttribute('id'),'row-tool');
   await capture('keyReorder');
   await saveLocal();await capture('keySession');await press('prepare');await press('arrange');await press('save-plan');await saved();
@@ -534,7 +544,7 @@ async function faults(){
   assert.equal((await engine()).revision,0);await press('part-cancel');
   await make('Box',{width:'10mm',depth:'10mm',height:'10mm'});
   await make('Translate',{x:'5mm'});
-  await click(button('Intersection'));await choose('port-1','f1');await apply();
+  await operation('Intersection');await choose('port-1','f1');await apply();
   assert(Math.abs((await engine()).manifest.parts[0].volume_mm3-500)<.001);
   await press('row-f2');await click(button('Rewire and delete…'));
   await choose('replacement','f1');await press('part-apply');
@@ -644,7 +654,7 @@ try{
   if(mode==='slice')await slice();
   else if(mode==='adapter')await adapter();
   else if(mode==='rack')await (await import('./rack645.mjs')).run({
-    open,make,cut,press,click,button,choose,fill,apply,loc,dimensions,action,formula,
+    open,make,cut,operation,press,click,button,choose,fill,apply,loc,dimensions,action,formula,
     ready,shot,reopen,engine,write,download,saved,backup,saveLocal,log,root,page:()=>p
   });
   else if(mode==='profiles')await profiles();

@@ -15,7 +15,7 @@ export async function run(ui){
   let first;
   const box=(width,depth,height,name)=>make('Box',{width,depth,height},name);
   const move=(x,y,z,name)=>make('Translate',{x,y,z},name);
-  const op=name=>click(button(name));
+  const op=ui.operation;
   const row=i=>press('row-f'+i);
   const join=async (a,b,name,type='Union')=>{
     await row(a);await op(type);await choose('port-1','f'+b);await apply(name);

@@ -6,7 +6,7 @@ import {PNG} from 'pngjs';
 const dir=process.env.RESULTS||'out/studio';
 await mkdir(dir,{recursive:true});
 const server=await serve();
-const {page:p,browser,errors}=await session();
+const {page:p,browser,errors}=await session({replaceDesign:true});
 const log={browser:browser.version(),errors,checks:[],artifacts:[]};
 const engine=()=>p.evaluate(()=>JSON.parse(document.querySelector('main').dataset.engine));
 const ready=async(model,n=1)=>{

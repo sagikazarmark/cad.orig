@@ -79,6 +79,8 @@ for (const strict of [true,false]) {
     const front = async (popup=true) => {
       const draws = (await frames(p))[0].draws;
       await view.focus();
+      // The customizable picker opens on the first arrow. A classic
+      // select after orbit advances from the placeholder to Isometric.
       await p.keyboard.press('ArrowDown');
       await p.keyboard.press('ArrowDown');
       if (popup) await p.keyboard.press('Enter');
@@ -91,7 +93,7 @@ for (const strict of [true,false]) {
     const image = ()=>p.locator('canvas').screenshot();
     const a = await image();
     await p.click('#reset-view');
-    await p.waitForFunction(()=>!document.querySelector('#orientation').value);
+    await p.waitForFunction(()=>document.querySelector('#orientation').value==='Isometric');
     assert(!(await image()).equals(a));
     await front();
     assert((await image()).equals(a));

@@ -27,7 +27,7 @@ function fixture(name) {
 }
 async function run(name) {
   const design=fixture(name);
-  const {page:p,browser,errors}=await session({noGpu:process.env.NO_GPU==='1'});
+  const {page:p,browser,errors}=await session({noGpu:process.env.NO_GPU==='1',replaceDesign:true});
   const cdp=await p.context().newCDPSession(p);
   const tree=process.env.HEAP_CLASSES==='1';
   const log={name,steps,browser:browser.version(),samples:[],started:new Date().toISOString()};

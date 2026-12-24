@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const dir=process.env.RESULTS||'out/assembly-browser';
 await mkdir(dir,{recursive:true});
 const server=await serve();
-const {page:p,browser,errors}=await session({noGpu:process.env.NO_GPU==='1'});
+const {page:p,browser,errors}=await session({noGpu:process.env.NO_GPU==='1',replaceDesign:true});
 const log={browser:browser.version(),errors,checks:[],placements:[]};
 const engine=()=>p.evaluate(()=>JSON.parse(document.querySelector('main').dataset.engine));
 const field=name=>p.locator(`input[name="${name}"]`);
