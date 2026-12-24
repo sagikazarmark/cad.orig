@@ -708,20 +708,19 @@ pub fn Instances(mut editor: Editor, mesh: Option<Geometry>) -> Element {
                 let active=if selected.is_empty(){index==0}else{selected==id};
                 let visible=!editor.hidden.read().contains(&id);
                 let reference=doc.definitions.iter().any(|d|d.id==item.definition && d.reference);
-                let hit=mesh.as_ref().and_then(|g|g.0.bodies().iter().find(|b|ids[b.instance.0 as usize]["id"]==id))
-                    .map(|b| Hit {revision:b.mesh.revision,part:b.part,instance:b.instance,
+                let body=mesh.as_ref().and_then(|g|g.0.bodies().iter().find(|b|ids[b.instance.0 as usize]["id"]==id));
+                let hit=body.map(|b| Hit {revision:b.mesh.revision,part:b.part,instance:b.instance,
                         face:preview::FaceId(b.mesh.faces[0]),triangle:0,distance:0.,position:[0.;3]});
                 rsx!{
-                    div {key:"{id}",class:"flex gap-2 min-w-0 items-center",style:"margin-left:{depth.min(4)*10}px",
-                        input {r#type:"checkbox",class:"checkbox checkbox-sm",aria_label:"Show {item.name}",
-                            checked:visible,
-                            onchange:move |event| {
-                                if !event.checked() {
-                                    editor.hidden.write().push(check.clone());
-                                    if active {editor.selection.set(None);}
-                                }else{editor.hidden.write().retain(|v|v!=&check);}
+                    div {key:"{id}",class:"part flex min-w-0 items-center",style:"margin-left:{depth.min(4)*10}px",
+                        {crate::views::visibility(&item.name,visible,move |show| {
+                            if show {
+                                editor.hidden.write().retain(|v|v!=&check);
+                            } else {
+                                editor.hidden.write().push(check.clone());
+                                if active {editor.selection.set(None);}
                             }
-                        }
+                        })}
                         Button {class:"h-auto min-w-0 flex-1 items-start flex-col gap-1 px-2 py-2 text-left whitespace-normal wrap-anywhere aria-pressed:bg-primary aria-pressed:text-primary-content",
                             "data-instance":id.clone(),aria_pressed:"{active}",
                             onclick:move |_| {
@@ -729,7 +728,10 @@ pub fn Instances(mut editor: Editor, mesh: Option<Geometry>) -> Element {
                                 editor.whole.set(true);
                                 editor.selection.set(hit.filter(|_|visible));
                             },
-                            "{item.name}"
+                            span {
+                                if let Some(b)=body { {crate::views::part_icon(b.color)} }
+                                "{item.name}"
+                            }
                             small {class:"font-normal text-xs","{item.definition} · {item.id}" if reference {" · reference"}}
                             if let Some(link)=&item.attachment {
                                 small {class:"text-xs", "↳ {link.parent}." {dioxus_parameters::placement::anchor_label(&link.parent_anchor)}}

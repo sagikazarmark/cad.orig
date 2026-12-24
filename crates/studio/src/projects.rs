@@ -844,7 +844,7 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
                     state.write().open=open;
                     if open{desk.list(false);}
                 },
-                "Projects"
+                {crate::icon(crate::Icon::Projects)} "Projects"
                 if let Some(title)=current {span {class:"hidden max-w-40 truncate sm:inline","{title}"}}
             }
             div{id:"save-status",role:"status",class:"wrap-anywhere","{status}"}

@@ -32,7 +32,10 @@ pub fn focus(id: String) {
         }
         if let Some(b) = element(&id) {
             let _ = b.focus();
-            if id == "export-heading" {
+            if matches!(
+                id.as_str(),
+                "export-heading" | "assembly-heading" | "parameters" | "back-to-design"
+            ) {
                 b.scroll_into_view();
             } else if id == "properties"
                 && let Some(panel) = element("part-output")
@@ -596,6 +599,11 @@ impl Ui {
             None if kind == "Parameter table" => "symbol-0".into(),
             None => "part-label".into(),
         };
+        // The operation button disappears or becomes disabled on the next
+        // render. Keep keyboard events in Studio until its new field mounts.
+        if let Some(heading) = element("properties") {
+            let _ = heading.focus();
+        }
         self.change(|f| *f = form);
         focus(target);
     }
@@ -842,6 +850,29 @@ pub fn Workspace(
     };
     let expanded = blank() || more() || !search.read().is_empty();
     rsx! {
+        if blank() {
+            article { class:"flex min-h-0 min-w-0 flex-col", aria_label:"Model preview",
+                div {class:"new-solid grid flex-1 place-content-center justify-items-center gap-3 text-center p-6",
+                    if draft() {
+                        {shape_icon(&f.kind)}
+                        h1{class:"text-2xl font-bold","{f.kind}"}
+                        p{"Set dimensions in the Inspector, then choose Apply."}
+                        p{"Include units for lengths, for example 20mm."}
+                    } else {
+                        svg { class:"stock-diagram", "aria-hidden":"true", view_box:"0 0 180 140", fill:"none",
+                            stroke:"currentColor", stroke_width:"1.6", stroke_linejoin:"round",
+                            path { d:"M24 89 90 55l66 34-66 35zM90 55V10", stroke_dasharray:"4 4", opacity:".55" }
+                            path { d:"M36 42 90 14l54 28-54 28Z",fill:"#bad4ff" }
+                            path { d:"M36 42v46l54 28V70z",fill:"#83a8e8" }
+                            path { d:"M144 42v46l-54 28V70z",fill:"#6283cb" }
+                            path { d:"M36 99v12m54 14v12m54-38v12M36 105l54 26 54-26M152 42h12m-12 46h12m-6-46v46",opacity:".8" }
+                        }
+                        h1{class:"text-2xl font-bold","New part"}
+                        p{"Choose a starting shape. Its base sits at the XY origin and grows along +Z."}
+                    }
+                }
+            }
+        }
         nav{class:"part-nav",aria_label:"Part panels",
             button{id:"show-history",class:"btn btn-sm",aria_pressed:active=="History",disabled:draft(),
                 onclick:move |_|panel.set("History"),if blank(){"Shapes"}else{"History"}}
@@ -856,7 +887,7 @@ pub fn Workspace(
         }
         aside{class:"inputs border-r border-base-300 p-4",aria_label:"History and parameters","data-active":active=="History",
             "data-command":if debug{s.receipt.as_str()}else{""},"data-revision":"{s.revision}","data-undo":"{undo}","data-redo":"{redo}",
-            h2{class:"font-semibold text-lg",if blank(){"First solid"}else{"Part history"}}
+            h2{class:"panel-title",if blank(){{crate::icon(crate::Icon::Edges)} "First solid"}else{{crate::icon(crate::Icon::History)} "Part history"}}
             if blank() && desk.editor.library.active(){
                 p{"Apply adds a new document to this project."}
             }else if blank() && (s.session.is_some() || desk.tabs.peek().contains_key("solid-part")){
@@ -880,7 +911,7 @@ pub fn Workspace(
                         div{class:if title=="Shapes"{"shape-list"}else{"flex flex-wrap gap-1"},
                             if !blank(){small{class:"w-full font-semibold","{title}"}}
                             for kind in items.iter().copied().filter(|k|k.to_lowercase().contains(search.read().as_str())){
-                                button{class:"btn btn-sm",onclick:move |_|{search.set(String::new());more.set(false);ui.start(kind);},{shape_icon(kind)}"{kind}"}
+                                button{class:"btn btn-sm",class:if blank() && draft() && f.kind==kind{"chosen-shape"},onclick:move |_|{search.set(String::new());more.set(false);ui.start(kind);},{shape_icon(kind)}"{kind}"}
                             }
                         }
                     }
@@ -959,10 +990,13 @@ pub fn Workspace(
                 }
             },
                 div{class:"inspector-head flex items-center justify-between",
-                    h2{id:"properties",tabindex:"-1",class:"font-semibold text-lg","Inspector"}
+                    h2{id:"properties",tabindex:"-1",class:"panel-title",{crate::icon(crate::Icon::Inspector)} "Inspector"}
                     if !blank() && !draft(){
                         button{class:"jump-export btn btn-sm",onclick:move |_|focus("export-heading".into()),"Export"}
                     }
+                }
+                if blank() && !draft(){
+                    p{class:"description","Choose a shape to set its dimensions here."}
                 }
                 if !blank() && !draft() && !s.notice.is_empty(){
                     p{role:"status",class:"text-xs","{s.notice} · Model revision {s.revision}"}

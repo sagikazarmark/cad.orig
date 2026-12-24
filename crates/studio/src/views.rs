@@ -1,3 +1,4 @@
+use crate::icons::{Icon, icon};
 use cad_runtime::{CadEngine, ExportFormat};
 use daisy::components::{
     button::{Button, ButtonColor, ButtonSize},
@@ -72,8 +73,8 @@ fn Quality() -> Element {
     let studio = [0.35, 0.55, 0.22, 0.19];
     rsx! {
         details{class:"relative",
-            summary{class:"btn btn-sm","Display"}
-            div{class:"absolute left-0 top-full z-10 bg-base-100 shadow-lg rounded-box p-3 grid gap-2 text-sm max-h-[50dvh] overflow-auto w-64",
+            summary{class:"btn btn-sm",title:"Display settings",{icon(Icon::Display)} span{"Display"}}
+            div{class:"display-settings absolute left-0 top-full z-10 bg-base-100 shadow-lg rounded-box p-3 grid gap-2 text-sm max-h-[50dvh] overflow-auto w-64",
                 label{input{id:"meter",r#type:"checkbox",checked:meter(),onchange:move |e|meter.set(e.checked())}" FPS · CPU submissions"}
                 div{class:"flex flex-wrap gap-1",
                     for (preset,scale,msaa,lights) in [("Fast",0.65,false,None),("Balanced",1.,false,Some(studio)),("High",1.25,true,Some(studio)),("Legacy reset",1.,false,None)]{
@@ -173,7 +174,7 @@ pub fn Controls(
     rsx! {
         nav {
             aria_label: "Viewport",
-            class: "flex flex-wrap items-center justify-center gap-2 px-2 py-[9px]",
+            class: "view-tools flex flex-wrap items-center justify-center",
             Quality{}
             Join {
                 NativeSelect {
@@ -188,37 +189,37 @@ pub fn Controls(
                     },
                 }
                 Button {
-                    id: "fit", class: "join-item", size: ButtonSize::Sm,
+                    id: "fit", title:"Fit model to view", class: "join-item", size: ButtonSize::Sm,
                     onclick: move |_| camera.write().fit(),
-                    "Fit"
+                    {icon(Icon::Fit)} span{"Fit"}
                 }
                 Button {
-                    id: "reset-view", class: "join-item", size: ButtonSize::Sm,
+                    id: "reset-view", title:"Reset view", class: "join-item", size: ButtonSize::Sm,
                     onclick: move |_| {
                         camera.set(Pose::oriented(Orientation::Isometric));
                         generation += 1;
                     },
-                    "Reset"
+                    {icon(Icon::Reset)} span{"Reset"}
                 }
             }
             Join {
                 Toggle {
-                    id: "projection", size: ToggleSize::Sm,
+                    id: "projection", title:"Perspective", size: ToggleSize::Sm,
                     class: "join-item aria-pressed:bg-primary aria-pressed:text-primary-content",
                     pressed: Some(perspective()), on_pressed_change: move |on| perspective.set(on),
-                    "Perspective"
+                    {icon(Icon::Perspective)} span{"Perspective"}
                 }
                 Toggle {
-                    id: "edges", size: ToggleSize::Sm,
+                    id: "edges", title:"Edges", size: ToggleSize::Sm,
                     class: "join-item aria-pressed:bg-primary aria-pressed:text-primary-content",
                     pressed: Some(edges()), on_pressed_change: move |on| edges.set(on),
-                    "Edges"
+                    {icon(Icon::Edges)} span{"Edges"}
                 }
                 Toggle {
-                    id: "multi", size: ToggleSize::Sm,
+                    id: "multi", title:"3 views", size: ToggleSize::Sm,
                     class: "join-item aria-pressed:bg-primary aria-pressed:text-primary-content",
                     pressed: Some(multi()), on_pressed_change: move |on| multi.set(on),
-                    "3 views"
+                    {icon(Icon::Views)} span{"3 views"}
                 }
             }
         }
@@ -406,6 +407,32 @@ pub fn Panel(
     }
 }
 
+pub fn visibility(name: &str, visible: bool, mut onchange: impl FnMut(bool) + 'static) -> Element {
+    rsx! {
+        label {class:"visibility",
+            input {
+                r#type:"checkbox", aria_label: "Show {name}",
+                title: if visible {"Hide {name}"} else {"Show {name}"},
+                checked:visible, onchange:move |event| onchange(event.checked()),
+            }
+            svg {"aria-hidden":"true",view_box:"0 0 24 24",fill:"none",stroke:"currentColor",stroke_width:"1.8",stroke_linecap:"round",
+                path{d:"M2 12Q12-4 22 12Q12 28 2 12Z"}
+                circle{cx:"12",cy:"12",r:"3"}
+                if !visible{path{d:"M3 3l18 18"}}
+            }
+        }
+    }
+}
+
+pub fn part_icon(color: [f32; 3]) -> Element {
+    let [r, g, b] = color.map(|v| (255. * v) as u8);
+    rsx! {
+        span { class:"chip", style:"color:rgb({r},{g},{b})", aria_hidden:"true",
+            {icon(Icon::Edges)}
+        }
+    }
+}
+
 #[component]
 pub fn Parts(
     mesh: Geometry,
@@ -438,40 +465,31 @@ pub fn Parts(
                     revision: body.mesh.revision, part: body.part, instance: body.instance,
                     face: preview::FaceId(body.mesh.faces[0]), triangle: 0, distance: 0., position: [0.; 3],
                 };
-                let [r, g, b] = body.color.map(|v| (255. * v) as u8);
                 let dimensions = (0..3)
                     .map(|j| format!("{:.1}", p["bounds"][1][j].as_f64().unwrap() - p["bounds"][0][j].as_f64().unwrap()))
                     .collect::<Vec<_>>().join(" × ");
                 rsx! {
                     div { class: "part flex min-w-0 items-center gap-2",
-                        input {
-                            r#type:"checkbox",class:"checkbox checkbox-sm checkbox-primary",
-                            title: "Show {name}", aria_label: "Show {name}",
-                            checked:visible,
-                            onchange: move |event| {
-                                if !event.checked() {
-                                    hidden.write().push(part_id.clone());
-                                    if selected { selection.set(None); }
-                                } else {
-                                    hidden.write().retain(|v| *v != part_id);
-                                }
-                            },
-                        }
+                        {visibility(name,visible,move |show| {
+                            if show {
+                                hidden.write().retain(|v| *v != part_id);
+                            } else {
+                                hidden.write().push(part_id.clone());
+                                if selected { selection.set(None); }
+                            }
+                        })}
                         Button {
                             "data-part": "{id}", value: "{id}", aria_pressed: "{selected}", disabled: !visible,
                             size: ButtonSize::Sm, color: if selected { ButtonColor::Primary } else { ButtonColor::Default },
                             class: "h-auto min-w-0 flex-1 flex-col items-start gap-1 px-2 py-2 text-left whitespace-normal wrap-anywhere",
                             onclick: move |_| { whole.set(true); selection.set(Some(hit)); },
                             span {
-                                span {
-                                    class: "chip mr-1.5 inline-block size-2.5 rounded-xs ring-1 ring-current/20",
-                                    style: "background:rgb({r},{g},{b})", aria_hidden: "true",
-                                }
+                                {part_icon(body.color)}
                                 "{name}"
                                 if n > 1 { " ×{n}" }
                                 if p["reference"] == true { " · reference" }
                             }
-                            small { class: "text-[11px] font-normal tabular-nums", "{dimensions} mm" }
+                            small { class: "text-xs font-normal tabular-nums", "{dimensions} mm" }
                         }
                     }
                 }
@@ -512,7 +530,7 @@ pub fn ExportPanel(
     .map(|(ext, label)| NativeSelectOption::new(ext, label).form_value(ext.extension()));
     rsx! {
         div { class: "manufacture mt-5 grid min-w-0 content-start gap-2.5 border-t border-base-300 pt-4",
-            h2 { id:"export-heading", tabindex:"-1", class: "text-base font-semibold tracking-tight", "Export" }
+            h2 { id:"export-heading", tabindex:"-1", class: "panel-title", {icon(Icon::Export)} "Export" }
             if layout {
                 p {class:"text-xs", "Private: Design JSON, Manifest and All files ZIP contain source. ZIP includes BOM text + JSON. Assembly STEP uses world coordinates; part prints use local bed poses."}
                 if coupon {
@@ -563,7 +581,7 @@ pub fn ExportPanel(
                 id: "bundle", size: ButtonSize::Sm, disabled: !ready,
                 aria_describedby: embedded.then_some("source-export"),
                 onclick: move |_| engine.export(ExportFormat::Zip, None),
-                "All files · ZIP"
+                {icon(Icon::Package)} "All files · ZIP"
             }
             p { class: "text-xs leading-relaxed text-base-content/75",
                 "Full-quality exports ignore visibility."

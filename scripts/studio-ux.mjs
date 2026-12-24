@@ -66,6 +66,15 @@ try {
   assert.equal(await bore.inputValue(),'6.6');
   await generator('enclosure');
   await check('enclosure');
+  const firstPart = loc('.part [data-part]').first();
+  const visibility = loc('.part input[type="checkbox"]').first();
+  await firstPart.click();
+  assert.equal(await firstPart.getAttribute('aria-pressed'),'true');
+  await visibility.uncheck();
+  assert(await firstPart.isDisabled());
+  assert.equal(await firstPart.getAttribute('aria-pressed'),'false');
+  await visibility.check();
+  assert(await firstPart.isEnabled());
   const width = loc('[data-path="/width"] input').first();
   await width.fill('-1');
   await loc('[data-path="/width"] [aria-invalid=true]').first().waitFor();
@@ -108,6 +117,13 @@ try {
   assert.equal(Number(await width.inputValue()),105);
   await page.setViewportSize({width:390,height:844});
   await check('phone-enclosure');
+  const links = page.getByRole('navigation', {name:'Jump to panel'});
+  for (const [name,id] of [['Assembly','assembly-heading'],['Export','export-heading'],['Parameters','parameters']]) {
+    await links.getByRole('button',{name}).click();
+    await loc(`#${id}:focus`).waitFor();
+    const box = await loc(`#${id}`).boundingBox();
+    assert(box.y >= (await loc('footer').boundingBox()).height && box.y+box.height <= 844, name);
+  }
   await generator('gridfinity-layout');
   await page.getByText(/Plate full/).waitFor();
   await confirm(()=>loc('#grid-fork').click());

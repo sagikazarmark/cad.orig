@@ -400,18 +400,22 @@ fn PlanEditor(
                     }
                 }
             },
-            div {class:"flex flex-wrap items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3",
+            div {class:"prepare-tools flex flex-wrap items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3",
                 button{class:"btn btn-ghost",disabled:!free,onclick:back,"← Design"}
                 h1{class:"mr-3 text-xl font-bold","Prepare"}
                 div{class:"printer-summary",
                     div{strong{"{profile.name}"} p{class:"text-xs","{width} × {depth} mm · Gap "{mm(profile.gap).to_string()}" mm"}}
                     button{class:"btn btn-sm",disabled:busy,onclick:move |_|crate::part::focus("printer".into()),"Change printer"}
                 }
+                div{class:"arrangement-actions flex flex-wrap gap-2",
                 button{id:"arrange",class:"btn btn-primary",disabled,onclick:move |_|{attempted.set(true);state.write().edit(|s|s.plan.arrange(&s.stock,None));},"Arrange all"}
                 button{class:"btn",disabled,onclick:move |_|{attempted.set(true);state.write().edit(|s|s.plan.arrange(&s.stock,Some(plate)));},"Arrange current"}
+                }
+                div{class:"plan-actions flex flex-wrap gap-2",
                 button{id:"plan-undo",class:"btn",disabled:busy||s.undo.is_empty(),onclick:move |_|state.write().history(false),"Undo"}
                 button{class:"btn",disabled:busy||s.redo.is_empty(),onclick:move |_|state.write().history(true),"Redo"}
                 button{class:"btn",disabled:!free,onclick:move |_|state.write().cancel(),"Cancel draft"}
+                }
                 span {class:"ml-auto text-xs",role:"status","{status}" if dirty{" · Plan edited"}}
                 button{id:"save-plan",class:"btn btn-primary",disabled,onclick:move |_|state.write().save(editor,true),"Save plan"}
                 if !editor.library.active(){

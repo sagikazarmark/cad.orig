@@ -1,5 +1,6 @@
 mod assembly;
 mod files;
+mod icons;
 #[cfg(feature = "profile-memory")]
 mod memory;
 mod part;
@@ -23,6 +24,7 @@ use dioxus::{prelude::*, web::WebEventExt};
 use dioxus_parameters::ParameterForm;
 use dioxus_viewport::{Geometry, Hit, Orientation, Pose, Scene};
 use generators::gridfinity::{Baseplate, Bin};
+use icons::{Icon, icon};
 use parameters::{Design, Diagnostic, Parameters};
 use serde_json::Value;
 use wasm_bindgen::JsCast;
@@ -392,17 +394,26 @@ fn app() -> Element {
                             creating.set(false);
                             blank.set(true);
                             engine.set_draft(true);
-                        },"New Part"}
+                        },{icon(Icon::Plus)}"New Part"}
                     }
                     button{id:"prepare",class:"btn btn-sm",disabled:!ready||busy,onclick:move |_|{
                         if engine.stock().is_none(){engine.export(cad_runtime::ExportFormat::Stock,None);}
                         preparing.set(true);
-                    },"Prepare"}
-                    if !modeling{button{id:"create",class:"btn btn-sm btn-primary",aria_expanded:"{creating}",onclick:move |_|creating.toggle(),if project{"Add design"}else{"Create"}}}
+                    },{icon(Icon::Printer)}"Prepare"}
+                    if !modeling{
+                        button{id:"create",class:"btn btn-sm",class:if !parts_enabled{"btn-primary"},
+                            aria_expanded:"{creating}",onclick:move |_|{
+                                creating.toggle();
+                                part::focus(if creating(){"back-to-design"}else{"parameters"}.into());
+                            },
+                            {icon(Icon::Plus)}
+                            if project{"Add design"}else{"Create"}
+                        }
+                    }
                     Label {
-                        html_for: "import", appearance: LabelAppearance::None,
+                        html_for: "import", title:"Open JSON", appearance: LabelAppearance::None,
                         class: "file btn btn-sm relative overflow-hidden focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary",
-                        svg { "aria-hidden": "true", class: "size-4", view_box: "0 0 24 24", fill: "none",
+                        svg { "aria-hidden": "true", class: "file-icon size-4", view_box: "0 0 24 24", fill: "none",
                             stroke: "currentColor", stroke_width: 2, stroke_linejoin: "round",
                             path { d: "M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8Z" }
                         }
@@ -434,7 +445,7 @@ fn app() -> Element {
                         }
                     }
                     Button {
-                        id: "save", size: ButtonSize::Sm, disabled: !valid,
+                        id: "save", title:"Download design JSON", size: ButtonSize::Sm, disabled: !valid,
                         aria_describedby: embedded.then_some("source-save"),
                         onclick: move |_| {
                             library.save();
@@ -478,10 +489,15 @@ fn app() -> Element {
                 }
                 }
             } else {
+            nav { class:"panel-links", aria_label:"Jump to panel",
+                for (id, name) in [("parameters","Parameters"),("assembly-heading","Assembly"),("export-heading","Export")] {
+                    button {class:"btn btn-ghost btn-sm",onclick:move |_|part::focus(id.into()),"{name}"}
+                }
+            }
             aside { class: "inputs border-r border-base-300 p-4", aria_labelledby: "parameters",
                 if creating(){
                     section{class:"grid gap-2 mb-4 rounded-box border border-base-300 p-2",
-                        button{class:"btn btn-sm",onclick:move |_|creating.set(false),"Back to design"}
+                        button{id:"back-to-design",class:"btn btn-sm",onclick:move |_|{creating.set(false);part::focus("parameters".into());},"Back to design"}
                         p{class:"text-xs",if project{"Choose a template to add a new document."}else{"Start from a template. Use the generator menu to resume a design in this tab."}}
                         for family in generators::families(){
                             details{open:family=="Gridfinity",
@@ -492,7 +508,10 @@ fn app() -> Element {
                                             creating.set(false);
                                             open_design(s.defaults.clone(),false);
                                         },
-                                        span{if family=="Gridfinity"{span{aria_hidden:"true",class:"font-mono text-primary",match s.id{Bin::ID=>"╰─╯ ",Baseplate::ID=>"⊞⊞⊞ ",_=>"▰▥ "}}}"{s.name}"}
+                                        span{class:"flex items-center gap-2",
+                                            {icon(match s.id{Bin::ID=>Icon::Edges, Baseplate::ID=>Icon::Projects, _=>Icon::Layers})}
+                                            "{s.name}"
+                                        }
                                         small{class:"font-normal","{s.description}"}
                                     }
                                 }
@@ -500,7 +519,7 @@ fn app() -> Element {
                         }
                     }
                 }
-                h1 { id: "parameters", class: "text-base font-semibold tracking-tight", "Parameters" }
+                h1 { id: "parameters", tabindex:"-1", class: "panel-title", {icon(Icon::Sliders)} "Parameters" }
                 p { class: "description mt-1 mb-4 text-xs leading-relaxed text-base-content/75", "{spec.description}" }
                 if !message().is_empty() {
                     Alert { role: "alert", color: AlertColor::Error, class: "mb-3 text-xs wrap-anywhere",
@@ -548,18 +567,8 @@ fn app() -> Element {
                 }
             }
             }
-            article { class: "flex min-h-0 min-w-0 flex-col bg-base-200", aria_label: "Model preview",
-                if blank(){
-                    div {class:"grid flex-1 place-content-center gap-3 text-center p-6",
-                        h1{class:"text-2xl font-bold","New part"}
-                        if draft(){
-                            p{"Set dimensions in the Inspector, then choose Apply."}
-                            p{"Include units for lengths, for example 20mm."}
-                        }else{
-                            p{"Choose a starting shape. Its base sits at the XY origin and grows along +Z."}
-                        }
-                    }
-                }else{
+            if !blank() {
+            article { class: "flex min-h-0 min-w-0 flex-col", aria_label: "Model preview",
                 div {inert:busy.then_some(""),views::Controls { camera, generation, edges, perspective, multi }}
                 if let Some(g) = awaiting.or(mesh()) {
                     // Dioxus diffs keys in fragments. Reset must replace every
@@ -596,23 +605,24 @@ fn app() -> Element {
                         }
                     }
                 }
-                div { class: "hint px-2 py-[13px] text-center text-xs text-base-content/75",
+                div { class: "hint px-2 py-[13px] text-center text-xs",
+                    {icon(Icon::Mouse)}
                     span { class: "pointer-coarse:hidden", "Drag to orbit · Shift + drag to pan · Scroll to zoom" }
                     span { class: "hidden pointer-coarse:inline", "Drag to orbit · Tap a face to select" }
                 }
             }
-                }
+            }
             if !modeling{
             aside { class: "output border-l border-base-300 p-4", aria_label: "Assembly and export",
                 div { inert:busy.then_some(""),class: "grid min-w-0 content-start gap-2",
                     div { class: "flex flex-wrap items-center justify-between gap-2",
-                        h2 { class: "text-base font-semibold tracking-tight", "Assembly" }
+                        h2 { id:"assembly-heading", tabindex:"-1", class:"panel-title", {icon(Icon::Layers)} "Assembly" }
                         if parts.len() > 1 {
                             Toggle {
                                 id: "explode", size: ToggleSize::Sm, pressed: exploded_value, disabled:enabled,
                                 class: "aria-pressed:bg-primary aria-pressed:text-primary-content",
                                 on_pressed_change: move |on| exploded.set(on),
-                                "Exploded view"
+                                {icon(Icon::Explode)} "Exploded view"
                             }
                         }
                     }
@@ -653,7 +663,7 @@ fn app() -> Element {
                 if !blank() && (matches!(failure, Some(FailureKind::Worker | FailureKind::Trap | FailureKind::Timeout | FailureKind::Serialization)) || debug) {
                     Button { id: "restart", disabled:busy, size: ButtonSize::Xs, class: "shrink-0", onclick: move |_| engine.restart(), "Restart CAD" }
                 }
-                span { class: "units ml-auto hidden text-base-content/75 sm:inline", "Millimetres" }
+                span { class: "units ml-auto hidden text-base-content/75 sm:flex items-center gap-2", {icon(Icon::Ruler)} "Millimetres" }
                 if debug {
                     details { class: "debug ml-auto shrink-0 sm:ml-3",
                         summary { class: "cursor-pointer", "Diagnostics" }
