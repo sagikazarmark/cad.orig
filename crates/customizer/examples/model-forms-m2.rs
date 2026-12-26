@@ -1,5 +1,5 @@
 //! Isolated display-only host. No document library, editor or export job.
-use cad_documents::solid_inputs::{Proposal, SolidInputs};
+use cad_documents::solid_inputs::{Proposal, SolidInputs, package::Template};
 use cad_runtime::{CadEngine, FailureKind, use_cad_engine};
 use cad_workspace::{Icon, icon, views};
 use dioxus::prelude::*;
@@ -13,9 +13,32 @@ fn main() {
     cad_workspace::launch(app);
 }
 
-// Only the fixture chooses the published IDs. The editor below knows
-// neither the shape nor the names of individual fields.
-fn fixture() -> Result<(Rc<SolidInputs>, FormModel), Diagnostic> {
+#[derive(Clone)]
+struct Loaded {
+    inputs: Rc<SolidInputs>,
+    model: FormModel,
+    initial: Value,
+    review: Option<(String, Rc<str>)>,
+}
+
+const PLATE: &str = include_str!("../../../examples/templates/mount.json");
+
+fn template(text: &str) -> Result<Loaded, Diagnostic> {
+    let package = Template::read(text.as_bytes())?;
+    Ok(Loaded {
+        model: FormModel::new(package.inputs().descriptor().clone())?,
+        initial: package.initial().clone(),
+        review: Some((package.notice().into(), text.into())),
+        inputs: Rc::new(package.into_inputs()),
+    })
+}
+
+// Only the fixture or package chooses the published IDs. The editor below
+// knows neither the shape nor the names of individual fields.
+fn fixture() -> Result<Loaded, Diagnostic> {
+    if cad_workspace::query().has("template") {
+        return template(PLATE);
+    }
     let source = serde_json::from_str(include_str!("../../../examples/sketch/mount.json"))
         .map_err(|e| Diagnostic::error("", "example.source", e.to_string()))?;
     let inputs = SolidInputs::new(
@@ -35,17 +58,24 @@ fn fixture() -> Result<(Rc<SolidInputs>, FormModel), Diagnostic> {
         ],
     )?;
     let model = FormModel::new(inputs.descriptor().clone())?;
-    Ok((Rc::new(inputs), model))
+    Ok(Loaded {
+        initial: inputs.descriptor().defaults.clone(),
+        inputs: Rc::new(inputs),
+        model,
+        review: None,
+    })
 }
 
 fn app() -> Element {
     let engine = use_cad_engine();
     let mut opening = use_signal(|| 0usize);
+    let mut installed = use_signal(fixture);
     rsx! {
         for generation in [opening()] {
-            Editor {key:"{generation}",engine, generation,
-                reopen:move |_| {
+            Editor {key:"{generation}",engine, generation, installed,
+                replace:move |next| {
                     engine.clear_display();
+                    installed.set(Ok(next));
                     opening += 1;
                 }}
         }
@@ -59,11 +89,28 @@ struct Submission {
 }
 
 #[component]
-fn Editor(engine: CadEngine, generation: usize, reopen: EventHandler<()>) -> Element {
-    let (inputs, model) = match use_hook(fixture) {
+fn Editor(
+    engine: CadEngine,
+    generation: usize,
+    installed: Signal<Result<Loaded, Diagnostic>>,
+    replace: EventHandler<Loaded>,
+) -> Element {
+    let Loaded {
+        inputs,
+        model,
+        initial,
+        review,
+    } = match use_hook(|| installed.peek().clone()) {
         Ok(pair) => pair,
         Err(issue) => return rsx! {p {role:"alert","{issue.message}"}},
     };
+    let mut problem = use_signal(|| None::<Diagnostic>);
+    let mut raw = use_signal(|| {
+        review
+            .as_ref()
+            .map(|(_, text)| text.to_string())
+            .unwrap_or_default()
+    });
     let debug = use_hook(|| cad_workspace::query().has("debug"));
     let view = views::use_view();
     let mut selection = use_signal(|| None);
@@ -153,12 +200,15 @@ fn Editor(engine: CadEngine, generation: usize, reopen: EventHandler<()>) -> Ele
             "data-positions":if debug {mesh.as_ref().and_then(|g|g.0.bodies().first()).map(|b|serde_json::json!(b.mesh.positions).to_string())},
             header {class:"col-span-full flex flex-wrap items-center border-b border-base-300 px-4 py-2",
                 h1 {class:"font-bold text-lg","{descriptor.name}"}
-                button {class:"btn btn-sm ml-auto",onclick:move |_|reopen.call(()),"Reopen original"}
+                button {class:"btn btn-sm ml-auto",onclick:move |_|match fixture() {
+                    Ok(next) => replace.call(next),
+                    Err(issue) => problem.set(Some(issue)),
+                },"Reopen original"}
             }
             aside {class:"inputs border-r border-base-300 p-4",
                 h2 {class:"panel-title",{icon(Icon::Sliders)}"Parameters"}
                 p {class:"mt-1 mb-3 text-sm text-base-content/80","{descriptor.description}"}
-                DescriptorForm {model:model.clone(),value:descriptor.defaults.clone(),
+                DescriptorForm {model:model.clone(),value:initial,
                     external, onchange:move |_|{},onstate:submit}
             }
             views::Stage {view,reserved_views:if (view.multi)(){3}else{1},engine,
@@ -193,6 +243,23 @@ fn Editor(engine: CadEngine, generation: usize, reopen: EventHandler<()>) -> Ele
                         pre {id:"overrides", class:"text-xs mt-2 whitespace-pre-wrap break-all",
                             {serde_json::to_string_pretty(&p.overrides).unwrap_or_default()}}
                     } else {p {class:"mt-2","Waiting for valid dimensions."}}
+                }
+                if let Some((notice,text)) = review {
+                    details {class:"mt-5 border-t border-base-300 pt-4",
+                        summary {class:"cursor-pointer font-semibold","Review template"}
+                        p {class:"my-2 text-xs wrap-anywhere","{notice}"}
+                        textarea {aria_label:"Template JSON",class:"textarea w-full font-mono text-xs",rows:"8",
+                            "value":text.to_string(),oninput:move |event|raw.set(event.value())}
+                        button {class:"btn btn-sm mt-2",onclick:move |_| {
+                            match template(&raw.peek()) {
+                                Ok(next) => replace.call(next),
+                                Err(issue) => problem.set(Some(issue)),
+                            }
+                        },"Load template"}
+                    }
+                }
+                if let Some(issue) = problem() {
+                    p {role:"alert","data-code":issue.code,class:"mt-2 wrap-anywhere text-error","{issue.path} {issue.message}"}
                 }
             }
             footer {class:"col-span-full flex flex-wrap items-center gap-2 border-t border-base-300 bg-base-100 px-4 text-sm",

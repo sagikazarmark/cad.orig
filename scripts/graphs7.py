@@ -25,7 +25,7 @@ def expected_edges(package, kernel):
         "cad-project": {"parameters", "cad-input", "cad-prepare"},
         "cad-solid": {"parameters", "cad-input"} | geometry,
         "generators": {"parameters", "cad-assembly"} | (geometry | {"model"} if kernel else set()),
-        "cad-documents": domains | {"generators"} | geometry,
+        "cad-documents": domains | {"generators", "cad-input"} | geometry,
         "cad-runtime": {"parameters"} | ({"cad-kit", "model", "cad-documents"} if kernel else set()),
         "cad-worker": {"cad-documents", "cad-input", "model"} | geometry,
         "cad-cli": domains | {"cad-documents", "cad-input", "model"} | geometry,

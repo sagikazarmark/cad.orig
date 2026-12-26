@@ -8,9 +8,12 @@ use parameters::{
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub mod package;
+
 struct Binding {
     id: String,
     affected: BTreeSet<String>,
+    range: Option<std::ops::RangeInclusive<f64>>,
 }
 
 pub struct SolidInputs {
@@ -89,6 +92,7 @@ impl SolidInputs {
                 Binding {
                     id: id.into(),
                     affected,
+                    range: None,
                 },
             );
             properties[field] = json!({
@@ -154,6 +158,19 @@ impl SolidInputs {
                         "Enter a positive length in mm.",
                     )
                 })?;
+            if let Some(range) = &binding.range
+                && !range.contains(&value)
+            {
+                return Err(Diagnostic::error(
+                    &pointer(field),
+                    "binding.range",
+                    format!(
+                        "Enter a length from {} to {} mm.",
+                        range.start(),
+                        range.end()
+                    ),
+                ));
+            }
             if Some(value) != self.descriptor.defaults[field].as_f64() {
                 overrides[field] = value.into();
                 edits.push(Edit::Set {

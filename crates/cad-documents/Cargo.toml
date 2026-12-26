@@ -8,6 +8,7 @@ kernel=["dep:cad-kit","dep:cadrum","dep:anyhow","cad-prepare/kernel","cad-solid/
 
 [dependencies]
 parameters.workspace=true
+cad-input.workspace=true
 generators.workspace=true
 cad-project.workspace=true
 cad-solid.workspace=true
@@ -21,7 +22,6 @@ cadrum={workspace=true,optional=true}
 anyhow={workspace=true,optional=true}
 
 [dev-dependencies]
-cad-input.workspace=true
 sha2="0.10"
 preview.workspace=true
 

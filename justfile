@@ -40,6 +40,15 @@ model-forms-m2:
     sh scripts/worker.sh
     DIST=dist RESULTS="$run/runtime" node scripts/model-forms-m2.mjs
 
+model-forms-m3: model-forms-m2
+    #!/bin/sh
+    set -eu
+    run=$(mktemp -d "$PWD/out/model-forms-m3.XXXXXXXX")
+    echo "$run"
+    python3 scripts/graphs7.py > "$run/features.json"
+    scripts/verified.sh cargo test --locked --release -p cad-documents --features kernel --test template
+    DIST=dist RESULTS="$run/runtime" node scripts/model-forms-m3.mjs
+
 project-native:
     cargo test --locked --release -p generators -p cad-documents -p cad-runtime -p parameters
     scripts/verified.sh cargo test --locked --release -p cad-cli --bin cad
