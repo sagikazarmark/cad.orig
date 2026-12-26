@@ -13,7 +13,7 @@ build_app() {
   fi
   target=--bin
   artifact=$wasm/$build.wasm
-  if [ "$build" = model-forms-m2 ]; then
+  if [ "$build" = model-forms-m2 ] || [ "$build" = model-forms-m5 ]; then
     target=--example
     artifact=$wasm/examples/$build.wasm
   fi
@@ -27,13 +27,13 @@ build_app() {
 for build in "$@"; do
   dir=dist/$build
   case $build in
-    customizer|cad-studio|forms|model-forms-m2)
+    customizer|cad-studio|forms|model-forms-m2|model-forms-m5)
       pkg=$build
-      if [ "$build" = model-forms-m2 ]; then pkg=customizer; fi
+      case "$build" in model-forms-*) pkg=customizer;; esac
       build_app
       python3 scripts/css.py "$build" --out "$dir"
       cp "web/$build.html" "$dir/index.html"
-      if [ "$build" != forms ]; then cp web/engine-worker.js "$dir/"; fi
+      if [ "$build" != forms ] && [ "$build" != model-forms-m5 ]; then cp web/engine-worker.js "$dir/"; fi
       continue;;
     webgpu|webgl|auto)
       features=$build

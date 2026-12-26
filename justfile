@@ -59,6 +59,24 @@ model-forms-m4: model-forms-m3
     DIST=dist RESULTS="$run/runtime" node scripts/model-forms-m4.mjs
     DIST=dist RESULTS="$run/apps" node scripts/model-forms-m1-apps.mjs
 
+# Opt-in native µcad experiment; no change to the workspace lock or app builds.
+model-forms-m5:
+    #!/bin/sh
+    set -eu
+    mkdir -p out
+    run=$(mktemp -d "$PWD/out/model-forms-m5.XXXXXXXX")
+    echo "$run"
+    npm ci
+    if [ -z "${CHROME:-}" ]; then npx --no-install playwright install --only-shell chromium; fi
+    node --test scripts/microcad.test.mjs
+    root="$PWD/target/microcad-0.5.1"
+    CARGO_TARGET_DIR="$root/build" CARGO_PROFILE_RELEASE_OPT_LEVEL=1 CARGO_PROFILE_RELEASE_DEBUG=0 \
+      cargo install --locked --version '=0.5.1' --root "$root" --jobs 6 microcad
+    python3 scripts/graphs7.py > "$run/features.json"
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p customizer --example model-forms-m5 -- -D warnings
+    sh scripts/ui.sh model-forms-m5
+    HEADED=0 DIST=dist RESULTS="$run/runtime" node scripts/model-forms-m5.mjs
+
 project-native:
     cargo test --locked --release -p generators -p cad-documents -p cad-runtime -p parameters
     scripts/verified.sh cargo test --locked --release -p cad-cli --bin cad

@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {argumentsFor,descriptor,latest,mesh} from './microcad.mjs';
+
+const doc=`# Mount
+
+Example plate.
+
+## Parameters
+
+- height = 50mm
+- width = 81.25mm
+- thickness = 6mm
+- diameter = 8mm
+`;
+const dims={height:50,width:81.25,thickness:6,diameter:8};
+
+test('resolved order and defaults come from µcad, binding uses argument names',()=>{
+  const model=descriptor(doc);
+  assert.deepEqual(model.defaults,dims);
+  assert.deepEqual(model.field_order,Object.keys(dims));
+  assert.equal(model.schema.properties.width['x-unit'],'mm');
+  assert.equal(argumentsFor(model.defaults),
+    'Mount(width = 81.25mm, height = 50mm, thickness = 6mm, diameter = 8mm);');
+});
+
+test('unexpected declarations and ambiguous documentation fail closed',()=>{
+  for(const name of ['height','span','width: Length','Width'])
+    assert.throws(()=>descriptor(doc.replace('width',name)));
+  for(const value of ['1cm','0mm','201mm','a + b','42','80mm\n- count = 2'])
+    assert.throws(()=>descriptor(doc.replace('81.25mm',value)));
+  assert.throws(()=>descriptor(doc.replace('## Parameters','## Inputs')));
+});
+
+test('only complete bounded numeric calls can cross the process boundary',()=>{
+  for(const width of ['80','80mm);',Infinity,NaN,null,{},[],true,9.999,201])
+    assert.throws(()=>argumentsFor({...dims,width}));
+  for(const invalid of [null,[],{width:80},{...dims,file:'part'}, {width:80,height:50,thickness:6,dia:8}])
+    assert.throws(()=>argumentsFor(invalid));
+});
+
+test('the STL adapter rejects missing, open, flipped, duplicate and malformed facets',()=>{
+  const a='0 0 0',b='1 0 0',c='0 1 0',d='0 0 1';
+  const faces=[[a,c,b],[a,b,d],[a,d,c],[b,c,d]];
+  const stl=triangles=>`solid\n${triangles.map(([x,y,z])=>
+    `facet normal 0 0 0\nouter loop\nvertex ${x}\nvertex ${y}\nvertex ${z}\nendloop\nendfacet\n`).join('')}endsolid`;
+  const text=stl(faces);
+  const {volume,bytes}=mesh(text);
+  assert.equal(volume,1/6);
+  assert.equal(Buffer.from(bytes).readUInt32LE(80),4);
+  for(const bad of ['',text.slice(0,-1),stl(faces.slice(1)),stl([...faces,faces[0]]),
+    stl(faces.map(face=>face.toReversed())),text.replace('vertex 1','vertex NaN'),
+    text.replace('vertex 1','vertex 2'),text.replace('endloop','end')])
+    assert.throws(()=>mesh(bad));
+});
+
+test('a burst keeps a single active invocation and the newest pending edit',async ()=>{
+  const gate=Promise.withResolvers();
+  const calls=[];
+  const submit=latest(async value=>{
+    calls.push(value);
+    await gate.promise;
+    return value;
+  });
+  const jobs=[80,81,82,83].map(submit);
+  assert.deepEqual(calls,[80]);
+  gate.resolve();
+  assert.deepEqual(await Promise.all(jobs),[80,null,null,83]);
+  assert.deepEqual(calls,[80,83]);
+});
