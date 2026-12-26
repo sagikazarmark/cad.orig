@@ -2,11 +2,11 @@ import {latest} from './bindings.mjs';
 
 // Only one request at a time reaches this worker. Terminate it on timeout
 // or trap, so its reply can never satisfy a subsequent request.
-export async function open() {
+export async function open(createWorker=()=>new Worker('./mucad-worker.mjs',{type:'module'})) {
   let worker;
   function request(values) {
     return new Promise((resolve,reject)=>{
-      worker ??= new Worker('./mucad-worker.mjs',{type:'module'});
+      worker ??= createWorker();
       const timer=setTimeout(()=>fail('µcad timed out'),15000);
       function fail(message) {
         clearTimeout(timer);

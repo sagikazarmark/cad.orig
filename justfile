@@ -98,6 +98,7 @@ model-forms-m5-wasm:
     sh scripts/ui.sh model-forms-m5
     sh scripts/mucad-wasm.sh
     HEADED=0 MUCAD_WASM=1 RESULTS="$run/runtime" node scripts/model-forms-m5.mjs
+    HEADED=0 node scripts/mucad-offline.test.mjs "$run"
 
 project-native:
     cargo test --locked --release -p generators -p cad-documents -p cad-runtime -p parameters

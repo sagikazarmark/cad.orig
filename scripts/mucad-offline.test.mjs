@@ -1,0 +1,113 @@
+// Run after the HTTP acceptance suite. No server, injected app scripts or
+// cached profile: only the HTML and user-selected configurations cross over.
+import assert from 'node:assert/strict';
+import {copyFile,mkdir,mkdtemp,readFile,rm,stat,writeFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {chromium} from 'playwright';
+import {args,pixels} from './browser05.mjs';
+import {downloadConfig} from './mucad-config.mjs';
+
+const run=process.argv[2];
+assert(run,'Supply the M5 WASM results directory');
+const dir=`${run}/offline`;
+await mkdir(dir);
+const root='target/mucad-0.7.1';
+const isolated=await mkdtemp(`${root}/cold-`);
+const file=`${isolated}/µcad preview.html`;
+const url=pathToFileURL(file).href+'?debug';
+const report={loads:[],plates:[],errors:[],unexpectedRequests:[]};
+
+async function plate(page,width){
+  const ready=await page.waitForFunction(w=>{
+    const root=document.querySelector('main')?.dataset;
+    const view=JSON.parse(document.querySelector('section[data-frame]')?.dataset.frame || 'null');
+    if(root?.current!=='true' || view?.revision!==Number(root.revision))return false;
+    const points=JSON.parse(root.positions);
+    return Math.max(...points.map(p=>p[0]))===w && points;
+  },width);
+  const points=await ready.jsonValue();
+  const rim=points.filter(([x,y])=>x>0 && x<width && y>0 && y<50);
+  assert(rim.length>12);
+  const xs=rim.map(p=>p[0]);
+  const center=(Math.min(...xs)+Math.max(...xs))/2;
+  assert(Math.abs(width-center-12)<1e-4);
+  for(const [x,y] of rim)assert(Math.abs(Math.hypot(x-center,y-15)-4)<1e-4);
+  const volume=parseFloat(await page.locator('#volume').textContent());
+  assert(Math.abs(volume-6*(width*50-Math.PI*16))<1);
+  report.plates.push({width,center,volume});
+  return volume;
+}
+
+async function launch(test){
+  const browser=await chromium.launch({executablePath:process.env.CHROME,args});
+  report.browser=browser.version();
+  try {
+    const page=await browser.newPage({offline:true,serviceWorkers:'block'});
+    page.setDefaultTimeout(20000);
+    page.context().on('request',req=>{
+      if(req.url()!==url && !req.url().startsWith('blob:'))report.unexpectedRequests.push(req.url());
+    });
+    page.on('pageerror',err=>report.errors.push(String(err)));
+    page.on('console',message=>{
+      if(message.type()!=='error')return;
+      if(message.text()==='µcad preview failed: simulated worker failure')report.failureObserved=true;
+      else report.errors.push(message.text());
+    });
+    const start=performance.now();
+    await page.goto(url);
+    const base=await plate(page,80);
+    report.loads.push({firstPreviewMs:Math.round(performance.now()-start)});
+    await test(page,base);
+    assert.deepEqual(report.unexpectedRequests,[]);
+    assert.deepEqual(report.errors,[]);
+  } finally {await browser.close();}
+}
+
+try {
+  await copyFile(`${root}/mucad-preview.html`,file);
+  report.bytes=(await stat(file)).size;
+  await launch(async (page,base)=>{
+    const width=page.locator('input[name="/width"]');
+    await width.fill('100');
+    assert.equal(await plate(page,100)-base,6000);
+    report.render=await pixels(page);
+    await downloadConfig(page,dir,'mount',{width:100,height:50,thickness:6,diameter:8});
+    await page.screenshot({path:`${dir}/plate.png`});
+    // Trip the real provider's termination path, then rebuild from the
+    // embedded assets in a new worker. The old mesh stays visible meanwhile.
+    const [old]=page.workers();
+    await old.evaluate(()=>{self.onmessage=()=>self.postMessage({error:'simulated worker failure'});});
+    await width.fill('99');
+    await page.locator('[data-finding="microcad.preview"]').waitFor();
+    assert.equal(await page.locator('#volume').textContent(),'29698.89 mm³');
+    assert(await page.getByRole('button',{name:'Download JSON'}).isDisabled());
+    const next=page.waitForEvent('worker');
+    await width.fill('90');
+    assert.notEqual(await next,old);
+    await plate(page,90);
+    assert(report.failureObserved);
+    report.workerRecovered=true;
+    await page.reload();
+    await plate(page,80);
+    await page.setInputFiles('#open-config',`${run}/runtime/spacer.mucad-config.json`);
+    await page.locator('main[data-current="true"] [data-model="spacer"]').waitFor();
+    assert.equal(await page.locator('input[name="/bore"]').inputValue(),'22');
+    assert.equal(await page.locator('#volume').textContent(),'1155.99 mm³');
+    report.reloadedSpacer=true;
+  });
+  await launch(async page=>{
+    await page.setInputFiles('#open-config',`${dir}/mount.mucad-config.json`);
+    await plate(page,100);
+    await page.setInputFiles('#open-config',`${run}/runtime/mount.mucad-config.json`);
+    await plate(page,100.125);
+    const saved=JSON.parse(await readFile(`${dir}/mount.mucad-config.json`,'utf8'));
+    const served=JSON.parse(await readFile(`${run}/runtime/mount.mucad-config.json`,'utf8'));
+    assert.equal(saved.definition,served.definition);
+    report.freshBrowser=true;
+  });
+  report.pass=true;
+  console.log('µcad offline PASS',report.bytes,'bytes',report.loads);
+} finally {
+  await rm(isolated,{recursive:true});
+  await writeFile(`${dir}/summary.json`,JSON.stringify(report,null,2)+'\n');
+}

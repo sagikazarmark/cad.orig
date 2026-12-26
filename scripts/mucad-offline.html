@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
+  <title>µcad offline preview · Part Studio</title>
+  <!-- Private local build. Includes µcad 0.7.1 (AGPL-3.0-or-later).
+       https://codeberg.org/mucad/mucad/src/tag/v0.7.1 -->
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <div id="main"><p role="status">Loading the offline µcad preview…</p></div>
+  <script type="application/json" id="assets"><!-- ASSETS --></script>
+  <script type="module">
+    async function unpack(files){
+      const urls=new Map();
+      for(const [name,file] of files){
+        if(file.css){
+          const style=document.createElement('style');
+          style.textContent=file.css;
+          document.head.append(style);
+        }else if(file.wasm){
+          const bytes=Uint8Array.fromBase64 ? Uint8Array.fromBase64(file.wasm)
+            : Uint8Array.from(atob(file.wasm),ch=>ch.charCodeAt(0));
+          const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+          const module=await new Response(stream).arrayBuffer();
+          urls.set(name,URL.createObjectURL(new Blob([module],{type:'application/wasm'})));
+        }else{
+          const source=file.parts.map(part=>typeof part==='string'?part:JSON.stringify(urls.get(part.asset)));
+          urls.set(name,URL.createObjectURL(new Blob(source,{type:'text/javascript'})));
+        }
+      }
+      return urls;
+    }
+    // Chromium gives file pages and their workers distinct blob URL stores.
+    // A classic bootstrap creates the compiler's URLs in its own worker,
+    // then forwards the first request to the same module as the HTTP site.
+    function start(files){
+      self.onmessage=async function first(event){
+        try {
+          const urls=await unpack(files);
+          await import(urls.get('mucad-worker.mjs'));
+          if(self.onmessage===first)throw Error('Missing compiler message handler');
+          await self.onmessage(event);
+        } catch(error) {
+          self.postMessage({error:String(error)});
+        }
+      };
+    }
+    const main=document.getElementById('main');
+    try {
+      const data=document.getElementById('assets');
+      const {app,worker}=JSON.parse(data.textContent);
+      data.remove();
+      const urls=await unpack(app);
+      const boot=new Blob([unpack.toString(),'\n(',start.toString(),')(',JSON.stringify(worker),');'],
+        {type:'text/javascript'});
+      const workerUrl=URL.createObjectURL(boot);
+      const {default:init}=await import(urls.get('model-forms-m5.js'));
+      const {open}=await import(urls.get('provider.mjs'));
+      await open(()=>new Worker(workerUrl));
+      main.replaceChildren();
+      await init();
+    } catch (error) {
+      main.setAttribute('role','alert');
+      main.textContent='Could not load the offline preview. Open the complete HTML file in a current Chromium browser.';
+      console.error(error);
+    }
+  </script>
+</body>
+</html>

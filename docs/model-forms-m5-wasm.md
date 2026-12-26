@@ -2,7 +2,17 @@
 
 Run `just model-forms-m5-wasm` with the checkout's pinned Rust, WASM and
 Node tools. Set `CHROME` to an existing Chromium executable to skip the
-Playwright download. To use the result in an ordinary browser:
+Playwright download. The recipe produces two private builds with the same
+catalog and configuration reader.
+
+**Offline file:** open `target/mucad-0.7.1/mucad-preview.html` directly in
+Chromium. It works from a fresh browser without a server or prior page load.
+Keep a copy of this HTML beside the JSON files you want to reopen. Rebuilding
+overwrites the HTML under `target/`. The HTML includes executable code and
+the reviewed model sources; only open a trusted build. Keep it private
+pending distribution and licensing review.
+
+**Local development site:** to serve the separate assets instead, run:
 
 ```sh
 python3 -m http.server 8081 --bind 127.0.0.1 --directory target/mucad-0.7.1/site
@@ -12,8 +22,9 @@ Open <http://127.0.0.1:8081/>. After the first preview, disconnect and
 change **Plate width** to 100 mm. Try `-`, `0`, `12`, **Compact**, then
 **Reset**. Switch **Model** to **Tubular spacer**, set **Bore diameter**
 to 21 mm and recover with **Long**. Switching models discards edits and
-starts the selected model at its defaults. Both work offline in the same
-module worker. Reloading or restarting the worker needs the static server.
+starts the selected model at its defaults. The development site needs the
+server at first load, on reload and when restarting the compiler worker.
+The offline file embeds both WASM binaries, JavaScript and styles.
 
 ## Save and reopen dimensions
 
@@ -32,7 +43,7 @@ and regular apps do not read this format.
 - A download is available only for the current accepted preview. The
   reader requires a UTF-8 JSON object up to 8 KiB. Duplicate keys, extra
   or missing fields, incompatible versions and invalid numbers are rejected.
-- The worker uses Web Crypto on localhost to calculate SHA-256 over the
+- The worker uses Web Crypto to calculate SHA-256 over the
   UTF-8 `JSON.stringify` representation of each generated entry (part,
   descriptor and source). A change to that representation, including a
   source comment or label, invalidates the file even under the same ID
@@ -65,6 +76,16 @@ No CLI patch, native launch bridge, OCCT installation or application
 dependency change is required. The AGPL-3.0-or-later compiler and example
 stay under `target/`, outside the application distribution. Review license
 obligations before publishing or hosting.
+
+The [offline packager](../scripts/mucad-offline.mjs) follows the pinned
+glue's relative imports and WASM URLs and compresses the binaries with
+Node's gzip. The [file loader](../scripts/mucad-offline.html) uses
+`DecompressionStream` and local blob URLs. In Chromium, a worker started
+from a `file:` page cannot import modules through the page's blob URLs.
+A classic worker creates its own URLs, imports the same compiler module
+as the HTTP site and hands it the initial request. No service worker,
+browser cache, special browser flags or additional build dependencies
+are required. Recheck the packager if the generated import syntax changes.
 
 ## Adding a reviewed model
 
@@ -123,3 +144,9 @@ is a build input, separate from the portable native template format.
   openings. The recipe saves both `*.mucad-config.json` files,
   `descriptors.json`, screenshots and `summary.json` in
   `out/model-forms-m5-wasm.*/runtime/`.
+- The [offline check](../scripts/mucad-offline.test.mjs) copies just the HTML
+  into a fresh directory and launches Chromium offline twice. It measures
+  the plate, downloads and reopens its JSON, simulates a failed worker,
+  verifies the next edit recovers, reloads, and opens both configurations
+  from the HTTP tests. See `offline/summary.json` in the same run for
+  startup times, byte count, requests and geometry.

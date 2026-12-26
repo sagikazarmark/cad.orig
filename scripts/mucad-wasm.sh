@@ -28,3 +28,4 @@ cp -R dist/model-forms-m5/snippets "$site/"
 cp dist/model-forms-m5/app.css dist/model-forms-m5/model-forms-m5.js \
     dist/model-forms-m5/model-forms-m5_bg.wasm web/mucad/index.html \
     web/mucad/*.mjs "$root/catalog.mjs" "$site/"
+node scripts/mucad-offline.mjs
