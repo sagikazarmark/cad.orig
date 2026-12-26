@@ -3,7 +3,7 @@ use mucad_lang_base::Source;
 use mucad_lang_parse::ast::{Expression, LiteralKind, Statement, def::WorkbenchKind};
 use parameters::descriptor::{ModelDescriptor, ModelIdentity, Preset};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
+use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -21,13 +21,99 @@ struct Policy {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 struct Field {
     parameter: String,
     label: String,
-    minimum: f64,
-    maximum: f64,
-    step: f64,
+    #[serde(flatten)]
+    control: Control,
+}
+
+// Keep the original length policy. Removing a unit in the source must
+// never silently turn a published dimension into an integer count.
+#[derive(Clone, Copy, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+enum Control {
+    Length {
+        minimum: f64,
+        maximum: f64,
+        step: f64,
+    },
+    Scalar(Scalar),
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
+enum Scalar {
+    Integer { minimum: u16, maximum: u16 },
+    Boolean {},
+}
+
+enum DefaultValue {
+    Length(f64),
+    Integer(u16),
+    Boolean(bool),
+}
+
+impl Field {
+    fn property(&self, default: DefaultValue) -> Result<(Value, Value), String> {
+        let label = &self.label;
+        if label.trim().is_empty() || label.len() > 128 {
+            return Err(format!("Invalid field label for {}", self.parameter));
+        }
+        match (self.control, default) {
+            (
+                Control::Length {
+                    minimum,
+                    maximum,
+                    step,
+                },
+                DefaultValue::Length(n),
+            ) if minimum >= 0.001
+                && maximum <= 500.
+                && step > 0.
+                && step <= maximum - minimum
+                && (minimum..=maximum).contains(&n) =>
+            {
+                Ok((
+                    json!({"type":"number","title":label,"x-unit":"mm","x-step":step,
+                    "minimum":minimum,"maximum":maximum}),
+                    json!(n),
+                ))
+            }
+            (Control::Scalar(Scalar::Integer { minimum, maximum }), DefaultValue::Integer(n))
+                if minimum >= 1
+                    && maximum <= 500
+                    && minimum < maximum
+                    && (minimum..=maximum).contains(&n) =>
+            {
+                Ok((
+                    json!({"type":"integer","title":label,"minimum":minimum,"maximum":maximum,"x-step":1}),
+                    json!(n),
+                ))
+            }
+            (Control::Scalar(Scalar::Boolean {}), DefaultValue::Boolean(b)) => {
+                Ok((json!({"type":"boolean","title":label}), json!(b)))
+            }
+            _ => Err(format!(
+                "Invalid type, bounds or default for {}",
+                self.parameter
+            )),
+        }
+    }
+
+    fn accepts(&self, value: &Value) -> bool {
+        match self.control {
+            Control::Length {
+                minimum, maximum, ..
+            } => value
+                .as_f64()
+                .is_some_and(|n| (minimum..=maximum).contains(&n)),
+            Control::Scalar(Scalar::Integer { minimum, maximum }) => value
+                .as_u64()
+                .is_some_and(|n| (u64::from(minimum)..=u64::from(maximum)).contains(&n)),
+            Control::Scalar(Scalar::Boolean {}) => value.is_boolean(),
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -73,16 +159,24 @@ fn describe(policy: Policy, source: &str) -> Result<Entry, String> {
         let Some(Expression::Literal(literal)) = &parameter.default else {
             return Err(format!("Expected a literal default for {key}"));
         };
-        let LiteralKind::Quantity(q) = &literal.literal else {
-            return Err(format!("Expected a length for {key}"));
+        let value = match &literal.literal {
+            LiteralKind::Quantity(q) if q.unit.name == "mm" => DefaultValue::Length(
+                q.value
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|v| v.is_finite() && *v > 0.)
+                    .ok_or_else(|| format!("Expected positive millimetres for {key}"))?,
+            ),
+            LiteralKind::Integer(i) => DefaultValue::Integer(
+                i.value
+                    .parse::<u16>()
+                    .ok()
+                    .filter(|n| *n > 0)
+                    .ok_or_else(|| format!("Expected a positive count for {key}"))?,
+            ),
+            LiteralKind::Bool(b) => DefaultValue::Boolean(b.value),
+            _ => return Err(format!("Unsupported literal for {key}")),
         };
-        let value = q
-            .value
-            .parse::<f64>()
-            .map_err(|_| format!("Invalid default for {key}"))?;
-        if !value.is_finite() || value <= 0.0 || q.unit.name != "mm" {
-            return Err(format!("Expected positive millimetres for {key}"));
-        }
         literals.insert(key, value);
     }
     let mut properties = json!({});
@@ -93,21 +187,10 @@ fn describe(policy: Policy, source: &str) -> Result<Entry, String> {
         let default = literals
             .remove(key.as_str())
             .ok_or_else(|| format!("Unknown or repeated binding: {key}"))?;
-        if f.label.trim().is_empty()
-            || f.label.len() > 128
-            || !(0.001..=500.).contains(&f.minimum)
-            || f.minimum >= f.maximum
-            || f.maximum > 500.
-            || f.step <= 0.
-            || f.step > f.maximum - f.minimum
-            || !(f.minimum..=f.maximum).contains(&default)
-        {
-            return Err(format!("Invalid field bounds, label or default for {key}"));
-        }
+        let (property, value) = f.property(default)?;
         order.push(key.clone());
-        defaults[key] = json!(default);
-        properties[key] = json!({"type":"number","title":f.label,"x-unit":"mm","x-step":f.step,
-            "minimum":f.minimum,"maximum":f.maximum});
+        defaults[key] = value;
+        properties[key] = property;
     }
     if order.is_empty()
         || policy.presets.len() > 16
@@ -124,11 +207,10 @@ fn describe(policy: Policy, source: &str) -> Result<Entry, String> {
             || p.name.len() > 128
             || !names.insert(p.name.trim())
             || p.values.as_object().is_none_or(|o| o.len() != order.len())
-            || policy.fields.iter().any(|f| {
-                p.values[&f.parameter]
-                    .as_f64()
-                    .is_none_or(|n| !(f.minimum..=f.maximum).contains(&n))
-            })
+            || policy
+                .fields
+                .iter()
+                .any(|f| !f.accepts(&p.values[&f.parameter]))
         {
             return Err(format!("Invalid preset: {}", p.name));
         }
@@ -209,13 +291,73 @@ mod tests {
 
     const CATALOG: &str = include_str!("../../../examples/microcad/catalog.json");
     const SPACER: &str = include_str!("../../../examples/microcad/spacer.mu");
+    const STANDOFF: &str = include_str!("../../../examples/microcad/standoff.mu");
 
-    fn spacer() -> Policy {
+    fn policy(id: &str) -> Policy {
         policies(CATALOG.as_bytes())
             .unwrap()
             .into_iter()
-            .find(|row| row.id == "spacer")
+            .find(|row| row.id == id)
             .unwrap()
+    }
+
+    fn spacer() -> Policy {
+        policy("spacer")
+    }
+
+    #[test]
+    fn typed_declarations_must_match_binding_and_preset_types() {
+        let entry = describe(policy("standoff"), STANDOFF).unwrap();
+        let model = entry.descriptor;
+        let props = &model.schema["properties"];
+        assert_eq!(model.defaults["sides"], 6);
+        assert_eq!(model.defaults["drilled"], true);
+        assert_eq!(props["sides"]["type"], "integer");
+        assert!(props["sides"].get("x-unit").is_none());
+        assert_eq!(
+            props["drilled"],
+            json!({"title":"Through bore","type":"boolean"})
+        );
+        for (old, new) in [
+            ("sides = 6", "sides = 6mm"),
+            ("sides = 6", "sides = 6.5"),
+            ("sides = 6", "sides = 13"),
+            ("drilled = true", "drilled = 1"),
+        ] {
+            assert!(
+                describe(policy("standoff"), &STANDOFF.replace(old, new)).is_err(),
+                "{new}"
+            );
+        }
+        for (key, bad) in [
+            ("sides", json!(5.5)),
+            ("sides", json!(2)),
+            ("sides", json!(true)),
+            ("drilled", json!("false")),
+            ("drilled", json!(0)),
+        ] {
+            let mut p = policy("standoff");
+            p.presets[0].values[key] = bad;
+            assert!(describe(p, STANDOFF).is_err());
+        }
+    }
+
+    #[test]
+    fn reject_unknown_or_mixed_controls() {
+        for extra in [
+            json!({"type":"boolean","minimum":0}),
+            json!({"type":"string"}),
+            json!({"type":"integer","minimum":1.5,"maximum":10}),
+            json!({"type":"integer","minimum":3,"maximum":10,"step":1}),
+            json!({"minimum":3,"maximum":10,"step":1,"unit":"cm"}),
+        ] {
+            let mut field = json!({"parameter":"test","label":"Test"});
+            field
+                .as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            assert!(serde_json::from_value::<Field>(field).is_err(), "{extra}");
+        }
     }
 
     #[test]
@@ -299,7 +441,10 @@ mod tests {
         policy.fields[0].parameter = "outer".into();
         assert!(describe(policy, SPACER).is_err());
         let mut policy = spacer();
-        policy.fields[0].step = 0.;
+        let Control::Length { step, .. } = &mut policy.fields[0].control else {
+            panic!()
+        };
+        *step = 0.;
         assert!(describe(policy, SPACER).is_err());
         let mut policy = spacer();
         policy.presets.push(policy.presets[0].clone());

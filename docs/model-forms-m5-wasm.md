@@ -26,7 +26,13 @@ starts the selected model at its defaults. The development site needs the
 server at first load, on reload and when restarting the compiler worker.
 The offline file embeds both WASM binaries, JavaScript and styles.
 
-## Save and reopen dimensions
+For **Polygon standoff**, change **Number of sides** from 6 to 3, then set
+**Radius to corner** to 6 mm. A triangle that size has 3 mm from its
+center to each flat. The 6 mm bore would leave no material there. Clear
+**Through bore** to make a solid triangle, or increase the radius to
+8 mm to leave a 1 mm wall. Try **Solid square** and **Drilled octagon**.
+
+## Save and reopen parameters
 
 Set **Plate width** to `100.125` and wait for **Preview current**. Choose
 **Download JSON**. Switch to the spacer, then use **Open JSON** to select
@@ -35,14 +41,17 @@ restores the catalog default of 80 mm. Both actions work offline after
 the catalog loads. Keep the matching catalog build alongside saved files.
 
 The private `mucad-config` version 1 file contains the model identity,
-a definition fingerprint and the complete published dimensions. It needs
+a definition fingerprint and all published parameter values. It needs
 the installed browser catalog. It carries no source, mesh, project data
 or manufacturing instructions. The [native launcher](model-forms-m5.md)
 and regular apps do not read this format.
 
 - A download is available only for the current accepted preview. The
   reader requires a UTF-8 JSON object up to 8 KiB. Duplicate keys, extra
-  or missing fields, incompatible versions and invalid numbers are rejected.
+  or missing fields, incompatible versions and incorrectly typed values
+  are rejected. Counts use JSON integer literals and switches use `true`
+  or `false`. Adding the standoff leaves the two earlier definitions
+  unchanged, so their saved configurations still open.
 - The worker uses Web Crypto to calculate SHA-256 over the
   UTF-8 `JSON.stringify` representation of each generated entry (part,
   descriptor and source). A change to that representation, including a
@@ -96,10 +105,10 @@ has its own Cargo workspace and lockfile. No `std::print` calls or
 per-model JavaScript are needed.
 
 1. Add `examples/microcad/<id>.mu` alongside [mount.mu](../examples/microcad/mount.mu)
-   and [spacer.mu](../examples/microcad/spacer.mu). Use imports and one
-   documented `pub part` with up to 16 parameters. Each parameter must
-   have a positive literal `mm` default, with no explicit type. Keep the
-   source within 16 KiB and omit the top-level invocation.
+   and [standoff.mu](../examples/microcad/standoff.mu). Use imports and one
+   documented `pub part` with up to 16 parameters. Use literal defaults
+   without explicit type annotations. Keep the source within 16 KiB and
+   omit the top-level invocation.
 2. In [catalog.json](../examples/microcad/catalog.json), add a unique ID,
    display name, revision, ordered field list and complete presets.
    The declaration supplies the part name, description and defaults.
@@ -110,12 +119,21 @@ per-model JavaScript are needed.
    with a published parameter name and `: ` to show it beside that field.
    Extend the browser geometry checks and rerun the recipe.
 
+Every field needs a `parameter` and `label`. Its policy must match the
+literal in the declaration:
+
+| Default | Additional catalog keys | Accepted input |
+| --- | --- | --- |
+| `10mm` | `minimum`, `maximum`, `step` | Length in mm, bounded within 0.001–500. Step controls editing. |
+| `6` | `"type":"integer"`, `minimum`, `maximum` | Whole count, bounded within 1–500. Step is 1. |
+| `true` | `"type":"boolean"` | Checkbox with no bounds or unit. |
+
 The builder rejects duplicate JSON members, unknown bindings, invalid
-bounds and incomplete presets. It packages the reviewed source and
+bounds, type mismatches and incomplete presets. It packages the reviewed source and
 descriptor together in `catalog.mjs`. At startup the worker compiles
 and checks the meshes for every default and preset before returning
-data-only descriptors to the form. It accepts a model ID, revision and
-complete bounded numeric values, and calls the part by named arguments.
+data-only descriptors to the form. It checks the ID, revision, fingerprint
+and complete typed values, then calls the part by named arguments.
 The source is visible in the static site. Only use reviewed checkout
 files: the worker is not a sandbox for uploaded programs. The catalog
 is a build input, separate from the portable native template format.
@@ -125,6 +143,12 @@ is a build input, separate from the portable native template format.
 - Clearance diagnostics attach to `/width` on the plate and `/bore` on
   the spacer. Invalid edits preserve the last accepted mesh and measurements
   for that model. A delayed plate reply cannot replace a spacer preview.
+- The [standoff checks](../scripts/mucad-standoff.mjs) count the corners
+  and measure the bore on each end face, then compare the mesh volume
+  with the polygon area minus the optional circle, times the height.
+  Fractional side counts stop at the form. The model checks the distance
+  to each flat (`radius × cos(180° / sides)`) when drilling and attaches
+  clearance errors to `/radius`.
 - At 0.1 mm resolution, `renderMeshes()` returns 280 triangles for this
   plate, including eight with repeated vertices. `exportStl()` gives those
   faces non-finite normals. The display adapter drops only exact repeats,
@@ -141,12 +165,12 @@ is a build input, separate from the portable native template format.
 - The [configuration checks](../scripts/mucad-config.mjs) reopen downloads
   offline, including in a fresh browser profile, change a source without
   changing its identity, and exercise invalid, cancelled and superseded
-  openings. The recipe saves both `*.mucad-config.json` files,
+  openings. The recipe saves all three `*.mucad-config.json` files,
   `descriptors.json`, screenshots and `summary.json` in
   `out/model-forms-m5-wasm.*/runtime/`.
 - The [offline check](../scripts/mucad-offline.test.mjs) copies just the HTML
   into a fresh directory and launches Chromium offline twice. It measures
   the plate, downloads and reopens its JSON, simulates a failed worker,
-  verifies the next edit recovers, reloads, and opens both configurations
+  verifies the next edit recovers, reloads, and opens all three configurations
   from the HTTP tests. See `offline/summary.json` in the same run for
   startup times, byte count, requests and geometry.

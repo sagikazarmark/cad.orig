@@ -3,15 +3,21 @@ const identifier=/^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 export function callFor({part,descriptor},values) {
   const keys=descriptor.field_order;
   if(!identifier.test(part) || !values || typeof values!=='object' || Array.isArray(values) ||
-      Object.keys(values).length!==keys.length)throw Error('Expected all published dimensions');
+      Object.keys(values).length!==keys.length)throw Error('Expected all published parameters');
   const args=[];
   for(const key of keys){
     const field=descriptor.schema.properties[key];
-    const n=values[key];
-    if(!identifier.test(key) || field['x-unit']!=='mm' || !Object.hasOwn(values,key) ||
-        !Number.isFinite(n) || !(field.minimum<=n && n<=field.maximum))
-      throw Error(`Invalid µcad dimension: ${key}`);
-    args.push(`${key} = ${n}mm`);
+    if(!identifier.test(key) || !field || !Object.hasOwn(values,key))
+      throw Error(`Missing µcad parameter: ${key}`);
+    const value=values[key];
+    const bounded=Number.isFinite(value) && field.minimum<=value && value<=field.maximum;
+    if(field.type==='number' && field['x-unit']==='mm' && bounded)
+      args.push(`${key} = ${value}mm`);
+    else if(field.type==='integer' && !('x-unit' in field) && bounded && Number.isSafeInteger(value))
+      args.push(`${key} = ${value}`);
+    else if(field.type==='boolean' && !('x-unit' in field) && typeof value==='boolean')
+      args.push(`${key} = ${value}`);
+    else throw Error(`Invalid µcad parameter: ${key}`);
   }
   return `${part}(${args.join(', ')});`;
 }

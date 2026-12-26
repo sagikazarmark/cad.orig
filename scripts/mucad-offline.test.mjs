@@ -6,6 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 import {args,pixels} from './browser05.mjs';
 import {downloadConfig} from './mucad-config.mjs';
+import {standoff} from './mucad-standoff.mjs';
 
 const run=process.argv[2];
 assert(run,'Supply the M5 WASM results directory');
@@ -94,6 +95,8 @@ try {
     assert.equal(await page.locator('input[name="/bore"]').inputValue(),'22');
     assert.equal(await page.locator('#volume').textContent(),'1155.99 mm³');
     report.reloadedSpacer=true;
+    await page.setInputFiles('#open-config',`${run}/runtime/standoff.mucad-config.json`);
+    report.reloadedStandoff=await standoff(page,{sides:3,radius:6,height:12,drilled:false});
   });
   await launch(async page=>{
     await page.setInputFiles('#open-config',`${dir}/mount.mucad-config.json`);

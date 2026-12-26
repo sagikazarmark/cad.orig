@@ -29,13 +29,22 @@ fn resolve(models: &[Entry], doc: &mut Value) -> Result<usize, String> {
         .as_object()
         .is_none_or(|fields| fields.len() != model.field_order.len())
     {
-        return Err("Expected exactly the published dimensions.".into());
+        return Err("Expected exactly the published parameters.".into());
     }
     // Check before crossing the worker boundary. Invalid files must not
     // terminate the current worker, especially while disconnected.
     for key in &model.field_order {
         let schema = &model.schema["properties"][key];
         let label = schema["title"].as_str().unwrap_or(key);
+        match schema["type"].as_str() {
+            Some("boolean") if values[key].is_boolean() => continue,
+            Some("boolean") => return Err(format!("{label} must be true or false.")),
+            Some("integer") if !values[key].is_u64() => {
+                return Err(format!("{label} must be a whole number."));
+            }
+            Some("integer" | "number") => (),
+            _ => return Err(format!("Unsupported parameter: {label}.")),
+        }
         let number = values[key]
             .as_f64()
             .filter(|n| n.is_finite())

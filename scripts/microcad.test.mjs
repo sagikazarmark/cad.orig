@@ -41,6 +41,21 @@ test('only complete bounded numeric calls can cross the process boundary',()=>{
     assert.throws(()=>argumentsFor(invalid));
 });
 
+test('integer counts and booleans stay unitless and never coerce strings',()=>{
+  const properties={
+    sides:{type:'integer',minimum:3,maximum:12},
+    drilled:{type:'boolean'},
+    height:{type:'number',minimum:2,maximum:60,'x-unit':'mm'},
+  };
+  const entry={part:'Standoff',descriptor:{field_order:Object.keys(properties),schema:{properties}}};
+  const call=edits=>callFor(entry,{sides:5,drilled:false,height:10.25,...edits});
+  assert.equal(call({}),'Standoff(sides = 5, drilled = false, height = 10.25mm);');
+  for(const sides of [0,2,13,3.5,'5',true,null,Infinity])assert.throws(()=>call({sides}));
+  for(const drilled of [0,1,'false',null,[],{}])assert.throws(()=>call({drilled}));
+  properties.sides['x-unit']='mm';
+  assert.throws(()=>call({}));
+});
+
 test('the STL adapter rejects missing, open, flipped, duplicate and malformed facets',()=>{
   const a='0 0 0',b='1 0 0',c='0 1 0',d='0 0 1';
   const faces=[[a,c,b],[a,b,d],[a,d,c],[b,c,d]];

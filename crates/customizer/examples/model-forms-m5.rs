@@ -1,5 +1,5 @@
 //! Private µcad preview. The form receives a data-only descriptor and sends
-//! canonical numeric drafts to the native launcher or the browser worker.
+//! canonical typed drafts to the native launcher or the browser worker.
 use cad_workspace::{Icon, icon, views};
 use dioxus::prelude::*;
 use dioxus_parameters::{DescriptorForm, Draft, DraftId, Findings, FormModel, Validity};

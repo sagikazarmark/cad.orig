@@ -4,6 +4,7 @@ import {mkdir,mkdtemp,readFile,writeFile} from 'node:fs/promises';
 import {pixels,serve,session} from './browser05.mjs';
 import {latest} from '../web/mucad/bindings.mjs';
 import {downloadConfig,checkConfigs,changedCatalog} from './mucad-config.mjs';
+import {checkStandoff} from './mucad-standoff.mjs';
 
 const interactive=process.env.HEADED==='1';
 const wasm=process.env.MUCAD_WASM==='1';
@@ -171,6 +172,7 @@ async function check() {
     await downloadConfig(page,dir,'spacer',{outer:24,bore:22,length:16});
     await bore.fill('-');
     await page.locator('#stale-preview').waitFor();
+    report.standoffs=await checkStandoff(page,dir);
     await models.selectOption({label:'Mounting plate'});
     await page.locator('[data-model="mount"]').waitFor();
     await sample(80,50,6,8,0);
