@@ -24,8 +24,22 @@ struct Policy {
 struct Field {
     parameter: String,
     label: String,
+    #[serde(default, deserialize_with = "condition")]
+    visible_if: Option<(String, Value)>,
     #[serde(flatten)]
     control: Control,
+}
+
+fn condition<'de, D: serde::Deserializer<'de>>(
+    input: D,
+) -> Result<Option<(String, Value)>, D::Error> {
+    let mut rule = BTreeMap::deserialize(input)?;
+    if rule.len() != 1 {
+        return Err(serde::de::Error::custom(
+            "Expected one visible_if condition",
+        ));
+    }
+    Ok(rule.pop_first())
 }
 
 // Keep the original length policy. Removing a unit in the source must
@@ -201,12 +215,28 @@ fn describe(policy: Policy, source: &str) -> Result<Entry, String> {
     let mut properties = json!({});
     let mut defaults = json!({});
     let mut order = Vec::new();
-    for f in &policy.fields {
+    for (index, f) in policy.fields.iter().enumerate() {
         let key = &f.parameter;
         let default = literals
             .remove(key.as_str())
             .ok_or_else(|| format!("Unknown or repeated binding: {key}"))?;
-        let (property, value) = f.property(default)?;
+        let (mut property, value) = f.property(default)?;
+        if let Some((name, expected)) = &f.visible_if {
+            // An earlier, always-visible switch or choice stays reachable
+            // regardless of the state of any dependent control.
+            if !policy.fields[..index].iter().any(|other| {
+                other.parameter == *name
+                    && other.visible_if.is_none()
+                    && matches!(
+                        other.control,
+                        Control::Scalar(Scalar::Boolean {} | Scalar::Choice { .. })
+                    )
+                    && other.accepts(expected)
+            }) {
+                return Err(format!("Invalid visible_if for {key}: {name}"));
+            }
+            property["x-visible-if"] = json!({(name):expected});
+        }
         order.push(key.clone());
         defaults[key] = value;
         properties[key] = property;
@@ -326,6 +356,7 @@ mod tests {
     const SPACER: &str = include_str!("../../../examples/microcad/spacer.mu");
     const STANDOFF: &str = include_str!("../../../examples/microcad/standoff.mu");
     const SOCKET: &str = include_str!("../../../examples/microcad/socket.mu");
+    const GUIDE: &str = include_str!("../../../examples/microcad/guide.mu");
 
     fn policy(id: &str) -> Policy {
         policies(CATALOG.as_bytes())
@@ -337,6 +368,49 @@ mod tests {
 
     fn spacer() -> Policy {
         policy("spacer")
+    }
+
+    #[test]
+    fn visibility_keeps_hidden_parameters_required_and_typed() {
+        let model = describe(policy("guide"), GUIDE).unwrap().descriptor;
+        assert_eq!(
+            model.schema["properties"]["pitch"]["x-visible-if"],
+            json!({"paired":true})
+        );
+        assert_eq!(model.schema["required"], json!(model.field_order));
+        assert_eq!(model.presets[0].values["paired"], false);
+        for bad in [json!(null), json!("20"), json!(81)] {
+            let mut p = policy("guide");
+            p.presets[0].values["pitch"] = bad;
+            assert!(describe(p, GUIDE).is_err());
+        }
+        let mut p = policy("socket");
+        p.fields[1].visible_if = Some(("profile".into(), json!("Round")));
+        assert!(describe(p, SOCKET).is_ok());
+    }
+
+    #[test]
+    fn reject_ambiguous_or_unreachable_visibility_rules() {
+        for bad in ["null", "true", "{}", r#"{"paired":true,"height":10}"#] {
+            let text = CATALOG.replace(r#"{"paired":true}"#, bad);
+            assert!(policies(text.as_bytes()).is_err(), "{bad}");
+        }
+        for (name, value) in [
+            ("paired", json!("true")),
+            ("pitch", json!(32)),
+            ("length", json!(60)),
+            ("private", json!(true)),
+        ] {
+            let mut p = policy("guide");
+            p.fields[4].visible_if = Some((name.into(), value));
+            assert!(describe(p, GUIDE).is_err());
+        }
+        let mut p = policy("guide");
+        p.fields.swap(3, 4);
+        assert!(describe(p, GUIDE).is_err());
+        let mut p = policy("socket");
+        p.fields[1].visible_if = Some(("profile".into(), json!("Other")));
+        assert!(describe(p, SOCKET).is_err());
     }
 
     #[test]

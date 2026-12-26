@@ -8,6 +8,7 @@ import {args,pixels} from './browser05.mjs';
 import {downloadConfig} from './mucad-config.mjs';
 import {standoff} from './mucad-standoff.mjs';
 import {socket} from './mucad-socket.mjs';
+import {guide} from './mucad-guide.mjs';
 
 const run=process.argv[2];
 assert(run,'Supply the M5 WASM results directory');
@@ -109,6 +110,11 @@ try {
     assert.equal(saved.definition,served.definition);
     await page.setInputFiles('#open-config',`${run}/runtime/socket.mucad-config.json`);
     report.reloadedSocket=await socket(page,{profile:'Square',size:12,outer:22,height:16});
+    await page.setInputFiles('#open-config',`${run}/runtime/guide.mucad-config.json`);
+    const single={length:60,height:10,diameter:6,paired:false,pitch:37.5};
+    report.reloadedGuide=await guide(page,single);
+    await page.locator('input[name="/paired"]').check();
+    report.restoredPair=await guide(page,{...single,paired:true},report.reloadedGuide.revision);
     report.freshBrowser=true;
   });
   report.pass=true;

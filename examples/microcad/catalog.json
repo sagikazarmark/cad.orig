@@ -56,5 +56,21 @@
       {"name":"Small round", "values":{"profile":"Round","size":8,"outer":12,"height":6}},
       {"name":"Deep square", "values":{"profile":"Square","size":12,"outer":22,"height":16}}
     ]
+  },
+  {
+    "id": "guide",
+    "revision": "1",
+    "name": "Drill guide",
+    "fields": [
+      {"parameter":"length", "label":"Block length", "minimum":30, "maximum":100, "step":1},
+      {"parameter":"height", "label":"Block height", "minimum":4, "maximum":20, "step":1},
+      {"parameter":"diameter", "label":"Hole diameter", "minimum":3, "maximum":10, "step":0.5},
+      {"parameter":"paired", "label":"Two holes", "type":"boolean"},
+      {"parameter":"pitch", "label":"Hole spacing", "minimum":6, "maximum":80, "step":1, "visible_if":{"paired":true}}
+    ],
+    "presets": [
+      {"name":"Single hole", "values":{"length":40,"height":8,"diameter":5,"paired":false,"pitch":20}},
+      {"name":"Wide pair", "values":{"length":80,"height":12,"diameter":8,"paired":true,"pitch":56}}
+    ]
   }
 ]}

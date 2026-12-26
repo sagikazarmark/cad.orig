@@ -36,6 +36,8 @@ export async function checkConfigs(page,dir,sample){
   const typed=edits=>({...standoff,values:{...standoff.values,...edits}});
   const socket=JSON.parse(await readFile(file(dir,'socket'),'utf8'));
   const choice=profile=>({...socket,values:{...socket.values,profile}});
+  const guide=JSON.parse(await readFile(file(dir,'guide'),'utf8'));
+  const single=pitch=>({...guide,values:{...guide.values,pitch}});
   const width=page.locator('input[name="/width"]');
   const open=input=>page.setInputFiles('#open-config',input);
   const edit=w=>({...original,values:{...original.values,width:w}});
@@ -58,6 +60,8 @@ export async function checkConfigs(page,dir,sample){
     ['numeric boolean',typed({drilled:0})],
     ['unknown choice',choice('Triangle')],['wrong case',choice('square')],
     ['numeric choice',choice(1)],['choice array',choice(['Square'])],
+    ['missing hidden spacing',single(undefined)],['invalid hidden spacing',single(81)],
+    ['wrong hidden type',single('32')],
   ]){
     const message=await rejected(page,bytes(data));
     assert.equal(await width.inputValue(),'-');

@@ -38,6 +38,12 @@ to 14 mm. The default **Hexagonal** bore fits. Choose **Square** under
 **Round** to restore a valid preview. Bore size measures the distance
 across opposite flats for polygons and the diameter for a circle.
 
+For **Drill guide**, set **Hole spacing** to 37.5 mm and clear **Two holes**.
+The spacing field disappears and a single centered hole replaces the pair.
+Download the JSON and reopen it. Check **Two holes** to restore the saved
+spacing. With the default block and hole sizes, spacing must be 8–50 mm
+to leave 2 mm between the holes and at each end.
+
 ## Save and reopen parameters
 
 Set **Plate width** to `100.125` and wait for **Preview current**. Choose
@@ -143,6 +149,14 @@ valid example of each at startup. The generated schema exposes a string
 quotes the selected token in a named argument. See
 [socket.mu](../examples/microcad/socket.mu) for the corresponding branches.
 
+To show a field conditionally, add `"visible_if":{"paired":true}` to its
+catalog entry. Use exactly one earlier, always-visible checkbox or dropdown
+and a value of the matching type. The builder emits the shared form's
+`x-visible-if` rule. Hidden values remain required and range-checked in
+presets, worker calls and saved files. Invalid input stays visible for
+correction. In the part, apply any geometry constraints for that field
+only in the relevant branch, as in [guide.mu](../examples/microcad/guide.mu).
+
 The builder rejects duplicate JSON members, unknown bindings, invalid
 bounds, type mismatches and incomplete presets. It packages the reviewed source and
 descriptor together in `catalog.mjs`. At startup the worker compiles
@@ -167,6 +181,11 @@ is a build input, separate from the portable native template format.
 - The [socket checks](../scripts/mucad-socket.mjs) measure the opening on
   both end faces, check the volume for each shape and verify that a shape
   change violating the 1 mm wall rule preserves the previous preview.
+- The [drill guide checks](../scripts/mucad-guide.mjs) measure hole centers
+  and diameters on both faces. Reopening the single-hole guide offline
+  and enabling the pair moves the centers from 0 to −18.75 and +18.75 mm.
+  The tests also cover invalid spacing text, both clearance errors and
+  missing, mistyped or out-of-range hidden values.
 - At 0.1 mm resolution, `renderMeshes()` returns 280 triangles for this
   plate, including eight with repeated vertices. `exportStl()` gives those
   faces non-finite normals. The display adapter drops only exact repeats,
@@ -183,12 +202,12 @@ is a build input, separate from the portable native template format.
 - The [configuration checks](../scripts/mucad-config.mjs) reopen downloads
   offline, including in a fresh browser profile, change a source without
   changing its identity, and exercise invalid, cancelled and superseded
-  openings. The recipe saves all four `*.mucad-config.json` files,
+  openings. The recipe saves each model's `*.mucad-config.json` file,
   `descriptors.json`, screenshots and `summary.json` in
   `out/model-forms-m5-wasm.*/runtime/`.
 - The [offline check](../scripts/mucad-offline.test.mjs) copies just the HTML
   into a fresh directory and launches Chromium offline twice. It measures
   the plate, downloads and reopens its JSON, simulates a failed worker,
-  verifies the next edit recovers, reloads, and opens all four configurations
+  verifies the next edit recovers, reloads, and opens all five configurations
   from the HTTP tests. See `offline/summary.json` in the same run for
   startup times, byte count, requests and geometry.

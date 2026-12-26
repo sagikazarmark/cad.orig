@@ -6,6 +6,7 @@ import {latest} from '../web/mucad/bindings.mjs';
 import {downloadConfig,checkConfigs,changedCatalog} from './mucad-config.mjs';
 import {checkStandoff} from './mucad-standoff.mjs';
 import {checkSocket} from './mucad-socket.mjs';
+import {checkGuide} from './mucad-guide.mjs';
 import {displayedMesh} from './mucad-frame.mjs';
 
 const interactive=process.env.HEADED==='1';
@@ -169,6 +170,7 @@ async function check() {
     await page.locator('#stale-preview').waitFor();
     report.standoffs=await checkStandoff(page,dir);
     report.sockets=await checkSocket(page,dir);
+    report.guides=await checkGuide(page,dir);
     await models.selectOption({label:'Mounting plate'});
     await page.locator('[data-model="mount"]').waitFor();
     await sample(80,50,6,8,0);
