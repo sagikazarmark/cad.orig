@@ -1,60 +1,35 @@
 // Shared by the native fixture and the standalone WebAssembly worker.
-const fields=new Map([
-  ['width',['Plate width',10,200,1]],
-  ['height',['Plate height',25,150,1]],
-  ['thickness',['Stock thickness',1,20,0.5]],
-  ['diameter',['Bore diameter',1,16,0.5]],
-]);
-
-export function mountDescriptor(source,description,rows) {
-  if(!description || rows.length!==fields.size)throw Error('Missing µcad dimensions');
-  const defaults={},properties={},order=[];
-  for(const row of rows){
-    const match=/^([a-z]+) = (\d+(?:\.\d+)?)mm$/.exec(row);
-    if(!match || !fields.has(match[1]) || order.includes(match[1]))
-      throw Error('Unexpected µcad parameter declaration');
-    const [,key,literal]=match;
-    const [label,minimum,maximum,step]=fields.get(key);
-    properties[key]={type:'number',title:label,minimum,maximum,'x-unit':'mm','x-step':step};
-    defaults[key]=Number(literal);
-    order.push(key);
-  }
-  const presets=[
-    {name:'Wide',values:{...defaults,width:100}},
-    {name:'Compact',values:{width:60,height:40,thickness:4,diameter:6}},
-  ];
-  argumentsFor(defaults);
-  for(const preset of presets)argumentsFor(preset.values);
-  return {
-    identity:{source,id:'mount',revision:'1'},
-    name:'Mounting plate',description,field_order:order,defaults,presets,
-    schema:{$schema:'https://json-schema.org/draft/2020-12/schema',type:'object',
-      properties,required:order,additionalProperties:false},
-  };
-}
-
-export function argumentsFor(values) {
-  if(!values || typeof values!=='object' || Array.isArray(values) ||
-      Object.keys(values).length!==fields.size)throw Error('Expected all four dimensions');
+const identifier=/^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+export function callFor({part,descriptor},values) {
+  const keys=descriptor.field_order;
+  if(!identifier.test(part) || !values || typeof values!=='object' || Array.isArray(values) ||
+      Object.keys(values).length!==keys.length)throw Error('Expected all published dimensions');
   const args=[];
-  for(const [key,[,lo,hi]] of fields){
+  for(const key of keys){
+    const field=descriptor.schema.properties[key];
     const n=values[key];
-    if(!Object.hasOwn(values,key) || !Number.isFinite(n) || n<lo || n>hi)
+    if(!identifier.test(key) || field['x-unit']!=='mm' || !Object.hasOwn(values,key) ||
+        !Number.isFinite(n) || !(field.minimum<=n && n<=field.maximum))
       throw Error(`Invalid µcad dimension: ${key}`);
     args.push(`${key} = ${n}mm`);
   }
-  return `Mount(${args.join(', ')});`;
+  return `${part}(${args.join(', ')});`;
 }
 
-export function clearance(values) {
-  return {issue:{path:'/width',code:'microcad.clearance',warning:false,
-    message:`Leave material around the bore. Set the width above ${12+values.diameter/2} mm.`}};
+// Only an assertion explicitly naming a public field can attach to that input.
+export function fieldIssue(descriptor,diagnostic) {
+  const match=/^Assertion failed: ([A-Za-z][A-Za-z0-9_]*): (.{1,256})$/.exec(diagnostic);
+  if(!match || !descriptor.field_order.includes(match[1]))return null;
+  return {path:`/${match[1]}`,code:'microcad.clearance',warning:false,message:match[2]};
 }
 
 // Binary STL is an internal bridge to Packet, never a manufacturing export.
 // Leave normals zero so the viewport reconstructs them from the winding.
 export function previewMesh(count,triangle,{skipRepeatedVertices=false}={}) {
-  if(!Number.isInteger(count) || count<4 || count>2048)throw Error('Invalid µcad mesh envelope');
+  // Allow the eight collapsed closing faces in the reviewed WASM meshes
+  // without increasing the viewport packet limit.
+  const limit=2048,rawLimit=limit+(skipRepeatedVertices?8:0);
+  if(!Number.isInteger(count) || count<4 || count>rawLimit)throw Error('Invalid µcad mesh envelope');
   const bytes=new Uint8Array(84+50*count);
   const data=new DataView(bytes.buffer);
   const edges=new Set();
@@ -66,6 +41,7 @@ export function previewMesh(count,triangle,{skipRepeatedVertices=false}={}) {
     // 0.7.1 extrudes repeated closing points on both the outline and bore.
     // Discard only exact coincidences. Every remaining edge must still pair.
     if(skipRepeatedVertices && new Set(points.map(String)).size<3)continue;
+    if(kept===limit)throw Error('Too many µcad triangles');
     points.forEach((p,j)=>p.forEach((v,k)=>data.setFloat32(96+kept*50+j*12+k*4,v,true)));
     kept++;
     const [a,b,c]=points;

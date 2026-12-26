@@ -1,0 +1,18 @@
+[workspace]
+
+[package]
+name = "mucad-catalog"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+cad-input = { path = "../../crates/cad-input" }
+parameters = { path = "../../crates/parameters" }
+mucad-lang-base = "=0.7.1"
+mucad-lang-parse = "=0.7.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.dev]
+debug = 0

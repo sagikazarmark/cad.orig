@@ -87,6 +87,12 @@ model-forms-m5-wasm:
     npm ci
     if [ -z "${CHROME:-}" ]; then npx --no-install playwright install --only-shell chromium; fi
     node --test scripts/microcad.test.mjs
+    (
+      export CARGO_TARGET_DIR="$PWD/target/mucad-0.7.1/catalog"
+      cargo fmt --manifest-path scripts/mucad-catalog/Cargo.toml --check
+      cargo test --locked --manifest-path scripts/mucad-catalog/Cargo.toml
+      cargo clippy --locked --manifest-path scripts/mucad-catalog/Cargo.toml --all-targets -- -D warnings
+    )
     python3 scripts/graphs7.py > "$run/features.json"
     cargo clippy --locked --release --target wasm32-unknown-unknown -p customizer --example model-forms-m5 -- -D warnings
     sh scripts/ui.sh model-forms-m5

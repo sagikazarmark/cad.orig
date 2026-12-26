@@ -1,41 +1,41 @@
 import init,{Mucad,Severity} from './mucad_wasm.js';
-import {argumentsFor,clearance,mountDescriptor,previewMesh} from './bindings.mjs';
+import {callFor,fieldIssue,previewMesh} from './bindings.mjs';
+import catalog from './catalog.mjs';
 
 async function load() {
   await init();
   if(Mucad.versionString()!=='0.7.1')throw Error('Expected µcad 0.7.1');
-  const response=await fetch('./mount.mu');
-  if(!response.ok)throw Error('Missing µcad fixture');
-  const source=await response.text();
-  if(source.length>16384)throw Error('Oversize µcad fixture');
-  return source;
+  // Fail before presenting any options if a declaration, binding or preset
+  // cannot produce a closed preview using the actual browser toolchain.
+  for(const entry of catalog){
+    const {defaults,presets}=entry.descriptor;
+    for(const values of [defaults,...presets.map(p=>p.values)]){
+      const {issue}=evaluate(entry,values);
+      if(issue)throw Error(`${entry.part}: ${issue.message}`);
+    }
+  }
+  return catalog.map(entry=>entry.descriptor);
 }
 
-function evaluate(source,values) {
-  const call=values===null?'Mount();':argumentsFor(values);
+function evaluate(entry,values) {
+  const call=callFor(entry,values);
   const mu=new Mucad();
   try {
     mu.setResolution(0.1);
-    const result=mu.compile(`${source}\n${call}\n`);
+    const result=mu.compile(`${entry.source}\n${call}\n`);
     try {
       if(!result.success){
         const diagnostics=result.diagnostics;
         try {
           const errors=diagnostics.filter(d=>d.severity===Severity.Error);
-          if(values && errors.length===1 && errors[0].message==='Assertion failed: Leave material around the bore.')
-            return clearance(values);
+          const issue=errors.length===1 && fieldIssue(entry.descriptor,errors[0].message);
+          if(issue)return {issue};
           throw Error(result.report);
         } finally {
           for(const d of diagnostics)d.free();
         }
       }
       if(result.modelType!=='3d')throw Error('Expected a 3D part');
-      if(values===null){
-        // The fixed model explicitly prints the evaluated default dimensions.
-        // This is a small fixture contract, not arbitrary source reflection.
-        const description=source.match(/^\/\/\/ (.+)$/m)?.[1];
-        return mountDescriptor('mucad-wasm-0.7.1',description,result.output);
-      }
     } finally {
       result.free();
     }
@@ -57,11 +57,15 @@ function evaluate(source,values) {
   }
 }
 
-let source;
+let descriptors;
 self.onmessage=async ({data})=>{
   try {
-    source ??= await load();
-    self.postMessage(evaluate(source,data));
+    descriptors ??= await load();
+    if(data===null)return self.postMessage(descriptors);
+    const entry=catalog.find(item=>item.descriptor.identity.id===data.id);
+    if(!entry || entry.descriptor.identity.revision!==data.revision)
+      throw Error('Unknown µcad model or revision');
+    self.postMessage(evaluate(entry,data.values));
   } catch(error) {
     self.postMessage({error:String(error)});
   }

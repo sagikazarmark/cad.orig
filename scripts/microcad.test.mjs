@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {descriptor,mesh} from './microcad.mjs';
-import {argumentsFor,latest,mountDescriptor,previewMesh} from '../web/mucad/bindings.mjs';
+import {callFor,fieldIssue,latest,previewMesh} from '../web/mucad/bindings.mjs';
 
 const doc=`# Mount
 
@@ -15,6 +15,7 @@ Example plate.
 - diameter = 8mm
 `;
 const dims={height:50,width:81.25,thickness:6,diameter:8};
+const argumentsFor=values=>callFor({part:'Mount',descriptor:descriptor(doc)},values);
 
 test('resolved order and defaults come from µcad, binding uses argument names',()=>{
   const model=descriptor(doc);
@@ -22,7 +23,7 @@ test('resolved order and defaults come from µcad, binding uses argument names',
   assert.deepEqual(model.field_order,Object.keys(dims));
   assert.equal(model.schema.properties.width['x-unit'],'mm');
   assert.equal(argumentsFor(model.defaults),
-    'Mount(width = 81.25mm, height = 50mm, thickness = 6mm, diameter = 8mm);');
+    'Mount(height = 50mm, width = 81.25mm, thickness = 6mm, diameter = 8mm);');
 });
 
 test('unexpected declarations and ambiguous documentation fail closed',()=>{
@@ -70,13 +71,19 @@ test('a burst keeps a single active invocation and the newest pending edit',asyn
   assert.deepEqual(calls,[80,83]);
 });
 
-test('WASM output binds only declared millimetre dimensions',()=>{
-  const lines=Object.entries(dims).map(([key,v])=>`${key} = ${v}mm`);
-  const read=rows=>mountDescriptor('mucad-wasm-0.7.1','Plate',rows);
-  assert.deepEqual(read(lines).defaults,dims);
-  assert.throws(()=>read([...lines,'unknown = 2mm']));
-  assert.throws(()=>read([lines[0],...lines.slice(0,3)]));
-  assert.throws(()=>read([...lines.slice(1),'height = 40cm']));
+test('named bindings and assertion paths follow the published fields',()=>{
+  const model=descriptor(doc);
+  model.field_order=['diameter','height'];
+  const values={height:45,diameter:8};
+  const build=part=>callFor({part,descriptor:model},values);
+  assert.equal(build('Sleeve'),'Sleeve(diameter = 8mm, height = 45mm);');
+  assert.throws(()=>build('Other();'));
+  const issue=key=>fieldIssue(model,`Assertion failed: ${key}: Try a larger value.`);
+  assert.equal(issue('height').path,'/height');
+  assert.equal(issue('width'),null);
+  assert.equal(issue('size/height'),null);
+  model.schema.properties.height['x-unit']='cm';
+  assert.throws(()=>build('Sleeve'));
 });
 
 test('WASM preview drops exact repeats only and validates the remaining surface',()=>{
@@ -95,4 +102,16 @@ test('WASM preview drops exact repeats only and validates the remaining surface'
   faces.pop();
   faces[0]=[a,a,b];
   assert.throws(render);
+});
+
+test('only collapsed faces may exceed the viewport triangle budget',()=>{
+  const options={skipRepeatedVertices:true};
+  const face=i=>{
+    const x=Math.floor(i/4);
+    const a=[x,0,0],b=[x+0.5,0,0],c=[x,1,0],d=[x,0,1];
+    return [[a,c,b],[a,b,d],[a,d,c],[b,c,d]][i%4];
+  };
+  assert.throws(()=>previewMesh(2049,face),/envelope/);
+  assert.throws(()=>previewMesh(2049,face,options),/Too many/);
+  assert.throws(()=>previewMesh(2057,face,options),/envelope/);
 });

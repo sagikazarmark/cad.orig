@@ -1,0 +1,30 @@
+{"models":[
+  {
+    "id": "mount",
+    "revision": "2",
+    "name": "Mounting plate",
+    "fields": [
+      {"parameter":"width", "label":"Plate width", "minimum":10, "maximum":200, "step":1},
+      {"parameter":"height", "label":"Plate height", "minimum":25, "maximum":150, "step":1},
+      {"parameter":"thickness", "label":"Stock thickness", "minimum":1, "maximum":20, "step":0.5},
+      {"parameter":"diameter", "label":"Bore diameter", "minimum":1, "maximum":16, "step":0.5}
+    ],
+    "presets": [
+      {"name":"Wide", "values":{"width":100,"height":50,"thickness":6,"diameter":8}},
+      {"name":"Compact", "values":{"width":60,"height":40,"thickness":4,"diameter":6}}
+    ]
+  },
+  {
+    "id": "spacer",
+    "revision": "1",
+    "name": "Tubular spacer",
+    "fields": [
+      {"parameter":"length", "label":"Spacer length", "minimum":2, "maximum":60, "step":1},
+      {"parameter":"outer", "label":"Outer diameter", "minimum":6, "maximum":24, "step":0.5},
+      {"parameter":"bore", "label":"Bore diameter", "minimum":2, "maximum":22, "step":0.5}
+    ],
+    "presets": [
+      {"name":"Long", "values":{"length":16,"outer":24,"bore":10}}
+    ]
+  }
+]}

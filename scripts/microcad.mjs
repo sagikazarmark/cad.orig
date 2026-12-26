@@ -4,18 +4,46 @@ import {execFile} from 'node:child_process';
 import {mkdtemp,readFile,rm,stat,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {promisify,stripVTControlCharacters} from 'node:util';
-import {argumentsFor,clearance,mountDescriptor,previewMesh} from '../web/mucad/bindings.mjs';
+import {callFor,previewMesh} from '../web/mucad/bindings.mjs';
 
 const execute=promisify(execFile);
 const cli=resolve('target/microcad-0.5.1/bin/microcad');
+const fields=new Map([
+  ['width',['Plate width',10,200,1]],
+  ['height',['Plate height',25,150,1]],
+  ['thickness',['Stock thickness',1,20,0.5]],
+  ['diameter',['Bore diameter',1,16,0.5]],
+]);
 
 // 0.5.1 has no JSON interface for parameters. Its mdbook generator resolves
 // the signature. Accept only the reviewed, defaulted mm arguments.
 export function descriptor(doc) {
   const [title,description,heading,...rows]=doc.trim().split(/\n+/);
-  if(title!=='# Mount' || heading!=='## Parameters' || rows.some(row=>!row.startsWith('- ')))
+  if(title!=='# Mount' || !description || heading!=='## Parameters' || rows.length!==fields.size)
     throw Error('Unsupported µcad documentation layout');
-  return mountDescriptor('microcad-0.5.1',description,rows.map(row=>row.slice(2)));
+  const defaults={},properties={},order=[];
+  for(const row of rows){
+    const match=/^- ([a-z]+) = (\d+(?:\.\d+)?)mm$/.exec(row);
+    if(!match || !fields.has(match[1]) || order.includes(match[1]))
+      throw Error('Unexpected µcad parameter declaration');
+    const [,key,literal]=match;
+    const [label,minimum,maximum,step]=fields.get(key);
+    properties[key]={type:'number',title:label,minimum,maximum,'x-unit':'mm','x-step':step};
+    defaults[key]=Number(literal);
+    order.push(key);
+  }
+  const presets=[
+    {name:'Wide',values:{...defaults,width:100}},
+    {name:'Compact',values:{width:60,height:40,thickness:4,diameter:6}},
+  ];
+  const model={
+    identity:{source:'microcad-0.5.1',id:'mount',revision:'1'},
+    name:'Mounting plate',description,field_order:order,defaults,presets,
+    schema:{$schema:'https://json-schema.org/draft/2020-12/schema',type:'object',
+      properties,required:order,additionalProperties:false},
+  };
+  for(const values of [defaults,...presets.map(p=>p.values)])callFor({part:'Mount',descriptor:model},values);
+  return model;
 }
 
 export function mesh(text) {
@@ -57,14 +85,17 @@ export async function openProvider(run) {
   if(/error/i.test(docs.stderr))throw Error('µcad could not describe Mount');
   const model=descriptor(await bounded(join(home,'docs/src/Mount.md'),4096));
   async function render(values) {
-    const call=argumentsFor(values);
+    const call=callFor({part:'Mount',descriptor:model},values);
     const cwd=await mkdtemp(join(home,'build-'));
     try {
       await writeFile(join(cwd,'part.µcad'),`${source}\n${call}\n`);
       const {stderr}=await invoke(cwd,'export','part.µcad','part.stl','--resolution','0.1mm');
       // Both check and export can exit successfully after a model error.
       const message=stripVTControlCharacters(stderr).trim();
-      if(message.includes('Assertion failed: Leave material around the bore.'))return clearance(values);
+      if(message.includes('Assertion failed: Leave material around the bore.')){
+        return {issue:{path:'/width',code:'microcad.clearance',warning:false,
+          message:`Leave material around the bore. Set the width above ${12+values.diameter/2} mm.`}};
+      }
       if(!message.endsWith('Exported `part.stl` successfully.') || /error:/i.test(message))
         throw Error('µcad did not confirm the export');
       return mesh(await bounded(join(cwd,'part.stl'),512*1024));

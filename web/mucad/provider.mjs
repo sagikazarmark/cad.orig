@@ -24,6 +24,9 @@ export async function open() {
       worker.postMessage(values);
     });
   }
-  window.microcadDescriptor=await request(null);
-  window.microcadPreview=latest(request);
+  window.microcadModels=await request(null);
+  // A restarted worker may have fetched a newer catalog than the open page.
+  const revisions=new Map(window.microcadModels.map(({identity})=>[identity.id,identity.revision]));
+  const submit=latest(request);
+  window.microcadPreview=(values,id)=>submit({id,revision:revisions.get(id),values});
 }

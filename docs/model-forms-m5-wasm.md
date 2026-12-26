@@ -10,8 +10,10 @@ python3 -m http.server 8081 --bind 127.0.0.1 --directory target/mucad-0.7.1/site
 
 Open <http://127.0.0.1:8081/>. After the first preview, disconnect and
 change **Plate width** to 100 mm. Try `-`, `0`, `12`, **Compact**, then
-**Reset**. Compilation and rendering run in a dedicated module worker.
-The static server is needed again for a reload or worker restart.
+**Reset**. Switch **Model** to **Tubular spacer**, set **Bore diameter**
+to 21 mm and recover with **Long**. Switching models discards edits and
+starts the selected model at its defaults. Both work offline in the same
+module worker. Reloading or restarting the worker needs the static server.
 
 ## Why the earlier build failed
 
@@ -37,23 +39,55 @@ dependency change is required. The AGPL-3.0-or-later compiler and example
 stay under `target/`, outside the application distribution. Review license
 obligations before publishing or hosting.
 
+## Adding a reviewed model
+
+The browser compiler has no general parameter schema. The original spike
+read dimensions printed by the plate. The [catalog builder](../scripts/mucad-catalog/src/main.rs)
+now reads declarations with `mucad-lang-parse` 0.7.1 at build time. It
+has its own Cargo workspace and lockfile. No `std::print` calls or
+per-model JavaScript are needed.
+
+1. Add `examples/microcad/<id>.mu` alongside [mount.mu](../examples/microcad/mount.mu)
+   and [spacer.mu](../examples/microcad/spacer.mu). Use imports and one
+   documented `pub part` with up to 16 parameters. Each parameter must
+   have a positive literal `mm` default, with no explicit type. Keep the
+   source within 16 KiB and omit the top-level invocation.
+2. In [catalog.json](../examples/microcad/catalog.json), add a unique ID,
+   display name, revision, ordered field list and complete presets.
+   The declaration supplies the part name, description and defaults.
+   The field list selects parameter names and supplies labels, bounds
+   and steps. Unlisted parameters keep their source defaults. Bump the
+   revision whenever the source or bindings change.
+3. Use `std::assert` for relationships between fields. Prefix its message
+   with a published parameter name and `: ` to show it beside that field.
+   Extend the browser geometry checks and rerun the recipe.
+
+The builder rejects duplicate JSON members, unknown bindings, invalid
+bounds and incomplete presets. It packages the reviewed source and
+descriptor together in `catalog.mjs`. At startup the worker compiles
+and checks the meshes for every default and preset before returning
+data-only descriptors to the form. It accepts a model ID, revision and
+complete bounded numeric values, and calls the part by named arguments.
+The source is visible in the static site. Only use reviewed checkout
+files: the worker is not a sandbox for uploaded programs. The catalog
+is a build input, separate from the portable native template format.
+
 ## What the browser test covers
 
-- The worker evaluates `Mount()` from [mount.mu](../examples/microcad/mount.mu).
-  The fixture prints four ordered default dimensions. The adapter checks
-  their names, units and bounds and supplies the same form policies and
-  presets as the [native example](model-forms-m5.md). This explicit contract
-  covers one trusted fixture; the WASM API has no general parameter schema.
-- Each valid draft becomes a bounded numeric call to `Mount`. The compiler's
-  clearance diagnostic is attached to `/width`. Rejected and obsolete
-  replies leave the last accepted mesh and measurements intact.
+- Clearance diagnostics attach to `/width` on the plate and `/bore` on
+  the spacer. Invalid edits preserve the last accepted mesh and measurements
+  for that model. A delayed plate reply cannot replace a spacer preview.
 - At 0.1 mm resolution, `renderMeshes()` returns 280 triangles for this
   plate, including eight with repeated vertices. `exportStl()` gives those
   faces non-finite normals. The display adapter drops only exact repeats,
   checks the remaining directed edges pair and volume is positive, and
-  lets the viewport compute normals. This is a mesh preview only.
+  lets the viewport compute normals. A 24 mm spacer with a 22 mm bore
+  reaches the limits of 2,056 raw and 2,048 retained triangles. This is a
+  mesh preview only; exact solid export and print preparation are unavailable.
 - The test switches Chromium offline after the first frame and measures
   the actual displayed vertices. Width 80 → 100 mm moves the bore center
-  68 → 88 mm and adds 6,000 mm³. It also checks presets, blocked input,
-  stale replies, broken mesh recovery and mobile width. Results are in
-  `out/model-forms-m5-wasm.*/runtime/summary.json`.
+  68 → 88 mm and adds 6,000 mm³, matching the [native example](model-forms-m5.md).
+  It measures both spacer radii, length and volume, switches back to the
+  default plate, and checks presets, blocked input, stale replies, broken
+  mesh recovery and mobile width. The recipe saves `descriptors.json`,
+  screenshots and `summary.json` in `out/model-forms-m5-wasm.*/runtime/`.

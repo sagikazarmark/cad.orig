@@ -15,8 +15,8 @@ const url=server.root+(interactive?'/':'/?debug');
 const report={browser:browser.version(),wasm,errors,requests:[],jobs:[],previews:[]};
 
 async function check() {
-  await page.waitForFunction(()=>window.microcadDescriptor || document.querySelector('[role=alert]'));
-  const model=await page.evaluate(()=>window.microcadDescriptor);
+  await page.waitForFunction(()=>window.microcadModels || window.microcadDescriptor || document.querySelector('[role=alert]'));
+  const model=await page.evaluate(()=>window.microcadModels?.[0] ?? window.microcadDescriptor);
   assert.equal(model?.identity.source,wasm?'mucad-wasm-0.7.1':'microcad-0.5.1');
   await writeFile(`${dir}/descriptor.json`,JSON.stringify(model,null,2)+'\n');
   const native=JSON.parse(await readFile('examples/sketch/mount.json','utf8'));
@@ -27,13 +27,13 @@ async function check() {
   const width=page.locator('.parameter-form input[name="/width"]');
   const preset=page.getByRole('combobox',{name:'Preset'});
   const frame=()=>page.locator('section[data-frame]').evaluate(el=>JSON.parse(el.dataset.frame).revision);
-  async function sample(w,h=50,t=6,d=8) {
+  async function sample(w,h=50,t=6,d=8,after=report.previews.at(-1)?.revision ?? 0) {
     const handle=await page.waitForFunction(after=>{
       const root=document.querySelector('main')?.dataset;
       const view=JSON.parse(document.querySelector('section[data-frame]')?.dataset.frame || 'null');
       return root?.current==='true' && Number(root.revision)>after && view?.revision===Number(root.revision)
         && {revision:view.revision,points:JSON.parse(root.positions)};
-    },report.previews.at(-1)?.revision ?? 0);
+    },after);
     const {revision,points}=await handle.jsonValue();
     for(const [i,n] of [w,h,t].entries()){
       const axis=points.map(p=>p[i]);
@@ -87,8 +87,8 @@ async function check() {
   // Hold real replies after evaluation to exercise out-of-order delivery.
   await page.evaluate(()=>{
     const call=window.microcadPreview;
-    window.microcadPreview=async values=>{
-      const result=await call(values);
+    window.microcadPreview=async (values,id)=>{
+      const result=await call(values,id);
       if([110,14].includes(values.width))
         await new Promise(resolve=>{window.release=resolve;});
       if(values.width===111)return {bytes:[0],volume:1};
@@ -114,6 +114,63 @@ async function check() {
   assert.equal(await frame(),report.previews.at(-1).revision);
   await width.fill('100');
   await sample(100);
+  if(wasm){
+    const models=page.getByRole('combobox',{name:'Model',exact:true});
+    const registry=await page.evaluate(()=>window.microcadModels);
+    assert(registry.some(m=>m.identity.id==='spacer'));
+    assert(registry.every(m=>!('source' in m) && !m.description.startsWith('///')));
+    await writeFile(`${dir}/descriptors.json`,JSON.stringify(registry,null,2)+'\n');
+    const bore=page.locator('input[name="/bore"]');
+    report.spacers=[];
+    async function spacer(outer,bore,length){
+      const ready=await page.waitForFunction(after=>{
+        const root=document.querySelector('main')?.dataset;
+        const view=JSON.parse(document.querySelector('section[data-frame]')?.dataset.frame || 'null');
+        return document.querySelector('[data-model="spacer"]') && root.current==='true' &&
+          view?.revision===Number(root.revision) && view.revision>after &&
+          {revision:view.revision,points:JSON.parse(root.positions)};
+      },report.spacers.at(-1)?.revision ?? 0);
+      const {revision,points}=await ready.jsonValue();
+      const radii=points.map(([x,y])=>Math.hypot(x,y));
+      assert(Math.abs(Math.max(...radii)-outer/2)<1e-4);
+      assert(Math.abs(Math.min(...radii)-bore/2)<1e-4);
+      const z=points.map(p=>p[2]);
+      assert.equal(Math.max(...z)-Math.min(...z),length);
+      const volume=Number.parseFloat(await page.locator('#volume').textContent());
+      assert(Math.abs(volume-Math.PI/4*(outer**2-bore**2)*length)<2);
+      const triangles=Number(await page.locator('dt:has-text("Triangles") + dd').textContent());
+      report.spacers.push({revision,outer,bore,length,volume,triangles});
+    }
+    // Both editors begin with revision 1. Complete a plate job only after
+    // a different model's first frame has been accepted.
+    await width.fill('110');
+    await page.waitForFunction(()=>window.release);
+    await models.selectOption({label:'Tubular spacer'});
+    await spacer(20,8,12);
+    await page.evaluate(()=>{window.release();delete window.release;});
+    assert.deepEqual(await page.locator('.parameter-form input').evaluateAll(nodes=>nodes.map(n=>n.name)),
+      ['/length','/outer','/bore']);
+    assert.equal(await page.locator('[data-finding],#stale-preview').count(),0);
+    await bore.fill('21');
+    await page.locator('[data-path="/bore"] [data-finding="microcad.clearance"]').waitFor();
+    assert.equal(await frame(),report.spacers[0].revision);
+    await preset.selectOption({label:'Long'});
+    await spacer(24,10,16);
+    await page.screenshot({path:`${dir}/spacer.png`});
+    await bore.fill('12');
+    await spacer(24,12,16);
+    await bore.fill('22');
+    await spacer(24,22,16);
+    assert.equal(report.spacers.at(-1).triangles,2048);
+    await bore.fill('-');
+    await page.locator('#stale-preview').waitFor();
+    await models.selectOption({label:'Mounting plate'});
+    await page.locator('[data-model="mount"]').waitFor();
+    await sample(80,50,6,8,0);
+    assert.equal(await width.inputValue(),'80');
+    assert.equal(await bore.count(),0);
+    assert.equal(page.workers().length,1);
+  }
   await page.setViewportSize({width:375,height:812});
   await page.screenshot({path:`${dir}/mobile.png`,fullPage:true});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -143,7 +200,7 @@ try {
           });
         }
         postMessage(values,...args){
-          if(values!==null)window.jobs.push(values);
+          if(values!==null)window.jobs.push({id:values.id,revision:values.revision,...values.values});
           super.postMessage(values,...args);
         }
       };

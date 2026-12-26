@@ -4,7 +4,7 @@ use cad_workspace::{Icon, icon, views};
 use dioxus::prelude::*;
 use dioxus_parameters::{DescriptorForm, Draft, DraftId, Findings, FormModel, Validity};
 use dioxus_viewport::Geometry;
-use parameters::Diagnostic;
+use parameters::{Diagnostic, descriptor::ModelDescriptor};
 use preview::{Packet, Scene};
 use serde_json::Value;
 use std::rc::Rc;
@@ -14,19 +14,39 @@ fn main() {
 }
 
 fn app() -> Element {
+    let mut selected = use_signal(|| 0usize);
     let loaded = use_resource(move || async {
-        let descriptor = document::eval("return window.microcadDescriptor ?? null;")
-            .join()
-            .await
-            .map_err(|_| {
-                "Start this preview with HEADED=1 node scripts/model-forms-m5.mjs.".to_owned()
-            })?;
-        FormModel::new(descriptor).map_err(|issue| issue.message)
+        let descriptors: Vec<ModelDescriptor> =
+            document::eval("return window.microcadModels ?? [window.microcadDescriptor];")
+                .join()
+                .await
+                .map_err(|_| {
+                    "Start this preview with HEADED=1 node scripts/model-forms-m5.mjs.".to_owned()
+                })?;
+        if !(1..=16).contains(&descriptors.len()) {
+            return Err("Check the µcad catalog size.".to_string());
+        }
+        descriptors
+            .into_iter()
+            .map(FormModel::new)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|issue| issue.message)
     });
     match &*loaded.read() {
         None => rsx! {p{role:"status","Loading dimensions…"}},
         Some(Err(message)) => rsx! {p{role:"alert",class:"p-5","{message}"}},
-        Some(Ok(model)) => rsx! {Editor{model:model.clone()}},
+        Some(Ok(models)) => {
+            let names: Vec<_> = models.iter().map(|m| m.descriptor().name.clone()).collect();
+            let count = names.len();
+            // Replace the whole editor, including outstanding tasks, measurements
+            // and selection. No mesh can migrate to a different form installation.
+            rsx! {
+                for index in [selected()] {
+                    Editor{key:"{index}",model:models[index].clone(),index,names:names.clone(),
+                        switch:move |next:usize| if next<count {selected.set(next)}}
+                }
+            }
+        }
     }
 }
 
@@ -44,12 +64,14 @@ fn failed() -> Diagnostic {
     )
 }
 
-async fn render(values: Value, revision: u32) -> Result<Preview, Diagnostic> {
+async fn render(model: &str, values: Value, revision: u32) -> Result<Preview, Diagnostic> {
     // Send JSON text as data. The workspace's arbitrary-precision serde_json
     // numbers otherwise arrive through serde-wasm-bindgen as private objects.
-    let task =
-        document::eval("return await window.microcadPreview(JSON.parse(await dioxus.recv()));");
-    task.send(values.to_string()).map_err(|_| failed())?;
+    let task = document::eval(
+        "const [id, json] = await dioxus.recv(); return await window.microcadPreview(JSON.parse(json), id);",
+    );
+    task.send((model, values.to_string()))
+        .map_err(|_| failed())?;
     let mut result = task.await.map_err(|_| failed())?;
     if let Some(issue) = result.get_mut("issue") {
         return Err(serde_json::from_value(issue.take()).unwrap_or_else(|_| failed()));
@@ -73,7 +95,12 @@ async fn render(values: Value, revision: u32) -> Result<Preview, Diagnostic> {
 }
 
 #[component]
-fn Editor(model: FormModel) -> Element {
+fn Editor(
+    model: FormModel,
+    index: usize,
+    names: Vec<String>,
+    switch: EventHandler<usize>,
+) -> Element {
     // Stage shares display controls with the apps. Its CAD engine remains
     // dormant: there is no native Design, export job or manufacturing plan.
     let engine = cad_runtime::use_cad_engine();
@@ -86,6 +113,7 @@ fn Editor(model: FormModel) -> Element {
     let mut accepted = use_signal(|| None::<Preview>);
     let mut external = use_signal(|| None::<Findings>);
     let mut status = use_signal(|| "Preparing preview…");
+    let model_id = model.descriptor().identity.id.clone();
     let submit = move |draft: Draft| {
         let id = draft.id;
         if last.replace(Some(id)) == Some(id) {
@@ -100,8 +128,9 @@ fn Editor(model: FormModel) -> Element {
             return;
         }
         status.set("Updating preview…");
+        let model_id = model_id.clone();
         spawn(async move {
-            let reply = render(draft.values, revision).await;
+            let reply = render(&model_id, draft.values, revision).await;
             if *last.peek() != Some(id) {
                 return;
             }
@@ -134,8 +163,21 @@ fn Editor(model: FormModel) -> Element {
         main{class:"studio bg-base-100 text-base-content text-sm","data-theme":"light",
             "data-current":"{current}","data-revision":"{sequence}",
             "data-positions":if debug {mesh.as_ref().map(|g|serde_json::json!(g.0.bodies()[0].mesh.positions).to_string())},
-            header{class:"col-span-full flex items-center justify-between gap-2 border-b border-base-300 px-4 py-2",
-                h1{class:"text-lg font-bold","{descriptor.name}"}
+            header{class:"col-span-full flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-4 py-2",
+                if names.len()>1{
+                    h1{class:"sr-only","{descriptor.name}"}
+                    label{class:"flex items-center gap-2 font-semibold","Model"
+                        select{class:"select select-sm w-44",aria_label:"Model",
+                            onchange:move |e|if let Ok(next)=e.value().parse(){switch.call(next)},
+                            for (i,name) in names.iter().enumerate(){
+                                option{value:"{i}",selected:i==index,"{name}"}
+                            }
+                        }
+                    }
+                    span{class:"text-xs text-base-content/80 mr-auto","Switching models resets edits."}
+                }else{
+                    h1{class:"text-lg font-bold","{descriptor.name}"}
+                }
                 span{class:"text-xs","{provider}"}
             }
             aside{class:"inputs border-r border-base-300 p-4",
