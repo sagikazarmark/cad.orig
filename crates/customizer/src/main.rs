@@ -33,7 +33,7 @@ fn app() -> Element {
             onkey:move |e|app.key(desk,e),
             onpick:move |event:cad_workspace::views::PickEvent|app.pick(desk,event.hit),
             ondimension:move |_|{},
-            onprepare:move |_|desk.prepare.open(app.label(desk)),
+            onprepare:move |_|desk.prepare.open_with_policy(app.label(desk),desk.in_template()),
             customizer::Inputs{app,desk,ready,valid,project,external}
         }
     }

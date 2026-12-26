@@ -13,6 +13,8 @@ mod project;
 mod snapshot;
 #[path = "cad/solid.rs"]
 mod solid;
+#[path = "cad/template.rs"]
+mod template;
 use std::{
     fs,
     io::Write,
@@ -33,6 +35,9 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Inspect, check or build a self-contained native template.
+    #[command(subcommand)]
+    Template(template::Action),
     /// Private assembly v2 component snapshots and construction frames.
     #[command(subcommand)]
     Snapshot(snapshot::Action),
@@ -146,6 +151,7 @@ fn print_diagnostics(diagnostics: &[Diagnostic]) {
 
 fn run(cli: Cli) -> Checked<()> {
     match cli.command {
+        Command::Template(action) => template::run(action, cli.json)?,
         Command::Solid(action) => solid::run(action)?,
         Command::Snapshot(action) => snapshot::run(action)?,
         Command::Prepare(action) => prepare::run(action, cli.json)?,

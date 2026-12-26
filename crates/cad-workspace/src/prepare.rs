@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 struct Launch {
     id: u64,
+    download_only: bool,
     job: (u32, u32),
     target: PlanTarget,
     label: Option<fn(&Part) -> Option<String>>,
@@ -43,7 +44,15 @@ impl Host {
         self.active.read().is_some()
     }
 
-    pub fn open(mut self, label: Option<fn(&Part) -> Option<String>>) {
+    pub fn open(self, label: Option<fn(&Part) -> Option<String>>) {
+        self.open_with_policy(label, false);
+    }
+
+    pub fn open_with_policy(
+        mut self,
+        label: Option<fn(&Part) -> Option<String>>,
+        download_only: bool,
+    ) {
         if self.active() || !self.engine.can_export() {
             return;
         }
@@ -60,6 +69,7 @@ impl Host {
         let id = *self.generation.peek();
         self.active.set(Some(Launch {
             id,
+            download_only,
             job,
             target,
             label,
@@ -113,6 +123,9 @@ impl Host {
         change: impl FnOnce(&PlanTarget, Design) -> Result<(), String>,
     ) -> Result<(), String> {
         let target = self.check(id)?;
+        if self.active.peek().as_ref().is_some_and(|s| s.download_only) {
+            return Err("This opening supports plate downloads only.".into());
+        }
         change(&target, (self.design)())?;
         // A first save promotes a standalone design. Accept exactly our
         // own in-memory transition without remounting either workspace.
@@ -207,5 +220,6 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
         Availability::Busy(engine.status())
     };
     let project_status = library.plan_status();
-    rsx! { Workspace { source, actions, availability, project_status, reserved_views, budget_mib } }
+    let download_only = host.active.read().as_ref().is_some_and(|s| s.download_only);
+    rsx! { Workspace { source, actions, availability, project_status, reserved_views, budget_mib,download_only } }
 }

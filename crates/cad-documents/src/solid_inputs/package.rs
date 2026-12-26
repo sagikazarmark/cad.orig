@@ -1,15 +1,15 @@
 //! Experimental, self-contained native template. The wire record is private:
 //! every caller must pass the same bounded reader before obtaining bindings.
 use super::{Design, Diagnostic, ModelIdentity, SolidInputs, Value, json};
-use cad_solid::Operation;
+use cad_solid::{Document, Expr, Operation, Unit};
 use parameters::descriptor::Preset;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const MAX_BYTES: usize = 256 * 1024;
 type Check<T> = Result<T, Diagnostic>;
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Envelope {
     kind: String,
@@ -24,17 +24,71 @@ struct Envelope {
     overrides: BTreeMap<String, Value>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Field {
-    key: String,
-    parameter: String,
-    label: String,
-    description: String,
-    unit: String,
-    minimum: f64,
-    maximum: f64,
-    step: f64,
+pub struct Field {
+    pub key: String,
+    pub parameter: String,
+    pub label: String,
+    pub description: String,
+    pub unit: String,
+    pub minimum: f64,
+    pub maximum: f64,
+    pub step: f64,
+}
+
+/// Author-supplied metadata. Construction always comes from a separate
+/// native design; the writer uses the same checks as a fresh installation.
+#[derive(Clone)]
+pub struct Publication {
+    pub identity: ModelIdentity,
+    pub name: String,
+    pub description: String,
+    pub notice: String,
+    pub fields: Vec<Field>,
+    pub presets: Vec<Preset>,
+}
+
+impl Publication {
+    /// Ordered, eligible (parameter ID, label, default in mm) choices.
+    /// Compilation still rechecks bindings against the supplied design.
+    pub fn choices(design: &Design) -> Check<Vec<(String, String, f64)>> {
+        let doc = Document::open(design)?;
+        supported(&doc)?;
+        let plan = doc.compile()?;
+        Ok(doc
+            .parameters
+            .into_iter()
+            .filter_map(|p| {
+                let Expr::Literal {
+                    unit: Unit::Mm,
+                    value,
+                } = p.expr
+                else {
+                    return None;
+                };
+                let mut affected = BTreeSet::from([p.id.clone()]);
+                plan.include_consumers(&mut affected);
+                (value > 0. && affected.contains(&doc.root.id)).then_some((p.id, p.label, value))
+            })
+            .collect())
+    }
+
+    pub fn compile(self, design: &Design) -> Check<Template> {
+        let wire = Envelope {
+            kind: "cad-template".into(),
+            version: 1,
+            design: design.clone(),
+            identity: self.identity,
+            name: self.name,
+            description: self.description,
+            notice: self.notice,
+            fields: self.fields,
+            presets: self.presets,
+            overrides: BTreeMap::new(),
+        };
+        Template::read(&serde_json::to_vec(&wire).map_err(|e| invalid("", e.to_string()))?)
+    }
 }
 
 pub struct Template {
@@ -46,6 +100,23 @@ pub struct Template {
 
 fn invalid(path: &str, message: impl Into<String>) -> Diagnostic {
     Diagnostic::error(path, "template.invalid", message)
+}
+
+fn supported(doc: &Document) -> Check<()> {
+    for (i, feature) in doc.history.iter().enumerate() {
+        if feature.suppressed
+            || !matches!(
+                feature.op,
+                Operation::Sketch(_) | Operation::Extrude { .. } | Operation::Pocket { .. }
+            )
+        {
+            return Err(invalid(
+                &format!("/design/parameters/history/{i}"),
+                "Version 1 supports only unsuppressed sketches, extrusions and pockets.",
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn text(path: &str, value: &str, limit: usize) -> Check<()> {
@@ -120,19 +191,7 @@ impl Template {
             .collect::<Vec<_>>();
         let mut inputs = SolidInputs::new(&design, identity, &name, &description, &pairs)?;
         let doc = inputs.source.document();
-        for (i, feature) in doc.history.iter().enumerate() {
-            if feature.suppressed
-                || !matches!(
-                    feature.op,
-                    Operation::Sketch(_) | Operation::Extrude { .. } | Operation::Pocket { .. }
-                )
-            {
-                return Err(invalid(
-                    &format!("/design/parameters/history/{i}"),
-                    "Version 1 supports only unsuppressed sketches, extrusions and pockets.",
-                ));
-            }
-        }
+        supported(doc)?;
         for (i, f) in fields.into_iter().enumerate() {
             let path = format!("/fields/{i}");
             text(&format!("{path}/key"), &f.key, 64)?;
@@ -211,7 +270,7 @@ impl Template {
         &self.notice
     }
 
-    /// Capture the full definition with this edit in memory. An identity
+    /// Capture the full definition with this edit. An identity
     /// match alone never authorizes rebinding to a different construction.
     pub fn variant(&self, values: &Value) -> Check<Vec<u8>> {
         let proposal = self.inputs.evaluate(values, None)?;

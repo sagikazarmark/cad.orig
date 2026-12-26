@@ -49,6 +49,16 @@ model-forms-m3: model-forms-m2
     scripts/verified.sh cargo test --locked --release -p cad-documents --features kernel --test template
     DIST=dist RESULTS="$run/runtime" node scripts/model-forms-m3.mjs
 
+model-forms-m4: model-forms-m3
+    #!/bin/sh
+    set -eu
+    run=$(mktemp -d "$PWD/out/model-forms-m4.XXXXXXXX")
+    echo "$run"
+    scripts/verified.sh cargo build --locked --release -p cad-cli --bin cad
+    sh scripts/ui.sh customizer cad-studio
+    DIST=dist RESULTS="$run/runtime" node scripts/model-forms-m4.mjs
+    DIST=dist RESULTS="$run/apps" node scripts/model-forms-m1-apps.mjs
+
 project-native:
     cargo test --locked --release -p generators -p cad-documents -p cad-runtime -p parameters
     scripts/verified.sh cargo test --locked --release -p cad-cli --bin cad

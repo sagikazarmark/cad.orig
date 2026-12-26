@@ -95,6 +95,7 @@ pub fn use_desk(
         hidden,
         revision_key,
         original,
+        template: use_signal(|| None),
         tabs: use_signal(Default::default),
     };
 
@@ -103,7 +104,7 @@ pub fn use_desk(
     // even if the form has been reset to defaults. Retire the copy only
     // once the worker accepts this opening's replacement.
     use_effect(move || {
-        if application == Application::Customizer && !desk.library.active() {
+        if application == Application::Customizer && !desk.library.active() && !desk.in_template() {
             let current = design.read();
             if desk.tabs.read().contains_key(&current.model)
                 && engine.accepted_job(&current).is_some()
@@ -181,6 +182,7 @@ impl Desk {
     }
 
     pub(crate) fn reset(mut self) {
+        self.template.set(None);
         self.assembly().reset();
         self.pending.set(false);
         self.hidden.set(Vec::new());
@@ -204,7 +206,7 @@ impl Desk {
 
     pub fn open(mut self, intent: Intent) {
         self.import_id += 1;
-        if self.prepare.active() || self.library.deleting() {
+        if self.prepare.active() || self.library.deleting() || self.in_template() {
             return;
         }
         let resume = matches!(intent, Intent::Resume(_));
@@ -300,7 +302,7 @@ impl Desk {
         true
     }
 
-    fn build(mut self, next: Design, committed: bool) {
+    pub(crate) fn build(mut self, next: Design, committed: bool) {
         self.feedback.set(String::new());
         self.message.set(String::new());
         self.selection.set(None);

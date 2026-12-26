@@ -71,12 +71,18 @@ pub fn Inputs(desk: Desk, before: Element, children: Element) -> Element {
         }
         aside {class:"inputs border-r border-base-300 p-4",aria_labelledby:"parameters",
             {before}
-            h1{id:"parameters",tabindex:"-1",class:"panel-title",{icon(Icon::Sliders)}"Parameters"}
-            p{class:"description mt-1 mb-4 text-xs leading-relaxed text-base-content/75","{spec.description}"}
+            if !desk.in_template(){
+                h1{id:"parameters",tabindex:"-1",class:"panel-title",{icon(Icon::Sliders)}"Parameters"}
+                p{class:"description mt-1 mb-4 text-xs leading-relaxed text-base-content/75","{spec.description}"}
+            }
             if !message().is_empty(){
                 Alert{role:"alert",color:AlertColor::Error,class:"mb-3 text-xs wrap-anywhere","{message}"}
             }
-            if desk.application().editor(spec.id)==services::Editor::Inspect {
+            if desk.in_template(){
+                for mount in [(desk.revision_key)()]{
+                    crate::templates::Inputs{key:"template-{mount}",desk,mount}
+                }
+            } else if desk.application().editor(spec.id)==services::Editor::Inspect {
                 if spec.id=="solid-part" {
                     p{"Read-only preview. Use cad solid to edit and reopen the saved Design."}
                 } else {
@@ -177,13 +183,14 @@ pub fn Frame(
 
     let mount = (desk.revision_key)();
     let assembling = design.read().model == "assembly";
-    let configuring =
-        desk.application().editor(&design.read().model) == services::Editor::Configure;
+    let configuring = desk.in_template()
+        || desk.application().editor(&design.read().model) == services::Editor::Configure;
     let clip = settings.appearance.read().clip_z;
     let spread = exploded() && mesh.read().as_ref().is_some_and(|g| g.0.bodies().len() > 1);
     let measure_preview = configuring && ready && !spread && clip.is_none();
     use_effect(move || {
-        if desk.application().editor(&design.read().model) == services::Editor::Configure
+        if (desk.in_template()
+            || desk.application().editor(&design.read().model) == services::Editor::Configure)
             && let Some(hit) = selection()
             && let Some(scene) = mesh.read().as_ref()
             && !scene.0.bodies().iter().any(|b| {
@@ -268,14 +275,14 @@ pub fn Frame(
                     span { class: "max-[375px]:sr-only", "{title}" }
                 }
                 if blank {strong{"New solid part"}}
-                Menu{desk,project}
+                if desk.in_template() {strong{"Template"}} else { Menu{desk,project} }
                 projects::Switcher{desk,valid,part_draft:pending,standalone_edited}
                 div { class: "actions ml-auto flex w-full items-center gap-2 md:w-auto",
                     {primary}
                     button{id:"prepare",class:"btn btn-sm",disabled:!ready||busy,onclick:move |_|{
                         if current() && ready && !busy { onprepare.call(()); }
                     },{icon(Icon::Printer)}"Prepare"}
-                    {create}
+                    if !desk.in_template() { {create} }
                     files::Actions {desk, valid, embedded, onimport:move |d|{desk.open(Intent::Import(d));} }
                     Toggle {
                         id: "theme", class: "btn-square ml-auto", size: ToggleSize::Sm,

@@ -503,6 +503,7 @@ pub struct Desk {
     pub hidden: Signal<Vec<String>>,
     pub revision_key: Signal<usize>,
     pub original: Signal<Option<Design>>,
+    pub(crate) template: Signal<Option<crate::templates::Session>>,
     // At most one standalone design per generator. Never serialize this map
     // into a project (it can contain unrelated private reference files).
     pub(crate) tabs: Signal<std::collections::BTreeMap<String, Design>>,
@@ -979,6 +980,9 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
     let warn =
         s.deleting || s.dirty || s.writing || !valid || !tabs.is_empty() || standalone_edited;
     use_project_keys(warn);
+    if desk.in_template() {
+        return rsx! {button {id:"close-template",class:"btn btn-sm",onclick:move |_|desk.close_template(),"Back to design"}};
+    }
     let waiting = s.writing || s.deleting;
     let current = s
         .project

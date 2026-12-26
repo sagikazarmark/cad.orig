@@ -425,13 +425,14 @@ pub fn Workspace(
     actions: Actions,
     availability: Availability,
     project_status: Option<String>,
+    #[props(default)] download_only: bool,
     reserved_views: u32,
     budget_mib: u32,
 ) -> Element {
     rsx! {
         for mount in [source.mount] {
             PlanEditor { key: "{mount}", source:source.clone(), actions, availability: availability.clone(),
-                project_status: project_status.clone(), reserved_views, budget_mib }
+                project_status: project_status.clone(), reserved_views, budget_mib,download_only }
         }
     }
 }
@@ -442,6 +443,7 @@ fn PlanEditor(
     actions: Actions,
     availability: Availability,
     project_status: Option<String>,
+    download_only: bool,
     reserved_views: u32,
     budget_mib: u32,
 ) -> Element {
@@ -532,7 +534,7 @@ fn PlanEditor(
                 if e.key()==Key::Escape{e.prevent_default();state.write().cancel();return}
                 if e.modifiers().intersects(Modifiers::CONTROL|Modifiers::META){
                     match e.key().to_string().to_lowercase().as_str(){
-                        "s"=>{e.prevent_default();if free {state.write().save(actions,true)}}
+                        "s"=>{e.prevent_default();if free && !download_only {state.write().save(actions,true)}}
                         "z" if !editing_field()=>{
                             e.prevent_default();
                             if !busy {state.write().history(e.modifiers().contains(Modifiers::SHIFT))}
@@ -558,8 +560,12 @@ fn PlanEditor(
                 button{class:"btn",disabled:!free,onclick:move |_|state.write().cancel(),"Cancel draft"}
                 }
                 span {class:"ml-auto text-xs",role:"status","{status}" if dirty{" · Plan edited"}}
-                button{id:"save-plan",class:"btn btn-primary",disabled,onclick:move |_|state.write().save(actions,true),"Save plan"}
-                if project_status.is_none(){
+                if !download_only {
+                    button{id:"save-plan",class:"btn btn-primary",disabled,onclick:move |_|state.write().save(actions,true),"Save plan"}
+                }
+                if download_only {
+                    span{class:"text-xs","Download plates before leaving. Layouts are temporary."}
+                }else if project_status.is_none(){
                     button{class:"btn",disabled,onclick:move |_|state.write().save(actions,false),"Keep in session"}
                 }else{
                     button{class:"btn",disabled:dirty||busy,onclick:move |_|actions.backup.call(()),"Private backup"}
@@ -711,7 +717,7 @@ fn PlanEditor(
                     }
                     div{role:"status",class:"placement-status mt-3 rounded-box bg-base-100 p-3",
                         if dirty && current {
-                            p {id:"keep-plan",class:"text-xs",if project_status.is_none() {"Save the plan or keep it in this session before returning to Design."} else {"Save the plan before returning to Design to keep these changes."}}
+                            p {id:"keep-plan",class:"text-xs",if download_only {"Download plates before returning to Design. Layout changes will be lost."} else if project_status.is_none() {"Save the plan or keep it in this session before returning to Design."} else {"Save the plan before returning to Design to keep these changes."}}
                         }
                         if !s.notice.is_empty(){p{class:"font-semibold","{s.notice}"}}
                         if s.draft{"Finish or cancel the numeric draft."}
@@ -801,7 +807,7 @@ fn PlanEditor(
                         if let Availability::Busy(text) | Availability::Failed(text) = &availability {p{"{text}"}}
                         p{class:"text-xs","Conservative rectangles only. Check slicer placement, brims, purge and tool clearance. No sequential-print guarantee."}
                         p{id:"fit-check",class:"text-xs","For close fits, test a sample with your printer and material. Plate rotations and extra copies leave design STEP unchanged."}
-                        p{class:"text-xs","Private prototype · review geometry rights before sharing. Save plan upgrades the project to v2."}
+                        if !download_only {p{class:"text-xs","Private prototype · review geometry rights before sharing. Save plan upgrades the project to v2."}}
                         if s.has_saved{
                             button{id:"delete-plan",class:"btn btn-ghost btn-sm",disabled:busy||dirty,onclick:move |_|state.write().delete_saved(actions),"Delete saved plan"}
                         }

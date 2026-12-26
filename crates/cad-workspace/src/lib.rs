@@ -10,6 +10,7 @@ pub mod prepare;
 pub mod projects;
 pub mod services;
 pub mod shell;
+pub mod templates;
 pub mod views;
 pub use icons::{Icon, icon};
 

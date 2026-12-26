@@ -27,7 +27,14 @@ pub async fn reference(file: File) -> Result<Design, String> {
     )))
 }
 
-pub async fn load(file: File) -> Result<Design, String> {
+use crate::templates::{Installed, Opening};
+
+enum Document {
+    Design(Design),
+    Template(Installed),
+}
+
+async fn load_document(file: File, templates: bool) -> Result<Document, String> {
     if file.size() > cad_input::DESIGN_BYTES as f64 {
         return Err("Use a design JSON file smaller than 1 MiB.".into());
     }
@@ -37,8 +44,21 @@ pub async fn load(file: File) -> Result<Design, String> {
     cad_input::preflight(&bytes, cad_input::DESIGN_BYTES)
         .map_err(|d| format!("{}: {}", d.path, d.message))?;
     let text = std::str::from_utf8(&bytes).map_err(|_| "Use UTF-8 for design JSON.")?;
-    let mut design: Design =
-        serde_json::from_str(text).map_err(|e| format!("Invalid design: {e}"))?;
+    let mut design: Design = match serde_json::from_str(text) {
+        Ok(d) => d,
+        Err(e) => {
+            if templates
+                && serde_json::from_str::<serde_json::Value>(text)
+                    .is_ok_and(|v| v.get("kind").is_some())
+            {
+                return cad_documents::solid_inputs::package::Template::read(&bytes)
+                    .and_then(Installed::new)
+                    .map(Document::Template)
+                    .map_err(|d| format!("{} {}: {}", d.code, d.path, d.message));
+            }
+            return Err(format!("Invalid design: {e}"));
+        }
+    };
     parameters::normalize_numbers(&mut design.parameters);
     if design.model == "assembly" {
         design = cad_documents::assembly::v2::Document::migrate(&design)
@@ -60,7 +80,14 @@ pub async fn load(file: File) -> Result<Design, String> {
     if serde_json::to_vec_pretty(&design).unwrap().len() > cad_input::DESIGN_BYTES {
         return Err("Saved design JSON would exceed the 1 MiB import limit.".into());
     }
-    Ok(design)
+    Ok(Document::Design(design))
+}
+
+pub async fn load(file: File) -> Result<Design, String> {
+    match load_document(file, false).await? {
+        Document::Design(d) => Ok(d),
+        Document::Template(_) => Err("Open templates in Customizer.".into()),
+    }
 }
 
 pub fn save(design: &Design) -> Result<(), JsValue> {
@@ -108,7 +135,18 @@ pub fn Actions(
         ..
     } = desk;
     let mut feedback = desk.feedback;
+    let mut checking = use_signal(|| None::<(u64, Installed)>);
+    let customizer = desk.application() == crate::services::Application::Customizer;
+    let template = desk.in_template();
+    let label = if template {
+        "Download variant"
+    } else {
+        "Download design JSON"
+    };
     rsx! {
+                    if template || checking.read().as_ref().is_some_and(|(id,_)|*id==import_id()) {
+                        Opening{desk,checking}
+                    }
                     Label {
                         html_for: "import", title:"Open JSON", appearance: LabelAppearance::None,
                         class: "file btn btn-sm relative overflow-hidden focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary",
@@ -126,12 +164,19 @@ pub fn Actions(
                                 let Some(file) = input.files().and_then(|list| list.get(0)) else { return };
                                 input.set_value("");
                                 import_id += 1;
+                                checking.set(None);
                                 let id = import_id();
                                 spawn(async move {
-                                    let result = files::load(file).await;
+                                    let result = load_document(file,customizer).await;
                                     if import_id() != id { return; }
                                     match result {
-                                        Ok(d) => { onimport.call(d); }
+                                        Ok(Document::Design(_)) if desk.in_template()=>message.set("Go back to your design before opening a native file.".into()),
+                                        Ok(Document::Design(d)) => { onimport.call(d); }
+                                        Ok(Document::Template(_)) if library.active()=>message.set("Templates open outside projects. Open Customizer in a new tab with ?model=washer to keep this project open.".into()),
+                                        Ok(Document::Template(model))=>{
+                                            message.set(String::new());
+                                            checking.set(Some((id,model)));
+                                        }
                                         Err(m) => message.set(m),
                                     }
                                 });
@@ -139,9 +184,10 @@ pub fn Actions(
                         }
                     }
                     Button {
-                        id: "save", title:"Download design JSON", size: ButtonSize::Sm, disabled: !valid,
+                        id: "save", title:label, size: ButtonSize::Sm, disabled: !valid || template && !desk.engine.can_export(),
                         aria_describedby: embedded.then_some("source-save"),
                         onclick: move |_| {
+                            if template {desk.save_variant();return;}
                             library.save();
                             if files::save(&design()).is_err() {
                                 message.set("Could not save this configuration".into());
@@ -153,7 +199,7 @@ pub fn Actions(
                             "aria-hidden":"true", stroke:"currentColor",stroke_width:2,stroke_linecap:"round",stroke_linejoin:"round",
                             path{d:"M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"}
                         }
-                        span{class:"file-label","Download design JSON"}
+                        span{class:"file-label","{label}"}
                     }
 
     }

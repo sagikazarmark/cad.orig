@@ -1,4 +1,4 @@
-use cad_documents::solid_inputs::package::{MAX_BYTES, Template};
+use cad_documents::solid_inputs::package::{MAX_BYTES, Publication, Template};
 use parameters::Design;
 use serde_json::{Value, json};
 
@@ -12,6 +12,47 @@ fn reject(bytes: &[u8]) -> parameters::Diagnostic {
     Template::read(bytes)
         .err()
         .expect("invalid package accepted")
+}
+
+#[test]
+fn publication_exposes_eligible_lengths_and_rechecks_the_frozen_copy() {
+    let wire = fixture();
+    let design: Design = serde_json::from_value(wire["design"].clone()).unwrap();
+    let choices = Publication::choices(&design).unwrap();
+    assert_eq!(
+        choices.iter().map(|p| p.0.as_str()).collect::<Vec<_>>(),
+        ["width", "height", "depth", "y", "dia"]
+    );
+    assert_eq!(choices[0].2, 80.);
+    assert!(Publication::choices(&Design::new(&cad_solid::Document::default())).is_err());
+    let mut publication = Publication {
+        identity: serde_json::from_value(wire["identity"].clone()).unwrap(),
+        name: wire["name"].as_str().unwrap().into(),
+        description: wire["description"].as_str().unwrap().into(),
+        notice: wire["notice"].as_str().unwrap().into(),
+        fields: serde_json::from_value(wire["fields"].clone()).unwrap(),
+        presets: serde_json::from_value(wire["presets"].clone()).unwrap(),
+    };
+    publication.fields[0].label = "Rail length".into();
+    publication.fields.reverse();
+    let template = publication.clone().compile(&design).unwrap();
+    let saved = template.variant(template.initial()).unwrap();
+    let reopened = Template::read(&saved).unwrap();
+    let inputs = reopened.inputs();
+    let d = inputs.descriptor();
+    assert_eq!(d.field_order[0], "diameter");
+    assert_eq!(d.schema["properties"]["span"]["title"], "Rail length");
+    let wide = inputs.evaluate(&d.presets[0].values, None).unwrap();
+    assert_eq!(wide.derived_mm[0].1, 88.);
+    assert_eq!(serde_json::to_value(&design).unwrap(), wire["design"]);
+    let mut invalid = publication.clone();
+    invalid.fields[3].parameter = "x".into();
+    assert!(invalid.compile(&design).is_err());
+    let mut invalid = publication.clone();
+    invalid.fields[3].maximum = 90.;
+    assert!(invalid.compile(&design).is_err());
+    publication.presets[0].values["x"] = json!(7);
+    assert!(publication.compile(&design).is_err());
 }
 
 #[test]
