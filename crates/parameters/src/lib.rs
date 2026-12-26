@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use serde_path_to_error::Segment;
 
+pub mod descriptor;
 mod rigid;
 pub use rigid::Rigid;
 
