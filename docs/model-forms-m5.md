@@ -1,4 +1,9 @@
-# Local µcad preview (M5)
+# µcad preview (M5)
+
+**Browser build:** µcad now publishes a separate WebAssembly crate under
+the `mucad` name. [The 0.7.1 browser example](model-forms-m5-wasm.md)
+runs entirely in a web worker after the static assets load. The original
+0.5.1 native build below remains available for comparison.
 
 The [mounting plate](../examples/microcad/mount.µcad) is an independent µcad
 implementation of [the native fixture](../examples/sketch/mount.json).
@@ -56,7 +61,7 @@ injects a broken mesh and verifies recovery.
   viewport reconstructs normals from winding. Mesh measurements are
   approximate at the chosen `0.1mm` resolution.
 
-## Integration decision
+## Original 0.5.1 findings
 
 Keep the provider opt-in. The published CLI's locked
 `wasm32-unknown-unknown` check failed in `microcad-lang-base` 0.5.1 at

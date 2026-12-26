@@ -1,5 +1,5 @@
-//! Private µcad preview. The launcher owns the native process. The page
-//! receives a data-only descriptor and sends only canonical numeric drafts.
+//! Private µcad preview. The form receives a data-only descriptor and sends
+//! canonical numeric drafts to the native launcher or the browser worker.
 use cad_workspace::{Icon, icon, views};
 use dioxus::prelude::*;
 use dioxus_parameters::{DescriptorForm, Draft, DraftId, Findings, FormModel, Validity};
@@ -40,7 +40,7 @@ fn failed() -> Diagnostic {
     Diagnostic::error(
         "",
         "microcad.preview",
-        "The local µcad preview failed. Check the launcher and try another edit.",
+        "The µcad preview failed. Try another edit or reload the page.",
     )
 }
 
@@ -121,6 +121,10 @@ fn Editor(model: FormModel) -> Element {
         });
     };
     let descriptor = model.descriptor();
+    let provider = match descriptor.identity.source.as_str() {
+        "mucad-wasm-0.7.1" => "µcad 0.7.1 · Browser preview",
+        _ => "µcad 0.5.1 · Local preview",
+    };
     let preview = accepted();
     let mesh = preview.as_ref().map(|p| p.mesh.clone());
     let current = mesh
@@ -132,7 +136,7 @@ fn Editor(model: FormModel) -> Element {
             "data-positions":if debug {mesh.as_ref().map(|g|serde_json::json!(g.0.bodies()[0].mesh.positions).to_string())},
             header{class:"col-span-full flex items-center justify-between gap-2 border-b border-base-300 px-4 py-2",
                 h1{class:"text-lg font-bold","{descriptor.name}"}
-                span{class:"text-xs","µcad 0.5.1 · Local preview"}
+                span{class:"text-xs","{provider}"}
             }
             aside{class:"inputs border-r border-base-300 p-4",
                 h2{class:"panel-title",{icon(Icon::Sliders)}"Parameters"}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {argumentsFor,descriptor,latest,mesh} from './microcad.mjs';
+import {descriptor,mesh} from './microcad.mjs';
+import {argumentsFor,latest,mountDescriptor,previewMesh} from '../web/mucad/bindings.mjs';
 
 const doc=`# Mount
 
@@ -67,4 +68,31 @@ test('a burst keeps a single active invocation and the newest pending edit',asyn
   gate.resolve();
   assert.deepEqual(await Promise.all(jobs),[80,null,null,83]);
   assert.deepEqual(calls,[80,83]);
+});
+
+test('WASM output binds only declared millimetre dimensions',()=>{
+  const lines=Object.entries(dims).map(([key,v])=>`${key} = ${v}mm`);
+  const read=rows=>mountDescriptor('mucad-wasm-0.7.1','Plate',rows);
+  assert.deepEqual(read(lines).defaults,dims);
+  assert.throws(()=>read([...lines,'unknown = 2mm']));
+  assert.throws(()=>read([lines[0],...lines.slice(0,3)]));
+  assert.throws(()=>read([...lines.slice(1),'height = 40cm']));
+});
+
+test('WASM preview drops exact repeats only and validates the remaining surface',()=>{
+  const a=[0,0,0],b=[1,0,0],c=[0,1,0],d=[0,0,1];
+  const faces=[[a,c,b],[a,b,d],[a,d,c],[b,c,d],[a,a,b]];
+  const render=()=>previewMesh(faces.length,i=>faces[i],{skipRepeatedVertices:true});
+  assert.throws(()=>previewMesh(faces.length,i=>faces[i]));
+  const {volume,bytes,discarded}=render();
+  assert.equal(volume,1/6);
+  assert.equal(discarded,1);
+  assert.equal(bytes.length,84+4*50);
+  faces[4]=[a,a,[NaN,0,0]];
+  assert.throws(render);
+  faces[4]=[a,[0,0,1e-6],b];
+  assert.throws(render);
+  faces.pop();
+  faces[0]=[a,a,b];
+  assert.throws(render);
 });

@@ -77,6 +77,22 @@ model-forms-m5:
     sh scripts/ui.sh model-forms-m5
     HEADED=0 DIST=dist RESULTS="$run/runtime" node scripts/model-forms-m5.mjs
 
+# Browser-only µcad. No native CLI, OCCT or Playwright binding.
+model-forms-m5-wasm:
+    #!/bin/sh
+    set -eu
+    mkdir -p out
+    run=$(mktemp -d "$PWD/out/model-forms-m5-wasm.XXXXXXXX")
+    echo "$run"
+    npm ci
+    if [ -z "${CHROME:-}" ]; then npx --no-install playwright install --only-shell chromium; fi
+    node --test scripts/microcad.test.mjs
+    python3 scripts/graphs7.py > "$run/features.json"
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p customizer --example model-forms-m5 -- -D warnings
+    sh scripts/ui.sh model-forms-m5
+    sh scripts/mucad-wasm.sh
+    HEADED=0 MUCAD_WASM=1 RESULTS="$run/runtime" node scripts/model-forms-m5.mjs
+
 project-native:
     cargo test --locked --release -p generators -p cad-documents -p cad-runtime -p parameters
     scripts/verified.sh cargo test --locked --release -p cad-cli --bin cad

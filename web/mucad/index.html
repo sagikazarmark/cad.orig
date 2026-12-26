@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>µcad browser preview · Part Studio</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div id="main"><p class="p-5" role="status">Loading the µcad compiler…</p></div>
+  <script type="module">
+    import init from './model-forms-m5.js';
+    import {open} from './provider.mjs';
+    try {
+      await open();
+      document.getElementById('main').replaceChildren();
+      await init();
+    } catch (error) {
+      const main = document.getElementById('main');
+      main.setAttribute('role', 'alert');
+      main.textContent = 'Could not load the µcad preview. Check the local server and reload.';
+      console.error(error);
+    }
+  </script>
+</body>
+</html>

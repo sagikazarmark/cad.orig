@@ -12,7 +12,8 @@ export async function serve(directory='dist', headers={}) {
     try {
       const url = new URL(req.url,'http://localhost');
       const file = resolve(root,'.'+url.pathname+(url.pathname.endsWith('/')?'index.html':''));
-      const type = {'.css':'text/css','.js':'text/javascript','.wasm':'application/wasm','.html':'text/html'}[extname(file)];
+      const type = {'.css':'text/css','.js':'text/javascript','.mjs':'text/javascript',
+        '.mu':'text/plain','.wasm':'application/wasm','.html':'text/html'}[extname(file)];
       if (!file.startsWith(root+sep) || !type) throw Error();
       const bytes = await readFile(file);
       res.writeHead(200,{'Content-Type':type, 'Cache-Control':'max-age=600', ...headers});
