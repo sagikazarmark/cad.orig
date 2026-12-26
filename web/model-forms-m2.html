@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Native parameter preview · Part Studio</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div id="main"></div>
+  <script type="module">
+    import init from './model-forms-m2.js';
+    init().catch(error => {
+      document.getElementById('main').textContent = 'Preview failed to start: ' + error;
+    });
+  </script>
+</body>
+</html>

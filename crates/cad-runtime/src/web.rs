@@ -242,6 +242,11 @@ impl CadEngine {
         self.driver.read().scheduler.failure()
     }
 
+    /// Current modeling rejection only. Superseded jobs cannot publish findings.
+    pub fn modeling_diagnostics(&self) -> Vec<Diagnostic> {
+        self.driver.read().scheduler.diagnostics().to_vec()
+    }
+
     pub fn can_export(&self) -> bool {
         let d = self.driver.read();
         d.display.is_none() && d.scheduler.can_export()

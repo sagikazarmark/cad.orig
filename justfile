@@ -25,6 +25,21 @@ model-forms-m1:
     DIST=dist RESULTS="$run/washer" node scripts/slices2.mjs
     DIST=dist RESULTS="$run/runtime" node scripts/model-forms-m1.mjs
 
+# Isolated example with the same OCCT worker as the applications.
+model-forms-m2:
+    #!/bin/sh
+    set -eu
+    mkdir -p out
+    run=$(mktemp -d "$PWD/out/model-forms-m2.XXXXXXXX")
+    echo "$run"
+    npm ci
+    if [ -z "${CHROME:-}" ]; then npx --no-install playwright install --only-shell chromium; fi
+    scripts/verified.sh cargo test --locked --release -p cad-documents --features kernel --lib solid_inputs
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p customizer --example model-forms-m2 -- -D warnings
+    sh scripts/ui.sh model-forms-m2
+    sh scripts/worker.sh
+    DIST=dist RESULTS="$run/runtime" node scripts/model-forms-m2.mjs
+
 project-native:
     cargo test --locked --release -p generators -p cad-documents -p cad-runtime -p parameters
     scripts/verified.sh cargo test --locked --release -p cad-cli --bin cad
@@ -34,7 +49,7 @@ project-native:
 project-lint:
     cargo fmt --all --check
     scripts/verified.sh cargo clippy --locked --release -p generators -p cad-documents -p cad-cli -p cad-input -p cad-prepare -p cad-project -p cad-solid -p cad-assembly -p cad-kit --all-targets -- -D warnings
-    cargo clippy --locked --release --target wasm32-unknown-unknown -p cad-workspace -p customizer -p cad-studio -- -D warnings
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p cad-workspace -p customizer -p cad-studio --lib --bins --examples -- -D warnings
 
 project-build: project-lint
     sh scripts/ui.sh customizer cad-studio

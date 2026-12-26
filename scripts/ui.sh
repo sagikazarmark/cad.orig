@@ -11,18 +11,25 @@ build_app() {
       --config profile.release.package.bvh.opt-level=3 \
       --config profile.release.package.glam.opt-level=3
   fi
+  target=--bin
+  artifact=$wasm/$build.wasm
+  if [ "$build" = model-forms-m2 ]; then
+    target=--example
+    artifact=$wasm/examples/$build.wasm
+  fi
   CARGO_PROFILE_RELEASE_OPT_LEVEL=s CARGO_PROFILE_RELEASE_LTO=fat \
-    cargo "$@" build --locked --release --target wasm32-unknown-unknown -p "$pkg" --bin "$build"
+    cargo "$@" build --locked --release --target wasm32-unknown-unknown -p "$pkg" "$target" "$build"
   mkdir -p "$dir"
   set -- --remove-name-section
   if [ "${WASM_NAMES:-0}" = 1 ]; then set --; fi
-  wasm-bindgen --target web "$@" --out-name "$build" --out-dir "$dir" "$wasm/$build.wasm"
+  wasm-bindgen --target web "$@" --out-name "$build" --out-dir "$dir" "$artifact"
 }
 for build in "$@"; do
   dir=dist/$build
   case $build in
-    customizer|cad-studio|forms)
+    customizer|cad-studio|forms|model-forms-m2)
       pkg=$build
+      if [ "$build" = model-forms-m2 ]; then pkg=customizer; fi
       build_app
       python3 scripts/css.py "$build" --out "$dir"
       cp "web/$build.html" "$dir/index.html"

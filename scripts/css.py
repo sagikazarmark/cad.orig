@@ -7,7 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("app", nargs="?", choices=["customizer", "cad-studio", "forms"])
+parser.add_argument("app", nargs="?", choices=["customizer", "cad-studio", "forms", "model-forms-m2"])
 parser.add_argument("--out", type=Path)
 args = parser.parse_args()
 if args.out is None:
@@ -46,7 +46,9 @@ with TemporaryDirectory(dir=target, prefix="css-") as work, TemporaryDirectory(d
     if args.app == "cad-studio":
         sources += '@import "../../crates/cad-studio/src/drawing.css";\n'
     sources += '@source "./components";\n'
-    if args.app:
+    if args.app == "model-forms-m2":
+        sources += '@source "../../crates/customizer/examples/model-forms-m2.rs";\n'
+    elif args.app:
         sources += f'@source "../../crates/{args.app}/src";\n'
     style.write_text(sources)
     result = Path(output) / "app.css"

@@ -8,6 +8,7 @@ mod gridfinity_tests;
 #[cfg(feature = "kernel")]
 pub mod manufacturing;
 pub mod project;
+pub mod solid_inputs;
 #[cfg(all(test, feature = "kernel"))]
 mod subrack_tests;
 
