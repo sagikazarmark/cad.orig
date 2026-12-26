@@ -82,8 +82,10 @@ if __name__ == "__main__":
     if not __debug__ or len(sys.argv) != 2:
         sys.exit("python3 -B scripts/crossover646.py COMPAT_DIRECTORY")
     stage = Path(sys.argv[1]).resolve()
+    # compat646.sh stages a pinned pre-split tree with its own crossover script.
+    app = "customizer" if (stage/"candidate/dist/customizer").is_dir() else "studio"
     for pair in ORDERED:
-        for subdir, side in zip(("studio", "cad"), pair.split("-"), strict=True):
+        for subdir, side in zip((app, "cad"), pair.split("-"), strict=True):
             directory = stage/"cross"/pair/subdir
             assert directory.is_symlink() and directory.resolve(strict=True) == stage/side/"dist"/subdir
     sys.exit(int(check(lambda name: (stage/name).read_bytes())))

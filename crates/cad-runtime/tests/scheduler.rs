@@ -32,6 +32,30 @@ fn ready() -> (Scheduler, Mock) {
 }
 
 #[test]
+fn retained_ticket_distinguishes_exports_restarts_and_stale_previews() {
+    let (mut s, mut mock) = ready();
+    let build = s.build_ticket().unwrap();
+    assert!(s.export(ExportFormat::Step, None));
+    assert!(s.build_ticket().is_none());
+    let export = run(&mut s, &mut mock, 1).unwrap();
+    assert_ne!(export.ticket, build);
+    assert_eq!(s.build_ticket(), Some(build));
+    s.set_draft(true);
+    assert_eq!(s.build_ticket(), Some(build));
+    assert!(!s.can_export());
+    s.fault(build.epoch, FailureKind::Worker, "failed".into());
+    assert!(s.preview().is_some() && s.build_ticket().is_none());
+    s.set_draft(false);
+    s.restart(2);
+    assert!(s.build_ticket().is_none());
+    run(&mut s, &mut mock, 2);
+    run(&mut s, &mut mock, 2);
+    assert_ne!(s.build_ticket().unwrap(), build);
+    s.commit(design("box", 0.3).unwrap(), 3);
+    assert!(s.preview().is_some() && s.build_ticket().is_none());
+}
+
+#[test]
 fn identical_reopen_drops_fallback_and_late_success_after_rejection() {
     let (mut s, mut mock) = ready();
     let same = design("box", 0.3).unwrap();
@@ -88,6 +112,45 @@ fn manufacturing_replies_after_a_b_a_are_discarded() {
         assert!(scheduler.export(ext, payload));
         let a = run(&mut scheduler, &mut mock, 14).unwrap();
         assert_eq!(a.filename, name);
+    }
+}
+
+#[test]
+fn closing_measurement_discards_only_pending_stock() {
+    let (mut scheduler, mut mock) = ready();
+    assert!(scheduler.export(ExportFormat::Stock, None));
+    scheduler.cancel_stock();
+    assert!(scheduler.can_export());
+    assert!(scheduler.export(ExportFormat::Stock, None));
+    let old = scheduler.poll(10).unwrap();
+    scheduler.cancel_stock();
+    assert!(!scheduler.can_export());
+    assert!(
+        scheduler
+            .receive::<()>(old.ticket, || panic!("cancelled stock"))
+            .is_none()
+    );
+    assert_eq!(scheduler.accepted(), Some(1));
+    for ext in [
+        ExportFormat::Stock,
+        ExportFormat::Plate,
+        ExportFormat::Plates,
+    ] {
+        assert!(scheduler.export(ext, None));
+        let cmd = scheduler.poll(11).unwrap();
+        if ext != ExportFormat::Stock {
+            scheduler.cancel_stock();
+        }
+        assert!(
+            scheduler
+                .receive::<()>(old.ticket, || panic!("duplicate stock"))
+                .is_none()
+        );
+        assert!(
+            scheduler
+                .receive(cmd.ticket, || mock.execute(cmd))
+                .is_some()
+        );
     }
 }
 
@@ -529,9 +592,9 @@ fn threaded_native_build_and_exports() {
                 assert!(a.bytes.starts_with(b"PK"))
             }
             ExportFormat::Stock => {
-                let stock: generators::prepare::Stock = serde_json::from_slice(&a.bytes).unwrap();
+                let stock: cad_prepare::Stock = serde_json::from_slice(&a.bytes).unwrap();
                 assert_eq!(stock.parts.len(), 1);
-                let mut plan = generators::prepare::Plan::seed(&stock, "test".into(), 1);
+                let mut plan = cad_prepare::Plan::seed(&stock, "test".into(), 1);
                 plan.arrange(&stock, None).unwrap();
                 for (format, plate) in [
                     (ExportFormat::Plate, Some(1u32)),
@@ -564,7 +627,7 @@ fn threaded_native_build_and_exports() {
 fn native_replaces_job_and_rejects_stale_part_requests() {
     let mut backend = native::Native::default();
     let mut s = Scheduler::default();
-    let config = generators::catalog()
+    let config = cad_documents::catalog()
         .into_iter()
         .find(|spec| spec.id == "enclosure")
         .unwrap()

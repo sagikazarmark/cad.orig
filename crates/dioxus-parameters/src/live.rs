@@ -116,14 +116,12 @@ pub fn draft(form: &FormHandle, template: &Design) -> Result<Design, HandleError
     }
     // Schemaform retains arbitrary decimal spelling. Use the same binary64
     // representation as the worker for equality, leaving input buffers alone.
-    normalize_numbers(&mut parameters);
+    parameters::normalize_numbers(&mut parameters);
     Ok(Design {
         parameters,
         ..template.clone()
     })
 }
-
-pub use parameters::normalize_numbers;
 
 struct Live;
 impl FixedObjectRenderer for Live {
@@ -373,7 +371,7 @@ fn BoundParameters(
 fn schemaform_resolves_local_references_in_an_extension_schema() {
     // The catalog normally inlines subschemas. Exercise the public compiler's
     // reference handling independently, without changing headless limits.
-    let mut spec = generators::assembly::components().remove(0);
+    let mut spec = cad_documents::assembly::components().remove(0);
     spec.schema = json!({
         "$schema":"https://json-schema.org/draft/2020-12/schema",
         "type":"object", "required":["position"],
@@ -399,11 +397,11 @@ fn schemaform_resolves_local_references_in_an_extension_schema() {
 #[test]
 fn catalog_compiles_with_defaults_and_presets() {
     use parameters::Parameters;
-    for spec in generators::catalog()
+    for spec in cad_documents::catalog()
         .into_iter()
         // Assembly and Solid part never mount a schema-generated editor.
-        .filter(|s| s.id != generators::assembly::Document::ID && s.id != "solid-part")
-        .chain(generators::assembly::components())
+        .filter(|s| s.id != cad_documents::assembly::Document::ID && s.id != "solid-part")
+        .chain(cad_documents::assembly::components())
     {
         let definition = definition(&spec);
         for d in std::iter::once(&spec.defaults).chain(spec.presets.iter().map(|p| &p.1)) {

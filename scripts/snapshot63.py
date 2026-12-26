@@ -1,12 +1,12 @@
 """Use the browser snapshot as input. CLI controls and independent readers."""
-import json, sys, tempfile, subprocess, math
+import json, sys, tempfile, subprocess, math, os
 from pathlib import Path
 import read62 as r
 import verify1 as v
 assert __debug__
 folder = Path(sys.argv[1])
 def load(name):return json.loads((folder/(name+'.json')).read_text())
-def cmd(*args,code=0,bin='target/release/cad'):
+def cmd(*args,code=0,bin=os.environ.get('CAD','target/release/cad')):
     p=subprocess.run([bin,*args],capture_output=True,timeout=45)
     assert p.returncode==code,(args,p.stderr[:600])
     return p.stdout
@@ -35,7 +35,8 @@ def live(tmp):
     frames=lambda f:json.loads(cmd('snapshot','frames',f))
     member='f12' if (folder/'slots.json').exists() else 'f8'
     name=next(f['key'] for f in frames(path)[0]['frames'] if f'.tool/{member}/1/1:' in f['key'])
-    pair=snap('pair','attach',path,second,'first',name,'part:v1:datum.xy')
+    assert name.startswith('part:v2:')
+    pair=snap('pair','attach',path,second,'first',name,'part:v2:datum.xy')
     raised=json.loads(pair.read_text())
     raised['parameters']['instances'][1]['translation'][2]=10
     assembly2=folder/'raised.json'
@@ -46,7 +47,7 @@ def live(tmp):
     for ext in ['step','3mf']:
         (folder/('raised.'+ext)).write_bytes((tmp/'raised'/('assembly.'+ext)).read_bytes())
     changed=snap('resize','replace',pair,'body',folder/'detached.json')
-    snap('cycle','attach',pair,'first',second,name,'part:v1:datum.xy',ok=False)
+    snap('cycle','attach',pair,'first',second,name,'part:v2:datum.xy',ok=False)
     snap('missing','replace',pair,'body',folder/'stock.json',ok=False)
     detached=snap('detached','detach',changed,second)
     snap('repair','replace',detached,'body',folder/'stock.json')

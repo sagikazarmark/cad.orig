@@ -21,7 +21,7 @@ async function benchmark() {
     throw Error('No matching scene; check the console and worker or graphics diagnostics');
   };
   try {
-    frame.src = 'parts/studio/?model=assembly&multi&debug';
+    frame.src = 'parts/customizer/?model=assembly&multi&debug';
     let before = await read(0);
     const doc = frame.contentDocument;
     for (let i=1;i<=20;i++) {
@@ -58,7 +58,7 @@ mkdirSync('out',{recursive:true});
 const dir = mkdtempSync('out/display-');
 symlinkSync(resolve(process.argv[2] || 'dist'),dir+'/parts');
 writeFileSync(dir+'/index.html',`<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><title>Three-view placement test</title>
-<iframe style="width:100%;height:78vh;border:0" title="Studio"></iframe>
+<iframe style="width:100%;height:78vh;border:0" title="Customizer"></iframe>
 <pre>Keep this page visible until 20 placements finish.</pre><script>(${benchmark})()</script>`);
 const server = await serve(dir);
 console.log(server.root+'/');

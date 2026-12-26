@@ -8,6 +8,7 @@ import tomllib
 core = "dioxus-viewport-core"
 renderer = "dioxus-viewport-wgpu"
 viewport = {core, renderer, "dioxus-viewport"}
+workspaces = {"customizer", "cad-studio", "cad-workspace"}
 
 
 def graph(package, wasm=True, features=None):
@@ -25,7 +26,7 @@ def graph(package, wasm=True, features=None):
         flags = set(enabled.split(","))
         if name == core:
             assert {"wire", "stl"} <= flags, (package, row)
-        if package in ("studio", "lab") and name in (renderer, "dioxus-viewport"):
+        if package in workspaces | {"lab", "dioxus-prepare"} and name in (renderer, "dioxus-viewport"):
             backends = {"webgpu", "webgl"}
             expected = set(features.split(",")) if features else backends
             assert flags & backends == expected, (package, features, row)
@@ -53,8 +54,9 @@ for backend in ("webgpu", "webgl"):
     graph("lab", features=backend)
 
 expected = {
-    "cad-cli": {core}, "cad-worker": {core}, "dioxus-parameters": set(),
-    "studio": viewport, "lab": viewport, "native": {core, renderer},
+    "cad-cli": {core}, "cad-worker": {core}, "dioxus-parameters": set(), "forms": set(),
+    **dict.fromkeys(sorted(workspaces), viewport),
+    "dioxus-prepare": viewport, "lab": viewport, "native": {core, renderer},
     "demo": {core, renderer},
 }
 result = {}
@@ -65,10 +67,22 @@ for package, required in expected.items():
     assert names & viewport == required, (package, names & viewport)
     if package in ("cad-cli", "cad-worker"):
         assert not any(n.startswith(("dioform", "schemaform", "dioxus", "wgpu")) for n in names - {core})
-    elif package in ("studio", "dioxus-parameters"):
+    elif package == "dioxus-prepare":
+        assert "cad-prepare" in names
+        assert not names & workspaces
+        assert not names & {"cad-runtime", "cad-documents", "cad-assembly", "cad-project",
+                            "cad-solid", "generators", "cad-kit", "cadrum", "dioxus-parameters"}
+    elif package in workspaces | {"forms", "dioxus-parameters"}:
         assert not names & {"model", "cad-kit", "cadrum", "cad-worker"}
-        if package == "dioxus-parameters":
+        if package in workspaces:
+            expected_apps = {"cad-workspace", package}
+            assert names & workspaces == expected_apps, (package, names & workspaces)
+        else:
             assert not names & {"cad-runtime", "wgpu"}
+        if package == "dioxus-parameters":
+            assert not names & {"generators", "cad-documents"}
+        else:
+            assert {"generators", "cad-documents"} <= names
         assert {"schemaform-dioxus", "dioform", "dioxus-daisyui-components"} <= names
         for crate in ["dioxus", "dioxus-core", "dioxus-signals", "dioxus-hooks"]:
             assert [v for n, v in packages if n == crate] == ["v0.7.10"]

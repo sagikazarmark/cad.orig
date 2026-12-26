@@ -1,4 +1,4 @@
-// Post-bindgen files only. Run in devenv shell after size25.py.
+// Archived M2 post-bindgen files only. Run in devenv shell after size25.py.
 import {readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';

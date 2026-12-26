@@ -1,12 +1,12 @@
-// Run in a disposable Studio integration tree, with a matching release worker.
+// Run in a disposable CAD Studio integration tree, with a matching release worker.
 import {serve, session} from './browser05.mjs';
 import assert from 'node:assert/strict';
 
-const server=await serve();
+const server=await serve(process.env.DIST);
 const {page,browser,errors}=await session({noGpu:true});
 try {
   await page.setViewportSize({width:1550,height:980});
-  await page.goto(server.root+'/studio/?parts&debug&model=solid-part');
+  await page.goto(server.root+'/cad-studio/?parts&debug&model=solid-part');
   await page.waitForFunction(()=>JSON.parse(document.querySelector('main')?.dataset.engine||'{}').can_export);
   const rows=page.locator('.part-row');
   const ids=await rows.evaluateAll(items=>items.map(item=>item.id));

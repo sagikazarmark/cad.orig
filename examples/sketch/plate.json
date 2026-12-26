@@ -1,0 +1,28 @@
+{
+  "format_version": 1,
+  "model": "solid-part",
+  "model_version": 2,
+  "parameters": {
+    "parameters": [
+      {"id":"size","symbol":"size","label":"Side","expr":{"literal":{"value":10,"unit":"mm"}}},
+      {"id":"width","symbol":"width","label":"Plate width","expr":{"literal":{"value":80,"unit":"mm"}}}
+    ],
+    "history": [
+      {"id":"block","label":"Control cube","suppressed":false,"op":{"box":{"width":"size","depth":"size","height":"size"}}},
+      {"id":"outline","label":"Plate outline","suppressed":false,"op":{"sketch":{
+        "plane":"xy",
+        "points":[{"id":"a","u":0,"v":0},{"id":"b","u":80,"v":0},{"id":"c","u":80,"v":50},{"id":"d","u":0,"v":50}],
+        "lines":[
+          {"id":"ab","start":"a","end":"b","construction":false},
+          {"id":"bc","start":"b","end":"c","construction":false},
+          {"id":"cd","start":"c","end":"d","construction":false},
+          {"id":"da","start":"d","end":"a","construction":false}
+        ],
+        "circles":[],
+        "constraints":[{"id":"drive","rule":{"distance":{"start":"a","end":"b","axis":"u","value":"width"}}}],
+        "profiles":[{"id":"rim","edges":["ab","bc","cd","da"]}]
+      }}}
+    ],
+    "root":{"id":"block","role":"solid"}
+  }
+}

@@ -23,10 +23,10 @@ case "$1" in
         "$py" scripts/verify55.py "$root/native" "$root/browser" >"$root/geometry.json"
         if [ "$1" = full ]; then
             "$py" scripts/handoff55.py "$root/private"
-            scripts/verified.sh cargo run --locked --release -p generators --features kernel --example prepare55 >"$root/native.json"
+            scripts/verified.sh cargo run --locked --release -p cad-documents --features kernel --example prepare55 >"$root/native.json"
             RESULTS="$root/browser" node scripts/prepare55.mjs bench
             profile=${PROFILE_DIST:-$root/profile}
-            if [ -z "${PROFILE_DIST:-}" ]; then sh scripts/profile35.sh "$profile" "${DIST:-dist}"; fi
+            if [ -z "${PROFILE_DIST:-}" ]; then sh scripts/profile35.sh "$profile" "${DIST:-dist}" customizer; fi
             DIST="$profile" RESULTS="$root/browser" node scripts/prepare55.mjs soak
             python3 scripts/summary55.py "$root"
         fi ;;

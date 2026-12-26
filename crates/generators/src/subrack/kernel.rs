@@ -4,6 +4,10 @@ use cad_kit::{Assembly, Build, BuildCache, Part, Pose};
 use cadrum::{DVec3 as V, Solid};
 
 impl Build for Subrack {
+    fn prototype_parts(&self) -> Option<&'static [&'static str]> {
+        self.coupon.then_some(SPECIMENS)
+    }
+
     fn build(&self) -> anyhow::Result<Assembly> {
         self.build_cached(&mut BuildCache::default())
     }

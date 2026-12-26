@@ -21,7 +21,7 @@ await p.addInitScript(()=>{
 const write=data=>fs.writeFileSync(out,JSON.stringify(data,null,2));
 await p.exposeFunction('checkpoint',write);
 try{
-  await p.goto(server.root+'/studio/?parts&debug&model=solid-part');
+  await p.goto(server.root+'/cad-studio/?parts&debug&model=solid-part');
   await p.waitForFunction(()=>JSON.parse(document.querySelector('main')?.dataset.engine||'{}').can_export);
   const cold=await p.evaluate(()=>performance.now());
   const input=async path=>{
@@ -36,7 +36,7 @@ try{
   if(!soak)await p.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved locally');
   await p.click('#close-projects');
   const series=async ({soak,cold,n,large,history})=>{
-    const api=await import('./studio.js');
+    const api=await import('./cad-studio.js');
     const el=s=>document.querySelector(s),now=()=>performance.now();
     const engine=()=>JSON.parse(el('main').dataset.engine);
     const frame=()=>JSON.parse(el('section[data-frame]')?.dataset.frame||'{}');

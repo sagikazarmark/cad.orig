@@ -765,17 +765,66 @@ dependencies = [
 ]
 
 [[package]]
-name = "cad-cli"
+name = "cad-assembly"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "cad-kit",
  "cadrum",
+ "parameters",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "cad-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "cad-assembly",
+ "cad-documents",
+ "cad-input",
+ "cad-kit",
+ "cad-prepare",
+ "cad-project",
+ "cad-solid",
+ "cadrum",
  "clap",
- "generators",
  "getrandom 0.3.4",
  "model",
  "parameters",
+ "serde_json",
+]
+
+[[package]]
+name = "cad-documents"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "cad-assembly",
+ "cad-input",
+ "cad-kit",
+ "cad-prepare",
+ "cad-project",
+ "cad-solid",
+ "cadrum",
+ "dioxus-viewport-core",
+ "generators",
+ "parameters",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "cad-input"
+version = "0.1.0"
+dependencies = [
+ "parameters",
+ "serde",
  "serde_json",
 ]
 
@@ -794,14 +843,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "cad-prepare"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "cad-kit",
+ "cadrum",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "cad-project"
+version = "0.1.0"
+dependencies = [
+ "cad-input",
+ "cad-prepare",
+ "parameters",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cad-runtime"
 version = "0.1.0"
 dependencies = [
  "bincode",
+ "cad-documents",
  "cad-kit",
+ "cad-prepare",
  "dioxus",
  "dioxus-viewport-core",
- "generators",
  "glam 0.30.10",
  "js-sys",
  "model",
@@ -813,22 +886,79 @@ dependencies = [
 ]
 
 [[package]]
+name = "cad-solid"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "cad-input",
+ "cad-kit",
+ "cadrum",
+ "parameters",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "cad-studio"
+version = "0.1.0"
+dependencies = [
+ "cad-documents",
+ "cad-runtime",
+ "cad-solid",
+ "cad-workspace",
+ "dioxus",
+ "dioxus-viewport",
+ "parameters",
+ "serde_json",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "cad-worker"
 version = "0.1.0"
 dependencies = [
+ "cad-documents",
+ "cad-input",
  "cad-kit",
  "cadrum",
- "generators",
  "model",
  "serde_json",
  "wasm-bindgen",
 ]
 
 [[package]]
+name = "cad-workspace"
+version = "0.1.0"
+dependencies = [
+ "cad-assembly",
+ "cad-documents",
+ "cad-input",
+ "cad-prepare",
+ "cad-project",
+ "cad-runtime",
+ "cad-solid",
+ "dioxus",
+ "dioxus-daisyui-components",
+ "dioxus-parameters",
+ "dioxus-prepare",
+ "dioxus-viewport",
+ "dioxus-viewport-core",
+ "gloo-events",
+ "gloo-timers 0.3.0",
+ "js-sys",
+ "parameters",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "cadrum"
 version = "0.9.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8d25d0d8f2fcd2f86064379c799ba260c82cf873a248b916282ea952282acc9e"
 dependencies = [
  "cc",
  "cxx",
@@ -1559,6 +1689,23 @@ name = "cursor-icon"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
+
+[[package]]
+name = "customizer"
+version = "0.1.0"
+dependencies = [
+ "cad-documents",
+ "cad-prepare",
+ "cad-runtime",
+ "cad-workspace",
+ "dioxus",
+ "dioxus-parameters",
+ "dioxus-viewport",
+ "dioxus-viewport-core",
+ "generators",
+ "parameters",
+ "serde_json",
+]
 
 [[package]]
 name = "cxx"
@@ -2339,16 +2486,25 @@ dependencies = [
 name = "dioxus-parameters"
 version = "0.1.0"
 dependencies = [
+ "cad-documents",
  "dioform",
  "dioxus",
  "dioxus-daisyui-components",
  "dioxus-field",
- "generators",
  "parameters",
  "schemaform",
  "schemaform-dioxus",
- "schemars",
- "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "dioxus-prepare"
+version = "0.1.0"
+dependencies = [
+ "cad-prepare",
+ "dioxus",
+ "dioxus-viewport",
+ "dioxus-viewport-core",
  "serde_json",
  "wasm-bindgen",
  "web-sys",
@@ -3010,6 +3166,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "forms"
+version = "0.1.0"
+dependencies = [
+ "cad-documents",
+ "dioxus",
+ "dioxus-daisyui-components",
+ "dioxus-parameters",
+ "parameters",
+ "schemars",
+ "serde",
+ "serde_json",
+ "web-sys",
+]
+
+[[package]]
 name = "fraction"
 version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3247,15 +3418,14 @@ name = "generators"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "cad-assembly",
  "cad-kit",
  "cadrum",
- "dioxus-viewport-core",
  "model",
  "parameters",
  "schemars",
  "serde",
  "serde_json",
- "sha2 0.10.9",
 ]
 
 [[package]]
@@ -7887,27 +8057,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "studio"
-version = "0.1.0"
-dependencies = [
- "cad-runtime",
- "dioxus",
- "dioxus-daisyui-components",
- "dioxus-parameters",
- "dioxus-viewport",
- "dioxus-viewport-core",
- "generators",
- "gloo-events",
- "gloo-timers 0.3.0",
- "js-sys",
- "parameters",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
 ]
 
 [[package]]

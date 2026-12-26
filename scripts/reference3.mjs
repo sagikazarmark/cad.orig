@@ -43,7 +43,7 @@ async function apply(fields) {
 try {
   p.on('request',req=>log.requests.push([req.method(),req.url()]));
   await p.setViewportSize({width:1500,height:960});
-  await p.goto(server.root+'/studio/?model=assembly&multi&debug');
+  await p.goto(server.root+'/customizer/?model=assembly&multi&debug');
   const initial=await ready();
   log.device=await diagnostics(p);
   for(const buffer of [Buffer.alloc(262145),Buffer.from('bad STEP')]){

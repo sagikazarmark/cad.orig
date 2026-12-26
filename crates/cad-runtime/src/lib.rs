@@ -9,7 +9,7 @@ use std::rc::Rc;
 #[cfg(feature = "web")]
 mod web;
 #[cfg(feature = "web")]
-pub use web::{CadEngine, use_cad_engine};
+pub use web::{CadEngine, Validation, use_cad_engine};
 
 #[cfg(all(feature = "native", not(target_arch = "wasm32")))]
 pub mod native;
@@ -149,6 +149,7 @@ pub struct Scheduler {
     active: Option<Flight>,
     export: Option<(ExportFormat, Option<String>)>,
     draft: bool,
+    built: Option<Ticket>,
     preview: Option<Rc<Scene>>,
     manifest: Value,
 }
@@ -168,6 +169,19 @@ impl Scheduler {
 
     pub fn accepted(&self) -> Option<u32> {
         self.preview.as_ref().map(|s| s.bodies()[0].mesh.revision)
+    }
+
+    /// The actual retained build, independent of later export requests.
+    /// Old geometry may remain visible after a failure or a new submission.
+    pub fn build_ticket(&self) -> Option<Ticket> {
+        self.built.filter(|t| {
+            matches!(self.state, State::Running)
+                && self.current()
+                && self.active.is_none()
+                && self.export.is_none()
+                && t.epoch == self.epoch
+                && t.revision == self.revision
+        })
     }
 
     pub fn diagnostics(&self) -> &[Diagnostic] {
@@ -210,6 +224,25 @@ impl Scheduler {
             && self.current()
             && self.active.is_none()
             && self.export.is_none()
+    }
+
+    /// Cancel only the measurement. Leave the slot occupied until the
+    /// matching reply arrives, so a second request cannot overtake it.
+    pub fn cancel_stock(&mut self) {
+        if matches!(self.export, Some((ExportFormat::Stock, _))) {
+            self.export = None;
+        }
+        if let Some(f) = &mut self.active
+            && matches!(
+                f.command.operation,
+                Operation::Export {
+                    ext: ExportFormat::Stock,
+                    ..
+                }
+            )
+        {
+            f.discard = true;
+        }
     }
 
     /// An unapplied occurrence or parameter edit keeps the committed job
@@ -420,6 +453,7 @@ impl Scheduler {
                 if matches_build(&scene, &manifest, &design, ticket.revision) =>
             {
                 // Scene::new/decode validated the packets and instance transforms.
+                self.built = Some(ticket);
                 self.preview = Some(Rc::new(scene));
                 self.manifest = manifest;
             }

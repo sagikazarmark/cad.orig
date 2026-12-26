@@ -56,7 +56,7 @@ async function start(route='?debug',base=false,restart=true){
   p=await context.newPage();
   p.on('dialog',d=>d.accept(d.type()==='prompt'?names.shift():undefined));
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message.slice(0,240));});
-  p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,240));});
+  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,240));});
   const folder=base?resolve(process.env.M45_DIST):dist;
   // Select a matched distribution per page while sharing the origin.
   await p.route('**/*',async r=>{
@@ -66,7 +66,7 @@ async function start(route='?debug',base=false,restart=true){
     if(!file.startsWith(folder+'/')||!fs.existsSync(file))return r.fulfill({status:404});
     return r.fulfill({path:file,headers:{'Cache-Control':'no-store'}});
   });
-  await p.goto(server.root+'/studio/'+route);
+  await p.goto(server.root+(base?'/studio/':'/customizer/')+route);
   await p.locator('#projects').waitFor();
   if(mode==='rollback')assert.equal(await p.locator('#create').count(),base?0:1);
 }
@@ -143,6 +143,23 @@ async function backup(){
   await open();await download('backup',file);
   return read(`${root}/${file}`);
 }
+async function dragBin(action,source,target,id,x){
+  const before=(await engine()).manifest.configuration;
+  const expected=structuredClone(before);
+  expected.parameters.bins.find(bin=>bin.id===id).x=x;
+  const bounds=await p.locator(target).evaluate(cell=>{
+    const box=()=>cell.getBoundingClientRect().toJSON();
+    window.gridDrop=null;
+    cell.addEventListener('drop',event=>{
+      window.gridDrop={trusted:event.isTrusted,bounds:box()};
+    },{once:true,capture:true});
+    return box();
+  });
+  await accept(action,()=>p.dragAndDrop(source,target),true);
+  assert.deepEqual(await p.evaluate(()=>window.gridDrop),{trusted:true,bounds});
+  assert.deepEqual((await engine()).manifest.configuration,expected);
+  return before;
+}
 async function tour(){
   await start('?model=washer&debug');await ready();
   for(const kind of ['bin','baseplate','layout']){
@@ -167,20 +184,23 @@ async function tour(){
     await p.keyboard.press('Escape');
   }
   await accept('remove',()=>click('Remove'));
-  await accept('drag',()=>p.dragAndDrop('#cell-1-1','#cell-0-1'),true);
+  const removed=await dragBin('drag','#cell-1-1','#cell-0-1','d',0);
   assert.equal((await engine()).manifest.configuration.parameters.bins.at(-1).x,0);
   await accept('undo',()=>click('Undo'),true);
+  assert.deepEqual((await engine()).manifest.configuration,removed);
   await accept('restore',()=>click('Undo'));
   assert.deepEqual((await engine()).manifest.configuration,initial.configuration);
   // Grab the eastern cell of a, move it right one space, undo the
   // entire gesture and the preceding removal independently.
   await p.click('#cell-2-0');
   await accept('remove tall',()=>click('Remove'),true);
-  await accept('offset drag',()=>p.dragAndDrop('#cell-1-0','#cell-2-0'),true);
+  const removedTall=await dragBin('offset drag','#cell-1-0','#cell-2-0','a',1);
   assert.equal((await engine()).manifest.configuration.parameters.bins[0].x,1);
   await accept('undo offset',()=>click('Undo'),true);
+  assert.deepEqual((await engine()).manifest.configuration,removedTall);
   assert.equal((await engine()).manifest.configuration.parameters.bins[0].x,0);
   await accept('restore tall',()=>click('Undo'),true);
+  assert.deepEqual((await engine()).manifest.configuration,initial.configuration);
   for(const x of [0,1]){
     await p.click(`#cell-${x}-1`);
     await accept('free cell',()=>click('Remove'),true);
@@ -370,7 +390,7 @@ async function soak(){
     await p.evaluate(()=>probe.settle());
     await cdp.send('HeapProfiler.collectGarbage');
     const row=await p.evaluate(async id=>{
-      const m=await import('/studio/studio.js');
+      const m=await import('/customizer/customizer.js');
       const read=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
       const db=await read(indexedDB.open('part-studio'));
       const record=await read(db.transaction('projects').objectStore('projects').get(id));db.close();

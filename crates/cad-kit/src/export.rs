@@ -197,7 +197,8 @@ impl<'a> Selection<'a> {
             .map(|p| safe_id(p))
             .collect::<Result<Vec<_>>>()?;
         ensure!(
-            job.manifest["prototype_parts"] == json!(ids)
+            job.prototype_parts() == Some(ids.as_slice())
+                && job.manifest["prototype_parts"] == json!(ids)
                 && self.instances.len() == ids.len()
                 && self
                     .instances
@@ -493,12 +494,16 @@ mod tests {
             Quality::Interactive.tessellation(),
         )?;
         Ok(Job {
-            assembly,
-            design: Design {
-                format_version: 1,
-                model: "sample".into(),
-                model_version: 1,
-                parameters: json!({}),
+            manufacturing: None,
+            prototype_parts: None,
+            retained: crate::Retained {
+                assembly,
+                design: Design {
+                    format_version: 1,
+                    model: "sample".into(),
+                    model_version: 1,
+                    parameters: json!({}),
+                },
             },
             scene: preview::Scene::single(crate::packet(&coarse, 1)?),
             manifest: json!({"revision":1}),
@@ -646,7 +651,7 @@ mod tests {
         assert!(job.export("stl", Some("guide")).is_err());
         assert!(job.export("step", Some("unknown")).is_err());
         assert!(job.export("unsupported", None).is_err());
-        job.assembly.parts[1].id = "../bar".into();
+        job.retained.assembly.parts[1].id = "../bar".into();
         assert!(job.export("zip", None).is_err());
         Ok(())
     }

@@ -280,6 +280,8 @@ mod kernel {
     }
 
     impl Build for Enclosure {
+        const MANUFACTURING: Option<cad_kit::ManufacturingPolicy> =
+            Some(cad_kit::Manufacturing::standalone);
         fn build(&self) -> Result<Assembly> {
             let t = self.wall;
             let rim = self.height - t;

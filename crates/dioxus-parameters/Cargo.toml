@@ -10,13 +10,11 @@ dioform = { version = "=0.11.0", features = ["dioxus-field"] }
 dioxus-field = "=0.9.0"
 schemaform = "=0.10.0"
 schemaform-dioxus = "=0.10.0"
-generators.workspace = true
 parameters.workspace = true
 serde_json.workspace = true
-serde.workspace = true
-schemars.workspace = true
+
+[dev-dependencies]
+cad-documents.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 dioxus = { workspace = true, features = ["web"] }
-wasm-bindgen.workspace = true
-web-sys = { version = "0.3", features = ["Window", "Location", "UrlSearchParams"] }

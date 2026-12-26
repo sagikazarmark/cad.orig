@@ -1,7 +1,8 @@
 //! Experimental interface v0.2. Only the local shape builders require OCCT.
-use crate::assembly::{
+use crate::primitives::Document;
+use cad_assembly::{
     Anchored, Anchors, Definition,
-    v2::{Attachment, Document, Occurrence},
+    v2::{Attachment, Occurrence},
 };
 use parameters::{Design, Diagnostic, Parameters, Rigid, Spec};
 use schemars::JsonSchema;
@@ -154,20 +155,19 @@ impl Parameters for Subrack {
     }
 }
 
-pub(super) fn expand(design: &Design) -> Result<crate::Expansion, Vec<Diagnostic>> {
-    let layout = parameters::decode::<Subrack>(&design.parameters)
-        .map_err(|d| vec![d])?
-        .layout()?;
-    Ok(crate::Expansion {
-        key: "subrack",
-        text: layout.report.text(),
-        prototype: layout
-            .report
-            .coupon
-            .then_some(&["key", "slide", "rail-gauge", "head"]),
-        report: serde_json::json!(layout.report),
-        document: layout.document,
-    })
+const SPECIMENS: &[&str] = &["key", "slide", "rail-gauge", "head"];
+
+impl crate::LayoutRecipe for Subrack {
+    fn expand(&self) -> Result<crate::Expansion, Vec<Diagnostic>> {
+        let layout = self.layout()?;
+        Ok(crate::Expansion {
+            key: "subrack",
+            text: layout.report.text(),
+            prototype: layout.report.coupon.then_some(SPECIMENS),
+            report: serde_json::json!(layout.report),
+            document: layout.document,
+        })
+    }
 }
 
 /// Reuse exactly the same materialization path for Studio and native exports.
@@ -513,10 +513,7 @@ impl Subrack {
             return Err(errors);
         }
         let frame = self.frame;
-        let mut document = Document {
-            definitions: vec![],
-            instances: vec![],
-        };
+        let mut document = Document::new(vec![], vec![]);
         let mut bom = vec![];
         let mut place =
             |shape: Shape, id: String, name: String, parent: Option<(&str, &str)>, translation| {

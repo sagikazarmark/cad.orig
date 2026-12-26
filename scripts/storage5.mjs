@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const dist=process.argv[2]||'dist';
-const glue=readFileSync(`${dist}/studio/studio.js`,'utf8');
+const glue=readFileSync(`${dist}/customizer/customizer.js`,'utf8');
 const path=glue.match(/['"]\.\/(snippets\/[^'"]+\/store\.js)['"]/)[1];
 const server=await serve(dist);
 const {page,browser,errors}=await session();
@@ -12,7 +12,7 @@ try {
   await page.route(server.root+'/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}));
   await page.goto(server.root+'/');
   const counts=await page.evaluate(async path=>{
-    const {Library}=await import('/studio/'+path);
+    const {Library}=await import('/customizer/'+path);
     const check=(ok,what)=>{if(!ok)throw Error(what);};
     const counts={strict:0,complete:0,abort:0,conflict:0};
     const tx=IDBDatabase.prototype.transaction;

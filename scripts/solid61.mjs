@@ -1,4 +1,4 @@
-// Real Studio worker and installed bindgen module in disposable Chromium.
+// Real CAD Studio worker and installed bindgen module in disposable Chromium.
 import {serve,session} from './browser05.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -39,7 +39,7 @@ try {
     });
     const start=async()=>{
       worker?.terminate();epoch++;
-      worker=new Worker('/studio/engine-worker.js',{type:'module'});
+      worker=new Worker('/cad-studio/engine-worker.js',{type:'module'});
       const reply=await call('start');
       check(reply.kind==='ready',JSON.stringify(reply));
       return reply.elapsed;

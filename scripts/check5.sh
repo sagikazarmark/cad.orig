@@ -5,7 +5,7 @@ case "${1:-}" in
     full) : "${M45_DIST:?Use the matching frozen Studio and worker at 3d24059}"
         test -s "$M45_DIST/studio/studio_bg.wasm"
         test -s "$M45_DIST/cad/cad_worker_bg.wasm"
-        if cmp -s "$M45_DIST/studio/studio_bg.wasm" "${DIST:-dist}/studio/studio_bg.wasm"; then
+        if cmp -s "$M45_DIST/studio/studio_bg.wasm" "${DIST:-dist}/customizer/customizer_bg.wasm"; then
             echo "Baseline and candidate Studio are identical" >&2
             exit 2
         fi ;;
@@ -28,7 +28,7 @@ node scripts/storage5.mjs "$release"
 if [ "$1" = full ]; then
     RESULTS="$RESULTS/rollback" node scripts/grid5.mjs rollback "$release"
     profile=${PROFILE_DIST:-$RESULTS/profile}
-    if [ -z "${PROFILE_DIST:-}" ]; then sh scripts/profile35.sh "$profile" "$release"; fi
+    if [ -z "${PROFILE_DIST:-}" ]; then sh scripts/profile35.sh "$profile" "$release" customizer; fi
     node scripts/grid5.mjs soak "$profile"
     node scripts/grid5.mjs bench "$release"
     for build in base candidate; do
@@ -36,6 +36,8 @@ if [ "$1" = full ]; then
         if [ "$build" = base ]; then dir="$M45_DIST"; fi
         (
             export RESULTS="$RESULTS/$build"
+            # Only the frozen M4.5 control predates the application split.
+            export M45_CONTROL="$build"
             "$py" scripts/fixture35.py "$RESULTS"
             node scripts/projects45.mjs bench "$dir"
             node scripts/subrack4.mjs bench "$dir"

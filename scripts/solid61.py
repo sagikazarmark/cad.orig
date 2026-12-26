@@ -26,16 +26,93 @@ def variants():
     root.mkdir(parents=True,exist_ok=True)
     docs=root/"designs"
     docs.mkdir()
-    assert "solid-part" in run("list")
+    solid,=[m for m in json.loads(run("list")) if m["id"]=="solid-part"]
+    assert solid["version"]==2
     schema=json.loads(run("schema","solid-part"))
-    assert schema==read(Path("docs/m6.45/schema.json"))
+    assert schema==read(Path("docs/roadmap/solid-v2.schema.json"))
+    # Account for the exact v2 additions, then check every historical
+    # operation contract. This compares schemas only, never user data.
     cases=schema['properties']['history']['items']['properties']['op']['oneOf']
+    assert cases.pop(0)['required']==['sketch']
+    def roles(value):
+        if isinstance(value,list):
+            return sum(map(roles,value))
+        if isinstance(value,dict):
+            if value.get('enum')==['solid','pattern','sketch','selection']:
+                value['enum'].pop()
+                value['enum'].pop()
+                return 1
+            return sum(map(roles,value.values()))
+        return 0
+    for tag in ("extrude","additive","pocket"):
+        case=cases.pop(0)
+        assert case['required']==[tag]
+        op=case['properties'][tag]
+        ports=['sketch'] if tag=='extrude' else ['target','sketch']
+        assert op['required']==ports+['profile','direction','depth']
+        assert not op['additionalProperties']
+        fields=op['properties']
+        assert fields['direction']['enum']==['positive','negative']
+        assert fields['profile']=={'type':'string'}
+        if tag=='pocket':
+            assert fields['depth']=={'oneOf':[
+                {'type':'string','enum':['through_all']},
+                {'type':'object','properties':{'blind':{'type':'string'}},
+                 'required':['blind'],'additionalProperties':False}]}
+        else:
+            assert fields['depth']=={'type':'string'}
+        for port in ports:
+            assert fields[port]==schema['properties']['root']
+            assert roles(fields[port])==1
+    case=cases.pop(0)
+    assert case['required']==['revolve']
+    op=case['properties']['revolve']
+    assert op['required']==['sketch','profile','axis','angle','direction']
+    assert not op['additionalProperties']
+    fields=op['properties']
+    assert fields['direction']['enum']==['positive','negative']
+    for key in ('profile','axis','angle'):
+        assert fields[key]=={'type':'string'}
+    assert fields['sketch']==schema['properties']['root']
+    assert roles(fields['sketch'])==1
+    case=cases.pop(0)
+    assert case['required']==['selection'] and not case['additionalProperties']
+    op=case['properties']['selection']
+    assert op['required']==['target','reference'] and not op['additionalProperties']
+    target=op['properties']['target']
+    assert target==schema['properties']['root'] and roles(target)==1
+    reference=op['properties']['reference']
+    assert reference['required']==['lineage','member'] and not reference['additionalProperties']
+    member=reference['properties']['member']['oneOf']
+    assert member==[{'type':'object','properties':{tag:{'type':'string'}},'required':[tag],
+                     'additionalProperties':False} for tag in ('edge','face')]
+    lineage=reference['properties']['lineage']
+    assert lineage['required']==['extrusion','sketch','profile','corners','sides']
+    assert not lineage['additionalProperties']
+    for key in ('corners','sides'):
+        assert lineage['properties'][key]=={'type':'array','items':{'type':'string'},'minItems':4,'maxItems':4}
+    cut=lineage['properties']['cut']
+    assert cut['required']==['feature','sketch','profile','circle','center','direction']
+    assert not cut['additionalProperties']
+    assert cut['properties']['direction']['enum']==['positive','negative']
+    for obj in [cut,lineage]:
+        for key in obj['required'][:-1 if obj==cut else -2]:
+            assert obj['properties'][key]=={'type':'string'}
+    for tag,size in [('fillet','radius'),('chamfer','setback')]:
+        case=cases.pop(0)
+        assert case['required']==[tag] and not case['additionalProperties']
+        op=case['properties'][tag]
+        assert op['required']==['target','selection','expected',size] and not op['additionalProperties']
+        fields=op['properties']
+        assert fields['expected']==reference and fields[size]=={'type':'string'}
+        for port in ['target','selection']:
+            assert fields[port]==schema['properties']['root']
+            assert roles(fields[port])==1
+    assert roles(schema)==11
+    assert schema==read(Path("docs/m6.45/schema.json"))
     hole,=[c for c in cases if c['required']==['surface_hole']]
     cases.remove(hole)
     assert schema==read(Path("docs/m6.4/schema.json"))
-    # Removing exactly the four additive cases must recover the entire
-    # frozen schema. Keep the historical golden file untouched.
-    cases=schema['properties']['history']['items']['properties']['op']['oneOf']
     added={'obround','stepped','tapered','mirror'}
     assert {case['required'][0] for case in cases[3:7]}==added
     del cases[3:7]
@@ -45,7 +122,7 @@ def variants():
         name=path.name.split(".")[0]
         result=json.loads(run("solid","replay",path,"--evaluate","--out",root/name))
         d=read(root/name/"design.json")
-        assert d==read(samples/(name+".json"))
+        assert d["model_version"]==2 and d==read(samples/(name+".json"))
         save(docs/(name+".json"),d)
         traces[name]=result["changes"]
         assert "Ok" in traces[name][0]["build"]
@@ -105,7 +182,7 @@ def variants():
         d=read(docs/"plate.json")
         p=d["parameters"]
         cut=p["history"][-1]
-        if key=="positional-design":d=[1,"solid-part",1,p]
+        if key=="positional-design":d=[1,"solid-part",2,p]
         if key=="positional-port":cut["op"]["difference"]["target"]=["blank","solid"]
         if key=="tagged-unit":p["parameters"][0]["expr"]["literal"]["unit"]={"mm":None}
         if key=="tagged-role":p["root"]["role"]={"solid":None}
@@ -119,8 +196,12 @@ def variants():
         save(root/(key+".invalid"),d)
         errors[key]=code
     save(root/"errors.json",errors)
-    for file in sorted(samples.glob("invalid/*.json")):
-        run("validate",file,fail=True)
+    invalid={"cycle":("graph.cycle","/parameters/0"),"duplicate":("doc.duplicate","/parameters/history"),
+             "future":("model.version","/model_version")}
+    assert {file.stem for file in samples.glob("invalid/*.json")}==invalid.keys()
+    for name,expected in invalid.items():
+        diagnostic,=json.loads(run("validate",samples/"invalid"/(name+".json"),fail=True))["diagnostics"]
+        assert not diagnostic["warning"] and (diagnostic["code"],diagnostic["path"])==expected
     run("validate","experiments/m6/fixtures/plate.json",fail=True)
     # Bounded longer active history, not a feature-cache benchmark.
     d=read(docs/"common.json")
@@ -173,10 +254,15 @@ def native():
     assert read(root/"extracted/design.json")==read(root/"bad/design.json")
     for trash in [False,True]:
         p["documents"][1]["trashed"]=trash
-        p["documents"][1]["design"]["model_version"]=2
-        path=root/f"version-{trash}.json"
-        save(path,p)
-        run("project","validate",path,fail=True)
+        for version in [1,3]:
+            p["documents"][1]["design"]["model_version"]=version
+            path=root/f"version-{version}-{trash}.json"
+            save(path,p)
+            before=path.read_bytes()
+            diagnostic,=json.loads(run("project","validate",path,fail=True))["diagnostics"]
+            assert diagnostic==dict(code="project",path="",warning=False,
+                                    message="/documents/1/design/model_version: model.version")
+            assert path.read_bytes()==before
     plan=root/"plan/project.cadproject.json"
     report=json.loads(run("prepare","arrange",docs/"plate.json","--out",plan.parent))
     assert report["valid"] and read(plan)["project_version"]==2

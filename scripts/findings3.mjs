@@ -20,7 +20,7 @@ try {
       }
     };
   });
-  await page.goto(server.root+'/studio/?model=washer&debug');
+  await page.goto(server.root+'/customizer/?model=washer&debug');
   await page.waitForSelector('#export:enabled');
   const bore = page.locator('input[name="/bore"]');
   await bore.fill('5.8');

@@ -5,6 +5,12 @@ on:
       - crates/**
       - Cargo.*
       - rust-toolchain.toml
+      - scripts/*7.*
+      - scripts/graphs2.py
+      - scripts/ui.sh
+      - scripts/worker.sh
+      - scripts/css.py
+      - scripts/*3.*
       - scripts/*45.*
       - scripts/*61.*
       - scripts/*62.*
@@ -17,6 +23,11 @@ on:
       - docs/m6.45/**
       - docs/m6.2/**
       - web/studio.css
+      - web/cad-studio.html
+      - web/customizer.html
+      - web/app.css
+      - web/forms.html
+      - web/engine-worker.js
       - docs/m6.1/**
       - scripts/*5.*
       - scripts/packing55/**

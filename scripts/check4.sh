@@ -15,9 +15,9 @@ echo "M4 evidence: $root"
 dist=${DIST:-dist}
 py=${PYTHON:-python3}
 test -s "$dist/cad/cad_worker_bg.wasm"
-test -s "$dist/studio/studio_bg.wasm"
-cargo test --locked --release -p generators subrack
-scripts/verified.sh cargo test --locked --release -p generators --features kernel subrack
+test -s "$dist/customizer/customizer_bg.wasm"
+cargo test --locked --release -p generators -p cad-documents subrack
+scripts/verified.sh cargo test --locked --release -p generators -p cad-documents --features kernel subrack
 scripts/verified.sh cargo build --locked --release -p cad-cli --bin cad
 cad="${CARGO_TARGET_DIR:-target}/release/cad"
 "$cad" defaults modular-subrack >"$root/default.json"
@@ -31,7 +31,7 @@ node scripts/subrack4.mjs tour "$dist"
 "$py" scripts/verify4.py "$root"
 if [ "${1:-smoke}" = full ]; then
     profile=${PROFILE_DIST:-$root/profile}
-    if [ -z "${PROFILE_DIST:-}" ]; then sh scripts/profile35.sh "$profile" "$dist"; fi
+    if [ -z "${PROFILE_DIST:-}" ]; then sh scripts/profile35.sh "$profile" "$dist" customizer; fi
     RESULTS="$root/legacy" PROFILE_DIST="$profile" NO_GPU=1 DIST="$dist" sh scripts/check35.sh smoke
     node scripts/subrack4.mjs soak "$profile"
     node scripts/cancel4.mjs "$dist"

@@ -30,7 +30,7 @@ case "$mode" in
 esac
 "$py" scripts/fixture35.py "$root"
 profile=${PROFILE_DIST:-$root/profile}
-if [ -z "${PROFILE_DIST:-}" ]; then sh scripts/profile35.sh "$profile" "$release"; fi
+if [ -z "${PROFILE_DIST:-}" ]; then sh scripts/profile35.sh "$profile" "$release" customizer; fi
 NO_GPU=1 node scripts/soak35.mjs "$profile"
 mkdir "$root/memory"
 for name in attached embedded plain; do

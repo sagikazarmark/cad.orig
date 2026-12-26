@@ -14,8 +14,8 @@ for(const [index,root] of [original,candidate].entries()){
       contentType:'text/html',body:'<!doctype html><link rel="icon" href="data:,">'}));
     await page.goto(server.root+'/worker-test');
     await page.exposeFunction('record',row=>appendFileSync(output,JSON.stringify({index,...row})+'\n'));
-    const hashes=await page.evaluate(async source=>{
-      const worker=new Worker('/studio/engine-worker.js',{type:'module'});
+    const hashes=await page.evaluate(async ({source,app})=>{
+      const worker=new Worker(`/${app}/engine-worker.js`,{type:'module'});
       const hashes=[];
       let request=0;
       const send=kind=>new Promise((resolve,reject)=>{
@@ -44,7 +44,7 @@ for(const [index,root] of [original,candidate].entries()){
         }
       }finally{worker.terminate();}
       return hashes;
-    },source);
+    },{source,app:process.env.ARCHIVED_646==='1'?'studio':'customizer'});
     assert.deepEqual(errors,[]);
     if(index)assert.deepEqual(hashes,reference);
     else reference=hashes;

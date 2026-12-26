@@ -1,4 +1,4 @@
-// Run after profiles25.py. Same worker for every UI. Alternating order across rounds.
+// Run after profiles25.py on the archived M2 Studio. Same worker for every UI.
 import {serve,session,diagnostics} from './browser05.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

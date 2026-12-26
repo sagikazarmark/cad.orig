@@ -11,7 +11,7 @@ p.on('dialog',d=>d.accept(d.defaultValue()));
 await p.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
 const report=[];
 try{
-  await p.goto(server.root+'/studio/?parts&debug&model=solid-part');
+  await p.goto(server.root+'/cad-studio/?parts&debug&model=solid-part');
   await p.waitForFunction(()=>JSON.parse(document.querySelector('main')?.dataset.engine||'{}').can_export);
   await p.locator('#import').setInputFiles(part);
   await p.locator('#extract-part').waitFor();

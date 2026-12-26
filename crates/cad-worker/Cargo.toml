@@ -10,6 +10,7 @@ crate-type=["cdylib"]
 model={path="../model"}
 cad-kit.workspace=true
 cadrum.workspace=true
-generators={workspace=true,features=["kernel"]}
+cad-input.workspace=true
+cad-documents={workspace=true,features=["kernel"]}
 serde_json={workspace=true,features=["float_roundtrip"]}
 wasm-bindgen.workspace=true

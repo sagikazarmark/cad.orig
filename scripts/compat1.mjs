@@ -1,4 +1,4 @@
-// Linux Studio checks. See docs/m2/baseline.md for browser setup.
+// Linux Customizer checks. See docs/m2/baseline.md for browser setup.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
@@ -197,7 +197,7 @@ function count({data,width,height}, rect, viewport) {
 }
 
 async function check(p, root, model, part, result, filename) {
-  const url = `${root}/studio/?model=${model}&debug`;
+  const url = `${root}/customizer/?model=${model}&debug`;
   await p.resize();
   await p.goto(url);
   const wait = (label, test) => until(label, async () => {
@@ -224,7 +224,7 @@ async function check(p, root, model, part, result, filename) {
       return {antialias,preserveDrawingBuffer,platform:navigator.platform,vendor:navigator.vendor};
     });
   }
-  if (ventilation.name === '/ventilation') assert(styles.length, 'Missing Studio stylesheet link');
+  if (ventilation.name === '/ventilation') assert(styles.length, 'Missing Customizer stylesheet link');
   assert.equal(ventilation.checked, true);
   assert.equal(first.model, model);
   assert.equal(first.config.model, model);
@@ -332,10 +332,10 @@ async function checkResize(p, wait, capture, revision, result, filename) {
   samples.topPick = picked.views.map(({frame}) => ({hit:frame.hit,uploaded:frame.uploaded}));
 }
 
-// Opt in so the same driver can still replay earlier static releases.
+// Opt in to the additional M3 assembly checks.
 async function assembly(p, root, result, filename) {
   await p.resize(1500,1000);
-  await p.goto(`${root}/studio/?model=assembly&multi&debug`);
+  await p.goto(`${root}/customizer/?model=assembly&multi&debug`);
   const ready = revision => until('three assembly frames',async()=>{
     const s = await p.evaluate(state);
     if (s.failure) throw Error(s.status);

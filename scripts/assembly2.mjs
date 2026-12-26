@@ -57,7 +57,7 @@ try {
       if(e.target.closest('button[type=submit]'))window.applied=performance.now();
     },true);
   });
-  await p.goto(server.root+'/studio/?model=assembly&multi&debug');
+  await p.goto(server.root+'/customizer/?model=assembly&multi&debug');
   const first=await ready();
   log.device=await diagnostics(p);
   const generated=await field('/spacing').evaluate(el=>{

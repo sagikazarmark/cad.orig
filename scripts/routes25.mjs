@@ -8,9 +8,9 @@ import assert from 'node:assert/strict';
 import {session,diagnostics} from './browser05.mjs';
 
 const mime = {'.wasm':'application/wasm','.js':'text/javascript','.css':'text/css','.html':'text/html'};
-function app(root) {
+function app(root, editor) {
   const assets = {}, responses = new Map(), routes = {};
-  for (const dir of ['studio','cad','forms']) {
+  for (const dir of [editor,'cad','forms']) {
     for (const file of readdirSync(`${root}/${dir}`,{recursive:true}).sort()) {
       if (!mime[extname(file)]) continue;
       const path = `${dir}/${file}`;
@@ -30,7 +30,8 @@ function app(root) {
       'Cache-Control':'no-store','Content-Length':assets[key].gzip9}).end(responses.get(key));
   });
   const samples = [];
-  async function measure(page,name,round) {
+  async function measure(page,preview,round) {
+    const name = preview ? editor : 'forms';
     requests = [];
     await page.addInitScript(()=>{
       const stream = WebAssembly.instantiateStreaming;
@@ -44,21 +45,22 @@ function app(root) {
         if (document.querySelector('input[name="/bore"]')) window.mountMs ??= performance.now();
       }).observe(document,{subtree:true,childList:true});
     });
-    const studio = name==='studio';
-    await page.goto(`http://127.0.0.1:${server.address().port}/${name}/?${studio?'model=washer&debug':'washer'}`);
-    await page.waitForFunction(studio=>{
+    await page.goto(`http://127.0.0.1:${server.address().port}/${name}/?${preview?'model=washer&debug':'washer'}`);
+    await page.waitForFunction(preview=>{
       if (!window.mountMs) return false;
-      if (!studio) return !!document.querySelector('output[data-valid=true]');
+      if (!preview) return !!document.querySelector('output[data-valid=true]');
       const e = JSON.parse(document.querySelector('main')?.dataset.engine||'null');
       return e?.can_export && JSON.parse(document.querySelector('section')?.dataset.frame||'null')?.revision===e.accepted;
-    },studio);
-    assert.equal(page.workers().length,Number(studio));
-    const timings = await page.evaluate(studio=>({
-      mountMs,streamMs,readyMs:studio?JSON.parse(document.querySelector('section').dataset.frame).submitted:mountMs
-    }),studio);
+    },preview);
+    assert.equal(page.workers().length,Number(preview));
+    assert(requests.includes(`${name}/${name}.js`) && requests.includes(`${name}/${name}_bg.wasm`));
+    if (preview) assert(requests.includes(`${name}/engine-worker.js`));
+    const timings = await page.evaluate(preview=>({
+      mountMs,streamMs,readyMs:preview?JSON.parse(document.querySelector('section').dataset.frame).submitted:mountMs
+    }),preview);
     samples.push({round,name,...timings});
     const row = {requests:requests.sort()};
-    if (studio) row.device = await diagnostics(page);
+    if (preview) row.device = await diagnostics(page);
     for (const field of ['bytes','gzip9']) row[field] = requests.reduce((n,k)=>n+assets[k][field],0);
     if (round) assert.deepEqual(row,routes[name]);
     else routes[name] = row;
@@ -67,24 +69,25 @@ function app(root) {
 }
 const [a,b] = process.argv.slice(2);
 assert(a && b,'Usage: node scripts/routes25.mjs M2_DIST NEW_DIST');
-const apps = [app(a),app(b)];
+// Keep the original route and asset keys for the frozen M2 control.
+const apps = [app(a,'studio'),app(b,'customizer')];
 const {browser,page} = await session({noGpu:true});
 await page.close();
 try {
   for (const {server} of apps) await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
   for (let r=0;r<(process.env.SMOKE==='1'?1:20);r++) {
-    for (const name of ['studio','forms']) for (const {measure} of r%2 ? apps.toReversed() : apps) {
+    for (const preview of [true,false]) for (const {measure} of r%2 ? apps.toReversed() : apps) {
       const p = await browser.newPage({viewport:{width:1280,height:800}});
       const errors = [];
       p.on('pageerror',e=>errors.push(String(e)));
       p.on('console',m=>{ if (m.type()==='error') errors.push(m.text()); });
       await p.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
-      await measure(p,name,r);
+      await measure(p,preview,r);
       assert.deepEqual(errors,[]);
       await p.close();
     }
   }
-  assert.deepEqual(apps[0].data.routes.studio.device,apps[1].data.routes.studio.device);
+  assert.deepEqual(apps[0].data.routes.studio.device,apps[1].data.routes.customizer.device);
   console.log(JSON.stringify({browser:browser.version(),m2:apps[0].data,'m2.5':apps[1].data},null,2));
 } finally {
   for (const {server} of apps) server.close();

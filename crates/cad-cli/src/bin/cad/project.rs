@@ -1,6 +1,8 @@
 use super::{Checked, error, output_dir};
+use cad_documents::project::Project;
+use cad_input::DESIGN_BYTES;
+use cad_project::{MAX_DOCUMENTS, PROJECT_BYTES};
 use clap::Subcommand;
-use generators::project::{DESIGN_BYTES, MAX_DOCUMENTS, PROJECT_BYTES, Project};
 use serde_json::json;
 use std::{
     fs::File,
@@ -75,7 +77,7 @@ fn execute(action: Action) -> Result<Project, String> {
             }
             let design = |i: usize| {
                 let buf = bytes(&files[i], DESIGN_BYTES)?;
-                generators::preflight(&buf, DESIGN_BYTES)
+                cad_input::preflight(&buf, DESIGN_BYTES)
                     .map_err(|d| format!("/documents/{i}/design{}: {}", d.path, d.code))?;
                 serde_json::from_slice(&buf)
                     .map_err(|_| format!("/documents/{i}/design: invalid design JSON"))
@@ -87,9 +89,7 @@ fn execute(action: Action) -> Result<Project, String> {
                     .map_err(|e| format!("/documents/{i}: {e}"))?;
             }
             p.active = p.documents[0].id.clone();
-            let data = serde_json::to_vec(&p).unwrap();
-            Project::parse(&data)?;
-            save(&out, "project.cadproject.json", &data)?;
+            save(&out, "project.cadproject.json", p.encode()?.as_bytes())?;
             Ok(p)
         }
     }

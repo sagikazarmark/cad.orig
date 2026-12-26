@@ -1,0 +1,326 @@
+//! Configuration UI and family-specific presentation. Layout drafts and
+//! history are independent of editable assembly and solid sessions.
+mod layout;
+mod library;
+mod save;
+use cad_runtime::ExportFormat;
+use cad_workspace::{Icon, assembly, files, focus, icon, projects::Desk, services::Intent, shell};
+use dioxus::prelude::*;
+use dioxus_parameters::ParameterForm;
+use dioxus_viewport::Hit;
+use generators::gridfinity::{Baseplate, Bin};
+use layout::{Custom, custom};
+use parameters::{Design, Diagnostic, Parameters, Spec};
+use serde_json::Value;
+
+#[derive(Clone, Copy, PartialEq)]
+pub struct Customizer {
+    creating: Signal<bool>,
+    missing: Signal<Option<String>>,
+    session: Signal<layout::Session>,
+}
+
+pub fn use_customizer() -> Customizer {
+    let missing = use_signal(|| {
+        cad_workspace::query()
+            .get("model")
+            .filter(|id| cad_documents::family(id).is_none())
+            .map(|id| id.chars().take(100).collect())
+    });
+    Customizer {
+        creating: use_signal(|| missing.peek().is_some()),
+        missing,
+        session: use_signal(Default::default),
+    }
+}
+
+impl Customizer {
+    pub fn reset(mut self) {
+        self.close_menu();
+        self.session.set(Default::default());
+    }
+
+    fn editor(self, desk: Desk) -> layout::Editor {
+        layout::Editor {
+            desk,
+            session: self.session,
+        }
+    }
+
+    pub fn close_menu(mut self) {
+        self.creating.set(false);
+        self.missing.set(None);
+    }
+
+    pub fn key(self, desk: Desk, event: KeyboardEvent) {
+        if event.is_composing() {
+            return;
+        }
+        let editor = self.editor(desk);
+        if event.key() == Key::Escape {
+            if *self.creating.peek() {
+                event.prevent_default();
+                self.close_menu();
+                focus::focus("create".into());
+            } else {
+                editor.cancel_layout();
+            }
+        } else if custom(&desk.design.peek().model).is_some()
+            && !desk.pending()
+            && event
+                .modifiers()
+                .intersects(Modifiers::CONTROL | Modifiers::META)
+            && event.key().to_string().eq_ignore_ascii_case("z")
+            && !cad_workspace::field_focused()
+        {
+            event.prevent_default();
+            editor.history(event.modifiers().contains(Modifiers::SHIFT));
+        }
+    }
+
+    pub fn pick(self, desk: Desk, hit: Option<Hit>) {
+        self.editor(desk).pick(hit);
+    }
+
+    pub fn label(self, desk: Desk) -> Option<fn(&cad_prepare::Part) -> Option<String>> {
+        (custom(&desk.design.read().model) == Some(Custom::Grid)).then_some(layout::grid_label)
+    }
+
+    pub fn preview(self, desk: Desk) -> Option<dioxus_viewport::Geometry> {
+        let editor = self.editor(desk);
+        let kind = custom(&desk.design.read().model);
+        desk.preview(kind.map(|kind| {
+            move |source: &Value, bodies: &mut [preview::Body]| match kind {
+                Custom::Rack => editor.highlight_rack(source, bodies),
+                Custom::Grid => editor.highlight_grid(source, bodies),
+            }
+        }))
+    }
+}
+
+#[component]
+pub fn Create(app: Customizer, project: bool) -> Element {
+    let mut creating = app.creating;
+    rsx! {
+        button{id:"create",class:"btn btn-sm btn-primary",
+            aria_expanded:"{creating}",onclick:move |_|{
+                if creating() {
+                    app.close_menu();
+                    focus::reveal("parameters".into());
+                } else {
+                    creating.set(true);
+                }
+            },
+            {icon(Icon::Plus)}
+            if project{"Add design"}else{"Create"}
+        }
+    }
+}
+
+#[component]
+pub fn Inputs(
+    app: Customizer,
+    desk: Desk,
+    ready: bool,
+    valid: bool,
+    project: bool,
+    external: Vec<Diagnostic>,
+) -> Element {
+    let editor = app.editor(desk);
+    let creating = app.creating;
+    let Desk {
+        revision_key,
+        design,
+        original,
+        mut message,
+        ..
+    } = desk;
+    let form_session = revision_key();
+    let current = design();
+    let assembling = current.model == "assembly";
+    let custom = custom(&current.model);
+    let rack = custom == Some(Custom::Rack);
+    let layout = cad_documents::supports_materialize(&current.model);
+    let spec = use_hook(cad_documents::catalog)
+        .into_iter()
+        .find(|s| s.id == current.model)
+        .unwrap();
+    let dimensions = match current.model.as_str() {
+        Bin::ID => parameters::decode::<Bin>(&current.parameters)
+            .ok()
+            .map(|b| b.dimensions()),
+        Baseplate::ID => parameters::decode::<Baseplate>(&current.parameters)
+            .ok()
+            .map(|p| p.dimensions()),
+        _ => None,
+    }
+    .filter(|_| valid);
+    let fork = move |fork: Design| {
+        desk.open(Intent::Fork(fork));
+    };
+    rsx! {
+            shell::Inputs {desk,before:rsx!{
+                if creating(){
+                    div { onmounted:move |_|focus::focus_then("component-search".into(), |_| {
+                        if let Some(panel) = focus::element("component-library") {
+                            panel.scroll_into_view();
+                        }
+                    }),
+                        library::Library {app,desk,project}
+                    }
+                }
+                },
+                if desk.application().editor(spec.id)==cad_workspace::services::Editor::Configure {
+                    save::ConfigurationSave {desk, mount:form_session, ready, project}
+                }
+                if assembling {
+                    if let Some(source)=original() {
+                        div {class:"mb-3 grid gap-1 text-xs",
+                            "Independent assembly. Return to the source design and keep this assembly in the tab."
+                            button {id:"source",class:"btn btn-sm",onclick:move |_|{
+                                if files::save(&source).is_err(){message.set("Could not save source".into());}
+                            },"Download source JSON"}
+                            button {id:"return-rack",class:"btn btn-sm",onclick:move |_|{
+                                if let Some(d)=original(){desk.open(Intent::Resume(d));}
+                            },if source.model==generators::subrack::Subrack::ID{"Return to subrack"}else{"Return to layout"}}
+                        }
+                    }
+                    for session in [form_session] {
+                        assembly::Inspector { key:"assembly-{session}",desk }
+                    }
+                } else if custom==Some(Custom::Grid) {
+                    layout::Grid{key:"grid-{form_session}",editor,ready,onfork:fork}
+                } else if rack {
+                    layout::Configurator {editor, ready, onfork:fork}
+                } else if desk.application().editor(spec.id)==cad_workspace::services::Editor::Configure {
+                    if let Some([x,y,z])=dimensions{
+                        p{class:"mb-3 text-xs font-semibold","{x} × {y} × {z} mm · fits A1 envelope"}
+                    }
+                    if layout {
+                        button{class:"btn btn-sm",disabled:!ready,onclick:move |_|{
+                            if let Ok(e)=cad_documents::materialize(&design()){fork(Design::new(&e.document));}
+                        },"Open as editable assembly"}
+                    }
+                    for mount in [form_session] {
+                        Configuration {key:"form-{mount}", desk, mount, spec:spec.clone(), value:current.clone(), external:external.clone()}
+                    }
+                }
+            }
+    }
+}
+
+// Scope the fallback to this opening, even when two documents use the same
+// model. Until its first preview arrives, restore the opened design.
+#[component]
+fn Configuration(
+    desk: Desk,
+    mount: usize,
+    spec: Spec,
+    value: Design,
+    external: Vec<Diagnostic>,
+) -> Element {
+    let initial = use_hook(|| value.clone());
+    let mut reset = use_signal(|| 0usize);
+    let generation = reset();
+    let current = move || mount == *desk.revision_key.peek() && generation == *reset.peek();
+    let accepted = desk.engine.accepted_job(&value).is_some();
+    let fallback = if accepted {
+        value.clone()
+    } else {
+        let last = desk.engine.manifest();
+        serde_json::from_value::<Design>(last["configuration"].clone())
+            .ok()
+            .filter(|d| d.model == value.model && d.model_version == value.model_version)
+            .unwrap_or(initial)
+    };
+    let restore = (!accepted && (fallback != value || desk.pending())).then(|| fallback.clone());
+    rsx! {
+        ParameterForm {
+            reset_id:generation, spec:spec.clone(), value,
+            onchange: move |next: Design| {
+                if !current(){return;}
+                let choice = discrete_edit(&desk.design.peek(), &next, &spec.schema);
+                desk.form_edit(next,choice,&fallback);
+            }, external,
+        }
+        if let Some(previous) = restore {
+            div {class:"restore-config",
+                button {id:"cancel-changes",class:"btn btn-sm w-full",onclick:move |_| {
+                    if !current() || desk.engine.accepted_job(&desk.design.peek()).is_some() {return;}
+                    desk.form_edit(previous.clone(), true,&previous);
+                    if !desk.pending() && *desk.design.peek() == previous {
+                        reset += 1;
+                        focus::reveal("parameters".into());
+                    }
+                }, "Cancel changes"}
+            }
+        }
+    }
+}
+
+#[component]
+pub fn Isolation(desk: Desk, ready: bool) -> Element {
+    let current = desk.design.read();
+    let rack = custom(&current.model) == Some(Custom::Rack);
+    let coupon = current.parameters["coupon"] == true;
+    let Desk {
+        mut selection,
+        mut hidden,
+        ..
+    } = desk;
+    rsx! {
+                        if ready && current.model == "washer" {
+                            if let (Some(od),Some(bore),Some(t))=(current.parameters["outside_diameter"].as_f64(),current.parameters["bore"].as_f64(),current.parameters["thickness"].as_f64()) {
+                                p {id:"nominal-fit",class:"text-xs tabular-nums",
+                                    "Design: {od} mm outside · {bore} mm bore · {t} mm thick · radial wall "{format!("{:.3} mm",(od-bore)/2.)}
+                                }
+                            }
+                        } else if ready && current.model == "enclosure" {
+                            if let Ok(p)=parameters::decode::<generators::enclosure::Enclosure>(&current.parameters) {
+                                p {id:"nominal-fit",class:"text-xs tabular-nums",
+                                    "Design {p.width} × {p.depth} × {p.height} mm · lid gap {p.clearance} mm per side"
+                                }
+                            }
+                        }
+                        if rack && !coupon && hidden.read().is_empty() {
+                            button {class:"btn btn-sm",disabled:!ready,onclick:move |_|{
+                                selection.set(None);
+                                hidden.set(vec!["front-rail".into(),"bearing".into(),"upper-band".into()]);
+                            },"Isolate bays"}
+                        }
+    }
+}
+
+#[component]
+pub fn ExportOptions(desk: Desk, ready: bool) -> Element {
+    let current = desk.design.read();
+    let rack = custom(&current.model) == Some(Custom::Rack);
+    let coupon = current.parameters["coupon"] == true;
+    let engine = desk.engine;
+    rsx! {
+            if rack && cad_documents::supports_materialize(&current.model) {
+                if coupon {
+                    button {id:"prototype",class:"btn btn-primary btn-sm h-auto py-2",disabled:!ready,
+                        onclick:move |_| engine.export(ExportFormat::Prototype,None),
+                        "Coupon ZIP · 3MF + STLs"
+                    }
+                } else {
+                    p {class:"text-xs text-warning-content bg-warning p-2 rounded-field","Field exceeds A1. Plate export is restricted on every printer. Choose Fit coupon for the bench plate."}
+                }
+            }
+    }
+}
+// Keep the full debounce for typing, slider motion and multi-field changes.
+fn discrete_edit(before: &Design, after: &Design, schema: &Value) -> bool {
+    let Some(fields) = after.parameters.as_object() else {
+        return false;
+    };
+    let mut changes = fields
+        .keys()
+        .filter(|k| before.parameters[*k] != after.parameters[*k]);
+    let Some(key) = changes.next() else {
+        return false;
+    };
+    let field = &schema["properties"][key];
+    changes.next().is_none() && (field["enum"].is_array() || field["type"] == "boolean")
+}

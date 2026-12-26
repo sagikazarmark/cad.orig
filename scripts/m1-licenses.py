@@ -5,9 +5,14 @@ from subprocess import check_output
 
 targets = {
     "F": "dioxus-parameters",
+    "P": "dioxus-prepare",
+    "A": "forms",
+    "D": "cad-documents",
     "V": "dioxus-viewport",
     "G": "generators",
-    "S": "studio",
+    "U": "customizer",
+    "E": "cad-studio",
+    "B": "cad-workspace",
     "W": "cad-worker",
     "C": "cad-cli",
 }
@@ -28,12 +33,12 @@ for key, package in targets.items():
             name = name.split(" (/")[0] + " (local)"
         packages[name, license_id or "undeclared"].add(key)
     # The forms app uses the catalog's schemas without its kernel feature.
-    if key == "V" and "generators" in names:
+    if key in "FPV" and {"generators", "cad-documents"} & names:
         raise SystemExit(f"{package} pulls in the model catalog")
-    if key == "F" and any(n.startswith("dioxus-viewport") for n in names):
+    if key in "FA" and any(n.startswith("dioxus-viewport") for n in names):
         raise SystemExit(f"{package} pulls in the viewport")
     kernel = names & {"cadrum", "cad-kit", "model"}
-    if (key in "FVGS" and kernel) or (key in "WC" and "cadrum" not in kernel):
+    if (key in "FPADVGUEB" and kernel) or (key in "WC" and "cadrum" not in kernel):
         raise SystemExit(f"unexpected kernel dependencies: {package} {kernel}")
 
 print("package\tdeclared license\tgraphs (incl build)")

@@ -39,8 +39,11 @@ const report = {};
 for (const name of assets) {
   const raw = readFileSync(`${control}/${name}_bg.wasm`);
   if (process.env.MAKE_VARIANT==='1') {
-    assert.equal(name,'studio/studio');
-    cpSync(`${control}/studio`,`${candidate}/studio`,{recursive:true});
+    // profiles25.py also uses this on the archived M2 Studio.
+    const app = name.split('/')[0];
+    assert(['customizer','cad-studio','studio'].includes(app));
+    assert.equal(name,`${app}/${app}`);
+    cpSync(`${control}/${app}`,`${candidate}/${app}`,{recursive:true});
     writeFileSync(`${candidate}/${name}_bg.wasm`,strip(raw));
   }
   const slim = readFileSync(`${candidate}/${name}_bg.wasm`);

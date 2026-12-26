@@ -34,7 +34,7 @@ try{
     'moz:firefoxOptions':{binary:process.env.FIREFOX,args:process.env.HEADED==='1'?[]:['-headless']}}}});
   url+='/'+session.sessionId;
   try{
-    await request('/url',{url:server.root+'/studio/?parts&debug&new'});
+    await request('/url',{url:server.root+'/cad-studio/?parts&debug&new'});
     await click('.inputs fieldset button');
     await click('#part-apply');
     await wait('#export:enabled');

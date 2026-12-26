@@ -41,7 +41,7 @@ const hold=()=>p.evaluate(()=>window.hold=true);
 const held=()=>p.waitForFunction(()=>!!window.release);
 const deliver=()=>p.evaluate(()=>window.release());
 try{
-  await p.goto(server.root+'/studio/?parts&debug&model=solid-part');await ready();
+  await p.goto(server.root+'/cad-studio/?parts&debug&model=solid-part');await ready();
   await p.locator('#import').setInputFiles(part);
   await p.locator('#row-f13').waitFor();await ready();
   const original=await engine();

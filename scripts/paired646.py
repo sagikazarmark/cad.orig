@@ -91,9 +91,14 @@ def verify_assets(directory, files, receipts, fixture=None):
         assert hashlib.sha256(path.read_bytes()).hexdigest()==sha, name
     assert len(paths)==len(set(paths)) and (not fixture or paths[-1].endswith("/"+fixture.name))
     assert [p+": OK" for p in paths]==receipts.splitlines()
-    prefix = "counted" if fixture else "dist"
-    expected = {p.relative_to(directory).as_posix() for part in ("cad","studio")
+    # Release timings exercise generators and placements. The counted
+    # retention runs both start in the opt-in solid editor.
+    prefix, app = ("counted","cad-studio") if fixture else ("dist","customizer")
+    expected = {p.relative_to(directory).as_posix() for part in ("cad",app)
                 for p in (directory/prefix/part).rglob("*") if p.is_file()}
+    for file in (f"{app}/{app}.js", f"{app}/{app}_bg.wasm", f"{app}/engine-worker.js",
+                 "cad/cad_worker.js", "cad/cad_worker_bg.wasm"):
+        assert f"{prefix}/{file}" in expected, file
     assert expected and set(paths[:len(paths)-int(bool(fixture))])==expected
 
 

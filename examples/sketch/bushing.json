@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "model": "solid-part",
+  "model_version": 2,
+  "parameters": {
+    "parameters": [
+      {"id":"radius","symbol":"radius","label":"Upper radius","expr":{"literal":{"value":7,"unit":"mm"}}},
+      {"id":"height","symbol":"height","label":"Overall height","expr":{"literal":{"value":20,"unit":"mm"}}},
+      {"id":"sweep","symbol":"sweep","label":"Sweep angle","expr":{"literal":{"value":360,"unit":"deg"}}}
+    ],
+    "history": [
+      {"id":"section","label":"Bushing section","suppressed":false,"op":{"sketch":{
+        "plane":"xz",
+        "points":[
+          {"id":"origin","u":0,"v":0},{"id":"north","u":0,"v":20},
+          {"id":"a","u":4,"v":0},{"id":"b","u":10,"v":0},{"id":"c","u":10,"v":5},
+          {"id":"d","u":7,"v":5},{"id":"e","u":7,"v":20},{"id":"f","u":4,"v":20}
+        ],
+        "lines":[
+          {"id":"spindle","start":"origin","end":"north","construction":true},
+          {"id":"ab","start":"a","end":"b","construction":false},
+          {"id":"bc","start":"b","end":"c","construction":false},
+          {"id":"cd","start":"c","end":"d","construction":false},
+          {"id":"de","start":"d","end":"e","construction":false},
+          {"id":"ef","start":"e","end":"f","construction":false},
+          {"id":"fa","start":"f","end":"a","construction":false}
+        ],
+        "circles":[],
+        "constraints":[
+          {"id":"pin_origin","rule":{"fixed":{"point":"origin"}}},
+          {"id":"pin_north","rule":{"fixed":{"point":"north"}}},
+          {"id":"pin_a","rule":{"fixed":{"point":"a"}}},
+          {"id":"pin_c","rule":{"fixed":{"point":"c"}}},
+          {"id":"base","rule":{"horizontal":{"line":"ab"}}},
+          {"id":"outside","rule":{"vertical":{"line":"bc"}}},
+          {"id":"shoulder","rule":{"horizontal":{"line":"cd"}}},
+          {"id":"shaft","rule":{"vertical":{"line":"de"}}},
+          {"id":"end","rule":{"horizontal":{"line":"ef"}}},
+          {"id":"inside","rule":{"vertical":{"line":"fa"}}},
+          {"id":"drive","rule":{"distance":{"start":"origin","end":"d","axis":"u","value":"radius"}}},
+          {"id":"rise","rule":{"distance":{"start":"a","end":"f","axis":"v","value":"height"}}}
+        ],
+        "profiles":[{"id":"wall","edges":["ab","bc","cd","de","ef","fa"]}]
+      }}},
+      {"id":"bushing","label":"Stepped bushing","suppressed":false,"op":{"revolve":{
+        "sketch":{"id":"section","role":"sketch"},"profile":"wall","axis":"spindle",
+        "angle":"sweep","direction":"positive"
+      }}}
+    ],
+    "root":{"id":"bushing","role":"solid"}
+  }
+}

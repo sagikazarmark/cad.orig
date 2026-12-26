@@ -74,7 +74,10 @@ def paired(reps):
     if reps:
         assert len(outputs)*2==len(reps)
         assert {k for k in by_label}=={"base","candidate"}
-        assert by_label["base"]["studio/studio_bg.wasm"]!=by_label["candidate"]["studio/studio_bg.wasm"]
+        def ui_wasm(payload):
+            app = "customizer" if "customizer/customizer_bg.wasm" in payload else "studio"
+            return payload[f"{app}/{app}_bg.wasm"]
+        assert ui_wasm(by_label["base"])!=ui_wasm(by_label["candidate"])
         if run["n"]==20:
             assert set(outputs)=={0,1,2}
             assert [(label,seed) for _,label,seed in sorted(starts)]==[

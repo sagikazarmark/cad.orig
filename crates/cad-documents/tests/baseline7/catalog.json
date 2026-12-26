@@ -1,0 +1,127 @@
+[
+  {
+    "id": "nuc-rackmount", "version": 1, "name": "NUC rackmount", "family": "Parts",
+    "defaults": {
+      "layout": "paired", "device": "nuc7", "right_device": "nuc8",
+      "side_clearance": 0.2, "end_clearance": 0.3, "foot_clearance": 0.4,
+      "ventilation": true, "hold_downs": true, "spacers": false, "show_devices": false,
+      "post_height": 28.0, "recess_diameter": 6.5, "recess_depth": 2.0
+    },
+    "presets": [
+      ["NUC7 left + NUC8 right", {}],
+      ["NUC8 left + NUC7 right", {"device": "nuc8", "right_device": "nuc7"}],
+      ["Dual NUC8 with spacers", {"device": "nuc8", "spacers": true}],
+      ["NUC7 left half", {"layout": "left"}],
+      ["NUC8 right half", {"layout": "right", "device": "nuc8"}],
+      ["NUC7 fit tray", {"layout": "tray"}],
+      ["NUC8 fit tray", {"layout": "tray", "device": "nuc8"}],
+      ["M3 recess coupon", {"layout": "coupon"}]
+    ]
+  },
+  {
+    "id": "enclosure", "version": 1, "name": "Electronics enclosure", "family": "Parts",
+    "defaults": {
+      "width": 96.0, "depth": 64.0, "height": 32.0, "wall": 2.4, "corner_radius": 7.0,
+      "clearance": 0.25, "lip_depth": 3.0, "boss_pattern": "four_corners",
+      "ventilation": true, "vent_count": 9, "vent_width": 3.0, "vent_length": 32.0,
+      "cutout": false, "cutout_width": 16.0, "cutout_height": 9.0, "cutout_offset": 0.0
+    },
+    "presets": [
+      ["Pocket", {
+        "width": 56.0, "depth": 38.0, "height": 20.0, "wall": 1.8, "corner_radius": 5.0,
+        "boss_pattern": "none", "ventilation": false, "vent_count": 5, "vent_length": 18.0
+      }],
+      ["Controller", {"boss_pattern": "diagonal", "cutout": true, "cutout_offset": -12.0}],
+      ["Instrument", {
+        "width": 156.0, "depth": 108.0, "height": 56.0, "wall": 3.0, "corner_radius": 10.0,
+        "vent_count": 18, "vent_length": 64.0, "cutout": true, "cutout_width": 44.0, "cutout_height": 20.0
+      }]
+    ]
+  },
+  {
+    "id": "nuc-gauge", "version": 1, "name": "NUC fit gauge", "family": "Parts",
+    "defaults": {"device": "nuc7", "clearance": 0.3},
+    "presets": [["NUC7", {}], ["NUC8", {"device": "nuc8"}]]
+  },
+  {
+    "id": "washer", "version": 1, "name": "Flat washer", "family": "Parts",
+    "defaults": {"outside_diameter": 12.0, "bore": 5.4, "thickness": 2.0},
+    "presets": []
+  },
+  {
+    "id": "solid-part", "version": 2, "name": "Solid part", "family": "Parts",
+    "defaults": {
+      "parameters": [{"id": "size", "symbol": "size", "label": "Side", "expr": {"literal": {"value": 10.0, "unit": "mm"}}}],
+      "history": [{"id": "block", "label": "Block", "suppressed": false, "op": {"box": {"width": "size", "depth": "size", "height": "size"}}}],
+      "root": {"id": "block", "role": "solid"}
+    },
+    "presets": []
+  },
+  {
+    "id": "modular-subrack", "version": 1, "name": "Modular subrack", "family": "Rack",
+    "defaults": {
+      "frame": "Reinforced3U", "coupon": false,
+      "fit": {"channel_dmm": 28, "nut_dmm": 59, "bore_dmm": 36, "provenance": "v0.2 nominal"},
+      "bays": [
+        {"id": "a", "label": "A", "slot": 0, "slots": 5, "device": "Standard20", "retention": "S"},
+        {"id": "b", "label": "B", "slot": 5, "slots": 6, "device": "Wide26", "retention": "S"}
+      ]
+    },
+    "presets": [
+      ["Swapped 4U", {"frame": "Printed4U", "bays": [
+        {"id": "b", "label": "B", "slot": 0, "slots": 6, "device": "Wide26", "retention": "S"},
+        {"id": "a", "label": "A", "slot": 6, "slots": 5, "device": "Standard20", "retention": "S"}
+      ]}],
+      ["Fit coupon", {"coupon": true}]
+    ]
+  },
+  {
+    "id": "assembly", "version": 2, "name": "Assembly (experimental)", "family": "Assembly",
+    "defaults": {
+      "definitions": [
+        {"id": "plate", "reference": false, "component": {
+          "format_version": 1, "model": "plate", "model_version": 1,
+          "parameters": {"width": 72.0, "depth": 30.0, "thickness": 4.0, "spacing": 48.0, "bore": 5.4}
+        }},
+        {"id": "spacer", "reference": false, "component": {
+          "format_version": 1, "model": "washer", "model_version": 1,
+          "parameters": {"outside_diameter": 12.0, "bore": 5.4, "thickness": 2.0}
+        }},
+        {"id": "clearance", "reference": true, "component": {
+          "format_version": 1, "model": "washer", "model_version": 1,
+          "parameters": {"outside_diameter": 18.0, "bore": 12.0, "thickness": 6.0}
+        }}
+      ],
+      "instances": [
+        {"id": "base", "definition": "plate", "name": "Mounting plate", "translation": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
+        {"id": "spacer-left", "definition": "spacer", "name": "Left spacer", "translation": [-24.0, 0.0, 4.0], "rotation": [0.0, 0.0, 0.0]},
+        {"id": "spacer-right", "definition": "spacer", "name": "Right spacer", "translation": [24.0, 0.0, 4.0], "rotation": [0.0, 0.0, 0.0]},
+        {"id": "keepout", "definition": "clearance", "name": "Clearance ring", "translation": [0.0, 0.0, 4.0], "rotation": [0.0, 0.0, 0.0]}
+      ]
+    },
+    "presets": []
+  },
+  {
+    "id": "gridfinity-bin", "version": 1, "name": "Gridfinity bin", "family": "Gridfinity",
+    "defaults": {"profile": "PS1", "width": 1, "depth": 1, "height": 3, "wall": 1.2, "floor": 2.25, "lip": true, "columns": 1, "rows": 1},
+    "presets": [["Single", {}], ["Double", {"width": 2}], ["Divided", {"columns": 2, "rows": 2}]]
+  },
+  {
+    "id": "gridfinity-baseplate", "version": 1, "name": "Gridfinity baseplate", "family": "Gridfinity",
+    "defaults": {"profile": "PS1", "width": 3, "depth": 2},
+    "presets": [["Single", {"width": 1, "depth": 1}], ["Drawer", {}]]
+  },
+  {
+    "id": "gridfinity-layout", "version": 1, "name": "Gridfinity layout", "family": "Gridfinity",
+    "defaults": {
+      "plate": {"profile": "PS1", "width": 3, "depth": 2},
+      "bins": [
+        {"id": "a", "x": 0, "y": 0, "turns": 0, "bin": {"profile": "PS1", "width": 2, "depth": 1, "height": 3, "wall": 1.2, "floor": 2.25, "lip": true, "columns": 1, "rows": 1}},
+        {"id": "b", "x": 2, "y": 0, "turns": 0, "bin": {"profile": "PS1", "width": 1, "depth": 2, "height": 3, "wall": 1.2, "floor": 2.25, "lip": true, "columns": 1, "rows": 1}},
+        {"id": "c", "x": 0, "y": 1, "turns": 0, "bin": {"profile": "PS1", "width": 1, "depth": 1, "height": 3, "wall": 1.2, "floor": 2.25, "lip": true, "columns": 1, "rows": 1}},
+        {"id": "d", "x": 1, "y": 1, "turns": 0, "bin": {"profile": "PS1", "width": 1, "depth": 1, "height": 3, "wall": 1.2, "floor": 2.25, "lip": true, "columns": 1, "rows": 1}}
+      ]
+    },
+    "presets": [["Six cells", {}], ["Empty", {"bins": []}]]
+  }
+]

@@ -54,7 +54,7 @@ try{
     }
   };
   const open=async route=>{
-    await request('/url',{url:server.root+'/studio/'+route});
+    await request('/url',{url:server.root+'/customizer/'+route});
     await until('Studio',()=>run(()=>!!document.querySelector('#projects')));
     await run(()=>document.querySelector('#projects').click());
     await until('project panel',()=>run(()=>!!document.querySelector('#library')));
@@ -81,7 +81,7 @@ try{
     try{
       if(process.env.PREPARE55){
         const {prepare}=await import('./cross55.mjs');
-        first=await prepare(run,route=>request('/url',{url:server.root+'/studio/'+route}),
+        first=await prepare(run,route=>request('/url',{url:server.root+'/customizer/'+route}),
           ()=>request('/window/rect',{width:390,height:844}),async name=>{
             await run(()=>document.querySelector('#copy-4').focus());
             const value={ArrowUp:'\uE013',ArrowRight:'\uE014'}[name];

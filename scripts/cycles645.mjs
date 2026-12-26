@@ -51,7 +51,7 @@ await p.exposeFunction('record',async row=>{
   fs.writeFileSync(out,JSON.stringify(report,null,2));
 });
 try{
-  await p.goto(server.root+'/studio/?parts&debug&model=solid-part');
+  await p.goto(server.root+'/cad-studio/?parts&debug&model=solid-part');
   await p.waitForFunction(()=>JSON.parse(document.querySelector('main')?.dataset.engine||'{}').can_export);
   if(fixture)await p.locator('#import').setInputFiles(fixture);
   const assembly=mode==='assembly';
@@ -62,7 +62,7 @@ try{
     report.adapter=await p.locator('.adapter').first().textContent();
   }
   await p.evaluate(async ({assembly,n})=>{
-    const api=await import('./studio.js');
+    const api=await import('./cad-studio.js');
     const el=s=>document.querySelector(s), raf=()=>new Promise(r=>requestAnimationFrame(r));
     const engine=()=>JSON.parse(el('main').dataset.engine);
     const frame=()=>JSON.parse(el('[data-frame]')?.dataset.frame||'{}');

@@ -27,6 +27,7 @@ async function recordPage(){
   if(tour&&p)pages.push(await p.evaluate(()=>window.tourEvents));
 }
 let p;
+const pageErrors=[];
 let narrow=false;
 const loc=s=>p.locator(s);
 const button=name=>p.getByRole('button',{name,exact:true}).and(loc('button:not(.part-row)'));
@@ -70,10 +71,10 @@ async function open(route=''){
   p=await context.newPage();
   if(narrow)await p.setViewportSize({width:390,height:844});
   p.on('dialog',d=>d.accept(d.defaultValue()));
-  p.on('pageerror',e=>console.error(e.message.slice(0,200)));
-  p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,200));});
+  p.on('pageerror',e=>{pageErrors.push(e.name);console.error(e.message.slice(0,200));});
+  p.on('console',m=>{if(m.type()==='error')pageErrors.push(m.text().slice(0,200));});
   p.setDefaultTimeout(7500);
-  await p.goto(server.root+'/studio/?parts&debug'+route);
+  await p.goto(server.root+'/cad-studio/?parts&debug'+route);
   await loc('#projects').waitFor({state:'attached'});
 }
 async function download(id,file){
@@ -341,9 +342,9 @@ async function snapshots(){
   assert.equal(fork.parts.length,2);
   assert(fork.parts[0].volume_mm3!==fork.parts[1].volume_mm3);
   await click(button('Attach'));
-  await choose('child-anchor','part:v1:datum.xy');
+  await choose('child-anchor','part:v2:datum.xy');
   const key=await loc('#parent-anchor').evaluate((el,id)=>[...el.options].find(o=>o.value.includes(`.tool/${id}/1/1:`))?.value,process.env.SLOTS?'f12':'f8');
-  assert(key);await choose('parent-anchor',key);
+  assert.match(key,/^part:v2:.*:[0-9a-f]{64}$/);await choose('parent-anchor',key);
   await click(button('Preview alignment'));await button('Confirm attachment').waitFor();
   assert(await loc('#export').isDisabled());
   await click(button('Confirm attachment'));
@@ -541,8 +542,19 @@ async function faults(){
   });
   await open('&new');await click(button('Box'));
   await fill('dim-height','5');await press('part-apply');
-  assert.equal((await engine()).revision,0);await press('part-cancel');
+  await loc('#reading-height [role=alert]').waitFor();
+  assert.equal(await loc('#dim-height').inputValue(),'5');
+  assert.equal(await loc('#dim-height').getAttribute('aria-invalid'),'true');
+  assert.equal((await engine()).revision,0);
+  assert.equal((await engine()).can_export,false);
+  assert.equal(await loc('#export:enabled').count(),0);
+  for(const key of ['revision','undo','redo'])
+    assert.equal(await loc('.inputs').getAttribute('data-'+key),'0');
+  await press('part-cancel');
   await make('Box',{width:'10mm',depth:'10mm',height:'10mm'});
+  assert(Math.abs((await engine()).manifest.parts[0].volume_mm3-1000)<.001);
+  for(const key of ['revision','undo','redo'])
+    assert.equal(await loc('.inputs').getAttribute('data-'+key),'0');
   await make('Translate',{x:'5mm'});
   await operation('Intersection');await choose('port-1','f1');await apply();
   assert(Math.abs((await engine()).manifest.parts[0].volume_mm3-500)<.001);
@@ -664,6 +676,7 @@ try{
   else if(mode==='faults')await faults();
   else throw Error(mode);
   if(tour){await recordPage();write('tour.json',pages);}
+  assert.deepEqual(pageErrors,[]);
   console.log(mode,browser.version(),'passed');
 }catch(e){
   console.error((await loc('body').innerText()).slice(0,1500));

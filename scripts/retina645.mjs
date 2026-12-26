@@ -22,7 +22,7 @@ try{
         postMessage(d,...rest){if(d.kind==='build')builds++;super.postMessage(d,...rest);}
       };
     },process.env.WEBGPU==='1');
-    await p.goto(server.root+'/studio/?parts&debug&model=solid-part');
+    await p.goto(server.root+'/cad-studio/?parts&debug&model=solid-part');
     const ready=()=>p.waitForFunction(()=>{
       const e=JSON.parse(document.querySelector('main')?.dataset.engine||'{}');
       return e.can_export&&JSON.parse(document.querySelector('[data-frame]')?.dataset.frame||'{}').revision===e.accepted;

@@ -20,7 +20,7 @@ async function restart(){
 const button=(page,name)=>page.getByRole('button',{name,exact:true});
 const status=(page,text='Saved locally')=>page.locator('#save-status').filter({hasText:text}).waitFor();
 async function open(page,route=''){
-  await page.goto(`${server.root}/studio/${route}`);
+  await page.goto(`${server.root}/customizer/${route}`);
   await page.click('#projects');
   await page.locator('#library').waitFor();
   if(!route)await status(page);
@@ -50,7 +50,7 @@ try{
     let first;
     for(const page of [start,null]){
       const current=page||await restart();
-      first=await prepare((fn,arg)=>current.evaluate(fn,arg),route=>current.goto(server.root+'/studio/'+route),
+      first=await prepare((fn,arg)=>current.evaluate(fn,arg),route=>current.goto(server.root+'/customizer/'+route),
         ()=>current.setViewportSize({width:390,height:844}),key=>current.press('#copy-4',key),
         async()=>{
           const [dl]=await Promise.all([current.waitForEvent('download'),current.click('#export-plate')]);

@@ -1,4 +1,4 @@
-// Loopback gzip-9 server and Chromium measurements; run after size25-assets.mjs.
+// Loopback gzip-9 measurements of the archived M2 apps from size25-assets.mjs.
 import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {readFileSync, writeFileSync} from 'node:fs';

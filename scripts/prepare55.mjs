@@ -43,7 +43,7 @@ async function start(route='',old=false){
     if(!file.startsWith(folder+'/')||!fs.existsSync(file))return r.fulfill({status:404});
     return r.fulfill({path:file,headers:{'Cache-Control':'no-store'}});
   });
-  await p.goto(server.root+'/studio/?debug'+route);
+  await p.goto(server.root+(old?'/studio/':'/customizer/')+'?debug'+route);
   await p.locator('#projects').waitFor();
 }
 async function enter(){
@@ -110,6 +110,12 @@ async function risk(){
   await click('Plate 1 · 5');
   await ack.check();await click('Lock');
   assert.ok(!await ack.isChecked());
+  await ack.check();await ack.press('Control+z');
+  await p.evaluate(()=>probe.settle());
+  assert.ok(!await ack.isChecked() && await button('Lock').isVisible(), 'Undo from acknowledgment');
+  await ack.check();await ack.press('Control+Shift+z');
+  await p.evaluate(()=>probe.settle());
+  assert.ok(!await ack.isChecked() && await button('Unlock').isVisible(), 'Redo from acknowledgment');
   await click('Undo');await ack.check();
   const gap=p.getByLabel('Gap',{exact:true});
   await gap.fill('4');await gap.press('Tab');
@@ -342,7 +348,7 @@ async function soak(){
     assert.notEqual(records[0].previous,records[0].body);
     await cdp.send('HeapProfiler.collectGarbage');
     const counters=await p.evaluate(async()=>{
-      const m=await import('/studio/studio.js'),f=probe.frames()[0];
+      const m=await import('/customizer/customizer.js'),f=probe.frames()[0];
       return {live:m.live_bytes(),blocks:m.live_count(),frames:probe.frames().length,
         uploads:f.total.geometry.uploads,worker:probe.engine().capacity,entries:f.entries,resident:f.residentBytes};
     });
@@ -398,7 +404,7 @@ async function endurance(){
     if(!control)assert.deepEqual(await poses(),initial);
     await cdp.send('HeapProfiler.collectGarbage');
     const memory=control?{}:await p.evaluate(async()=>{
-      const m=await import('/studio/studio.js'),f=probe.frames()[0];
+      const m=await import('/customizer/customizer.js'),f=probe.frames()[0];
       return {live:m.live_bytes(),blocks:m.live_count(),frames:probe.frames().length,
         uploads:f.total.geometry.uploads,worker:probe.engine().capacity,entries:f.entries,
         resident:f.residentBytes,requests:probe.traffic.length};
@@ -434,7 +440,7 @@ async function endurance(){
   // profile using the production transaction adapter without the Studio UI.
   const sizes=[];
   if(control){
-    const used=fs.readFileSync(dist+'/studio/studio.js','utf8').match(/['"]\.\/snippets\/([^'"]+\/store\.js)['"]/)[1];
+    const used=fs.readFileSync(dist+'/customizer/customizer.js','utf8').match(/['"]\.\/snippets\/([^'"]+\/store\.js)['"]/)[1];
     assert.ok(used);
     const lengths=JSON.parse(fs.readFileSync(process.env.LENGTHS));
     assert.equal(lengths.length,241);
@@ -443,7 +449,7 @@ async function endurance(){
       for(let i=1;i<12;i++)lengths.push(...repeat);
     }
     await p.evaluate(async({lengths,used,template})=>{
-      const {Library}=await import('/studio/snippets/'+used);
+      const {Library}=await import('/customizer/snippets/'+used);
       const db=new Library(indexedDB);
       let head;
       window.writeRows=async(start,end)=>{

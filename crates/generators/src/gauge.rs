@@ -45,6 +45,8 @@ impl Parameters for Gauge {
 }
 #[cfg(feature = "kernel")]
 impl cad_kit::Build for Gauge {
+    const MANUFACTURING: Option<cad_kit::ManufacturingPolicy> =
+        Some(cad_kit::Manufacturing::standalone);
     const PREVIEW: cad_kit::Quality = cad_kit::Quality::Manufacturing;
     fn build(&self) -> anyhow::Result<cad_kit::Assembly> {
         let device = match self.device {

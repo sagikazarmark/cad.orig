@@ -49,7 +49,7 @@ const checkBlocked=async()=>{
   for(const id of ['save','prepare','export','bundle'])assert(await p.isDisabled('#'+id),id);
 };
 try{
-  await p.goto(server.root+'/studio/?parts&debug&model=solid-part');await ready();
+  await p.goto(server.root+'/cad-studio/?parts&debug&model=solid-part');await ready();
   await p.setInputFiles('#import',part);await p.locator('#edit-component:enabled').waitFor();
   await p.click('[data-instance="item-1"]');await ready();
   await p.getByRole('button',{name:'Duplicate',exact:true}).click();

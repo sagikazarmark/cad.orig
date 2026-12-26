@@ -1,4 +1,4 @@
-// On-disk, synthetic, same-origin upgrade and rollback. Observe only via UI
+// On-disk, synthetic, same-origin restart and rollback. Observe only via UI
 // and downloaded backups. No profile contents are copied into the archive.
 import {serve,args} from './browser05.mjs';
 import {chromium} from 'playwright';
@@ -17,7 +17,10 @@ const ready=()=>p.locator('#export:enabled').waitFor();
 const click=id=>p.locator('#'+id).click();
 const volume=()=>p.evaluate(()=>JSON.parse(document.querySelector('main').dataset.engine).manifest.parts[0].volume_mm3);
 const rev=()=>p.locator('.inputs').getAttribute('data-revision');
-async function start(route,folder=dist){
+async function start(route,previous){
+  // Only the optional preserved M6.1 reader uses its historical entry point.
+  const folder=previous?resolve(previous):dist;
+  const app=previous?'studio':'cad-studio';
   await context?.close();
   context=await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROME,args,
     viewport:{width:1280,height:840}});
@@ -30,8 +33,8 @@ async function start(route,folder=dist){
     if(url.origin!==server.root||!file.startsWith(folder+'/')||!fs.existsSync(file))return r.abort();
     return r.fulfill({path:file,headers:{'Cache-Control':'no-store'}});
   });
-  await p.goto(server.root+'/studio/?debug'+route);
-  if(route.includes('&new'))return;
+  await p.goto(`${server.root}/${app}/?debug${route}`);
+  if(route.includes('&new')||previous)return;
   await saved();await ready();
 }
 async function backup(){
@@ -46,7 +49,7 @@ try{
   // Smoke the ordinary entry point on a separate tab with no diagnostics.
   const plain=await context.newPage();
   await plain.setViewportSize({width:390,height:844});
-  await plain.goto(server.root+'/studio/?parts&new');
+  await plain.goto(server.root+'/cad-studio/?parts&new');
   await plain.getByRole('button',{name:'Cylinder',exact:true}).click();
   await plain.locator('#part-apply').click();
   await plain.locator('#show-export').click();
@@ -62,6 +65,7 @@ try{
   assert.equal(await plain.locator('.inputs').getAttribute('data-command'),'');
   const [source]=await Promise.all([plain.waitForEvent('download'),plain.locator('#save').click()]);
   const design=JSON.parse(fs.readFileSync(await source.path()));
+  assert.equal(design.model_version,2);
   assert.equal(design.parameters.parameters[0].expr.literal.value,12);
   assert.equal(design.parameters.history.length,1);
   await plain.close();
@@ -93,10 +97,19 @@ try{
   await button('← Design').click();
   const original=await backup();
   assert.equal(original.project_version,2);
-  await start('',resolve(process.env.READER_DIST||dist));
-  await p.getByText(/Read-only preview/).waitFor();
-  assert.equal(await p.locator('#new-part').count(),0);
-  assert.deepEqual(await backup(),original);
+  assert.equal(original.documents[0].design.model_version,2);
+  await start('',process.env.READER_DIST);
+  if(process.env.READER_DIST){
+    // The preserved M6.1 reader only knows solid-part v1.
+    await ready();
+    if(!await p.locator('#library').count())await click('projects');
+    await p.getByText(/\/documents\/0\/design\/model_version: model\.version/).first().waitFor();
+    assert.equal(await p.locator('#backup:enabled').count(),0);
+  }else{
+    await p.getByText(/Read-only preview/).waitFor();
+    assert.equal(await p.locator('#new-part').count(),0);
+    assert.deepEqual(await backup(),original);
+  }
   await start('&parts');
   assert.deepEqual(await backup(),original);
   assert.equal(await rev(),'0');assert(await p.locator('#part-undo').isDisabled());
@@ -114,7 +127,7 @@ try{
   await click('part-cancel');await click('part-cancel');await ready();
   assert.deepEqual(await backup(),full);
   await start('&parts');assert.deepEqual(await backup(),full);
-  const result={processes:4,reader:process.env.READER_DIST?'previous':'current without flag',
+  const result={processes:4,reader:process.env.READER_DIST?'previous refused v2':'current without flag',
     noDebugDiameter:12,preservedPlan:true,ime:'52mm',volume:await volume(),documents:full.documents.length,overflow:'rejected, unchanged'};
   console.log(result);
   fs.writeFileSync(root+'/restart.json',JSON.stringify(result,null,2));

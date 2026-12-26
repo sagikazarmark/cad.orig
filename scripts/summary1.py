@@ -144,7 +144,7 @@ def summarize(runs):
 
 
 data = json.loads(Path(sys.argv[1]).read_text())
-print("# Studio browser benchmark")
+print("# Customizer browser benchmark" if "customizer/customizer_bg.wasm" in data["payload"] else "# Studio browser benchmark")
 print(f'\n{data["date"]} · `{data.get("commit", "source snapshot")}`'
       f'{" (dirty)" if data.get("dirty") else ""} · {data["host"][3]} · Node {data["node"]}')
 print(f'\nSettings: `{json.dumps(data["settings"])}`')

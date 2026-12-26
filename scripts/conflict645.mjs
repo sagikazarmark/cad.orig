@@ -14,7 +14,7 @@ const open=async(route='')=>{
   p.setDefaultTimeout(15000);
   p.on('dialog',d=>d.accept(d.defaultValue()));
   p.on('pageerror',e=>errors.push(String(e)));
-  await p.goto(server.root+'/studio/?parts&debug'+route);
+  await p.goto(server.root+'/cad-studio/?parts&debug'+route);
   await p.locator('#export:enabled').waitFor();
   return p;
 };

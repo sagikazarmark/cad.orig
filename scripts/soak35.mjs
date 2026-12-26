@@ -62,7 +62,7 @@ async function run(name) {
     await p.evaluate(()=>probe.settle());
     await cdp.send('HeapProfiler.collectGarbage');
     const mem=await p.evaluate(async ()=>{
-      const a=await import('/studio/studio.js');
+      const a=await import('/customizer/customizer.js');
       const e=probe.engine(), f=probe.frames()[0];
       const history=document.querySelector('[data-undo]').dataset;
       const source=e.manifest.configuration.parameters.definitions.reduce((n,d)=>n+(d.component.parameters.step?.length||0),0);
@@ -118,7 +118,7 @@ async function run(name) {
         if(next && !window.frozen && blocks.size<100000) blocks.set(next,[size,new Error()]);
       };
     });
-    await p.goto(server.root+'/studio/?model=assembly&debug');
+    await p.goto(server.root+'/customizer/?model=assembly&debug');
     await ready();
     await p.setInputFiles('#import',{name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(design))});
     let current=baseline=await ready();

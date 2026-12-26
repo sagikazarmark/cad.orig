@@ -20,7 +20,7 @@ node scripts/projects45.mjs smoke "$release"
 "$py" scripts/verify45.py "$RESULTS"
 if [ "$1" = full ]; then
     profile=${PROFILE_DIST:-$RESULTS/profile}
-    if [ -z "${PROFILE_DIST:-}" ]; then sh scripts/profile35.sh "$profile" "$release"; fi
+    if [ -z "${PROFILE_DIST:-}" ]; then sh scripts/profile35.sh "$profile" "$release" customizer; fi
     node scripts/projects45.mjs soak "$profile"
     node scripts/projects45.mjs baseline "$BASE_DIST"
     node scripts/projects45.mjs bench "$release"

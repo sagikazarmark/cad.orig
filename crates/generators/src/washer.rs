@@ -59,6 +59,8 @@ fn inclusive_radial_wall() {
 }
 #[cfg(feature = "kernel")]
 impl cad_kit::Build for Washer {
+    const MANUFACTURING: Option<cad_kit::ManufacturingPolicy> =
+        Some(cad_kit::Manufacturing::standalone);
     fn build(&self) -> anyhow::Result<cad_kit::Assembly> {
         let ring = cad_kit::features::ring(self.outside_diameter, self.bore, self.thickness)?;
         Ok(cad_kit::Assembly::single(cad_kit::Part::new(

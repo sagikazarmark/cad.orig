@@ -26,6 +26,19 @@ const click=name=>button(name).click();
 const status=text=>p.waitForFunction(t=>document.querySelector('#save-status')?.textContent.includes(t),text);
 const saved=()=>status('Saved locally');
 const ready=()=>p.waitForFunction(()=>probe.engine()?.can_export && probe.frames()[0]?.revision===probe.engine().revision);
+async function openAttached(){
+  const before=await p.evaluate(()=>probe.engine().revision);
+  const fixture='examples/attached.json';
+  await p.setInputFiles('#import',fixture);
+  // Opening clears the previous job until the replacement preview arrives.
+  await p.waitForFunction(previous=>{
+    const e=probe.engine();
+    return e?.can_export && e.accepted===previous+1 && e.revision===e.accepted &&
+      e.manifest?.configuration.parameters.instances[1].attachment &&
+      probe.frames()[0]?.revision===e.accepted;
+  },before);
+  assert.deepEqual(await p.evaluate(()=>probe.engine().manifest.configuration),read(fixture));
+}
 const open=async()=>{if(!await p.locator('#library').count())await p.click('#projects');};
 const close=async()=>{if(await p.locator('#library').count())await p.click('#close-projects');};
 const docs=()=>p.locator('[data-document]').evaluateAll(nodes=>nodes.map(n=>n.dataset.document));
@@ -53,8 +66,8 @@ async function page(route='?debug'){
   p.setDefaultTimeout(15000);
   p.on('dialog',d=>d.accept(d.type()==='prompt'?answers.shift():undefined));
   p.on('pageerror',e=>{errors.push(e.name);console.error(e.message.slice(0,200));});
-  p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,200));});
-  await p.goto(server.root+'/studio/'+route);
+  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200));});
+  await p.goto(server.root+(mode==='baseline' || (mode==='bench' && process.env.M45_CONTROL==='base') ? '/studio/' : '/customizer/')+route);
   await p.locator(mode==='baseline'?'#save':'#projects').waitFor();
   return p;
 }
@@ -252,7 +265,7 @@ async function failures(){
   // Opening the launcher while startup enumeration is pending must refresh
   // its list without cancelling restoration of the active project.
   await p.addInitScript(()=>{if(location.search.includes('holdList'))window.hold='readonly';});
-  await p.goto(server.root+'/studio/?debug&holdList');
+  await p.goto(server.root+'/customizer/?debug&holdList');
   await p.waitForFunction(()=>window.resume);
   await p.evaluate(()=>{window.hold=null;});
   await open();
@@ -282,9 +295,16 @@ async function failures(){
   await close();
   await p.selectOption('#channel_dmm','29');await p.click('#rack-apply');
   assert(await p.isDisabled('#export'));
+  const pending=await backup('pending');
+  assert.equal(pending.active,b);
+  assert.equal(pending.documents.find(d=>d.id===b).design.parameters.fit.channel_dmm,29);
+  assert(pending.documents[0].trashed);
+  await status('Saving');
+  assert.notDeepEqual(JSON.parse((await record(start.id)).body),pending);
   await p.evaluate(()=>{window.hold=null;window.resume();window.reply();});
   await saved();await ready();
   const after=await backup('late');
+  assert.deepEqual(after,pending);
   assert.equal(after.active,b);
   assert.equal(await p.inputValue('#channel_dmm'),'29');
   assert.equal(await p.evaluate(()=>probe.engine().manifest.configuration.parameters.fit.channel_dmm),29);
@@ -361,7 +381,7 @@ async function failures(){
       tx.oncomplete=()=>{db.close();resolve();};
     };
   }),start.id);
-  await p.goto(server.root+'/studio/?debug');
+  await p.goto(server.root+'/customizer/?debug');
   await p.getByText(/Invalid project JSON/).waitFor();
   assert.equal((await record(start.id)).body,'{');
   await p.locator('#library div').filter({hasText:/Open Winner/}).last().getByRole('button',{name:'Previous save'}).click();
@@ -374,8 +394,7 @@ async function failures(){
   same(await backup(),read('examples/rack.cadproject.json'));
   await launch('rejected','?model=assembly&debug');
   await ready();
-  await p.setInputFiles('#import','examples/attached.json');
-  await p.waitForFunction(()=>probe.engine().manifest.configuration.parameters.instances[1].attachment);
+  await openAttached();
   await create();await close();
   execFileSync(cad,['generate','examples/attached.json','--format','step','--out',`${root}/multi`]);
   await p.setInputFiles('#reference',`${root}/multi/assembly.step`);
@@ -410,8 +429,7 @@ async function failures(){
   assert.equal(await p.inputValue('input[name="/bore"]'),'5.8');
   await launch('motion','?model=assembly&debug');
   await ready();
-  await p.setInputFiles('#import','examples/attached.json');
-  await p.waitForFunction(()=>probe.engine().manifest.configuration.parameters.instances[1].attachment);
+  await openAttached();
   await create();
   const project=(await backup('motion-start')).id;
   await close();await p.click('#handles');await p.click('#snap');
@@ -421,10 +439,35 @@ async function failures(){
     await probe.settle();probe.traffic.length=0;return probe.frames()[0];
   });
   const box=await p.evaluate(hit,'tx');
+  // A change in the canvas rectangle cancels manipulation in the viewport.
+  // Record the transient layout too: after cancellation it can be identical
+  // to the initial layout, with export once again valid for the saved pose.
+  await p.evaluate(()=>{
+    probe.motion=[];
+    const snapshot=()=>{
+      const {x,y,width,height}=document.querySelector('canvas').getBoundingClientRect();
+      const sample={x,y,width,height,header:document.querySelector('header').offsetHeight,
+        trial:!!probe.trial(),exportDisabled:document.querySelector('#export').disabled};
+      const last=probe.motion.at(-1);
+      if(!last||Object.keys(sample).some(k=>last[k]!==sample[k]))probe.motion.push(sample);
+    };
+    probe.motionObserver=new MutationObserver(snapshot);
+    probe.motionObserver.observe(document.body,{subtree:true,attributes:true,childList:true});
+    snapshot();
+  });
   await p.mouse.move(box.x,box.y);await p.mouse.down();
   for(const [x,y] of pathFor(box,frame.bounds,{},0,false,false,10,20))await p.mouse.move(x,y);
   await p.evaluate(()=>probe.settle());
+  const motion=await p.evaluate(()=>{
+    probe.motionObserver.disconnect();
+    return {layout:probe.motion,captured:probe.owner?.hasPointerCapture(probe.trace?.id),
+      trial:probe.trial()?.dataset.trial,canExport:probe.engine().can_export};
+  });
+  console.log('Project drag',JSON.stringify(motion));
   assert(await p.isDisabled('#export'));
+  assert.equal(motion.trial,'true');
+  assert.equal(motion.captured,true);
+  assert.equal(motion.canExport,false);
   assert.deepEqual(await p.evaluate(()=>probe.traffic),[]);
   assert.deepEqual(await record(project),before);
   await p.mouse.up();await saved();await ready();
@@ -474,7 +517,7 @@ async function soak(){
     await p.evaluate(()=>probe.settle());
     await cdp.send('HeapProfiler.collectGarbage');
     const row=await p.evaluate(async()=>{
-      const m=await import('/studio/studio.js');
+      const m=await import('/customizer/customizer.js');
       return {live:m.live_bytes(),blocks:m.live_count(),undo:+document.querySelector('#rack').dataset.undo,
         frames:probe.frames().length,uploads:probe.frames()[0].total.geometry.uploads,worker:probe.engine().capacity};
     });
@@ -538,7 +581,7 @@ async function benchmark(baseline){
       await wait(()=>!el('#rack-apply').disabled);
       const start=performance.now();
       el('#rack-apply').click();
-      const painted=wait(()=>probe.engine().can_export && probe.frames()[0].revision===before+1);
+      const painted=wait(()=>probe.engine().can_export && probe.frames()[0]?.revision===before+1);
       if(!el('#save-status') || el('#save-status').textContent==='Session only')return {apply_ms:(await painted)-start};
       const [built,ack]=await Promise.all([painted,wait(()=>el('#save-status').textContent==='Saved locally'&&probe.engine().revision>before)]);
       return {apply_ms:built-start,ack_ms:ack-start};
@@ -591,7 +634,8 @@ async function benchmark(baseline){
         const mark=performance.now();
         el(`[data-document="${next}"]`).click();
         const changed=await wait(()=>el(`[data-document="${next}"]`).ariaPressed==='true');
-        const built=await wait(()=>probe.engine().can_export&&probe.frames()[0].revision===before+1);
+        // A newly mounted viewport exposes an empty data-frame until its first draw.
+        const built=await wait(()=>probe.engine().can_export&&probe.frames()[0]?.revision===before+1);
         await wait(saved);
         if(probe.traffic.splice(0).filter(t=>t.kind==='build'&&t.revision>=before).length!==2
           ||probe.engine().manifest.cache.solid_builds)throw Error('unexpected builds');

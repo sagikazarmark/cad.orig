@@ -6,18 +6,35 @@ on:
       - rust-toolchain.toml
       - crates/**/Cargo.toml
       - crates/cad-runtime/**
+      - crates/dioxus-parameters/**
+      - crates/dioxus-prepare/**
+      - crates/cad-prepare/**
+      - crates/forms/**
+      - crates/cad-documents/**
+      - crates/generators/**
       - crates/demo/**
       - crates/lab/**
-      - crates/studio/**
+      - crates/cad-workspace/**
+      - crates/cad-studio/**
+      - crates/customizer/**
       - scripts/check425.sh
       - scripts/summary425.py
       - scripts/graphs2.py
+      - scripts/graphs7.py
+      - scripts/forms1.mjs
+      - scripts/slices2.mjs
+      - scripts/placement2.mjs
       - scripts/css.py
       - scripts/browser05.mjs
       - scripts/test05.mjs
       - scripts/ui.sh
       - scripts/profile35.sh
       - web/app.css
+      - web/studio.css
+      - web/cad-studio.html
+      - web/customizer.html
+      - web/engine-worker.js
+      - web/forms.html
       - web/lab.html
       - package*.json
       - docs/m4.25/evidence/**
@@ -50,5 +67,9 @@ jobs:
       - run: npm ci
       - run: python3 scripts/css.py
       - run: just viewport-check
+      - run: python3 scripts/graphs7.py > /dev/null
+      - run: sh scripts/ui.sh customizer cad-studio forms
       - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: node scripts/forms1.mjs
+      - run: node scripts/slices2.mjs
       - run: just viewport-smoke

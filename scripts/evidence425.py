@@ -39,8 +39,11 @@ def motion_samples(directory):
 sizes = {"demo": size(next(demo.rglob("*.wasm")))}
 for build in ["base", "candidate"]:
     tree = stage / build
-    sizes[build] = {app: size(next((tree / "dist" / app).glob("*.wasm")))
-                    for app in ("studio", "cad")}
+    dist = tree / "dist"
+    # Attribute the enclosure and rack workloads to the measured UI only.
+    app = "customizer" if (dist / "customizer").is_dir() else "studio"
+    sizes[build] = {app: size(dist / app / f"{app}_bg.wasm"),
+                    "cad": size(dist / "cad/cad_worker_bg.wasm")}
     paired = tree / "out" / run
     for action in ["picks", "bench", "soak"]:
         directory = tree / "out/quick/soak" if action == "soak" else paired

@@ -1,8 +1,20 @@
-"""Stage the locked component sources at one stable Tailwind scan root."""
+"""Scan locked components and one UI in an invocation-specific directory."""
+import argparse
 import json
 from pathlib import Path
 import shutil
 import subprocess
+from tempfile import TemporaryDirectory
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("app", nargs="?", choices=["customizer", "cad-studio", "forms"])
+parser.add_argument("--out", type=Path)
+args = parser.parse_args()
+if args.out is None:
+    if args.app:
+        parser.error("Choose an independent --out directory for the application")
+    # The standalone studio-css command builds just the shared styles.
+    args.out = Path("target")
 
 metadata = json.loads(subprocess.check_output([
     "cargo", "metadata", "--locked", "--format-version", "1",
@@ -16,11 +28,29 @@ def source(name):
     return root / "src"
 
 
-scan = Path("target/css-components")
-if scan.exists():
-    shutil.rmtree(scan)
-shutil.copytree(source("dioxus-daisyui-components") / "components", scan / "daisy",
-                ignore=shutil.ignore_patterns("docs", "*.md", "*.json"))
-shutil.copytree(source("dioxus-viewport"), scan / "viewport")
-subprocess.run(["node_modules/.bin/tailwindcss", "-i", "web/app.css",
-                "-o", "target/app.css", "--minify"], check=True)
+target = Path("target")
+for directory in (target, args.out):
+    if directory.resolve() != directory.absolute():
+        raise SystemExit(f"Unexpected CSS directory link: {directory}")
+    directory.mkdir(parents=True, exist_ok=True)
+
+# Tailwind resolves @source relative to the generated stylesheet. Do not
+# share a scan tree or a pending output with a concurrent build.
+with TemporaryDirectory(dir=target, prefix="css-") as work, TemporaryDirectory(dir=args.out) as output:
+    scan = Path(work) / "components"
+    shutil.copytree(source("dioxus-daisyui-components") / "components", scan / "daisy",
+                    ignore=shutil.ignore_patterns("docs", "*.md", "*.json"))
+    shutil.copytree(source("dioxus-viewport"), scan / "viewport")
+    style = Path(work) / "entry.css"
+    sources = '@import "../../web/app.css";\n'
+    if args.app == "cad-studio":
+        sources += '@import "../../crates/cad-studio/src/drawing.css";\n'
+    sources += '@source "./components";\n'
+    if args.app:
+        sources += f'@source "../../crates/{args.app}/src";\n'
+    style.write_text(sources)
+    result = Path(output) / "app.css"
+    subprocess.run(["node_modules/.bin/tailwindcss", "-i", style,
+                    "-o", result, "--minify"], check=True)
+    # Replace the directory entry atomically, never write through a link.
+    result.replace(args.out / "app.css")

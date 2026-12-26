@@ -4,7 +4,7 @@ import {serve, session} from './browser05.mjs';
 
 const dir = process.env.RESULTS || 'out/forms1';
 await mkdir(dir, {recursive:true});
-const server = await serve();
+const server = await serve(process.env.DIST || 'dist');
 const {browser,page,errors} = await session({noGpu:true});
 const report = {browser: browser.version(), route:'/forms/', checks:[], errors};
 const check = name => report.checks.push(name);
@@ -54,7 +54,10 @@ try {
   await valid(true);
   await tempo.fill('221');
   await valid(false);
-  await page.locator('[data-finding="value.range"]').first().waitFor();
+  // Schemaform owns bounds in the current adapter (live.rs suppresses the
+  // duplicate value.range). Check the blocking finding against this field.
+  await page.locator('[data-path="/tempo"] [data-finding="maximum"][data-blocking=true]').first().waitFor();
+  assert.equal(await tempo.getAttribute('aria-invalid'),'true');
   await tempo.fill('181');
   await valid(true);
   await page.locator('[data-finding="tempo.fast"]').first().waitFor();

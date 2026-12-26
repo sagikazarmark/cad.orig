@@ -18,6 +18,73 @@ pub struct CadEngine {
     geometry: Signal<Option<Rc<Scene>>>,
 }
 
+/// One discrete, display-only submission. The scheduler checks the request
+/// number and scene identity before exposing an accepted revision.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Validation {
+    probe: CadEngine,
+    epoch: u32,
+    revision: u32,
+    deadline: u64,
+}
+
+impl Validation {
+    pub fn result(self, candidate: &Design) -> Option<Result<(), String>> {
+        let d = self.probe.driver.read();
+        let s = &d.scheduler;
+        if (s.epoch(), s.revision()) != (self.epoch, self.revision) {
+            return Some(Err("The geometry check was superseded.".into()));
+        }
+        if now() >= self.deadline {
+            return Some(Err("Geometry check timed out".into()));
+        }
+        // This scheduler's revisions identify proposals, not saved jobs.
+        // A retry starts a fresh validation worker when necessary.
+        if s.failure().is_some() {
+            let message = match &s.state {
+                State::Rejected(errors) => {
+                    let reason = errors
+                        .iter()
+                        .find(|e| !e.warning)
+                        .map_or("Build rejected", |e| e.message.as_str());
+                    format!("Modeling error: {reason}")
+                }
+                State::Failed(_, error) => {
+                    let reason = if error.starts_with("Worker failed:") {
+                        error.strip_suffix(RELOAD).unwrap_or(error).trim_end()
+                    } else {
+                        error.as_str()
+                    };
+                    reason.to_owned()
+                }
+                _ => "Invalid proposal. Check the parameters.".into(),
+            };
+            return Some(Err(message));
+        }
+        if !s.can_export() {
+            return None;
+        }
+        Some(
+            if d.display == Some(false)
+                && s.latest.as_ref().is_some_and(|i| i.design == *candidate)
+                && s.manifest()["configuration"] == json!(candidate)
+            {
+                Ok(())
+            } else {
+                Err("Geometry does not match the proposed edit.".into())
+            },
+        )
+    }
+
+    pub fn cancel(self) {
+        self.probe.update(|d| {
+            if (d.scheduler.epoch(), d.scheduler.revision()) == (self.epoch, self.revision) {
+                d.fail(FailureKind::Worker, "Geometry check cancelled".into());
+            }
+        });
+    }
+}
+
 /// Call once per component instance. The worker starts on the first valid
 /// `generate`. Dropping the component disconnects the worker and timers.
 pub fn use_cad_engine() -> CadEngine {
@@ -28,6 +95,28 @@ pub fn use_cad_engine() -> CadEngine {
 }
 
 impl CadEngine {
+    /// Dedicated validator. No typing debounce, retained export job or
+    /// shared slot with the optional draft/inspection previews.
+    pub fn validate_display(self, design: Design) -> Validation {
+        let start = now();
+        let deadline = start + TIMEOUT_MS;
+        self.update(|d| {
+            d.display = Some(false);
+            d.check_deadline = Some(deadline);
+            if d.scheduler.failed() {
+                d.scheduler.restart(start);
+            }
+            d.scheduler.commit(design, start);
+        });
+        let d = self.driver.peek();
+        Validation {
+            probe: self,
+            epoch: d.scheduler.epoch(),
+            revision: d.scheduler.revision(),
+            deadline,
+        }
+    }
+
     /// Dedicated, disposable Studio view. A display-only driver cannot
     /// subsequently issue export requests, even if its caller retains it.
     pub fn display(&self, design: Design, fine: bool) {
@@ -108,6 +197,30 @@ impl CadEngine {
 
     pub fn preview(&self) -> Option<Rc<Scene>> {
         self.geometry.read().clone()
+    }
+
+    /// Identifies accepted geometry across exports, including a failed
+    /// transfer. Reopening identical inputs still changes this identity.
+    pub fn accepted_job(&self, design: &Design) -> Option<(u32, u32)> {
+        let d = self.driver.read();
+        let s = &d.scheduler;
+        (d.display.is_none() && !s.draft && s.current() && s.latest.as_ref()?.design == *design)
+            .then(|| (s.epoch(), s.revision()))
+    }
+
+    /// A pending pick keeps the retained build while export is disabled.
+    /// The editor must also check its own draft generation and authority.
+    pub fn retained_build(&self, design: &Design, draft: bool) -> Option<Ticket> {
+        let d = self.driver.read();
+        let s = &d.scheduler;
+        if d.display.is_some() || s.draft != draft || s.latest.as_ref()?.design != *design {
+            return None;
+        }
+        s.build_ticket()
+    }
+
+    pub fn cancel_stock(&self) {
+        self.update(|d| d.scheduler.cancel_stock());
     }
 
     pub fn stock(&self) -> Option<Rc<str>> {
@@ -199,6 +312,7 @@ struct Metrics {
 #[derive(Default)]
 struct Driver {
     display: Option<bool>,
+    check_deadline: Option<u64>,
     stock: Option<(Ticket, Rc<str>)>,
     scheduler: Scheduler,
     worker: Option<Session>,
@@ -209,6 +323,7 @@ struct Driver {
 
 impl Driver {
     fn fail(&mut self, kind: FailureKind, message: String) {
+        self.check_deadline = None;
         self.scheduler.fault(self.scheduler.epoch(), kind, message);
         self.worker = None;
         self.timer = None;
@@ -217,6 +332,10 @@ impl Driver {
     fn drive(&mut self, handle: CadEngine) -> Result<(), JsValue> {
         self.timer = None;
         let time = now();
+        if self.check_deadline.is_some_and(|until| time >= until) {
+            self.fail(FailureKind::Timeout, "Geometry check timed out".into());
+            return Ok(());
+        }
         self.urls.retain(|url| url.expires > time);
         if let Some(command) = self.scheduler.poll(time) {
             if command.operation == Operation::Start {
@@ -244,10 +363,14 @@ impl Driver {
         if self.scheduler.failed() {
             self.worker = None;
         }
+        if self.scheduler.failure().is_some() || self.scheduler.can_export() {
+            self.check_deadline = None;
+        }
         let deadline = self
             .scheduler
             .wake_at()
             .into_iter()
+            .chain(self.check_deadline)
             .chain(self.urls.iter().map(|d| d.expires))
             .min();
         if let Some(due) = deadline {

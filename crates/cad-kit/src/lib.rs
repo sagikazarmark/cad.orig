@@ -27,6 +27,9 @@ impl std::fmt::Display for BuildFailure {
 impl std::error::Error for BuildFailure {}
 
 pub trait Build: Parameters {
+    /// Resolve only when measuring a completed job, after manifest enrichment.
+    /// Component builders have no independent manufacturing permission.
+    const MANUFACTURING: Option<ManufacturingPolicy> = None;
     /// Build from checked inputs. Use `Job::generate` for untrusted designs:
     /// it enforces both schema limits and semantic rules before calling this.
     fn build(&self) -> Result<Assembly>;
@@ -34,7 +37,49 @@ pub trait Build: Parameters {
     fn build_cached(&self, _cache: &mut BuildCache) -> Result<Assembly> {
         self.build()
     }
+    /// Only a compiled builder can approve a complete prototype. Never
+    /// infer eligibility from mutable manifest fields or a plan.
+    fn prototype_parts(&self) -> Option<&'static [&'static str]> {
+        None
+    }
     const PREVIEW: Quality = Quality::Preview;
+}
+
+pub type ManufacturingPolicy = fn(&Job) -> Result<Manufacturing>;
+
+/// Transient inputs in retained definition and occurrence order. Never read
+/// from a plan. The builder chooses the resolver before the job is issued.
+pub struct Manufacturing {
+    pub definitions: Vec<Definition>,
+    pub occurrences: Vec<Option<String>>,
+    pub approved_group: Option<&'static [&'static str]>,
+}
+
+pub enum Definition {
+    Reference,
+    Standalone,
+    Component { recipe: Value, restricted: bool },
+}
+
+impl Manufacturing {
+    pub fn standalone(job: &Job) -> Result<Self> {
+        let a = &job.assembly;
+        Ok(Self {
+            definitions: a
+                .parts
+                .iter()
+                .map(|p| {
+                    if p.reference {
+                        Definition::Reference
+                    } else {
+                        Definition::Standalone
+                    }
+                })
+                .collect(),
+            occurrences: vec![None; a.instances.len()],
+            approved_group: None,
+        })
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
@@ -94,6 +139,9 @@ pub struct Part {
 #[derive(Clone)]
 pub struct PartGeometry {
     pub solid: Solid,
+    /// Optional document digest for verified feature correspondence on
+    /// this exact part. Never identifies an occurrence or a mesh.
+    pub verified_source: Option<String>,
     key: Option<Arc<str>>,
 }
 
@@ -132,11 +180,19 @@ impl Part {
             color,
             print: Pose::default(),
             reference: false,
-            geometry: PartGeometry { solid, key: None },
+            geometry: PartGeometry {
+                solid,
+                key: None,
+                verified_source: None,
+            },
         }
     }
     pub fn into_solid(self) -> Solid {
         self.geometry.solid
+    }
+    pub fn with_verified_source(mut self, source: String) -> Self {
+        self.geometry.verified_source = Some(source);
+        self
     }
     pub fn print(mut self, pose: Pose) -> Self {
         self.print = pose;
@@ -231,14 +287,59 @@ impl Quality {
         json!({"quality":self,"linear_mm":t.deflection_linear,"angular_rad":t.deflection_angular})
     }
 }
-pub struct Job {
+/// Validated input and the exact geometry it produced. Both remain readable
+/// through `job.design` and `job.assembly` for the lifetime of the job.
+pub struct Retained {
     pub design: Design,
     pub assembly: Assembly,
+}
+
+/// Never let a replacement recipe or solid inherit another build's permissions.
+///
+/// ```compile_fail,E0596
+/// fn replace(job: &mut cad_kit::Job, recipe: serde_json::Value) {
+///     job.design.parameters["definitions"][0]["component"] = recipe;
+///     job.manifest["configuration"] = serde_json::json!(job.design);
+/// }
+/// ```
+/// ```compile_fail,E0596
+/// fn replace(job: &mut cad_kit::Job, mut part: cad_kit::Part) {
+///     part.id.clone_from(&job.assembly.parts[0].id);
+///     job.assembly.parts[0] = part;
+/// }
+/// ```
+/// ```compile_fail,E0596
+/// fn drop_occurrence(job: &mut cad_kit::Job) {
+///     job.assembly.instances.pop();
+/// }
+/// ```
+pub struct Job {
+    retained: Retained,
+    manufacturing: Option<ManufacturingPolicy>,
+    prototype_parts: Option<&'static [&'static str]>,
     pub manifest: Value,
     pub report_key: Option<&'static str>,
     pub scene: Scene,
 }
+impl std::ops::Deref for Job {
+    type Target = Retained;
+
+    fn deref(&self) -> &Self::Target {
+        &self.retained
+    }
+}
 impl Job {
+    pub fn manufacturing(&self) -> Result<Manufacturing> {
+        let resolve = self
+            .manufacturing
+            .ok_or_else(|| anyhow::anyhow!("No manufacturing policy"))?;
+        resolve(self)
+    }
+
+    pub fn prototype_parts(&self) -> Option<&'static [&'static str]> {
+        self.prototype_parts
+    }
+
     /// Caller supplies a monotonic millisecond clock (including on wasm).
     pub fn generate<T: Build>(
         design: &Design,
@@ -323,8 +424,12 @@ impl Job {
             let end = now();
             manifest["timings_ms"] = json!({"validation":validated-start,"solid":built-validated,"mesh":meshed-built,"packet":end-meshed,"total":end-start});
             Ok(Self {
-                design: design.clone(),
-                assembly,
+                manufacturing: T::MANUFACTURING,
+                prototype_parts: params.prototype_parts(),
+                retained: Retained {
+                    design: design.clone(),
+                    assembly,
+                },
                 manifest,
                 report_key: None,
                 scene,

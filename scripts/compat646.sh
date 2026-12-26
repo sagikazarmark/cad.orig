@@ -59,7 +59,7 @@ for mode in base candidate; do
         run legacy timeout 1200 env RESULTS="$PWD/out/legacy" PROFILE_DIST="$PWD/profile" NO_GPU=1 sh scripts/check35.sh smoke
         run native-check timeout 1200 cargo check --locked -p native
         cp "$parent/scripts/worker646.mjs" scripts/
-        run worker-packets timeout 600 node scripts/worker646.mjs "$stage/base/dist" dist "$log/worker-packets.jsonl"
+        run worker-packets timeout 600 env ARCHIVED_646=1 node scripts/worker646.mjs "$stage/base/dist" dist "$log/worker-packets.jsonl"
         for part in carrier ear rail; do
             run "editor-$part" timeout 360 env TOUR=1 node scripts/editor62.mjs "out/$part" rack "$part"
         done

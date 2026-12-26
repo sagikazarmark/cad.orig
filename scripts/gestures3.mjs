@@ -10,7 +10,7 @@ const out = process.env.RESULTS || `out/gestures3${smoke ? '-smoke' : ''}`;
 const fixture = 'examples/attached.json';
 const design = JSON.parse(await readFile(fixture));
 const single = process.env.SINGLE==='1';
-const route = '/studio/?model=assembly&debug'+(single?'':'&multi');
+const route = '/customizer/?model=assembly&debug'+(single?'':'&multi');
 const log = {date:new Date().toISOString(), route, fixture, smoke, args, cpu:os.cpus()[0].model,
   headed:process.env.HEADED === '1', noGpu:process.env.NO_GPU === '1',
   traffic:[], downloads:[], checks:[], gestures:[], drift:[], retained:[]};

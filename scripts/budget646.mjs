@@ -16,7 +16,7 @@ try {
       await page.setViewportSize({width:1600,height:1000});
       await page.addInitScript(()=>localStorage.setItem('studio.display.1',
         JSON.stringify([1.25,true,128,null,false,0,false])));
-      await page.goto(server.root+'/studio/?debug&model=washer'+(n===3?'&multi':''));
+      await page.goto(server.root+'/customizer/?debug&model=washer'+(n===3?'&multi':''));
       await page.waitForFunction(n=>{
         const engine=JSON.parse(document.querySelector('main')?.dataset.engine||'{}');
         const panels=[...document.querySelectorAll('[data-frame]')];

@@ -50,7 +50,7 @@ try{
       }
     };
   });
-  await p.goto(server.root+'/studio/?debug');
+  await p.goto(server.root+'/customizer/?debug');
   await ready('nuc-rackmount');
   log.device=await diagnostics(p);
   await shot('rack');

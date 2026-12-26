@@ -1,4 +1,5 @@
 use super::*;
+use crate::LayoutRecipe;
 use anyhow::Result;
 use cad_kit::{Assembly, Build, BuildCache, Part};
 use cadrum::{DVec3 as V, Edge, Solid};
@@ -49,6 +50,8 @@ fn checked(p: &impl Parameters) -> Result<()> {
     Ok(())
 }
 impl Build for Baseplate {
+    const MANUFACTURING: Option<cad_kit::ManufacturingPolicy> =
+        Some(cad_kit::Manufacturing::standalone);
     fn build(&self) -> Result<Assembly> {
         checked(self)?;
         let [w, d, h] = self.dimensions();
@@ -79,6 +82,8 @@ impl Build for Baseplate {
     }
 }
 impl Build for Bin {
+    const MANUFACTURING: Option<cad_kit::ManufacturingPolicy> =
+        Some(cad_kit::Manufacturing::standalone);
     fn build(&self) -> Result<Assembly> {
         checked(self)?;
         let [w, d, top] = self.dimensions();

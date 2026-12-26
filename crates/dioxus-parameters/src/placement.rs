@@ -98,10 +98,11 @@ fn Quantity(form: FormHandle<Placement>, path: Axis, label: String) -> Element {
 
 /// Key this component by occurrence and accepted revision. Clear the host's
 /// dirty flag when replacing the editor. No callback fires during mounting.
+/// Return false from `onapply` to retain the draft and its prior reset value.
 #[component]
 pub fn PlacementForm(
     value: Placement,
-    onapply: EventHandler<Placement>,
+    onapply: Callback<Placement, bool>,
     ondirty: EventHandler<bool>,
     #[props(default)] frame_only: bool,
 ) -> Element {
@@ -114,7 +115,9 @@ pub fn PlacementForm(
     let text = use_hook(|| Binding::<String>::from(name));
     let mut dirty = use_signal(|| false);
     let mut report = move |changed| {
-        if *dirty.peek() != changed {
+        // A second keystroke supersedes consent to discard an earlier
+        // draft, even when both inputs are dirty.
+        if changed || *dirty.peek() {
             dirty.set(changed);
             ondirty.call(changed);
         }
@@ -150,10 +153,13 @@ pub fn PlacementForm(
                 if let Some(snapshot) = apply.begin_submission().into_started() {
                     let mut next = snapshot.into_value();
                     next.name = next.name.trim().to_owned();
-                    apply.finish_submission_success();
-                    apply.reinitialize(next.clone());
-                    onapply.call(next);
-                    report(false);
+                    if onapply.call(next.clone()) {
+                        apply.finish_submission_success();
+                        apply.reinitialize(next);
+                        report(false);
+                    } else {
+                        apply.finish_submission();
+                    }
                 }
             },
             if !frame_only {InputField {
@@ -256,7 +262,7 @@ impl AttachmentChoice {
 
 /// The version and producer digest remain in the bound value.
 pub fn anchor_label(key: &str) -> &str {
-    key.strip_prefix("part:v1:")
+    key.strip_prefix("part:v2:")
         .and_then(|s| s.split(':').next())
         .unwrap_or(key)
 }
@@ -387,7 +393,7 @@ pub fn PlacementDemo() -> Element {
             h2 { class: "text-lg font-semibold", "Component placement" }
             PlacementForm {
                 value: value.clone(),
-                onapply: move |next| applied.set(next),
+                onapply: move |next| { applied.set(next); true },
                 ondirty: move |changed| dirty.set(changed),
             }
             div { class: "grid min-w-0 gap-1 rounded-box bg-base-200 p-3 text-sm",

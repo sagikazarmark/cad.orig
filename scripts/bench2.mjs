@@ -12,9 +12,9 @@ const smoke = process.env.SMOKE === '1';
 const n = smoke ? 1 : 20;
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-function payload(dist) {
+function payload(dist, app) {
   const files = {};
-  for (const dir of ['studio', 'cad']) {
+  for (const dir of [app, 'cad']) {
     for (const file of fs.readdirSync(`${dist}/${dir}`, {recursive:true}).sort()) {
       if (!/\.(css|js|html|wasm)$/.test(file)) continue;
       const path = `${dir}/${file}`;
@@ -58,7 +58,7 @@ function observe() {
       super.postMessage(d, ...args);
     }
   };
-  // Studio clicks a detached anchor, so a document listener cannot see it.
+  // The app clicks a detached anchor, so a document listener cannot see it.
   const click = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function() {
     if (this.download) b.anchor = performance.now();
@@ -304,7 +304,13 @@ async function* run(version, source, output) {
   const root = process.cwd();
   try {
     fs.cpSync(dist, `${scratch}/dist`, {recursive:true});
-    data.payload = payload(`${scratch}/dist`);
+    // The pinned M1/M2 controls and explicit pre-split workload trees retain
+    // their original URLs and file hashes. Measure only the UI under test.
+    const frozen = version === 'm1' || (version === 'm2' && command === 'pair');
+    const archived = source && command !== 'pair' && !fs.existsSync(`${dist}/customizer`) &&
+      fs.existsSync(`${dist}/studio/studio_bg.wasm`);
+    const app = frozen || archived ? 'studio' : 'customizer';
+    data.payload = payload(`${scratch}/dist`, app);
     if (version === 'm1') {
       assert.deepEqual(data.payload, read(`${root}/docs/m1/evidence/payload.json`));
     }
@@ -321,7 +327,7 @@ async function* run(version, source, output) {
           await p.addInitScript(observe);
           const cdp = await p.context().newCDPSession(p);
           const startup = async path => {
-            await p.goto(`${server.root}/studio/?model=nuc-gauge&debug`);
+            await p.goto(`${server.root}/${app}/?model=nuc-gauge&debug`);
             const s = await preview(p, path);
             assert.equal(s.configuration.model, 'nuc-gauge');
             s.adapter = await diagnostics(p);
@@ -380,7 +386,8 @@ function percentiles(values, target) {
 
 function summary(...runs) {
   assert(runs.length, 'Usage: node scripts/bench2.mjs summary M1.json [M2.json]');
-  const lines = ['# Studio release samples', '',
+  const current = runs.some(d => 'customizer/customizer_bg.wasm' in d.payload);
+  const lines = [current ? '# Customizer release samples' : '# Studio release samples', '',
     'Median / nearest-rank p95, milliseconds unless labelled. Targets apply to p95.'];
   const row = (...cells) => lines.push(`| ${cells.join(' | ')} |`);
   const table = (first, ...cols) => {
@@ -440,12 +447,13 @@ function summary(...runs) {
       `${changed.length} triangle-count changes; maximum absolute part-volume difference: ${Math.max(...deltas)} mm³.`);
   }
   const sizeColumns = names.flatMap(v => [`${v} bytes`, `${v} gzip-9`]);
-  const worker = f => f.startsWith('cad/') || f === 'studio/engine-worker.js';
+  const worker = f => f.startsWith('cad/') || f.endsWith('/engine-worker.js');
   const sizes = (payload, include) => {
     const files = Object.keys(payload).filter(include);
     return ['bytes','gzip9'].map(key => files.reduce((sum,f) => sum + payload[f][key], 0));
   };
-  lines.push('', 'The worker subtotal includes the bootstrap in `studio/`. UI JS includes snippets.',
+  const bootstrap = current ? 'the app directory' : '`studio/`';
+  lines.push('', `The worker subtotal includes the bootstrap in ${bootstrap}. UI JS includes snippets.`,
     'Embedded CSS stays in HTML and WASM. The all-JS row overlaps both subtotals.');
   table('Resource', ...sizeColumns, ...(runs.length === 2 ? ['Δ gzip-9'] : []));
   for (const [label, include] of [

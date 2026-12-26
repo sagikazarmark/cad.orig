@@ -6,8 +6,8 @@ release=$(realpath "${2:?matching M3 release directory}")
 mkdir -p out
 work=$(mktemp -d "$PWD/out/profile35.XXXXXXXX")
 git archive 973d7608325a55e2a2b87afb2b01a58aca849523 | tar -xf - -C "$work"
-cp scripts/profile35.sh "$work/scripts/"
-cp crates/studio/src/memory.rs "$work/crates/studio/src/"
+git show ec73ab67600ce0512d3857f13c5cbd013ab6f019:scripts/profile35.sh > "$work/scripts/profile35.sh"
+cp crates/cad-workspace/src/memory.rs "$work/crates/studio/src/"
 export CARGO_TARGET_DIR=$(realpath -m "${CARGO_TARGET_DIR:-target}")
 cd "$work"
 cat >>crates/studio/Cargo.toml <<'EOF'

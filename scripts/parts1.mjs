@@ -11,7 +11,7 @@ try{
   await p.addInitScript(()=>{
     for(const ev of ['click','change']) document.addEventListener(ev,()=>window.start=performance.now(),true);
   });
-  await p.goto(server.root+'/studio/?model=enclosure&multi&debug');
+  await p.goto(server.root+'/customizer/?model=enclosure&multi&debug');
   await p.waitForFunction(()=>document.querySelectorAll('section[data-frame]:not([data-frame=""])').length===3);
   log.device=await diagnostics(p);
   const before=await frames(p);

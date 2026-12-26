@@ -596,6 +596,8 @@ mod geometry {
     }
 
     impl Build for Rack {
+        const MANUFACTURING: Option<cad_kit::ManufacturingPolicy> =
+            Some(cad_kit::Manufacturing::standalone);
         fn build(&self) -> Result<Assembly> {
             self.build_cached(&mut BuildCache::default())
         }

@@ -5,7 +5,7 @@ edition = "2024"
 
 [features]
 web = ["dep:dioxus", "dep:wasm-bindgen", "dep:js-sys", "dep:web-sys"]
-native = ["dep:cad-kit", "dep:generators", "dep:model"]
+native = ["dep:cad-kit", "dep:cad-documents", "dep:model"]
 
 [dependencies]
 preview.workspace = true
@@ -22,10 +22,11 @@ web-sys = { version = "0.3", optional = true, features = [
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 cad-kit = { workspace = true, optional = true }
-generators = { workspace = true, features = ["kernel"], optional = true }
+cad-documents = { workspace = true, features = ["kernel"], optional = true }
 model = { path = "../model", optional = true }
 
 [dev-dependencies]
+cad-prepare.workspace = true
 bincode.workspace = true
 glam = "0.30"
 

@@ -1,8 +1,16 @@
 use super::{Checked, Design, PathBuf, Subcommand, error, json, load, project};
-use generators::solid_part::{Command, Document, Evaluation, Session};
+use cad_solid::{Command, Document, Evaluation, Session, Trace};
+
+#[path = "solid/preview.rs"]
+mod preview;
 
 #[derive(Subcommand)]
 pub(super) enum Action {
+    #[command(hide = true)]
+    CheckCandidate {
+        #[arg(long)]
+        evaluate: bool,
+    },
     Explain {
         file: PathBuf,
     },
@@ -25,16 +33,17 @@ pub(super) enum Action {
         source: Option<PathBuf>,
         #[arg(long)]
         out: PathBuf,
-        /// Also evaluate each accepted revision. Failures are saved as editable intent.
+        /// Report work and volume. Only non-profile edits can save failed builds as intent.
         #[arg(long)]
         evaluate: bool,
     },
 }
 fn open(path: PathBuf) -> Checked<Document> {
-    Document::open(&load(&path)?).map_err(|d| vec![d])
+    cad_documents::open_solid(&load(&path)?).map_err(|d| vec![d])
 }
 pub(super) fn run(action: Action) -> Checked<()> {
     let (source, path, out, single, evaluate) = match action {
+        Action::CheckCandidate { evaluate } => return preview::worker(evaluate),
         Action::Explain { file } => {
             let doc = open(file)?;
             let plan = doc.compile().map_err(|d| vec![d])?;
@@ -69,20 +78,47 @@ pub(super) fn run(action: Action) -> Checked<()> {
             evaluate,
         ),
     };
-    let bytes = project::bytes(&path, 1_048_576).map_err(|s| error("edit.read", s))?;
+    let bytes =
+        project::bytes(&path, cad_input::DESIGN_BYTES).map_err(|s| error("edit.read", s))?;
     let commands = Command::parse(&bytes, single).map_err(|d| vec![d])?;
     let mut session = Session::new(source).map_err(|d| vec![d])?;
-    let mut live = Evaluation::default();
+    let mut cached_volume = None;
     let mut rows = vec![];
     let mut failure = None;
     for (index, c) in commands.into_iter().enumerate() {
-        let change = session.apply(c).map_err(|mut d| {
+        let mut candidate = session.clone();
+        let change = candidate.apply(c).map_err(|mut d| {
             d.message = format!("Command {index}: {}", d.message);
             vec![d]
         })?;
+        // The evaluation row caches the previous successful volume by signature.
+        // The safety preview is always fresh, even on a hit or a history restore.
+        if change.geometry_changed || !change.plan.can_reuse_evaluation() {
+            cached_volume = None;
+        }
+        let mut report = cached_volume.map(|volume| (Trace::default(), Ok(volume)));
+        if session.document().has_profiles() || candidate.document().has_profiles() {
+            let checked = preview::check(candidate.document(), evaluate && report.is_none())
+                .map_err(|mut issues| {
+                    for d in &mut issues {
+                        d.message = format!("Command {index}: {}", d.message);
+                    }
+                    issues
+                })?;
+            if let Some((trace, volume)) = checked {
+                report = Some((trace, Ok(volume)));
+            }
+        } else if evaluate && report.is_none() {
+            report = Some(Evaluation::default().evaluate(candidate.document(), false));
+        }
+        session = candidate;
         let mut row = json!({"revision":change.revision,"affected":change.affected,"signature":change.plan.signature,"geometry_changed":change.geometry_changed});
-        if evaluate {
-            let (trace, result) = live.evaluate(session.document(), false);
+        if let Some((trace, result)) = report {
+            cached_volume = result
+                .as_ref()
+                .ok()
+                .copied()
+                .filter(|_| change.plan.selections.is_empty());
             row["work"] = json!(trace);
             failure = result.as_ref().err().cloned();
             row["build"] = json!(result);

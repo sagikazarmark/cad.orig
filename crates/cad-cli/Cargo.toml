@@ -6,8 +6,13 @@ default-run="cad-cli"
 
 [dependencies]
 parameters.workspace=true
-generators={workspace=true,features=["kernel"]}
+cad-input.workspace=true
+cad-project.workspace=true
+cad-prepare={workspace=true,features=["kernel"]}
+cad-documents={workspace=true,features=["kernel"]}
 cad-kit.workspace=true
+cad-solid={workspace=true,features=["kernel"]}
+cad-assembly={workspace=true,features=["kernel"]}
 model={path="../model"}
 cadrum="=0.9.3"
 serde_json.workspace=true

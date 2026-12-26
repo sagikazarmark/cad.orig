@@ -1,0 +1,211 @@
+//! Bind a Prepare opening to a retained job and one project document.
+use crate::projects::{Library, PlanTarget};
+use cad_prepare::{Part, Plan};
+use cad_runtime::{CadEngine, ExportFormat};
+use dioxus::prelude::*;
+use dioxus_prepare::{Actions, Availability, Source, Workspace};
+use parameters::Design;
+use std::rc::Rc;
+
+struct Launch {
+    id: u64,
+    job: (u32, u32),
+    target: PlanTarget,
+    label: Option<fn(&Part) -> Option<String>>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub struct Host {
+    active: Signal<Option<Launch>>,
+    generation: Signal<u64>,
+    library: Library,
+    engine: CadEngine,
+    design: Signal<Design>,
+}
+
+pub fn use_prepare(
+    generation: Signal<u64>,
+    library: Library,
+    engine: CadEngine,
+    design: Signal<Design>,
+) -> Host {
+    Host {
+        active: use_signal(|| None),
+        generation,
+        library,
+        engine,
+        design,
+    }
+}
+
+impl Host {
+    pub fn active(self) -> bool {
+        self.active.read().is_some()
+    }
+
+    pub fn open(mut self, label: Option<fn(&Part) -> Option<String>>) {
+        if self.active() || !self.engine.can_export() {
+            return;
+        }
+        let Some(job) = self.engine.accepted_job(&self.design.peek()) else {
+            return;
+        };
+        let target = self.library.manufacturing();
+        if !self.library.matches_plan(&target, &self.design.peek()) {
+            return;
+        }
+        // Supersede pending file reads, local opens and startup restore
+        // before any async measurement can complete.
+        self.generation += 1;
+        let id = *self.generation.peek();
+        self.active.set(Some(Launch {
+            id,
+            job,
+            target,
+            label,
+        }));
+        if self.engine.stock().is_none() {
+            self.engine.export(ExportFormat::Stock, None);
+        }
+    }
+
+    fn check(self, id: u64) -> Result<PlanTarget, String> {
+        let design = self.design.read();
+        self.active
+            .read()
+            .as_ref()
+            .filter(|launch| {
+                launch.id == id
+                    && *self.generation.read() == id
+                    && self.engine.accepted_job(&design) == Some(launch.job)
+                    && self.library.matches_plan(&launch.target, &design)
+            })
+            .map(|launch| launch.target.clone())
+            .ok_or_else(|| "Plan source changed".into())
+    }
+
+    fn close(mut self, id: u64) {
+        if self
+            .active
+            .peek()
+            .as_ref()
+            .is_none_or(|launch| launch.id != id)
+        {
+            return;
+        }
+        if self.check(id).is_ok() && self.engine.stock().is_none() {
+            self.engine.cancel_stock();
+        }
+        self.active.set(None);
+        crate::focus::focus(
+            if self.engine.can_export() {
+                "prepare"
+            } else {
+                "projects"
+            }
+            .into(),
+        );
+    }
+
+    fn update(
+        mut self,
+        id: u64,
+        change: impl FnOnce(&PlanTarget, Design) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let target = self.check(id)?;
+        change(&target, (self.design)())?;
+        // A first save promotes a standalone design. Accept exactly our
+        // own in-memory transition without remounting either workspace.
+        self.active.write().as_mut().unwrap().target = self.library.manufacturing();
+        Ok(())
+    }
+}
+
+#[component]
+pub fn Panel(host: Host, reserved_views: u32, budget_mib: u32) -> Element {
+    let active = host.active.read();
+    let Some(launch) = active.as_ref() else {
+        return rsx! {};
+    };
+    let id = launch.id;
+    let engine = host.engine;
+    let message = if host.check(id).is_err() {
+        "Plan source changed. Reopen Prepare.".to_owned()
+    } else if let Some(data) = engine.stock() {
+        return rsx! { Measured { key:"{id}", host, id, data, reserved_views, budget_mib } };
+    } else {
+        format!("Measuring manufacturing geometry · {}", engine.status())
+    };
+    rsx! {
+        div {class:"p-8",
+            button {class:"btn",onmounted:move |e|async move{let _=e.set_focus(true).await;},
+                onclick:move |_|host.close(id),"Back to Design"}
+            p { "{message}" }
+        }
+    }
+}
+
+#[component]
+fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib: u32) -> Element {
+    let source = use_hook(|| {
+        let target = host.check(id).ok()?;
+        let stock = serde_json::from_str(&data).ok()?;
+        let mut source =
+            Source::new(id, target.document, target.revision, stock, target.saved).ok()?;
+        if let Some(label) = host.active.peek().as_ref()?.label {
+            source = source.with_labels(label);
+        }
+        Some(Rc::new(source))
+    });
+    let engine = host.engine;
+    let library = host.library;
+    let actions = Actions {
+        preview: use_callback(move |()| host.check(id).ok().and_then(|_| engine.preview())),
+        save: use_callback(move |(plan, local)| {
+            host.update(id, |target, design| {
+                library.store_plan(target, design, plan, local)
+            })
+        }),
+        delete: use_callback(move |plan| {
+            host.update(id, |target, design| {
+                library.delete_plan(target, &design, &plan)
+            })
+        }),
+        backup: use_callback(move |()| {
+            if host.check(id).is_ok() && library.active() {
+                library.backup();
+            }
+        }),
+        export: use_callback(move |(plan, only): (Plan, Option<u32>)| {
+            let Ok(target) = host.check(id) else { return };
+            if engine.can_export()
+                && plan.document == target.document
+                && plan.revision == target.revision
+            {
+                let ext = if only.is_some() {
+                    ExportFormat::Plate
+                } else {
+                    ExportFormat::Plates
+                };
+                engine.export(ext, Some(serde_json::to_string(&(plan, only)).unwrap()));
+            }
+        }),
+        close: use_callback(move |()| host.close(id)),
+    };
+    let Some(source) = source else {
+        return rsx! {div{class:"p-8",
+            p{"Invalid manufacturing response. Reload the matching app and worker."}
+            button{class:"btn",onmounted:move |e|async move{let _=e.set_focus(true).await;},
+                onclick:move |_|host.close(id),"Back to Design"}
+        }};
+    };
+    let availability = if engine.can_export() {
+        Availability::Ready
+    } else if engine.failure().is_some() {
+        Availability::Failed(engine.status())
+    } else {
+        Availability::Busy(engine.status())
+    };
+    let project_status = library.plan_status();
+    rsx! { Workspace { source, actions, availability, project_status, reserved_views, budget_mib } }
+}

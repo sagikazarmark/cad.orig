@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 
 const dist = resolve(process.argv[2] || 'dist');
-const hashes = ['forms','studio'].map(name => {
+const hashes = ['forms','customizer'].map(name => {
   const html = readFileSync(`${dist}/${name}/index.html`, 'utf8');
   const script = html.match(/<script type="module">([^]*?)<\/script>/)[1];
   return `'sha256-${createHash('sha256').update(script).digest('base64')}'`;
@@ -64,7 +64,7 @@ for (const strict of [true,false]) {
     assert.equal(Number(await tempo.inputValue()),64);
     log.formsViolations = await p.evaluate(()=>window.violations);
     assert.deepEqual(log.formsViolations,[]);
-    await p.goto(server.root+'/studio/?model=assembly&debug');
+    await p.goto(server.root+'/customizer/?model=assembly&debug');
     const ready = revision => p.waitForFunction(prev=>{
       const e = JSON.parse(document.querySelector('main')?.dataset.engine || 'null');
       return e?.can_export && e.accepted>prev &&
@@ -131,8 +131,8 @@ for (const strict of [true,false]) {
     assert.equal(await download.failure(),null);
     assert.equal((await engine()).artifact.ms,0.375);
     log.durations = [start.encoding,(await engine()).artifact.ms];
-    log.studioViolations = await p.evaluate(()=>window.violations);
-    assert.deepEqual(log.studioViolations,[]);
+    log.customizerViolations = await p.evaluate(()=>window.violations);
+    assert.deepEqual(log.customizerViolations,[]);
     assert.deepEqual(errors,[]);
   } finally {
     await browser.close();

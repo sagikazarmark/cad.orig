@@ -166,9 +166,12 @@ for version in ["m2", "m2.5"]:
 
 print("\nCold route differences per matched round, M2 minus M2.5 in ms.")
 table("Route", "Pairs", "Ready sooner", "Streaming", "Form mounted", "Ready")
-for name in ["studio", "forms"]:
+candidate = "customizer" if "customizer" in routes["m2.5"]["routes"] else "studio"
+assert set(routes["m2"]["routes"]) == {"studio", "forms"}
+assert set(routes["m2.5"]["routes"]) == {candidate, "forms"}
+for original, name in [("studio", candidate), ("forms", "forms")]:
     pairs = [(a, b) for a, b in zip(routes["m2"]["samples"], routes["m2.5"]["samples"], strict=True)
-             if a["name"] == name]
+             if a["name"] == original]
     assert all(a["round"] == b["round"] and b["name"] == name for a, b in pairs)
     line(name, len(pairs), sum(a["readyMs"] > b["readyMs"] for a, b in pairs),
          *(stats(a[k] - b[k] for a, b in pairs) for k in ("streamMs", "mountMs", "readyMs")))

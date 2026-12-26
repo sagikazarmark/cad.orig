@@ -30,7 +30,7 @@ for n in 1 2 3 4 5 6; do
         cd "${!side}"
         export RESULTS="$dest/$n-$side"
         mkdir "$RESULTS"
-        find dist/{cad,studio} -type f -print0 | sort -z | xargs -0 sha256sum >"$RESULTS/assets"
+        find dist/{cad,customizer} -type f -print0 | sort -z | xargs -0 sha256sum >"$RESULTS/assets"
         run "$n-$side-picks" timeout 120 node scripts/pick425.mjs
         if [[ $stages = --stages ]]; then
             # Use existing debug fields from the accepted revision. Leave the
@@ -70,7 +70,7 @@ for n in 1 2 3 4 5 6; do
 done
 cd "$candidate"
 export DIST="$candidate/counted" CYCLES=1500
-find counted/{cad,studio} "$fixture" -type f -print0 | sort -z | xargs -0 sha256sum >"$dest/control-assets"
+find counted/{cad,cad-studio} "$fixture" -type f -print0 | sort -z | xargs -0 sha256sum >"$dest/control-assets"
 run preview timeout 3600 node scripts/cycles645.mjs "$dest/preview.json" preview
 run assembly timeout 3600 node scripts/cycles645.mjs "$dest/assembly.json" assembly "$fixture"
 sha256sum -c "$dest/control-assets" >"$dest/control-verified"

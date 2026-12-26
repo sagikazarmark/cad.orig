@@ -1,4 +1,5 @@
 use anyhow::{Context, Result, ensure};
+use cad_input::DESIGN_BYTES;
 use cad_kit::{Job, Quality, interference::Finding};
 use cadrum::Solid;
 use clap::{Args, Parser, Subcommand};
@@ -114,22 +115,21 @@ fn error(code: &str, message: impl Into<String>) -> Vec<Diagnostic> {
 }
 
 fn find(id: &str) -> Checked<Spec> {
-    generators::catalog()
+    cad_documents::catalog()
         .into_iter()
         .find(|s| s.id == id)
         .ok_or_else(|| error("unknown_model", format!("Unknown model: {id}")))
 }
 
 fn load(path: &Path) -> Checked<Design> {
-    let bytes = project::bytes(path, generators::project::DESIGN_BYTES)
-        .map_err(|e| error("read_config", e))?;
-    generators::preflight(&bytes, generators::project::DESIGN_BYTES).map_err(|d| vec![d])?;
+    let bytes = project::bytes(path, DESIGN_BYTES).map_err(|e| error("read_config", e))?;
+    cad_input::preflight(&bytes, DESIGN_BYTES).map_err(|d| vec![d])?;
     serde_json::from_slice::<Design>(&bytes)
         .map_err(|e| error("invalid_json", format!("{}: {e}", path.display())))
 }
 
 fn validate(design: &Design) -> Checked<Vec<Diagnostic>> {
-    let diagnostics = generators::validate(design);
+    let diagnostics = cad_documents::validate(design);
     if diagnostics.iter().any(|d| !d.warning) {
         Err(diagnostics)
     } else {
@@ -151,12 +151,12 @@ fn run(cli: Cli) -> Checked<()> {
         Command::Prepare(action) => prepare::run(action, cli.json)?,
         Command::Project(action) => project::run(action, cli.json)?,
         Command::List => {
-            let catalog = generators::catalog();
+            let catalog = cad_documents::catalog();
             if cli.json {
                 let models: Vec<_> = catalog.iter().map(|s| json!({
                     "id":s.id, "version":s.version, "name":s.name, "description":s.description,
-                    "family":generators::family(s.id),"materialize":generators::supports_materialize(s.id),
-                    "quantities":generators::supports_materialize(s.id)
+                    "family":cad_documents::family(s.id),"materialize":cad_documents::supports_materialize(s.id),
+                    "quantities":cad_documents::supports_materialize(s.id)
                 })).collect();
                 println!("{}", json!(models));
             } else {
@@ -226,7 +226,7 @@ fn run(cli: Cli) -> Checked<()> {
             }
             let out = output_dir(&out).map_err(|e| error("output_dir", format!("{e:#}")))?;
             let start = Instant::now();
-            let job = generators::generate(&design, 1, Quality::Manufacturing, || {
+            let job = cad_documents::generate(&design, 1, Quality::Manufacturing, || {
                 start.elapsed().as_secs_f64() * 1000.
             })?;
             let manifest =
@@ -238,11 +238,11 @@ fn run(cli: Cli) -> Checked<()> {
             }
         }
         Command::Materialize { file } => {
-            let layout = generators::materialize(&load(&file)?)?;
+            let layout = cad_documents::materialize(&load(&file)?)?;
             println!("{:#}", json!(Design::new(&layout.document)));
         }
         Command::Quantities { file } => {
-            let layout = generators::materialize(&load(&file)?)?;
+            let layout = cad_documents::materialize(&load(&file)?)?;
             if cli.json {
                 println!("{}", layout.report)
             } else {
@@ -267,7 +267,7 @@ fn run(cli: Cli) -> Checked<()> {
             let design = load(&file)?;
             let diagnostics = validate(&design)?;
             let start = Instant::now();
-            let job = generators::generate(&design, 1, Quality::Preview, || {
+            let job = cad_documents::generate(&design, 1, Quality::Preview, || {
                 start.elapsed().as_secs_f64() * 1000.
             })?;
             let report = job.interference();
@@ -453,7 +453,7 @@ mod tests {
         let cli = Cli::try_parse_from(["cad", "interference", "chain.json", "--json"]).unwrap();
         assert!(cli.json && matches!(cli.command, Command::Interference { .. }));
         let design = serde_json::from_str(include_str!("../../../../examples/chain.json")).unwrap();
-        let job = generators::generate(&design, 1, Quality::Preview, || 0.).unwrap();
+        let job = cad_documents::generate(&design, 1, Quality::Preview, || 0.).unwrap();
         let report = json!(job.interference());
         assert_eq!(report["instances"][1]["id"], "lower");
         assert_eq!(report["instances"][2]["id"], "upper");
@@ -469,7 +469,7 @@ mod tests {
         let mut design: Design =
             serde_json::from_str(include_str!("../../../../examples/attached.json")).unwrap();
         design.parameters["instances"][2]["attachment"]["parent_anchor"] = json!("left_hole");
-        let job = generators::generate(&design, 1, Quality::Preview, || 0.).unwrap();
+        let job = cad_documents::generate(&design, 1, Quality::Preview, || 0.).unwrap();
         let report = job.interference();
         assert_eq!(report.candidates, 4);
         assert!(report.instances[3].reference);

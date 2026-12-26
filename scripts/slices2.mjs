@@ -5,7 +5,7 @@ import {placement} from './placement2.mjs';
 
 const dir=process.env.RESULTS||'out/slices2';
 await mkdir(dir,{recursive:true});
-const server=await serve(), {browser,page,errors}=await session({noGpu:true});
+const server=await serve(process.env.DIST), {browser,page,errors}=await session({noGpu:true});
 const report={browser:browser.version(),errors};
 try {
   await page.goto(server.root+'/forms/?washer');

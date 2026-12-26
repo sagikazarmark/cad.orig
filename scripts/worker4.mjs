@@ -12,7 +12,7 @@ try {
   }));
   await page.goto(server.root+'/worker-test');
   const result=await page.evaluate(async ({source,fork})=>{
-    const worker=new Worker('/studio/engine-worker.js',{type:'module'});
+    const worker=new Worker('/customizer/engine-worker.js',{type:'module'});
     let revision=0,request=0;
     function send(kind,fields={}){
       if(kind==='build')revision++;

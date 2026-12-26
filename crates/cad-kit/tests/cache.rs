@@ -65,6 +65,20 @@ fn probe(solid: &Solid, height: f64, pose: Pose) {
 }
 
 #[test]
+fn builders_without_a_manufacturing_policy_cannot_grant_one_through_metadata() {
+    let mut job = generate(
+        &mut BuildCache::default(),
+        &Design::new(&Collar::default()),
+        1,
+        Quality::Preview,
+    );
+    assert!(job.manufacturing().is_err());
+    job.manifest["prototype_parts"] = serde_json::json!(["ring"]);
+    assert!(job.manufacturing().is_err());
+    assert!(job.export("prototype", None).is_err());
+}
+
+#[test]
 fn return_to_a_and_move_without_rebuilding() {
     let mut cache = BuildCache::default();
     let a = Design::new(&Collar::default());

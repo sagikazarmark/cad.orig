@@ -98,7 +98,7 @@ try {
     };
   });
   await p.setViewportSize({width:1500,height:960});
-  await p.goto(server.root+'/studio/?model=assembly&multi&debug');
+  await p.goto(server.root+'/customizer/?model=assembly&multi&debug');
   await ready();
   log.device=await diagnostics(p);
   // Change position before reloading v1, ensuring migration replaces a live edit.

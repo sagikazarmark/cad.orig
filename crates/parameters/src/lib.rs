@@ -72,11 +72,14 @@ impl Design {
 }
 
 /// Keep arbitrary-precision form and file spellings out of comparisons with
-/// the binary64 worker. Integer tokens stay intact for typed validation.
+/// the binary64 worker. Keep integers intact except `-0`, which the native
+/// JSON reader decodes as a float, including in signed integer fields.
 pub fn normalize_numbers(value: &mut Value) {
     match value {
-        Value::Number(n) if n.is_f64() => {
-            if let Some(v) = n.as_f64() {
+        Value::Number(n) => {
+            if let Some(v) = n.as_f64()
+                && (n.is_f64() || (v == 0.0 && v.is_sign_negative()))
+            {
                 *value = Value::from(v);
             }
         }

@@ -1,0 +1,11 @@
+[package]
+name="cad-project"
+version="0.1.0"
+edition="2024"
+
+[dependencies]
+cad-input.workspace=true
+cad-prepare.workspace=true
+parameters.workspace=true
+serde.workspace=true
+serde_json={workspace=true,features=["float_roundtrip"]}

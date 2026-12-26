@@ -1,0 +1,22 @@
+[package]
+name="cad-studio"
+version="0.1.0"
+edition="2024"
+
+[features]
+profile-memory=["cad-workspace/profile-memory"]
+profile-stacks=["profile-memory","cad-workspace/profile-stacks"]
+
+[dependencies]
+cad-solid.workspace=true
+dioxus-viewport={workspace=true,features=["webgpu","webgl"]}
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+cad-workspace={path="../cad-workspace"}
+parameters.workspace=true
+cad-documents.workspace=true
+dioxus={workspace=true,features=["web","mounted"]}
+cad-runtime={path="../cad-runtime",features=["web"]}
+serde_json.workspace=true
+wasm-bindgen.workspace=true
+web-sys={version="0.3",features=["HtmlElement","HtmlDialogElement","DomRect"]}

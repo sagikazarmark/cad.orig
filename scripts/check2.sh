@@ -4,8 +4,8 @@ set -eu
 unset RESULTS
 sh scripts/check1.sh
 python3 scripts/graphs2.py >out/graphs.json
-cargo test --locked --release -p generators -p parameters -p cad-runtime -p dioxus-parameters
-cargo clippy --locked --release -p generators -p parameters -p cad-runtime \
+cargo test --locked --release -p generators -p cad-documents -p parameters -p cad-runtime -p dioxus-parameters -p forms
+cargo clippy --locked --release -p generators -p cad-documents -p forms -p parameters -p cad-runtime \
     -p dioxus-parameters --all-targets -- -D warnings
 node scripts/slices2.mjs
 node scripts/parts1.mjs

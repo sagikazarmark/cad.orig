@@ -8,9 +8,9 @@ three versions together.
 |---|---|---|
 | `preview` | `dioxus-viewport-core` | One scene type across consumers. `wire` preserves the internal worker protocol and `stl` enables binary STL. Only decode wire payloads from trusted peers. |
 | `view_wgpu` | `dioxus-viewport-wgpu` | Direct rendering in the native experiment and demo B. |
-| `dioxus_viewport` | `dioxus-viewport` | Studio uses WebGPU with WebGL2 fallback. Lab can build either backend separately or both together. |
+| `dioxus_viewport` | `dioxus-viewport` | Both apps use WebGPU with WebGL2 fallback. Lab can build either backend separately or both together. |
 
-Studio and the allocator build optimize the core at level 3 for scene
+Both apps and their allocator builds optimize the core at level 3 for scene
 decoding and picking. Tailwind scans the locked component sources staged
 by `scripts/css.py`. CAD owns the [geometry and compatibility tests](../crates/cad-runtime/tests/geometry.rs).
 `cargo test` runs `cad-runtime` by default. `cargo run --release -p cad-runtime
@@ -173,10 +173,10 @@ uses synthetic geometry and needs no CAD worker, private STL or Docker.
 run=$(mktemp -d)
 just viewport-check
 just studio-contract
-sh scripts/ui.sh studio auto webgl webgpu
+sh scripts/ui.sh customizer cad-studio auto webgl webgpu
 sh scripts/worker.sh
 ACTION=clippy sh scripts/worker.sh
-scripts/verified.sh cargo test --locked --release -p cad-runtime -p cad-kit -p generators -p cad-cli --features generators/kernel
+scripts/verified.sh cargo test --locked --release -p cad-runtime -p cad-kit -p generators -p cad-documents -p cad-cli --features cad-documents/kernel
 scripts/verified.sh cargo check --locked -p native
 SOFTWARE=1 RESULTS="$run/lab" node scripts/test05.mjs
 SOFTWARE=1 node scripts/recovery05.mjs
@@ -190,7 +190,7 @@ with `HEADED=1`, `SOFTWARE` unset and the Vulkan flags from
 
 For Linux Firefox and WebKit, set `FIREFOX` to stock Firefox, `GECKODRIVER`
 to its WebDriver and `WEBKIT` to Playwright WebKit's `pw_run.sh`. Use the
-release Studio and worker with an isolated X display:
+release Customizer and worker with an isolated X display:
 
 ```sh
 RESULTS="$run/compat" M3=1 xvfb-run -a -s '-screen 0 1600x1100x24' node scripts/compat1.mjs
@@ -198,7 +198,7 @@ RESULTS="$run/compat" M3=1 xvfb-run -a -s '-screen 0 1600x1100x24' node scripts/
 
 ### Comparing releases
 
-For a comparison, build `dist/studio` and `dist/cad` in both checkouts
+For a comparison, build `dist/customizer`, `dist/cad-studio` and `dist/cad` in both checkouts
 using their own locked dependencies. Set `base` and `candidate` to their
 absolute paths. Run timings sequentially on an idle machine. Record the
 adapter reported by Chromium and use the same driver for both builds.
@@ -208,7 +208,7 @@ TOUR=1 node scripts/editor62.mjs "$run/rail" rack rail
 fixture="$run/rail/shared.json"
 mkdir "$run/logs"
 node scripts/worker646.mjs "$base/dist" "$candidate/dist" "$run/logs/worker-packets.jsonl"
-(cd "$candidate" && sh scripts/profile35.sh counted dist)
+(cd "$candidate" && sh scripts/profile35.sh counted dist cad-studio)
 bash scripts/hosts646.sh "$base" "$candidate" "$run/pairs" "$fixture" --stages
 python3 -B scripts/paired646.py "$run/pairs" "$base" "$candidate" "$fixture"
 python3 -B scripts/motion646.py "$run/pairs"
@@ -226,7 +226,7 @@ repeat the cycle collector against the original build:
 ```sh
 sh scripts/crossover425.sh "$run"
 python3 -B scripts/crossover646.py "$run"
-(cd "$base" && sh scripts/profile35.sh counted dist)
+(cd "$base" && sh scripts/profile35.sh counted dist cad-studio)
 mkdir "$run/control"
 CYCLES=1500 DIST="$base/counted" node scripts/cycles645.mjs "$run/control/assembly.json" assembly "$fixture"
 CYCLES=1500 DIST="$base/counted" node scripts/cycles645.mjs "$run/control/preview.json" preview

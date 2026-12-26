@@ -2,11 +2,11 @@
 set -eu
 wasm=${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/release
 build_app() {
-  # Scope size optimization to these two application builds. Leave lab,
+  # Scope size optimization to the application builds. Leave lab,
   # worker SDK (including its legacy EH sysroot) and native CLI independent.
   # Speed matters for packet decode and building the picking index.
   set --
-  if [ "$build" = studio ]; then
+  if [ "$build" != forms ]; then
     set -- --config profile.release.package.dioxus-viewport-core.opt-level=3 \
       --config profile.release.package.bvh.opt-level=3 \
       --config profile.release.package.glam.opt-level=3
@@ -16,19 +16,17 @@ build_app() {
   mkdir -p "$dir"
   set -- --remove-name-section
   if [ "${WASM_NAMES:-0}" = 1 ]; then set --; fi
-  wasm-bindgen --target web "$@" --out-dir "$dir" "$wasm/$build.wasm"
+  wasm-bindgen --target web "$@" --out-name "$build" --out-dir "$dir" "$wasm/$build.wasm"
 }
 for build in "$@"; do
   dir=dist/$build
   case $build in
-    studio|forms)
-      if [ -z "${css_built:-}" ]; then python3 scripts/css.py; css_built=1; fi
+    customizer|cad-studio|forms)
       pkg=$build
-      if [ "$build" = forms ]; then pkg=dioxus-parameters; fi
       build_app
+      python3 scripts/css.py "$build" --out "$dir"
       cp "web/$build.html" "$dir/index.html"
-      cp target/app.css "$dir/"
-      if [ "$build" = studio ]; then cp web/engine-worker.js "$dir/"; fi
+      if [ "$build" != forms ]; then cp web/engine-worker.js "$dir/"; fi
       continue;;
     webgpu|webgl|auto)
       features=$build

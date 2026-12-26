@@ -19,7 +19,7 @@ const menu=()=>p.getByText('Display',{exact:true}).click();
 const click=name=>p.getByRole('button',{name,exact:true}).click();
 const config=()=>p.evaluate(()=>JSON.parse(document.querySelector('main').dataset.engine).manifest.configuration);
 try {
-  await p.goto(server.root+'/studio/?parts&debug&model=solid-part');await ready();
+  await p.goto(server.root+'/cad-studio/?parts&debug&model=solid-part');await ready();
   const original=await config();
   await p.click('#fit');await p.keyboard.press('/');
   await p.locator('#find-operation:focus').waitFor();

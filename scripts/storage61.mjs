@@ -12,7 +12,10 @@ let context,p;
 const open=async()=>{if(!await p.locator('#library').count())await p.click('#projects');};
 const ready=()=>p.waitForFunction(()=>probe.engine()?.can_export);
 const saved=()=>p.waitForFunction(()=>document.querySelector('#save-status')?.textContent==='Saved locally');
-async function start(route='',folder=dist){
+async function start(route='',previous){
+  // Only the optional preserved pre-v1 reader uses its historical entry point.
+  const folder=previous?resolve(previous):dist;
+  const app=previous?'studio':'cad-studio';
   await context?.close();
   context=await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROME,args,viewport:{width:1440,height:960}});
   await context.addInitScript(observe);
@@ -41,7 +44,7 @@ async function start(route='',folder=dist){
     if(url.origin!==server.root||!file.startsWith(folder+'/')||!fs.existsSync(file))return r.abort();
     return r.fulfill({path:file,headers:{'Cache-Control':'no-store'}});
   });
-  await p.goto(server.root+'/studio/?debug'+route);
+  await p.goto(`${server.root}/${app}/?debug${route}`);
   await p.locator('#projects').waitFor();
 }
 async function backup(){
@@ -59,6 +62,7 @@ try {
   await start('&model=solid-part');
   await ready();
   await p.getByText(/Read-only preview/).waitFor();
+  assert.equal(await p.locator('#create, #new-part, #part-apply').count(),0);
   await open();
   await p.getByLabel('Import project',{exact:true}).setInputFiles(root+'/v1/project.cadproject.json');
   await saved();await ready();
@@ -84,7 +88,7 @@ try {
   const before=await record(original.id);
   assert(before);
   if(process.env.PRE_DIST){
-    await start('',resolve(process.env.PRE_DIST));
+    await start('',process.env.PRE_DIST);
     await ready();await open();
     await p.getByText(/model\.unknown/).first().waitFor();
     assert.deepEqual(await record(original.id),before);
@@ -99,7 +103,7 @@ try {
   assert.equal(planned.project_version,2);
   await start();await ready();
   assert.deepEqual(await backup(),planned);
-  console.log('Studio discovery, failed-intent backup, close/reopen, trap, restart and v2 plan passed');
+  console.log('CAD Studio discovery, failed-intent backup, close/reopen, trap, restart and v2 plan passed');
 } catch(e){
   console.error((await p.locator('body').innerText()).slice(0,1150));
   throw e;

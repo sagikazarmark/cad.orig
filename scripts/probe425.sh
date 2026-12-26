@@ -5,7 +5,7 @@ stage=$(mktemp -d)
 echo "Probe: $stage"
 mkdir "$stage/src"
 cp scripts/probe425.rs "$stage/src/main.rs"
-cp crates/studio/src/memory.rs "$stage/src/"
+cp crates/cad-workspace/src/memory.rs "$stage/src/"
 cp Cargo.lock "$stage/"
 unset CARGO_TARGET_DIR
 cd "$stage"

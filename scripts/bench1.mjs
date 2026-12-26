@@ -1,4 +1,4 @@
-// Release Studio + CAD worker. See docs/m1/benchmark-method.md.
+// Release Customizer + CAD worker. See docs/m1/benchmark-method.md.
 import {args, diagnostics, serve, session} from './browser05.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -30,7 +30,7 @@ if (fs.existsSync('.git')) {
   data.commit = git('rev-parse', 'HEAD');
   data.dirty = !!git('status', '--porcelain');
 }
-for (const name of ['studio', 'cad']) {
+for (const name of ['customizer', 'cad']) {
   const dir = `dist/${name}`;
   for (const f of fs.readdirSync(dir, {recursive:true}).sort()) {
     if (!/\.(html|css|js|wasm)$/.test(f)) continue;
@@ -385,7 +385,7 @@ try {
     try {
       await p.addInitScript(observe);
       const cdp = await p.context().newCDPSession(p);
-      const url = `${server.root}/studio/?model=nuc-gauge&debug`;
+      const url = `${server.root}/customizer/?model=nuc-gauge&debug`;
       await cdp.send('Network.setCacheDisabled', {cacheDisabled:true});
       run.cold = await startup(p, url);
       await cdp.send('Network.setCacheDisabled', {cacheDisabled:false});

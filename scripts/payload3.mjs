@@ -3,7 +3,7 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 
 const sizes = {};
-for (const app of ['forms','studio','cad']) {
+for (const app of ['forms','customizer','cad-studio','cad']) {
   const files = {};
   let bytes = 0, gzip9 = 0;
   const root = `${process.argv[2] || 'dist'}/${app}`;

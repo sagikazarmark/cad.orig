@@ -76,7 +76,7 @@ impl Job {
         Self::display(design, rev, false)
     }
     pub fn display(design: &str, rev: u32, fine: bool) -> Result<Job, JsValue> {
-        generators::preflight(design.as_bytes(), 1_048_576)
+        cad_input::preflight(design.as_bytes(), cad_input::DESIGN_BYTES)
             .map_err(|d| JsValue::from(serde_json::json!([d]).to_string()))?;
         let design = serde_json::from_str(design)
             .map_err(|e| JsError::new(&format!("Invalid design document: {e}")))?;
@@ -87,7 +87,7 @@ impl Job {
                 } else {
                     cad_kit::Quality::Preview
                 };
-                generators::generate_cached(&design, rev, quality, now, cache)
+                cad_documents::generate_cached(&design, rev, quality, now, cache)
             })
             .map(Job)
             .map_err(|errors| serde_json::json!(errors).to_string().into())
@@ -114,7 +114,7 @@ impl Job {
         self.0.manifest.to_string()
     }
     pub fn export(&self, ext: &str, part: Option<String>) -> Result<Vec<u8>, String> {
-        generators::prepare::kernel::transfer(&self.0, ext, part.as_deref())
+        cad_documents::manufacturing::transfer(&self.0, ext, part.as_deref())
             .map_err(|e| e.to_string())
     }
 }

@@ -4,26 +4,15 @@ version="0.1.0"
 edition="2024"
 
 [features]
-kernel=["dep:model","dep:cad-kit","dep:cadrum","dep:anyhow"]
+kernel=["dep:model","dep:cad-kit","dep:cadrum","dep:anyhow","cad-assembly/kernel"]
 
 [dependencies]
 parameters.workspace=true
+cad-assembly.workspace=true
 serde.workspace=true
 serde_json={workspace=true,features=["float_roundtrip"]}
 schemars.workspace=true
-sha2="0.10"
 model={path="../model",optional=true}
 cad-kit={workspace=true,optional=true}
 cadrum={workspace=true,optional=true}
 anyhow={workspace=true,optional=true}
-
-[dev-dependencies]
-preview.workspace=true
-
-[[example]]
-name="quality"
-required-features=["kernel"]
-
-[[example]]
-name="prepare55"
-required-features=["kernel"]

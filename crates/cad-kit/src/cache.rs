@@ -66,6 +66,9 @@ impl BuildCache {
         }
 
         let mut part = build()?;
+        // A definition key may omit labels and other authored state. Only
+        // a fresh standalone build can attest to an exact source document.
+        part.geometry.verified_source = None;
         if key.len() > MAX_KEY_BYTES {
             // Count as an uncached definition, like a direct Part::new.
             part.geometry.key = None;
@@ -122,7 +125,6 @@ impl BuildCache {
         let mut mesh = part.mesh(quality)?;
         // Preview uses Part::color. No need to retain OCCT's face colours.
         mesh.colormap = Default::default();
-        let mesh = Rc::new(mesh);
         if let Some(key) = &part.geometry.key
             && self
                 .parts
@@ -130,6 +132,14 @@ impl BuildCache {
                 .any(|p| p.geometry.key.as_ref().is_some_and(|k| Arc::ptr_eq(k, key)))
         {
             // The part may already have been evicted by a larger assembly.
+            // TShape addresses have no meaning on a later copy. Preserve
+            // only the equality groups in first triangle order.
+            let mut local = std::collections::HashMap::new();
+            for id in &mut mesh.face_ids {
+                let next = local.len() as u64;
+                *id = *local.entry(*id).or_insert(next);
+            }
+            let mesh = Rc::new(mesh);
             self.insert_mesh(
                 Tessellation {
                     key: key.clone(),
@@ -138,8 +148,9 @@ impl BuildCache {
                 },
                 MAX_MESH_BYTES,
             );
+            return Ok(mesh);
         }
-        Ok(mesh)
+        Ok(Rc::new(mesh))
     }
 
     fn insert_mesh(&mut self, entry: Tessellation, budget: usize) {
@@ -179,6 +190,36 @@ mod tests {
             cadrum::Solid::cube(V::ZERO, V::ONE),
             [1.; 3],
         ))
+    }
+
+    #[test]
+    fn cached_geometry_drops_document_attestation() -> Result<()> {
+        let mut cache = BuildCache::default();
+        let part = cache.part("a".into(), || {
+            Ok(block()?.with_verified_source("old".into()))
+        })?;
+        let hit = cache.part("a".into(), || panic!("unexpected rebuild"))?;
+        assert!(hit.verified_source.is_none());
+        assert!(part.verified_source.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn cached_mesh_has_only_local_face_groups() -> Result<()> {
+        let mut cache = BuildCache::default();
+        let part = cache.part("a".into(), block)?;
+        let raw = part.mesh(Quality::Preview)?;
+        let mesh = cache.mesh(&part, Quality::Preview)?;
+        assert!(Rc::ptr_eq(&mesh, &cache.mesh(&part, Quality::Preview)?));
+        let mut groups = mesh.face_ids.clone();
+        groups.sort_unstable();
+        groups.dedup();
+        assert_eq!(groups, [0, 1, 2, 3, 4, 5]);
+        assert_eq!(
+            crate::packet(&raw, 1)?.faces,
+            crate::packet(&mesh, 1)?.faces
+        );
+        Ok(())
     }
 
     #[test]

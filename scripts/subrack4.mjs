@@ -56,7 +56,7 @@ async function accept(action,op,warm=false){
 }
 async function start(){
   revision=geometry=0;
-  await p.goto(server.root+'/studio/?model=modular-subrack&debug');
+  await p.goto(server.root+(mode==='rack' || (mode==='bench' && process.env.M45_CONTROL==='base') ? '/studio/' : '/customizer/')+'?model=modular-subrack&debug');
   const m=await accept('load');
   log.display=await diagnostics(p);
   assert.deepEqual(position(m,'b-guide'),[32.5,0,0]);
@@ -251,7 +251,7 @@ async function soak(){
     await p.evaluate(()=>probe.settle());
     await cdp.send('HeapProfiler.collectGarbage');
     const sample=await p.evaluate(async()=>{
-      const a=await import('/studio/studio.js'),e=probe.engine(),h=document.querySelector('#rack').dataset;
+      const a=await import('/customizer/customizer.js'),e=probe.engine(),h=document.querySelector('#rack').dataset;
       return {live:a.live_bytes(),blocks:a.live_count(),undo:+h.undo,redo:+h.redo,worker:e.capacity,
         ui:testMemory.buffer.byteLength,marks:performance.getEntriesByType('mark').length,
         measures:performance.getEntriesByType('measure').length,geometry:probe.frames()[0].total.geometry};

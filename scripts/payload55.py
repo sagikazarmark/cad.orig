@@ -8,7 +8,8 @@ import sys
 result = {}
 for label, directory in zip(("before", "after"), sys.argv[1:], strict=True):
     for path in ("studio/studio_bg.wasm", "cad/cad_worker_bg.wasm", "studio/app.css"):
-        data = (Path(directory) / path).read_bytes()
+        asset = path.replace("studio", "customizer") if label == "after" else path
+        data = (Path(directory) / asset).read_bytes()
         result.setdefault(path, {})[label] = [
             len(data), len(gzip.compress(data, 9, mtime=0)), hashlib.sha256(data).hexdigest()
         ]

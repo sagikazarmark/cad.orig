@@ -2,12 +2,11 @@ use super::{
     Checked, error,
     project::{bytes, id, save},
 };
+use cad_documents::project::Project;
 use cad_kit::Quality;
+use cad_prepare::{Plan, Profile, kernel::Material, mm, ticks};
+use cad_project::PROJECT_BYTES;
 use clap::Subcommand;
-use generators::{
-    prepare::{Plan, Profile, kernel::Material, mm, ticks},
-    project::{PROJECT_BYTES, Project},
-};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
@@ -66,11 +65,11 @@ fn execute(action: Action) -> Result<Value, String> {
         | Action::Export { file, .. } => file,
     };
     let buf = bytes(path, PROJECT_BYTES)?;
-    generators::preflight(&buf, PROJECT_BYTES).map_err(|d| d.message)?;
+    cad_input::preflight(&buf, PROJECT_BYTES).map_err(|d| d.message)?;
     let mut project = if matches!(action, Action::Arrange { .. })
         && serde_json::from_slice::<Value>(&buf).is_ok_and(|v| v.get("project_version").is_none())
     {
-        generators::preflight(&buf, generators::project::DESIGN_BYTES).map_err(|d| d.message)?;
+        cad_input::preflight(&buf, cad_input::DESIGN_BYTES).map_err(|d| d.message)?;
         Project::new(
             id()?,
             "Manufacturing",
@@ -82,10 +81,10 @@ fn execute(action: Action) -> Result<Value, String> {
         Project::parse(&buf)?
     };
     let doc = project.current();
-    let job = generators::generate(&doc.design, 1, Quality::Preview, || 0.)
+    let job = cad_documents::generate(&doc.design, 1, Quality::Preview, || 0.)
         .map_err(|_| "Cannot generate manufacturing solids")?;
-    let material = Material::from_job(&job).map_err(|_| "Cannot measure manufacturing solids")?;
-    let stock = &material.stock;
+    let material = Material::measure(&job).map_err(|_| "Cannot measure manufacturing solids")?;
+    let stock = material.stock();
     let mut plan = match &doc.plan {
         Some(p) => p.clone(),
         None if matches!(action, Action::Arrange { .. }) => {
@@ -135,7 +134,7 @@ fn execute(action: Action) -> Result<Value, String> {
             save(
                 &out,
                 "project.cadproject.json",
-                &serde_json::to_vec(&project).unwrap(),
+                project.encode()?.as_bytes(),
             )?;
         }
         Action::Predict { plate, .. } => {

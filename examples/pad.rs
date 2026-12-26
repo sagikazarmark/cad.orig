@@ -1,4 +1,4 @@
-//! Tutorial component: copy to crates/generators/src/assembly/pad.rs.
+//! Tutorial component: copy to crates/generators/src/primitives/pad.rs.
 use parameters::Parameters;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

@@ -1,8 +1,9 @@
 //! PS1. An occurrence owns its recipe snapshot. Equal snapshots share a
 //! definition at expansion time, independent of placement and order.
-use crate::assembly::{
+use crate::primitives::Document;
+use cad_assembly::{
     Anchored, Anchors, Definition,
-    v2::{Attachment, Document, Occurrence},
+    v2::{Attachment, Occurrence},
 };
 use parameters::{Design, Diagnostic, Parameters, Rigid};
 use schemars::JsonSchema;
@@ -366,8 +367,8 @@ impl Parameters for Layout {
         issues
     }
 }
-impl Layout {
-    pub fn expand(&self) -> Result<crate::Expansion, Vec<Diagnostic>> {
+impl crate::LayoutRecipe for Layout {
+    fn expand(&self) -> Result<crate::Expansion, Vec<Diagnostic>> {
         let issues = self.validate();
         if issues.iter().any(|d| !d.warning) {
             return Err(issues);
@@ -436,19 +437,11 @@ impl Layout {
             })
             .collect();
         Ok(crate::Expansion {
-            document: Document {
-                definitions,
-                instances,
-            },
+            document: Document::new(definitions, instances),
             report: json!({"profile":PROFILE,"dimensions_mm":overall,"bom":bom}),
             text,
             key: "gridfinity",
             prototype: None,
         })
     }
-}
-pub(super) fn expand(d: &Design) -> Result<crate::Expansion, Vec<Diagnostic>> {
-    parameters::decode::<Layout>(&d.parameters)
-        .map_err(|e| vec![e])?
-        .expand()
 }

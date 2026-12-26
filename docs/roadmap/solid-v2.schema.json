@@ -1,0 +1,2187 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "parameters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "expr": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "literal": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number",
+                        "format": "double"
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "mm",
+                          "deg",
+                          "scalar"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "value",
+                      "unit"
+                    ]
+                  }
+                },
+                "required": [
+                  "literal"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "id"
+                    ]
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "binary": {
+                    "type": "object",
+                    "properties": {
+                      "operator": {
+                        "type": "string",
+                        "enum": [
+                          "add",
+                          "sub",
+                          "mul",
+                          "div"
+                        ]
+                      },
+                      "left": {
+                        "$ref": "#/$defs/Expr"
+                      },
+                      "right": {
+                        "$ref": "#/$defs/Expr"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "operator",
+                      "left",
+                      "right"
+                    ]
+                  }
+                },
+                "required": [
+                  "binary"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "symbol",
+          "label",
+          "expr"
+        ]
+      },
+      "maxItems": 64
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "suppressed": {
+            "type": "boolean"
+          },
+          "op": {
+            "description": "Numeric properties name a parameter's sole value port by immutable ID.",
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "sketch": {
+                    "type": "object",
+                    "properties": {
+                      "plane": {
+                        "type": "string",
+                        "enum": [
+                          "xy",
+                          "xz",
+                          "yz"
+                        ]
+                      },
+                      "points": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "u": {
+                              "type": "number",
+                              "format": "double"
+                            },
+                            "v": {
+                              "type": "number",
+                              "format": "double"
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "u",
+                            "v"
+                          ]
+                        },
+                        "maxItems": 16
+                      },
+                      "lines": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "start": {
+                              "type": "string"
+                            },
+                            "end": {
+                              "type": "string"
+                            },
+                            "construction": {
+                              "type": "boolean"
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "start",
+                            "end",
+                            "construction"
+                          ]
+                        },
+                        "maxItems": 32
+                      },
+                      "circles": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "center": {
+                              "type": "string"
+                            },
+                            "radius": {
+                              "type": "number",
+                              "format": "double"
+                            },
+                            "construction": {
+                              "type": "boolean"
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "center",
+                            "radius",
+                            "construction"
+                          ]
+                        },
+                        "maxItems": 16
+                      },
+                      "constraints": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "rule": {
+                              "description": "Distance is signed end minus start on the selected local axis. `value`\nnames a millimetre parameter. Fixed uses the authored point coordinates.",
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "fixed": {
+                                      "type": "object",
+                                      "properties": {
+                                        "point": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "additionalProperties": false,
+                                      "required": [
+                                        "point"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "fixed"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "coincident": {
+                                      "type": "object",
+                                      "properties": {
+                                        "start": {
+                                          "type": "string"
+                                        },
+                                        "end": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "additionalProperties": false,
+                                      "required": [
+                                        "start",
+                                        "end"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "coincident"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "horizontal": {
+                                      "type": "object",
+                                      "properties": {
+                                        "line": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "additionalProperties": false,
+                                      "required": [
+                                        "line"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "horizontal"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "vertical": {
+                                      "type": "object",
+                                      "properties": {
+                                        "line": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "additionalProperties": false,
+                                      "required": [
+                                        "line"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "vertical"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "distance": {
+                                      "type": "object",
+                                      "properties": {
+                                        "start": {
+                                          "type": "string"
+                                        },
+                                        "end": {
+                                          "type": "string"
+                                        },
+                                        "axis": {
+                                          "type": "string",
+                                          "enum": [
+                                            "u",
+                                            "v"
+                                          ]
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "additionalProperties": false,
+                                      "required": [
+                                        "start",
+                                        "end",
+                                        "axis",
+                                        "value"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "distance"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "radius": {
+                                      "type": "object",
+                                      "properties": {
+                                        "circle": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "additionalProperties": false,
+                                      "required": [
+                                        "circle",
+                                        "value"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "radius"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "diameter": {
+                                      "type": "object",
+                                      "properties": {
+                                        "circle": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "additionalProperties": false,
+                                      "required": [
+                                        "circle",
+                                        "value"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "diameter"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "rule"
+                          ]
+                        },
+                        "maxItems": 48
+                      },
+                      "profiles": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "edges": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "minItems": 1,
+                              "maxItems": 16
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "edges"
+                          ]
+                        },
+                        "maxItems": 16
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "plane",
+                      "points",
+                      "lines",
+                      "circles",
+                      "constraints",
+                      "profiles"
+                    ]
+                  }
+                },
+                "required": [
+                  "sketch"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "extrude": {
+                    "type": "object",
+                    "properties": {
+                      "sketch": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "profile": {
+                        "type": "string"
+                      },
+                      "direction": {
+                        "description": "Direction along the sketch's oriented U × V normal.",
+                        "type": "string",
+                        "enum": [
+                          "positive",
+                          "negative"
+                        ]
+                      },
+                      "depth": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "sketch",
+                      "profile",
+                      "direction",
+                      "depth"
+                    ]
+                  }
+                },
+                "required": [
+                  "extrude"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "additive": {
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "sketch": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "profile": {
+                        "type": "string"
+                      },
+                      "direction": {
+                        "description": "Direction along the sketch's oriented U × V normal.",
+                        "type": "string",
+                        "enum": [
+                          "positive",
+                          "negative"
+                        ]
+                      },
+                      "depth": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "sketch",
+                      "profile",
+                      "direction",
+                      "depth"
+                    ]
+                  }
+                },
+                "required": [
+                  "additive"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "pocket": {
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "sketch": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "profile": {
+                        "type": "string"
+                      },
+                      "direction": {
+                        "description": "Direction along the sketch's oriented U × V normal.",
+                        "type": "string",
+                        "enum": [
+                          "positive",
+                          "negative"
+                        ]
+                      },
+                      "depth": {
+                        "oneOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "through_all"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "blind": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "blind"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "sketch",
+                      "profile",
+                      "direction",
+                      "depth"
+                    ]
+                  }
+                },
+                "required": [
+                  "pocket"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "revolve": {
+                    "type": "object",
+                    "properties": {
+                      "sketch": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "profile": {
+                        "type": "string"
+                      },
+                      "axis": {
+                        "type": "string"
+                      },
+                      "angle": {
+                        "type": "string"
+                      },
+                      "direction": {
+                        "description": "Right-hand rotation around the selected directed axis.",
+                        "type": "string",
+                        "enum": [
+                          "positive",
+                          "negative"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "sketch",
+                      "profile",
+                      "axis",
+                      "angle",
+                      "direction"
+                    ]
+                  }
+                },
+                "required": [
+                  "revolve"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "selection": {
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "reference": {
+                        "type": "object",
+                        "properties": {
+                          "lineage": {
+                            "description": "Positive XY stock. Start at min X, min Y and go counterclockwise.\nEach side begins at the corresponding corner, regardless of winding.",
+                            "type": "object",
+                            "properties": {
+                              "extrusion": {
+                                "type": "string"
+                              },
+                              "sketch": {
+                                "type": "string"
+                              },
+                              "profile": {
+                                "type": "string"
+                              },
+                              "corners": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "minItems": 4,
+                                "maxItems": 4
+                              },
+                              "sides": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "minItems": 4,
+                                "maxItems": 4
+                              },
+                              "cut": {
+                                "type": "object",
+                                "properties": {
+                                  "feature": {
+                                    "type": "string"
+                                  },
+                                  "sketch": {
+                                    "type": "string"
+                                  },
+                                  "profile": {
+                                    "type": "string"
+                                  },
+                                  "circle": {
+                                    "type": "string"
+                                  },
+                                  "center": {
+                                    "type": "string"
+                                  },
+                                  "direction": {
+                                    "description": "Direction along the sketch's oriented U × V normal.",
+                                    "type": "string",
+                                    "enum": [
+                                      "positive",
+                                      "negative"
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                  "feature",
+                                  "sketch",
+                                  "profile",
+                                  "circle",
+                                  "center",
+                                  "direction"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                              "extrusion",
+                              "sketch",
+                              "profile",
+                              "corners",
+                              "sides"
+                            ]
+                          },
+                          "member": {
+                            "description": "Document-local identity. Edge IDs name corner points, face IDs name\nboundary lines. No kernel handle, dimension or mesh index is persisted.",
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "edge": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "edge"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "face": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "face"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "lineage",
+                          "member"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "reference"
+                    ]
+                  }
+                },
+                "required": [
+                  "selection"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fillet": {
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "selection": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "expected": {
+                        "type": "object",
+                        "properties": {
+                          "lineage": {
+                            "description": "Positive XY stock. Start at min X, min Y and go counterclockwise.\nEach side begins at the corresponding corner, regardless of winding.",
+                            "type": "object",
+                            "properties": {
+                              "extrusion": {
+                                "type": "string"
+                              },
+                              "sketch": {
+                                "type": "string"
+                              },
+                              "profile": {
+                                "type": "string"
+                              },
+                              "corners": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "minItems": 4,
+                                "maxItems": 4
+                              },
+                              "sides": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "minItems": 4,
+                                "maxItems": 4
+                              },
+                              "cut": {
+                                "type": "object",
+                                "properties": {
+                                  "feature": {
+                                    "type": "string"
+                                  },
+                                  "sketch": {
+                                    "type": "string"
+                                  },
+                                  "profile": {
+                                    "type": "string"
+                                  },
+                                  "circle": {
+                                    "type": "string"
+                                  },
+                                  "center": {
+                                    "type": "string"
+                                  },
+                                  "direction": {
+                                    "description": "Direction along the sketch's oriented U × V normal.",
+                                    "type": "string",
+                                    "enum": [
+                                      "positive",
+                                      "negative"
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                  "feature",
+                                  "sketch",
+                                  "profile",
+                                  "circle",
+                                  "center",
+                                  "direction"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                              "extrusion",
+                              "sketch",
+                              "profile",
+                              "corners",
+                              "sides"
+                            ]
+                          },
+                          "member": {
+                            "description": "Document-local identity. Edge IDs name corner points, face IDs name\nboundary lines. No kernel handle, dimension or mesh index is persisted.",
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "edge": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "edge"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "face": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "face"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "lineage",
+                          "member"
+                        ]
+                      },
+                      "radius": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "selection",
+                      "expected",
+                      "radius"
+                    ]
+                  }
+                },
+                "required": [
+                  "fillet"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "chamfer": {
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "selection": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "expected": {
+                        "type": "object",
+                        "properties": {
+                          "lineage": {
+                            "description": "Positive XY stock. Start at min X, min Y and go counterclockwise.\nEach side begins at the corresponding corner, regardless of winding.",
+                            "type": "object",
+                            "properties": {
+                              "extrusion": {
+                                "type": "string"
+                              },
+                              "sketch": {
+                                "type": "string"
+                              },
+                              "profile": {
+                                "type": "string"
+                              },
+                              "corners": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "minItems": 4,
+                                "maxItems": 4
+                              },
+                              "sides": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "minItems": 4,
+                                "maxItems": 4
+                              },
+                              "cut": {
+                                "type": "object",
+                                "properties": {
+                                  "feature": {
+                                    "type": "string"
+                                  },
+                                  "sketch": {
+                                    "type": "string"
+                                  },
+                                  "profile": {
+                                    "type": "string"
+                                  },
+                                  "circle": {
+                                    "type": "string"
+                                  },
+                                  "center": {
+                                    "type": "string"
+                                  },
+                                  "direction": {
+                                    "description": "Direction along the sketch's oriented U × V normal.",
+                                    "type": "string",
+                                    "enum": [
+                                      "positive",
+                                      "negative"
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                  "feature",
+                                  "sketch",
+                                  "profile",
+                                  "circle",
+                                  "center",
+                                  "direction"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                              "extrusion",
+                              "sketch",
+                              "profile",
+                              "corners",
+                              "sides"
+                            ]
+                          },
+                          "member": {
+                            "description": "Document-local identity. Edge IDs name corner points, face IDs name\nboundary lines. No kernel handle, dimension or mesh index is persisted.",
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "edge": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "edge"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "face": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "face"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "lineage",
+                          "member"
+                        ]
+                      },
+                      "setback": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "selection",
+                      "expected",
+                      "setback"
+                    ]
+                  }
+                },
+                "required": [
+                  "chamfer"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "box": {
+                    "type": "object",
+                    "properties": {
+                      "width": {
+                        "type": "string"
+                      },
+                      "depth": {
+                        "type": "string"
+                      },
+                      "height": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "width",
+                      "depth",
+                      "height"
+                    ]
+                  }
+                },
+                "required": [
+                  "box"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "rounded_box": {
+                    "type": "object",
+                    "properties": {
+                      "width": {
+                        "type": "string"
+                      },
+                      "depth": {
+                        "type": "string"
+                      },
+                      "height": {
+                        "type": "string"
+                      },
+                      "radius": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "width",
+                      "depth",
+                      "height",
+                      "radius"
+                    ]
+                  }
+                },
+                "required": [
+                  "rounded_box"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "cylinder": {
+                    "type": "object",
+                    "properties": {
+                      "diameter": {
+                        "type": "string"
+                      },
+                      "height": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "diameter",
+                      "height"
+                    ]
+                  }
+                },
+                "required": [
+                  "cylinder"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "description": "Y-major capsule, length is overall including the two half circles.",
+                "type": "object",
+                "properties": {
+                  "obround": {
+                    "type": "object",
+                    "properties": {
+                      "width": {
+                        "type": "string"
+                      },
+                      "length": {
+                        "type": "string"
+                      },
+                      "height": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "width",
+                      "length",
+                      "height"
+                    ]
+                  }
+                },
+                "required": [
+                  "obround"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "description": "Enlarged profile at +Z. Depth includes any cutter overrun.",
+                "type": "object",
+                "properties": {
+                  "stepped": {
+                    "type": "object",
+                    "properties": {
+                      "diameter": {
+                        "type": "string"
+                      },
+                      "head": {
+                        "type": "string"
+                      },
+                      "height": {
+                        "type": "string"
+                      },
+                      "recess": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "diameter",
+                      "head",
+                      "height",
+                      "recess"
+                    ]
+                  }
+                },
+                "required": [
+                  "stepped"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "tapered": {
+                    "type": "object",
+                    "properties": {
+                      "diameter": {
+                        "type": "string"
+                      },
+                      "head": {
+                        "type": "string"
+                      },
+                      "height": {
+                        "type": "string"
+                      },
+                      "recess": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "diameter",
+                      "head",
+                      "height",
+                      "recess"
+                    ]
+                  }
+                },
+                "required": [
+                  "tapered"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "surface_hole": {
+                    "type": "object",
+                    "properties": {
+                      "thickness": {
+                        "type": "string"
+                      },
+                      "diameter": {
+                        "type": "string"
+                      },
+                      "clearance": {
+                        "type": "string"
+                      },
+                      "overrun": {
+                        "type": "string"
+                      },
+                      "bottom": {
+                        "type": "boolean"
+                      },
+                      "radial": {
+                        "type": "boolean"
+                      },
+                      "end": {
+                        "oneOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "through"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "blind": {
+                                "type": "object",
+                                "properties": {
+                                  "depth": {
+                                    "type": "string"
+                                  }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                  "depth"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "blind"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "head": {
+                        "oneOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "plain"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "counterbore": {
+                                "type": "object",
+                                "properties": {
+                                  "mouth": {
+                                    "type": "string"
+                                  },
+                                  "recess": {
+                                    "type": "string"
+                                  }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                  "mouth",
+                                  "recess"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "counterbore"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "countersink": {
+                                "type": "object",
+                                "properties": {
+                                  "mouth": {
+                                    "type": "string"
+                                  },
+                                  "angle": {
+                                    "type": "string"
+                                  }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                  "mouth",
+                                  "angle"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "countersink"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "thickness",
+                      "diameter",
+                      "clearance",
+                      "overrun",
+                      "bottom",
+                      "radial",
+                      "end",
+                      "head"
+                    ]
+                  }
+                },
+                "required": [
+                  "surface_hole"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "mirror": {
+                    "type": "object",
+                    "properties": {
+                      "input": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "axis": {
+                        "type": "string",
+                        "enum": [
+                          "x",
+                          "y",
+                          "z"
+                        ]
+                      },
+                      "offset": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "input",
+                      "axis",
+                      "offset"
+                    ]
+                  }
+                },
+                "required": [
+                  "mirror"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "translate": {
+                    "type": "object",
+                    "properties": {
+                      "input": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "x": {
+                        "type": "string"
+                      },
+                      "y": {
+                        "type": "string"
+                      },
+                      "z": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "input",
+                      "x",
+                      "y",
+                      "z"
+                    ]
+                  }
+                },
+                "required": [
+                  "translate"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "rotate": {
+                    "type": "object",
+                    "properties": {
+                      "input": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "axis": {
+                        "type": "string",
+                        "enum": [
+                          "x",
+                          "y",
+                          "z"
+                        ]
+                      },
+                      "angle": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "input",
+                      "axis",
+                      "angle"
+                    ]
+                  }
+                },
+                "required": [
+                  "rotate"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "rectangular_pattern": {
+                    "type": "object",
+                    "properties": {
+                      "input": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "pitch_x": {
+                        "type": "string"
+                      },
+                      "pitch_y": {
+                        "type": "string"
+                      },
+                      "count_x": {
+                        "type": "string"
+                      },
+                      "count_y": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "input",
+                      "pitch_x",
+                      "pitch_y",
+                      "count_x",
+                      "count_y"
+                    ]
+                  }
+                },
+                "required": [
+                  "rectangular_pattern"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "union": {
+                    "type": "object",
+                    "properties": {
+                      "left": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "right": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "left",
+                      "right"
+                    ]
+                  }
+                },
+                "required": [
+                  "union"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "difference": {
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "cutters": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "solid",
+                                "pattern",
+                                "sketch",
+                                "selection"
+                              ]
+                            }
+                          },
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "role"
+                          ]
+                        }
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "target",
+                      "cutters"
+                    ]
+                  }
+                },
+                "required": [
+                  "difference"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "intersection": {
+                    "type": "object",
+                    "properties": {
+                      "left": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      },
+                      "right": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "solid",
+                              "pattern",
+                              "sketch",
+                              "selection"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "role"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "left",
+                      "right"
+                    ]
+                  }
+                },
+                "required": [
+                  "intersection"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "suppressed",
+          "op"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 32
+    },
+    "root": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "pattern",
+            "sketch",
+            "selection"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "role"
+      ]
+    }
+  },
+  "required": [
+    "parameters",
+    "history",
+    "root"
+  ],
+  "title": "Document",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Expr": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "literal": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "mm",
+                    "deg",
+                    "scalar"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "unit"
+              ]
+            }
+          },
+          "required": [
+            "literal"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "binary": {
+              "type": "object",
+              "properties": {
+                "operator": {
+                  "type": "string",
+                  "enum": [
+                    "add",
+                    "sub",
+                    "mul",
+                    "div"
+                  ]
+                },
+                "left": {
+                  "$ref": "#/$defs/Expr"
+                },
+                "right": {
+                  "$ref": "#/$defs/Expr"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "operator",
+                "left",
+                "right"
+              ]
+            }
+          },
+          "required": [
+            "binary"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "default": {
+    "parameters": [
+      {
+        "id": "size",
+        "symbol": "size",
+        "label": "Side",
+        "expr": {
+          "literal": {
+            "value": 10.0,
+            "unit": "mm"
+          }
+        }
+      }
+    ],
+    "history": [
+      {
+        "id": "block",
+        "label": "Block",
+        "suppressed": false,
+        "op": {
+          "box": {
+            "width": "size",
+            "depth": "size",
+            "height": "size"
+          }
+        }
+      }
+    ],
+    "root": {
+      "id": "block",
+      "role": "solid"
+    }
+  }
+}

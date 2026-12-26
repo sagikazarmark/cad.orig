@@ -65,7 +65,9 @@ async function* exercise(mode) {
         if (ev.target.closest('button[type=submit]')) window.applied=performance.now();
       },true);
     });
-    await p.goto(server.root+'/studio/?model=assembly&multi&debug'+(mode==='uncached'?'&uncached':''));
+    // The frozen M2 control predates the split.
+    const app = mode==='m2' ? 'studio' : 'customizer';
+    await p.goto(`${server.root}/${app}/?model=assembly&multi&debug`+(mode==='uncached'?'&uncached':''));
     // Exclude non-GPU overlays: text antialiasing can vary across captures.
     await p.addStyleTag({content:'section .caption,section svg { visibility:hidden !important }'});
     const first = await ready();

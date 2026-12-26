@@ -1,11 +1,11 @@
 #!/bin/sh
-# After npm ci, ui.sh forms studio auto and worker.sh, from the project root.
+# After npm ci, ui.sh forms customizer cad-studio auto and worker.sh, from the project root.
 set -eu
 dir=${RESULTS:-out/upgrade3}
 mkdir -p "$dir"
 python3 scripts/graphs2.py >"$dir/graphs.json"
-cargo test --locked --release -p dioxus-parameters -p generators -p parameters -p cad-runtime
-cargo clippy --locked --release --target wasm32-unknown-unknown -p studio -p dioxus-parameters -- -D warnings
+cargo test --locked --release -p dioxus-parameters -p forms -p generators -p cad-documents -p parameters -p cad-runtime
+cargo clippy --locked --release --target wasm32-unknown-unknown -p cad-workspace -p cad-studio -p customizer -p dioxus-parameters -p forms -- -D warnings
 for test in forms1 slices2 assembly2; do
     RESULTS="$dir/$test" node "scripts/$test.mjs"
 done

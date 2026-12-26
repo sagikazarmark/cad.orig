@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Customizer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div id="main"></div>
+  <script type="module">
+    import init from './customizer.js';
+    init().catch(error => {
+      document.getElementById('main').textContent = 'Customizer failed to start: ' + error;
+    });
+  </script>
+</body>
+</html>

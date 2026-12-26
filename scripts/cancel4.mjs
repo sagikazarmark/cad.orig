@@ -12,7 +12,7 @@ try {
       if(mode==='plain'){
         await p.setContent('<input id="bay-slot" value="0" onkeydown="if(event.key===`Escape`)this.value=`0`">');
       }else{
-        await p.goto(server.root+'/studio/?model=modular-subrack&debug');
+        await p.goto(server.root+'/customizer/?model=modular-subrack&debug');
         await p.waitForFunction(()=>JSON.parse(document.querySelector('main')?.dataset.engine||'null')?.can_export);
       }
       const sample=async i=>{

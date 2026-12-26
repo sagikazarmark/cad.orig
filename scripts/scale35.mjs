@@ -54,7 +54,7 @@ async function exercise(n,deep) {
   }
   try {
     await p.addInitScript(observe);
-    await p.goto(server.root+'/studio/?model=assembly&debug');await ready();
+    await p.goto(server.root+'/customizer/?model=assembly&debug');await ready();
     await p.setInputFiles('#import',{name:'scale.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(design))});
     const start=await ready(), initial=start.e.manifest;
     assert.deepEqual(initial.configuration,design);

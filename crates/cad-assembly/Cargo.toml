@@ -1,0 +1,17 @@
+[package]
+name="cad-assembly"
+version="0.1.0"
+edition="2024"
+
+[features]
+kernel=["dep:cad-kit","dep:cadrum","dep:anyhow"]
+
+[dependencies]
+parameters.workspace=true
+serde.workspace=true
+serde_json={workspace=true,features=["float_roundtrip"]}
+schemars.workspace=true
+sha2="0.10"
+cad-kit={workspace=true,optional=true}
+cadrum={workspace=true,optional=true}
+anyhow={workspace=true,optional=true}

@@ -1,0 +1,59 @@
+{
+  "format_version": 1,
+  "model": "solid-part",
+  "model_version": 2,
+  "parameters": {
+    "parameters": [
+      {"id":"width","symbol":"width","label":"Plate width","expr":{"literal":{"value":80,"unit":"mm"}}},
+      {"id":"height","symbol":"height","label":"Plate height","expr":{"literal":{"value":50,"unit":"mm"}}},
+      {"id":"depth","symbol":"depth","label":"Plate thickness","expr":{"literal":{"value":6,"unit":"mm"}}},
+      {"id":"x","symbol":"x","label":"Bore center U","expr":{"binary":{"operator":"sub","left":{"ref":{"id":"width"}},"right":{"literal":{"value":12,"unit":"mm"}}}}},
+      {"id":"y","symbol":"y","label":"Bore center V","expr":{"literal":{"value":15,"unit":"mm"}}},
+      {"id":"dia","symbol":"dia","label":"Bore diameter","expr":{"literal":{"value":8,"unit":"mm"}}}
+    ],
+    "history": [
+      {"id":"outline","label":"Plate outline","suppressed":false,"op":{"sketch":{
+        "plane":"xy",
+        "points":[{"id":"a","u":0,"v":0},{"id":"b","u":80,"v":0},{"id":"c","u":80,"v":50},{"id":"d","u":0,"v":50}],
+        "lines":[
+          {"id":"ab","start":"a","end":"b","construction":false},
+          {"id":"bc","start":"b","end":"c","construction":false},
+          {"id":"cd","start":"c","end":"d","construction":false},
+          {"id":"da","start":"d","end":"a","construction":false}
+        ],
+        "circles":[],
+        "constraints":[
+          {"id":"pin_a","rule":{"fixed":{"point":"a"}}},
+          {"id":"bottom","rule":{"horizontal":{"line":"ab"}}},
+          {"id":"top","rule":{"horizontal":{"line":"cd"}}},
+          {"id":"right_side","rule":{"vertical":{"line":"bc"}}},
+          {"id":"left_side","rule":{"vertical":{"line":"da"}}},
+          {"id":"drive","rule":{"distance":{"start":"a","end":"b","axis":"u","value":"width"}}},
+          {"id":"rise","rule":{"distance":{"start":"b","end":"c","axis":"v","value":"height"}}}
+        ],
+        "profiles":[{"id":"rim","edges":["ab","bc","cd","da"]}]
+      }}},
+      {"id":"plate","label":"Plate","suppressed":false,"op":{"extrude":{
+        "sketch":{"id":"outline","role":"sketch"},"profile":"rim","direction":"positive","depth":"depth"
+      }}},
+      {"id":"bore","label":"Bore location","suppressed":false,"op":{"sketch":{
+        "plane":"xy",
+        "points":[{"id":"origin","u":0,"v":0},{"id":"center","u":68,"v":15}],
+        "lines":[],
+        "circles":[{"id":"hole","center":"center","radius":4,"construction":false}],
+        "constraints":[
+          {"id":"pin_origin","rule":{"fixed":{"point":"origin"}}},
+          {"id":"offset_u","rule":{"distance":{"start":"origin","end":"center","axis":"u","value":"x"}}},
+          {"id":"offset_v","rule":{"distance":{"start":"origin","end":"center","axis":"v","value":"y"}}},
+          {"id":"by_diameter","rule":{"diameter":{"circle":"hole","value":"dia"}}}
+        ],
+        "profiles":[{"id":"cutout","edges":["hole"]}]
+      }}},
+      {"id":"pocket","label":"Through bore","suppressed":false,"op":{"pocket":{
+        "target":{"id":"plate","role":"solid"},"sketch":{"id":"bore","role":"sketch"},
+        "profile":"cutout","direction":"negative","depth":"through_all"
+      }}}
+    ],
+    "root":{"id":"pocket","role":"solid"}
+  }
+}

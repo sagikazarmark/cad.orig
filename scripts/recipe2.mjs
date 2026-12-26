@@ -7,7 +7,7 @@ await mkdir(dir,{recursive:true});
 const server=await serve();
 const {page,browser,errors}=await session({noGpu:true});
 try {
-  await page.goto(server.root+'/studio/?model=assembly&debug');
+  await page.goto(server.root+'/customizer/?model=assembly&debug');
   await page.waitForSelector('#export:enabled');
   await page.getByRole('button',{name:'+ Square foot',exact:true}).click();
   const side=page.getByLabel('Side (mm)',{exact:true});

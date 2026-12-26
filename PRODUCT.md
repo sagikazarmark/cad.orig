@@ -8,37 +8,46 @@ web
 
 ## Users
 
-Part Studio is for makers and hobbyists with varying CAD experience. They
-design parts for real projects, adjust dimensions to suit their hardware,
-and prepare models for 3D printing. A first-time user should be able to
-finish a part without a walkthrough. A returning user should be able to
-change a dimension and check its consequences quickly.
+Part Studio is for makers and hobbyists. Someone fitting an enclosure to
+their hardware should be able to finish without learning CAD. Someone
+designing a new part needs precise control over how it is constructed and
+how later edits depend on earlier ones. The same person can do both jobs.
 
 ## Product Purpose
 
-Help people turn measurements into editable mechanical designs they can
-inspect, revise and export locally. Three workflows have equal priority:
+Help people turn measurements into mechanical designs they can inspect,
+revise and export locally. Two browser applications share the CAD engine:
 
-- **Model a part.** Start from blank stock, link dimensions with expressions,
-  add operations and inspect how a change propagates through the history.
-- **Customize a design.** Start with a generator such as an enclosure, rack
-  or Gridfinity bin, adjust the fit and inspect the resulting parts.
-- **Assemble and prepare.** Position components, check relationships and
-  clearances, then arrange copies on print beds and review the export.
+- **Customizer** prioritizes fitting a known design. Choose a component,
+  adjust exposed dimensions or a layout, check the result, save a reusable
+  configuration and prepare copies for printing. For example, change the
+  bore of a washer and check the remaining wall thickness.
+- **CAD Studio** prioritizes authoring a part. With editing enabled, start
+  with a primitive or open an editable solid, link dimensions, add operations
+  and inspect how a change propagates through the history.
+
+Both support inspection, assembly editing, mixed projects and print
+preparation. Either can open Prepare from an accepted design, including
+a read-only preview. Customizer can fork a supported layout into an
+independent assembly while keeping the original configuration.
 
 Success means the maker can explain what changed, recover the editable
 design and identify what still needs checking in the slicer or in a fit test.
 
 ## Positioning
 
-Part Studio combines parametric generators, editable solid models and
-assembly snapshots with local print preparation. Studio and the `cad` CLI
-share design formats, so makers can inspect geometry in the browser and
-validate or regenerate designs from files.
+Use `/customizer/` to edit generator settings and `/cad-studio/` to
+inspect a solid or opt into editing it. Each runs with the other app
+absent. Both share design and project formats with the `cad` CLI.
+For a standalone design import, each browser app checks that the original
+file and the formatted JSON it would save both fit within 1 MiB. A compact
+design can pass CLI validation and exceed that limit when formatted.
+A saved configuration needs a build containing its generator. Opening one
+in CAD Studio shows a read-only preview of the generated design.
 
 ## Operating Context
 
-Studio runs in the browser with a local CAD worker. Users move between
+Each app runs in the browser with a local CAD worker. Users move between
 numeric inputs, operation history and a 3D viewport. The native CLI is a
 companion tool. The current build is for private evaluation; public release
 and redistribution remain on hold.
@@ -50,16 +59,17 @@ saves and downloaded backups.
 
 ## Capabilities and Constraints
 
-- Solid editing currently requires `?parts`; `/studio/?parts&new` starts a
-  blank part. Preserve read-only access without the flag.
+- Solid editing requires `/cad-studio/?parts`; `/cad-studio/?parts&new`
+  starts a blank part. In Customizer and in CAD Studio without the flag,
+  solid designs are read-only.
 - Keep draft previews separate from applied edits. Distinguish a shared
   definition from an independent copy and an assembly snapshot from its
   source document. Preserve undo, cancellation and conflict recovery.
 - View changes such as clipping and isolation leave exported geometry
   unchanged. STEP retains assembly poses; print meshes use bed placement.
   Recheck arrangements after edits and verify placement after slicer import.
-- Preserve compatible copies before file upgrades or operations that older
-  readers reject. Editable JSON, manifests, bundles and backups can contain
+- Back up the entire project before replacing work. Editable JSON,
+  manifests, bundles and backups can contain
   original STEP data and headers even when references are hidden.
 - A valid model or successful export does not establish fit, strength or
   printability. Encourage fit tests before a full print.
@@ -84,7 +94,7 @@ assistive technology checks remain open in the acceptance checklist.
 
 ## Evidence on Hand
 
-- [Plate walkthrough](docs/m6.45/guide.md) and [solid examples](examples/solid/)
+- [Local quickstart](README.md#local-quickstart), [app capabilities](docs/roadmap/separation.md) and [solid examples](examples/solid/)
 - [Rack project](examples/rack.cadproject.json) and [Gridfinity project](examples/gridfinity.cadproject.json)
 - [Attached assembly](examples/attached.json) and [two-plate project](examples/prepare-small.cadproject.json)
 - [Project recovery](docs/m4.5/recovery.md) and [slicer import limits](docs/m5-followups/compatibility.md)

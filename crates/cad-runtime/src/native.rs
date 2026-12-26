@@ -23,7 +23,7 @@ impl Backend for Native {
             Operation::Build { design } => {
                 self.job = None;
                 let start = Instant::now();
-                let job = match generators::generate_cached(
+                let job = match cad_documents::generate_cached(
                     &design,
                     t.revision,
                     cad_kit::Quality::Preview,
@@ -48,7 +48,7 @@ impl Backend for Native {
                     .filter(|(id, _)| (id.epoch, id.revision) == (t.epoch, t.revision))
                     .ok_or("Missing native job")?;
                 let bytes =
-                    generators::prepare::kernel::transfer(job, ext.extension(), part.as_deref())
+                    cad_documents::manufacturing::transfer(job, ext.extension(), part.as_deref())
                         .map_err(|e| e.to_string())?;
                 Ok(Output::Artifact { ext, part, bytes })
             }

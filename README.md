@@ -1,5 +1,16 @@
 # Part Studio · Rust parametric CAD
 
+**[Local quickstart](#local-quickstart)** · Configure a design in **Customizer**
+or author a solid in **CAD Studio** with `?parts`. Both apps support assembly
+editing, inspection, Prepare, export and private project backups. The apps
+run independently. Private evaluation only; the release hold remains in place.
+
+**M7–M10 roadmap** · [Start here](docs/roadmap/README.md)
+· [Accepted decisions](docs/roadmap/decisions.md)
+· [Coding agent runbook](docs/roadmap/execution.md)
+· [Progress](docs/roadmap/status.md)
+· [Application boundaries, routes and rollback](docs/roadmap/separation.md)
+
 **Viewport integration** · [Dioxus Viewport 0.1.0](https://github.com/sagikazarmark/dioxus-viewport/releases/tag/v0.1.0)
 · [CAD checks and rollback](docs/viewport.md) · [Archived extraction work](docs/viewport.md#historical-checkouts)
 
@@ -28,18 +39,39 @@ Use an empty profile. Keep backups before opting into a
 · [Decision](docs/m6.2/decision.md) · [Local evidence ZIP](Part-Studio-M6.2.zip)
 · [Checksum and extraction results](docs/m6.2/archive.md)
 
-After the local build below open [New Part](http://127.0.0.1:8785/studio/?parts&new)
-or [return to your projects](http://127.0.0.1:8785/studio/?parts).
-Use `?parts` to enable editing solid-part v1. Omit it for read-only access.
+After the local build below open [New Part](http://127.0.0.1:8785/cad-studio/?parts&new)
+or [return to your projects](http://127.0.0.1:8785/cad-studio/?parts).
+Use `?parts` to enable editing [solid-part v2](docs/roadmap/solid-v2.md).
+Omit it for read-only access. The current reader rejects v1 solids, including
+those inside assemblies and projects. Keep originals and use a separate
+profile with the complete M8.3 build to open old copies.
 Work stays in the tab until you create a local project or download a copy.
 
-[Solid part · five-minute CLI tutorial](docs/m6.1/tutorial.md) ·
+Try the [dimensioned plate](examples/sketch/mount.json) in CAD Studio.
+Change `width` to `100mm` and check that the bore stays 12 mm from the
+right edge. The [profile guide](docs/roadmap/solid-v2.md#use-a-named-profile)
+also covers creating the stock, a blind pocket and a boss. These operations
+require an M9.4 or later reader. See the [local Cadrum binding](vendor/cadrum/LOCAL.md)
+for the geometry checks used before accepting a profile edit.
+
+On the same plate, choose **Select edge**, **Back right · c**, then
+**Apply**. Change `width` and reopen the saved selection in History.
+The [selection guide](docs/roadmap/solid-v2.md#save-an-edge-or-side-face)
+explains how to replace a reference and recover from a blocked edit.
+Keep an original copy: saved selections require an M9.6 reader or later.
+
+Open the [stepped bushing](examples/sketch/bushing.json) to try
+[Revolve](docs/roadmap/solid-v2.md#revolve-a-stepped-bushing) with an
+M9.5 reader or later. Set `sweep` to `90deg` to expose the section,
+then change `radius` to `8mm`. The bore stays at Ø8 mm.
+
+Historical M6.1: [Solid part · five-minute CLI tutorial](docs/m6.1/tutorial.md) ·
 [Modeling contract](docs/m6.1/document.md) · [Commands](docs/m6.1/commands.md) ·
 [Verification](docs/m6.1/testing.md) · [M6.1 decision](docs/m6.1/decision.md) ·
 [Local synthetic examples and geometry (ZIP)](Part-Studio-M6.1.zip)
 
 Author a plate, open case, bracket or another single solid with the same
-linked operations. Studio can preview and export these Designs. Use
+linked operations. Both apps can preview and export these designs. Use
 `cad solid` for command-line editing.
 
 Compose a [mounting plate and spacers](docs/m3/relationships.md), configure
@@ -79,47 +111,56 @@ From the repository root, enter `devenv shell`. The pinned shell supplies
 Rust 1.100.1, the WASM target, wasm-bindgen 0.2.130, Python and Node 24.
 Install Docker or rootless Podman separately for the CAD worker. First
 builds need network access and a C++ toolchain. Linux x86-64 is the tested
-host. The private design ZIP and historical fixtures are unnecessary for Studio.
+host. Neither app requires the private design ZIP or historical fixtures.
 
 ```sh
 export ENGINE=podman             # omit for Docker
 npm ci                           # locked Tailwind + daisyUI
-sh scripts/ui.sh studio forms auto
+sh scripts/ui.sh customizer cad-studio forms auto
 sh scripts/worker.sh
 python3 -m http.server 8785 --bind 127.0.0.1 --directory dist
 ```
 
-The two build commands produce static release files. Keep `dist/studio/`
-and `dist/cad/` adjacent. The forms demo needs only `sh scripts/ui.sh forms`.
-Deploy Studio and worker together: the internal preview scene now carries
-rigid transforms. Set `WASM_NAMES=1` on a build command to keep debug names.
+For just one application, replace the two `sh` commands with `just customizer-build`
+or `just cad-studio-build`. Serve `dist/customizer/` or `dist/cad-studio/`
+alongside the matching `dist/cad/` worker. Start with a fresh output directory;
+builds leave unrelated files in place. `just apps-build` builds both apps, the
+worker and the CLI. The forms demo needs only `sh scripts/ui.sh forms`.
+Set `WASM_NAMES=1` on a build command to keep debug names.
 The current form adapters need JavaScript evaluation. Review the
 [CSP test and deployment limits](docs/m2.5/testing.md#content-security-policy)
 before hosting.
 
 |Open on localhost|Try|
 |---|---|
-|[Prepare · experimental](http://127.0.0.1:8785/studio/?model=gridfinity-layout)|**Prepare → Arrange all** puts the five PS1 objects on one nominal A1 bed. [Two-plate project](examples/prepare-small.cadproject.json). **Save plan** upgrades a private project to v2. Back up v1 first. **Preview import** estimates [slicer recentering](docs/m5-followups/compatibility.md).|
-|[Gridfinity layout · experimental](http://127.0.0.1:8785/studio/?model=gridfinity-layout)|Remove c, move d left, undo twice. Try **Create** for a standalone bin or plate. [Example project](examples/gridfinity.cadproject.json) · [Quantities](examples/gridfinity-bom.json).|
-|[Modular subrack · experimental](http://127.0.0.1:8785/studio/?model=modular-subrack)|Move B by 5 mm, swap and repack, change the fit, then select **Fit coupon** for the short test plate. Full-width parts exceed A1.|
-|[Assembly · experimental](http://127.0.0.1:8785/studio/?model=assembly&multi)|Select the left spacer, change its thickness and watch both copies update. Choose **Make independent** to change one.|
+|[New Part · opt-in](http://127.0.0.1:8785/cad-studio/?parts&new)|Choose **Box** and apply the dimensions. Open **Prepare → Arrange all** to inspect the plate.|
+|[Prepare · experimental](http://127.0.0.1:8785/customizer/?model=gridfinity-layout)|**Prepare → Arrange all** puts the five PS1 objects on one nominal A1 bed. [Two-plate project](examples/prepare-small.cadproject.json). **Save plan** upgrades a private project to v2. Back up v1 first. **Preview import** estimates [slicer recentering](docs/m5-followups/compatibility.md).|
+|[Gridfinity layout · experimental](http://127.0.0.1:8785/customizer/?model=gridfinity-layout)|Remove c, move d left, undo twice. Try **Create** for a standalone bin or plate. [Example project](examples/gridfinity.cadproject.json) · [Quantities](examples/gridfinity-bom.json).|
+|[Modular subrack · experimental](http://127.0.0.1:8785/customizer/?model=modular-subrack)|Move B by 5 mm, swap and repack, change the fit, then select **Fit coupon** for the short test plate. Full-width parts exceed A1.|
+|[Assembly · experimental](http://127.0.0.1:8785/cad-studio/?model=assembly&multi)|Select the left spacer, change its thickness and watch both copies update. Choose **Make independent** to change one.|
 |[Forms](http://127.0.0.1:8785/forms/)|Edit a nested practice plan without loading OCCT or the renderer.|
 |[Washer and placement](http://127.0.0.1:8785/forms/?washer)|Compare a live Schemaform editor with the typed Dioform placement editor. [Migration](docs/m2/migration.md).|
-|[Rack](http://127.0.0.1:8785/studio/?model=nuc-rackmount)|Choose a fit tray, change the side clearance, then choose a pair.|
-|[Enclosure](http://127.0.0.1:8785/studio/?model=enclosure)|Explode the assembly, hide the lid, change wall thickness, download the base.|
-|[Three live views](http://127.0.0.1:8785/studio/?model=enclosure&multi)|Click a face, orbit just one camera, then change the width.|
-|[Washer](http://127.0.0.1:8785/studio/?model=washer)|Try a bore of 11 mm with the default 12 mm outside diameter, then correct it.|
-|[Legacy calibration gauge](http://127.0.0.1:8785/studio/?model=nuc-gauge)|Compare NUC7 and NUC8 clearance. This is the v2 gauge.|
-|[Studio diagnostics](http://127.0.0.1:8785/studio/?model=enclosure&debug) · [render lab](http://127.0.0.1:8785/auto/?bench)|Inspect worker phases and viewport behaviour separately.|
+|[Rack](http://127.0.0.1:8785/customizer/?model=nuc-rackmount)|Choose a fit tray, change the side clearance, then choose a pair.|
+|[Enclosure](http://127.0.0.1:8785/customizer/?model=enclosure)|Explode the assembly, hide the lid, change wall thickness, download the base.|
+|[Three live views](http://127.0.0.1:8785/customizer/?model=enclosure&multi)|Click a face, orbit just one camera, then change the width.|
+|[Washer](http://127.0.0.1:8785/customizer/?model=washer)|Try a bore of 11 mm with the default 12 mm outside diameter, then correct it.|
+|[Calibration gauge](http://127.0.0.1:8785/customizer/?model=nuc-gauge)|Compare NUC7 and NUC8 clearance. This is the v2 gauge.|
+|[Customizer diagnostics](http://127.0.0.1:8785/customizer/?model=enclosure&debug) · [render lab](http://127.0.0.1:8785/auto/?bench)|Inspect worker phases and viewport behaviour separately.|
 
 Use **Save JSON** and **Open JSON** for the editable design. Select a part
-in **Export** for one printable copy. **All files · ZIP** includes the
+in **Export** for one bed-flat mesh. Check its size against your bed.
+Full layout STL and 3MF exports can exceed the bed in a single row.
+Use **Prepare** to arrange the copies. **All files · ZIP** includes the
 configuration, manifest, assembly and individual files. See [coordinates
 and formats](docs/m1/exports.md) before placing prints.
 
 Use **Projects → New local project** to retain independent copies in this
 browser. Wait for **Saved locally**. Return via
-[Studio](http://127.0.0.1:8785/studio/) on the same origin and profile.
+[Customizer](http://127.0.0.1:8785/customizer/) or
+[CAD Studio](http://127.0.0.1:8785/cad-studio/) on the same origin and profile.
+Each can preview documents edited by the other. To edit a solid, open
+[CAD Studio with editing enabled](http://127.0.0.1:8785/cad-studio/?parts).
+Save or download session work before leaving the page.
 Model links start a standalone session. Browser data can be cleared.
 **Download private backup** includes all documents, trash and original
 STEP headers. To avoid persistence use **New session**. See the
@@ -139,7 +180,7 @@ See [safe sharing and CLI output](docs/m3.5/references.md).
 
 ### Five-minute assembly tour
 
-1. In [Assembly](http://127.0.0.1:8785/studio/?model=assembly&multi), use
+1. In [Assembly](http://127.0.0.1:8785/cad-studio/?model=assembly&multi), use
    **Open JSON** with `examples/mount.json`. Select **Left spacer**, then
    **Attach**. Choose `bottom_center`, **Mounting plate** and `left_hole`.
    **Preview alignment** shows the coincident frame. Confirm and repeat

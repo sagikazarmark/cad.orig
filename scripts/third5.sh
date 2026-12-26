@@ -1,35 +1,37 @@
 #!/bin/sh
+# Run serially. Build only in this invocation's fresh working-copy snapshot.
 set -eu
-# Run serially. Only the two temporary generator files differ.
 base=$PWD
 mkdir -p out
-export OCCT_CACHE=${OCCT_CACHE:-$base/target/occt-cache}
 dir=$(mktemp -d "$base/out/third.XXXXXXXX")
-export CARGO_TARGET_DIR=${THIRD_TARGET:-$dir/target}
-git archive HEAD | tar xf - -C "$dir"
-cd "$dir"
-cp examples/third.rs crates/generators/src/third.rs
-sed -i '/^mod gauge;/a mod third;
-/^fn entries()/,/^}/s/entry::<rack::Rack>(),/entry::<rack::Rack>(),entry::<third::Stand>().family("Lab").layout(third::expand),/' crates/generators/src/lib.rs
-just m5-native m5-cli
-cad=$CARGO_TARGET_DIR/release/cad
-"$cad" list --json | grep -q test-stand
-"$cad" defaults test-stand >stand.json
-"$cad" materialize stand.json >assembly.json
-"$cad" validate assembly.json
-"$cad" generate stand.json --out demo --format step,zip
-test -s demo/bom.json
-"$cad" quantities stand.json --json >counts.json
-python3 -c 'import json; assert json.load(open("demo/bom.json")) == json.load(open("counts.json"))'
-sed 's/"lift": 0/"lift": 21/' stand.json >invalid.json
-if "$cad" validate invalid.json; then exit 1; fi
+echo "$dir"
+unset RESULTS CAD DIST CARGO_TARGET_DIR
+OCCT_CACHE=${OCCT_CACHE:-target/occt-cache}
+case "$OCCT_CACHE" in
+    /*) ;;
+    *) OCCT_CACHE=$base/$OCCT_CACHE ;;
+esac
+export ACTION=build WASM_NAMES=0 OCCT_CACHE
+python3 scripts/extend7.py "$dir"
+cd "$dir/source"
 ln -s "$base/node_modules" node_modules
-mkdir -p target/worker
-# Reuse the SDK downloads. Keep the exercise's worker target separate:
-# the build container always sees the crate paths under /work.
-if [ -d "$base/target/worker/cargo" ]; then
-    cp -r "$base/target/worker/cargo" target/worker/
-fi
-sh scripts/ui.sh studio
+mkdir -p target/worker/cargo
+for cache in registry git; do
+    if [ -d "$base/target/worker/cargo/$cache" ]; then
+        cp -R "$base/target/worker/cargo/$cache" target/worker/cargo/
+    fi
+done
+just m5-native m5-cli
+cargo test --locked --release -p dioxus-parameters
+sh scripts/ui.sh customizer
 sh scripts/worker.sh
-node scripts/grid5.mjs third dist
+cp target/release/cad "$dir/cad"
+export CAD="$dir/cad" DIST="$PWD/dist"
+find dist -type f -print0 | sort -z | xargs -0 sha256sum Cargo.lock ../cad > "$dir/build.sha256"
+RESULTS="$dir/create" node scripts/grid5.mjs third dist
+node scripts/third7.mjs "$dir/browser"
+sha256sum -c "$dir/build.sha256"
+cd "$base"
+# Use the original frozen ten-entry catalog as the independent reference.
+PYTHONDONTWRITEBYTECODE=1 "${PYTHON:-python3}" "$dir/source/scripts/third7.py" "$dir/browser" "$dir/reader"
+python3 scripts/extend7.py "$dir" --verify

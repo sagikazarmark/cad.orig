@@ -14,7 +14,7 @@ async function* app(name) {
   const {browser,page,errors} = await session({noGpu:process.env.NO_GPU==='1'});
   const run = rows[name] = {browser:browser.version(),errors,edits:[]};
   try {
-    await page.goto(server.root+'/studio/?model=nuc-rackmount&debug');
+    await page.goto(server.root+'/customizer/?model=nuc-rackmount&debug');
     let revision = 0;
     async function read() {
       await page.waitForFunction(prev=>{

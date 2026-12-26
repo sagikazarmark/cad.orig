@@ -4,8 +4,8 @@
   themes: light --default, dark;
 }
 @source "../crates/dioxus-parameters/src";
-@source "../crates/studio/src";
-@source "../target/css-components";
+@source "../crates/dioxus-prepare/src";
+@source "../crates/cad-workspace/src";
 
 .parameter-form :where(fieldset, input, select, [data-array-item]) { min-width: 0; max-width: 100%; }
 .parameter-form :where(input:not([type=checkbox]), select) { width: 100%; }

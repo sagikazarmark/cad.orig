@@ -1,0 +1,13 @@
+[package]
+name="dioxus-prepare"
+version="0.1.0"
+edition="2024"
+
+[dependencies]
+cad-prepare.workspace=true
+preview.workspace=true
+dioxus={workspace=true,features=["web","mounted"]}
+dioxus-viewport={workspace=true,features=["webgpu","webgl"]}
+serde_json={workspace=true,features=["float_roundtrip"]}
+wasm-bindgen.workspace=true
+web-sys={version="0.3",features=["BeforeUnloadEvent","Document","DomRect","Element","HtmlElement","MouseEvent","PointerEvent","Window"]}

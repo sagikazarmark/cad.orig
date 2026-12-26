@@ -8,7 +8,7 @@ try {
   await page.addInitScript(()=>{
     document.addEventListener('pointerup',()=>{ window.released=performance.now(); },true);
   });
-  await page.goto(server.root+'/studio/?model=enclosure&multi&debug');
+  await page.goto(server.root+'/customizer/?model=enclosure&multi&debug');
   await page.waitForFunction(()=>[...document.querySelectorAll('section[data-frame]')]
     .filter(s=>s.dataset.frame && JSON.parse(s.dataset.frame).triangles>0).length===3);
   const box=await page.locator('canvas').first().boundingBox();

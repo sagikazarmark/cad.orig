@@ -13,9 +13,10 @@ async function download(control) {
   const [file] = await Promise.all([page.waitForEvent('download'),control.click()]);
   return JSON.parse(await readFile(await file.path(),'utf8'));
 }
-const open = async query => {
-  await page.goto(`${server.root}/studio/?${query}`);
+const open = async path => {
+  await page.goto(server.root + path);
   await loc('#projects').waitFor({state:'attached'});
+  assert.equal(page.url(),server.root + path);
 };
 const check = async name => {
   assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), name);
@@ -54,8 +55,10 @@ async function contrast(selector,pseudo) {
   assert(ratio>=4.5,`${selector}: ${ratio.toFixed(2)}:1`);
 }
 try {
-  await open('model=washer');
+  await open('/customizer/?model=washer');
   await ready();
+  assert(await loc('#create').isEnabled());
+  assert.equal(await loc('#new-part').count(),0);
   const bore = page.getByLabel('Bore (mm)',{exact:true});
   await bore.fill('6.6');
   await bore.press('Tab');
@@ -157,7 +160,15 @@ try {
   await loc('#bed').scrollIntoViewIfNeeded();
   assert.match(await loc('#bed').innerText(),/Bin a/);
   await check('phone-prepare');
-  await open('parts&new');
+  // Leaving the changed plan and parked standalone designs must still warn.
+  const [dialog] = await Promise.all([
+    page.waitForEvent('dialog').then(async d => {await d.accept(); return d.type();}),
+    open('/cad-studio/?parts&new'),
+  ]);
+  assert.equal(dialog,'beforeunload');
+  await loc('.new-solid').waitFor();
+  assert.equal(await loc('#model').inputValue(),'solid-part');
+  assert.equal(await loc('#create').count(),0);
   await check('phone-new');
   await contrast('#find-operation','::placeholder');
   await button('Box').click();
@@ -187,6 +198,9 @@ try {
   assert(await loc('#export').isVisible());
   assert(!await loc('.inputs').isVisible());
   await generator('washer');
+  await page.getByText(/^Read-only preview\./).waitFor();
+  assert.equal(await loc('#create, .parameter-form, #find-operation').count(),0);
+  await check('phone-washer-preview');
   await generator('solid-part');
   await loc('#show-inspector').click();
   assert.equal(parseFloat(await loc('#dim-width').inputValue()),65);
@@ -216,6 +230,8 @@ try {
   await confirm(()=>loc('#new-part').click());
   assert.equal(parseFloat(await loc('#dim-width').inputValue()),65);
   await generator('washer');
+  await page.getByText(/^Read-only preview\./).waitFor();
+  assert(await loc('#new-part').isEnabled());
   await loc('#projects').click();
   const answer = dialog=>dialog.accept(dialog.defaultValue());
   page.on('dialog',answer);

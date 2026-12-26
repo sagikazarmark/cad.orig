@@ -1,5 +1,6 @@
 use super::{Checked, Design, PathBuf, Subcommand, error, json, load, project, validate};
-use generators::assembly::v2::{Attachment, Document};
+use cad_assembly::v2::Attachment;
+use cad_documents::assembly::v2::Document;
 use parameters::Parameters;
 
 #[derive(Subcommand)]
@@ -80,9 +81,9 @@ pub(super) fn run(action: Action) -> Checked<()> {
             let rows=doc.instances.iter().enumerate().map(|(i,o)|{
                 let frames=doc.anchors(i).into_iter().map(|(key,local)|{
                     let world=poses[i].compose(local);
-                    json!({"key":key,"local":generators::solid_part::Frame::from(local),"world":generators::solid_part::Frame::from(world)})
+                    json!({"key":key,"local":cad_solid::Frame::from(local),"world":cad_solid::Frame::from(world)})
                 }).collect::<Vec<_>>();
-                json!({"id":o.id,"pose":generators::solid_part::Frame::from(poses[i]),"frames":frames})
+                json!({"id":o.id,"pose":cad_solid::Frame::from(poses[i]),"frames":frames})
             }).collect::<Vec<_>>();
             println!("{}", json!(rows));
             return Ok(());
@@ -182,6 +183,6 @@ pub(super) fn run(action: Action) -> Checked<()> {
     };
     validate(&design)?;
     let data = serde_json::to_vec_pretty(&design).unwrap();
-    generators::preflight(&data, generators::project::DESIGN_BYTES).map_err(|d| vec![d])?;
+    cad_input::preflight(&data, cad_input::DESIGN_BYTES).map_err(|d| vec![d])?;
     project::save(&out, "design.json", &data).map_err(|e| error("snapshot.write", e))
 }

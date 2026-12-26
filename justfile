@@ -8,18 +8,18 @@ summary:
     sh scripts/check425.sh summary
 
 project-native:
-    cargo test --locked --release -p generators -p cad-runtime -p parameters
+    cargo test --locked --release -p generators -p cad-documents -p cad-runtime -p parameters
     scripts/verified.sh cargo test --locked --release -p cad-cli --bin cad
     scripts/verified.sh cargo build --locked --release -p cad-cli --bin cad
     python3 scripts/native45.py
 
 project-lint:
     cargo fmt --all --check
-    scripts/verified.sh cargo clippy --locked --release -p generators -p cad-cli --all-targets -- -D warnings
-    cargo clippy --locked --release --target wasm32-unknown-unknown -p studio -- -D warnings
+    scripts/verified.sh cargo clippy --locked --release -p generators -p cad-documents -p cad-cli -p cad-input -p cad-prepare -p cad-project -p cad-solid -p cad-assembly -p cad-kit --all-targets -- -D warnings
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p cad-workspace -p customizer -p cad-studio -- -D warnings
 
 project-build: project-lint
-    sh scripts/ui.sh studio
+    sh scripts/ui.sh customizer cad-studio
     sh scripts/worker.sh
     ACTION=clippy sh scripts/worker.sh
 
@@ -41,8 +41,13 @@ project-summary:
     python3 scripts/summary45.py
 
 m5-native:
-    cargo test --locked --release -p generators
+    cargo test --locked --release -p generators -p cad-documents
+    scripts/verified.sh cargo check --locked --release -p generators -p cad-assembly --features cad-assembly/kernel
+    scripts/verified.sh cargo check --locked --release -p cad-documents -p generators --features generators/kernel
+    scripts/verified.sh cargo test --locked --release -p cad-documents --features generators/kernel --doc
+    scripts/verified.sh cargo test --locked --release -p cad-assembly --features kernel
     scripts/verified.sh cargo test --locked --release -p generators --features kernel
+    scripts/verified.sh cargo test --locked --release -p cad-documents --features kernel
 
 m5-cli:
     scripts/verified.sh cargo build --locked --release -p cad-cli --bin cad
@@ -89,12 +94,21 @@ m5-summary:
     python3 scripts/summary5.py
 
 m55-native:
-    cargo test --locked --release -p generators -p cad-runtime
+    scripts/verified.sh cargo test --locked --release -p cad-prepare --features kernel
+    scripts/verified.sh cargo test --locked --release -p cad-kit
+    cargo test --locked --release -p generators -p cad-documents -p cad-runtime
     just m5-cli
     sh scripts/check55.sh native
 
 m55-browser:
     sh scripts/check55.sh browser
+
+prepare-check dir:
+    mkdir "{{dir}}"
+    sh scripts/host7.sh "{{dir}}/host"
+    node scripts/late-stock7.mjs "{{dir}}/late"
+    node scripts/plan-conflict7.mjs "{{dir}}/conflict"
+    node scripts/plan-history7.mjs "{{dir}}/history"
 
 m55-check: m5-cli m55-browser
 
@@ -205,7 +219,7 @@ profile-viewport:
 viewport-check:
     python3 scripts/graphs2.py > /dev/null
     cargo test --locked --release -p cad-runtime --test geometry
-    cargo check --locked --target wasm32-unknown-unknown -p studio
+    cargo check --locked --target wasm32-unknown-unknown -p cad-workspace -p customizer -p cad-studio
     cargo check --locked --target wasm32-unknown-unknown -p demo --features b
     for backend in webgl webgpu webgpu,webgl; do \
         cargo check --locked --target wasm32-unknown-unknown -p lab --no-default-features --features "$backend" || exit 1; \
@@ -219,20 +233,24 @@ viewport-workflows:
     actionlint .github/workflows/viewport.yaml
 
 solid-contract:
-    cargo test --locked --release -p generators -p cad-runtime -p dioxus-parameters
+    cargo test --locked --release -p cad-solid
+    cargo test --locked --release -p generators -p cad-documents -p cad-runtime -p dioxus-parameters -p forms
+    cargo check --locked --release --target wasm32-unknown-unknown -p cad-solid
     cargo check --locked --release --target wasm32-unknown-unknown -p generators
 
 solid-replay dir: m5-cli
     python3 scripts/solid61.py "{{dir}}" replay
     python3 scripts/limits61.py > "{{dir}}/limits.json"
+    python3 scripts/replay7.py --cad "${CARGO_TARGET_DIR:-target}/release/cad" --out "{{dir}}/rejections"
 
 solid-native dir:
-    scripts/verified.sh cargo test --locked --release -p generators --features kernel solid_part
+    scripts/verified.sh cargo test --locked --release -p cad-solid --features kernel
+    scripts/verified.sh cargo test --locked --release -p generators -p cad-documents --features kernel --lib --test solid_project7 --test documents7
     python3 scripts/solid61.py "{{dir}}" native
-    scripts/verified.sh cargo run --locked --release -p generators --features kernel --example solid61 -- "{{dir}}" > "{{dir}}/native.json"
+    scripts/verified.sh cargo run --locked --release -p cad-documents --features kernel --example solid61 -- "{{dir}}" > "{{dir}}/native.json"
 
 solid-worker dir:
-    sh scripts/ui.sh studio
+    sh scripts/ui.sh cad-studio
     sh scripts/worker.sh
     node scripts/solid61.mjs "{{dir}}"
     node scripts/storage61.mjs "{{dir}}"
@@ -241,6 +259,73 @@ solid-worker dir:
 solid-readers dir:
     "${PYTHON:-python3}" scripts/verify61.py "{{dir}}" > "{{dir}}/geometry.json"
     python3 scripts/summary61.py "{{dir}}"
+
+# Matched current CLI and apps, plus the complete prior reader for rollback.
+sketch-contract $dir:
+    test -x "${CAD:?Set CAD to the current CLI}"
+    test -s "${DIST:?Set DIST to the current site}/cad/cad_worker_bg.wasm"
+    test -s "${PRE_DIST:?Set PRE_DIST to the M8.3 site}/cad/cad_worker_bg.wasm"
+    mkdir -- "$dir"
+    python3 scripts/sketch9.py "$dir/cli"
+    node scripts/sketch9.mjs "$dir/cli"
+    node scripts/rollback9.mjs "$dir/rollback"
+
+solve-contract $dir:
+    test -x "${CAD:?Set CAD to the current CLI}"
+    test -s "${DIST:?Set DIST to the current site}/cad/cad_worker_bg.wasm"
+    mkdir -- "$dir"
+    python3 scripts/solve9.py "$dir/cli"
+    node scripts/solve9.mjs "$dir/cli"
+    node scripts/driving9.mjs "$dir/editor"
+
+profile-contract $dir:
+    test -x "${CAD:?Set CAD to the current CLI}"
+    test -x "${PYTHON:?Set PYTHON to the OCP and lib3mf environment}"
+    test -s "${DIST:?Set DIST to the current site}/cad/cad_worker_bg.wasm"
+    mkdir -- "$dir"
+    node scripts/profiles9.mjs "$dir/editor"
+    node scripts/profile-faults9.mjs "$dir/faults"
+    node scripts/profile-prepare9.mjs "$dir/prepare"
+    python3 scripts/profiles9.py "$dir/editor" "$dir/prepare" "$dir/native"
+
+revolve-contract $dir:
+    test -x "${CAD:?Set CAD to the current CLI}"
+    test -x "${PYTHON:?Set PYTHON to the OCP and lib3mf environment}"
+    test -s "${DIST:?Set DIST to the current site}/cad/cad_worker_bg.wasm"
+    mkdir -- "$dir"
+    python3 scripts/revolve9.py "$dir/cases"
+    node scripts/revolve_worker9.mjs "$dir/cases"
+    node scripts/revolve9.mjs "$dir/editor"
+    python3 scripts/revolve9.py "$dir/cases" "$dir/editor"
+
+selection-contract $dir:
+    test -x "${CAD:?Set CAD to the current CLI}"
+    test -x "${PYTHON:?Set PYTHON to the OCP and lib3mf environment}"
+    test -s "${DIST:?Set DIST to the current site}/cad/cad_worker_bg.wasm"
+    mkdir -- "$dir"
+    python3 scripts/selection9.py "$dir/cases"
+    node scripts/selection_worker9.mjs "$dir/cases"
+    node scripts/selection9.mjs "$dir/editor"
+    python3 scripts/selection_read9.py "$dir"
+
+finish-contract $dir:
+    test -x "${CAD:?Set CAD to the current CLI}"
+    test -x "${PYTHON:?Set PYTHON to the OCP and lib3mf environment}"
+    test -s "${DIST:?Set DIST to the current site}/cad/cad_worker_bg.wasm"
+    mkdir -- "$dir"
+    python3 scripts/finish9.py "$dir/cases"
+    node scripts/finish9.mjs "$dir/cases"
+    python3 scripts/finish9.py --read "$dir/cases"
+    node scripts/finish_editor9.mjs "$dir/editor"
+    "$PYTHON" -B scripts/finish_read9.py "$dir"
+
+author-contract $dir:
+    test -x "${CAD:?Set CAD to the current CLI}"
+    test -x "${PYTHON:?Set PYTHON to the OCP and lib3mf environment}"
+    test -s "${DIST:?Set DIST to the isolated Studio site}/cad/cad_worker_bg.wasm"
+    test ! -e "$DIST/customizer"
+    node scripts/author9.mjs "$dir"
+    "$PYTHON" -B scripts/author_read9.py "$dir"
 
 solid-summary:
     python3 scripts/summary61.py docs/m6.1/evidence
@@ -267,6 +352,7 @@ solid-full dir:
     just solid-contract project-lint
     just solid-replay "{{dir}}"
     just solid-native "{{dir}}"
+    sh scripts/ui.sh customizer
     just solid-worker "{{dir}}"
     just solid-readers "{{dir}}"
     just project-native m5-native m5-examples m55-native follow-packing
@@ -275,7 +361,9 @@ solid-full dir:
     just project-summary m5-summary m55-summary follow-summary solid-summary
 
 editor-state:
-    cargo test --locked --release -p generators solid_part
+    cargo test --locked --release -p cad-studio --lib
+    cargo test --locked --release -p cad-solid
+    cargo test --locked --release -p generators -p cad-documents --lib --test solid_project7 --test documents7
     cargo test --locked --release -p cad-runtime
 
 editor-ui dir:
@@ -286,6 +374,7 @@ editor-ui dir:
 
 editor-faults dir:
     node scripts/editor62.mjs "{{dir}}/faults" faults
+    node scripts/editor7.mjs "{{dir}}/delayed-open"
 
 editor-storage dir:
     node scripts/storage62.mjs "{{dir}}"
@@ -299,7 +388,7 @@ editor-readers dir:
 
 editor-measure dir long:
     node scripts/measure62.mjs "{{dir}}/bench.json" bench "{{long}}"
-    sh scripts/profile35.sh "{{dir}}/profile" "${DIST:-dist}"
+    sh scripts/profile35.sh "{{dir}}/profile" "${DIST:-dist}" cad-studio
     DIST="{{dir}}/profile" node scripts/measure62.mjs "{{dir}}/soak.json" soak
     DIST="{{dir}}/profile" node scripts/measure62.mjs "{{dir}}/history.json" history
 
@@ -336,11 +425,63 @@ editor-summary dir="docs/m6.2/evidence":
 studio-contract:
     cargo fmt --all --check
     python3 scripts/graphs2.py > /dev/null
-    cargo test --locked --release -p generators -p cad-runtime
-    cargo clippy --locked --release --target wasm32-unknown-unknown -p studio -p lab -- -D warnings
+    python3 scripts/graphs7.py > /dev/null
+    cargo test --locked --release -p cad-input -p cad-prepare -p cad-project
+    cargo test --locked --release -p cad-assembly
+    cargo check --locked --release --target wasm32-unknown-unknown -p cad-assembly
+    cargo test --locked --release -p parameters -p cad-input -p cad-project -p cad-solid -p cad-assembly -p generators -p cad-documents --features serde_json/arbitrary_precision --lib --test numeric7 --test writer7 --test assembly7 --test step7 --test resolver
+    cargo check --locked --release --target wasm32-unknown-unknown -p cad-input
+    cargo check --locked --release --target wasm32-unknown-unknown -p cad-prepare
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p dioxus-prepare --all-targets -- -D warnings
+    cargo check --locked --release --target wasm32-unknown-unknown -p cad-project
+    cargo test --locked --release -p generators -p cad-documents -p cad-runtime
+    cargo check --locked --release --target wasm32-unknown-unknown -p cad-documents
+    cargo check --locked --release --target wasm32-unknown-unknown -p dioxus-parameters
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p forms -- -D warnings
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p cad-workspace --all-targets -- -D warnings
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p customizer --all-targets -- -D warnings
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p cad-studio --all-targets -- -D warnings
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p customizer -p cad-studio --features profile-stacks -- -D warnings
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p customizer -p cad-studio -p lab -- -D warnings
 
-studio-build:
-    sh scripts/ui.sh studio
+customizer-build:
+    sh scripts/ui.sh customizer
+    sh scripts/worker.sh
+
+cad-studio-build:
+    sh scripts/ui.sh cad-studio
+    sh scripts/worker.sh
+
+# Run against a fresh site containing only customizer/ and the matched cad/ worker.
+customizer-tasks $dir:
+    test -s "${DIST:?Set DIST to the isolated Customizer site}/customizer/index.html"
+    test -s "$DIST/cad/cad_worker_bg.wasm" && test ! -e "$DIST/cad-studio"
+    mkdir -- "$dir"
+    python3 scripts/components8.py "$dir/native"
+    node scripts/tasks8.mjs "$dir/browser"
+
+customizer-variants $dir:
+    test -x "${CAD:?Set CAD to the matched CLI}"
+    test -s "${DIST:?Set DIST to the isolated Customizer site}/customizer/index.html"
+    test -s "$DIST/cad/cad_worker_bg.wasm" && test ! -e "$DIST/cad-studio"
+    mkdir -- "$dir"
+    node scripts/variants8.mjs "$dir/variants"
+    node scripts/variant-faults8.mjs "$dir/faults"
+    "${PYTHON:-python3}" scripts/verify_variants8.py "$dir/variants" "$dir/faults" "$dir/reader"
+
+customizer-plates $dir:
+    test -x "${CAD:?Set CAD to the matched CLI}"
+    test -s "${DIST:?Set DIST to the isolated Customizer site}/customizer/index.html"
+    test -s "$DIST/cad/cad_worker_bg.wasm" && test ! -e "$DIST/cad-studio"
+    mkdir -- "$dir"
+    node scripts/inspect8.mjs "$dir/inspection"
+    "${PYTHON:-python3}" scripts/verify_inspect8.py "$dir/inspection" customizer
+    node scripts/washers8.mjs "$dir/washers"
+    node scripts/plates8.mjs "$dir/grid"
+    "${PYTHON:-python3}" scripts/verify_plates8.py "$dir/washers" "$dir/grid" "$dir/reader"
+
+apps-build:
+    sh scripts/ui.sh customizer cad-studio
     sh scripts/worker.sh
     just m5-cli
 
@@ -358,6 +499,29 @@ studio-snapshots dir:
     SNAPSHOTS=1 just studio-adapter "{{dir}}"
     "${PYTHON:-python3}" scripts/snapshot63.py "{{dir}}/adapter"
     node scripts/measure63.mjs "{{dir}}/poses.json" "{{dir}}/adapter/assembly.json"
+
+# Recheck a baseline7.py build with its manufacturing fixtures and matching CLI.
+assembly-check fixtures dir:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    root="{{dir}}"
+    # snapshot63.py and read645.py also open this path directly.
+    test "$(realpath "${CARGO_TARGET_DIR:-target}")" = "$(realpath target)"
+    mkdir "$root"
+    export CAD="$(dirname "{{fixtures}}")/matched/cad"
+    export DIST="$(dirname "{{fixtures}}")/matched/dist"
+    cmp "$CAD" "${CARGO_TARGET_DIR:-target}/release/cad"
+    node scripts/assembly7.mjs "{{fixtures}}" "$root/worker"
+    export M3_BROWSER="$root/assembly" M3_REFERENCE="$root/reference"
+    RESULTS="$M3_BROWSER" node scripts/assembly3.mjs "$DIST"
+    RESULTS="$M3_REFERENCE" node scripts/reference3.mjs "$DIST"
+    test -s "$M3_BROWSER/edited.zip"
+    test -s "$M3_REFERENCE/reference.zip"
+    RESULTS="$root/geometry" sh scripts/geometry3.sh
+    TABLE=1 SLOTS=1 just studio-snapshots "$root/attached"
+    node scripts/context645.mjs "$root/context-check.json" "$root/attached/adapter/attached.json"
+    TOUR=1 TABLE=1 SLOTS=1 SNAPSHOTS=1 CONTEXT=1 just studio-adapter "$root/context"
+    "${PYTHON:-python3}" scripts/read645.py "$root/context/adapter" nuc > "$root/context/adapter/validation.json"
 
 studio-profiles dir:
     SLOTS=1 just studio-snapshots "{{dir}}"
@@ -405,7 +569,7 @@ studio-inspect dir:
     SOFTWARE=1 WEBGPU=1 GESTURES=1 node scripts/view625.mjs "{{dir}}/after/gpu" "{{dir}}/round/adapter/thick.json"
 
 studio-cycles dir:
-    sh scripts/profile35.sh "{{dir}}/counted" "${DIST:-dist}"
+    sh scripts/profile35.sh "{{dir}}/counted" "${DIST:-dist}" cad-studio
     DIST="{{dir}}/counted" node scripts/cycles645.mjs "{{dir}}/retained-preview.json" preview
     DIST="{{dir}}/counted" node scripts/cycles645.mjs "{{dir}}/retained-assembly.json" assembly "{{dir}}/final/rail/shared.json"
     DIST="{{dir}}/counted" CYCLES=1500 node scripts/cycles645.mjs "{{dir}}/extended-preview.json" preview

@@ -67,7 +67,7 @@ async function trace(meter,multi,gesture='orbit'){
   report.traces.push({meter,multi,times,initial,gesture});
 }
 try{
-  await p.goto(server.root+'/studio/?parts&debug&model=solid-part');
+  await p.goto(server.root+'/cad-studio/?parts&debug&model=solid-part');
   await ready();
   await p.locator('#import').setInputFiles(part);
   await p.locator('#row-f9').waitFor();

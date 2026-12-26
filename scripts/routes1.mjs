@@ -9,7 +9,7 @@ try {
   assert.equal(page.workers().length,0);
   console.log('PASS /forms/');
   for(const [model,views] of [['nuc-rackmount',1],['enclosure',1],['enclosure',3],['washer',1],['nuc-gauge',1],['assembly',3]]) {
-    const path='/studio/?model='+model+(views===3?'&multi':'');
+    const path='/customizer/?model='+model+(views===3?'&multi':'');
     await page.goto(server.root+path);
     await page.waitForSelector('#export:enabled');
     await page.waitForFunction(n=>document.querySelectorAll('canvas').length===n,views);
