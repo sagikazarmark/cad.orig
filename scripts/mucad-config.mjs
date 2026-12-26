@@ -1,0 +1,143 @@
+// Configuration acceptance for the private µcad browser example.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+
+const filename=id=>`${id}.mucad-config.json`;
+const file=(dir,id)=>`${dir}/${filename(id)}`;
+const bytes=data=>({name:'input.json',mimeType:'application/json',
+  buffer:Buffer.isBuffer(data)?data:Buffer.from(typeof data==='string'?data:JSON.stringify(data))});
+
+export async function downloadConfig(page,dir,id,values){
+  const [result]=await Promise.all([
+    page.waitForEvent('download'),page.getByRole('button',{name:'Download JSON'}).click(),
+  ]);
+  assert.equal(result.suggestedFilename(),filename(id));
+  await result.saveAs(file(dir,id));
+  const saved=JSON.parse(await readFile(file(dir,id),'utf8'));
+  const {descriptor,definition}=await page.evaluate(id=>window.microcadCatalog.find(e=>e.descriptor.identity.id===id),id);
+  assert.match(definition,/^[0-9a-f]{64}$/);
+  assert.deepEqual(saved,{kind:'mucad-config',version:1,identity:descriptor.identity,definition,values});
+}
+
+async function rejected(page,input){
+  // The reader remounts the input after each selection, including repeats.
+  const previous=await page.locator('#open-config').elementHandle();
+  await previous.setInputFiles(input);
+  await page.waitForFunction(el=>!el.isConnected,previous);
+  const message=page.locator('#config-message').filter({hasNotText:'Checking configuration'});
+  await message.waitFor();
+  return message.innerText();
+}
+
+export async function checkConfigs(page,dir,sample){
+  const plate=file(dir,'mount'),spacer=file(dir,'spacer');
+  const original=JSON.parse(await readFile(plate,'utf8'));
+  const width=page.locator('input[name="/width"]');
+  const open=input=>page.setInputFiles('#open-config',input);
+  const edit=w=>({...original,values:{...original.values,width:w}});
+  const jobs=()=>page.evaluate(()=>window.jobs.length);
+  const report={rejected:[]};
+  await width.fill('-');
+  await page.locator('#stale-preview').waitFor();
+  const before=await jobs();
+  const wire=JSON.stringify(original);
+  for(const [name,data] of [
+    ['future',{...original,version:2}],['kind',{...original,kind:'cad-template'}],
+    ['extra',{...original,source:'Mount();'}],['identity',{...original,identity:{...original.identity,revision:'future'}}],
+    ['unknown',{...original,values:{...original.values,hidden:5}}],
+    ['missing',{...original,values:{width:100}}],
+    ['duplicate',wire.replace('"width":','"w\\u0069dth":80,"width":')],
+    ['invalid encoding',Buffer.from([0xff])],['oversize',Buffer.alloc(8193,32)],
+    ['type',edit('100')],['range',edit(201)],
+  ]){
+    const message=await rejected(page,bytes(data));
+    assert.equal(await width.inputValue(),'-');
+    assert.equal(await page.locator('#volume').textContent(),'23698.89 mm³');
+    report.rejected.push({name,message});
+  }
+  assert.equal(await jobs(),before);
+  for(const [name,w,expected] of [['clearance',12,/leave material/],['bad mesh',111,/preview failed/]]){
+    const message=await rejected(page,bytes(edit(w)));
+    assert.match(message,expected);
+    assert.equal(await width.inputValue(),'-');
+    report.rejected.push({name,message});
+  }
+  // The user can decline even a valid replacement without losing raw text.
+  const decide=async accept=>{
+    const dialog=page.waitForEvent('dialog');
+    const opening=open(spacer);
+    const confirm=await dialog;
+    assert.equal(confirm.type(),'confirm');
+    if(accept)await confirm.accept();else await confirm.dismiss();
+    await opening;
+  };
+  await decide(false);
+  await page.locator('#config-message').waitFor({state:'detached'});
+  assert.equal(await width.inputValue(),'-');
+  const start=await jobs();
+  await decide(true);
+  await page.locator('main[data-current="true"] [data-model="spacer"]').waitFor();
+  assert.equal(await page.locator('input[name="/bore"]').inputValue(),'22');
+  assert.equal(await page.locator('#volume').textContent(),'1155.99 mm³');
+  assert.equal(await jobs(),start+1);
+  await open(plate);
+  await width.waitFor();
+  await sample(100.125,50,6,8,0);
+  const held=async ()=>{
+    await open(bytes(edit(110)));
+    await page.waitForFunction(()=>window.release);
+  };
+  const release=()=>page.evaluate(async ()=>{
+    window.release();delete window.release;
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
+  });
+  // An old success must not supersede a newer file selection, even if the
+  // second file failed to open and the old editor is still mounted.
+  await held();
+  const error=await rejected(page,bytes({}));
+  await release();
+  assert.equal(await page.locator('#config-message').innerText(),error);
+  assert.equal(await width.inputValue(),'100.125');
+  // A later edit also invalidates an already evaluated opening.
+  await held();
+  await width.fill('90');
+  await sample(90);
+  await release();
+  assert.equal(await width.inputValue(),'90');
+  await page.locator('.parameter-form').getByRole('button',{name:'Reset',exact:true}).click();
+  await sample(80);
+  assert.equal(await width.inputValue(),'80');
+  assert.equal(await page.locator('#config-message').count(),0);
+  report.restored=['spacer','mount'];
+  report.supersededBy=['file','edit'];
+  return report;
+}
+
+// A clean profile can use the file. Reusing the identity after changing
+// the source in a second profile must not silently change its meaning.
+export async function changedCatalog(browser,url,dir){
+  for(const changed of [false,true]){
+    const page=await browser.newPage();
+    try {
+      if(changed)await page.route('**/catalog.mjs',async route=>{
+        const response=await route.fetch();
+        const source=await response.text();
+        const body=source.replace('width - 12mm','width - 13mm');
+        assert.notEqual(source,body);
+        await route.fulfill({response,body});
+      });
+      await page.goto(url);
+      await page.locator('main[data-current="true"] canvas').waitFor();
+      await page.context().setOffline(true);
+      const plate=file(dir,'mount');
+      if(changed){
+        assert.match(await rejected(page,plate),/different model or revision/);
+        assert.equal(await page.locator('input[name="/width"]').inputValue(),'80');
+      }else{
+        await page.setInputFiles('#open-config',plate);
+        await page.locator('#volume').filter({hasText:'29736.39'}).waitFor();
+        assert.equal(await page.locator('input[name="/width"]').inputValue(),'100.125');
+      }
+    } finally {await page.close();}
+  }
+}

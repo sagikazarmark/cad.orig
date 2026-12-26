@@ -24,9 +24,11 @@ export async function open() {
       worker.postMessage(values);
     });
   }
-  window.microcadModels=await request(null);
+  const catalog=await request(null);
+  window.microcadCatalog=catalog;
   // A restarted worker may have fetched a newer catalog than the open page.
-  const revisions=new Map(window.microcadModels.map(({identity})=>[identity.id,identity.revision]));
+  const bindings=new Map(catalog.map(({descriptor:{identity},definition})=>
+    [identity.id,{revision:identity.revision,definition}]));
   const submit=latest(request);
-  window.microcadPreview=(values,id)=>submit({id,revision:revisions.get(id),values});
+  window.microcadPreview=(values,id)=>submit({id,...bindings.get(id),values});
 }

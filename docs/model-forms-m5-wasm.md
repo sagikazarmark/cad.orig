@@ -15,6 +15,33 @@ to 21 mm and recover with **Long**. Switching models discards edits and
 starts the selected model at its defaults. Both work offline in the same
 module worker. Reloading or restarting the worker needs the static server.
 
+## Save and reopen dimensions
+
+Set **Plate width** to `100.125` and wait for **Preview current**. Choose
+**Download JSON**. Switch to the spacer, then use **Open JSON** to select
+`mount.mucad-config.json`. The plate opens at the saved width. **Reset**
+restores the catalog default of 80 mm. Both actions work offline after
+the catalog loads. Keep the matching catalog build alongside saved files.
+
+The private `mucad-config` version 1 file contains the model identity,
+a definition fingerprint and the complete published dimensions. It needs
+the installed browser catalog. It carries no source, mesh, project data
+or manufacturing instructions. The [native launcher](model-forms-m5.md)
+and regular apps do not read this format.
+
+- A download is available only for the current accepted preview. The
+  reader requires a UTF-8 JSON object up to 8 KiB. Duplicate keys, extra
+  or missing fields, incompatible versions and invalid numbers are rejected.
+- The worker uses Web Crypto on localhost to calculate SHA-256 over the
+  UTF-8 `JSON.stringify` representation of each generated entry (part,
+  descriptor and source). A change to that representation, including a
+  source comment or label, invalidates the file even under the same ID
+  and revision. This checks compatibility; it does not authenticate files.
+- The reader checks the candidate mesh before replacing the editor and
+  asks before discarding edits. A failed or cancelled opening preserves
+  the old preview and input text. A new edit, model switch or file
+  selection supersedes pending work.
+
 ## Why the earlier build failed
 
 | Published crate | `wasm32-unknown-unknown` result |
@@ -89,5 +116,10 @@ is a build input, separate from the portable native template format.
   68 → 88 mm and adds 6,000 mm³, matching the [native example](model-forms-m5.md).
   It measures both spacer radii, length and volume, switches back to the
   default plate, and checks presets, blocked input, stale replies, broken
-  mesh recovery and mobile width. The recipe saves `descriptors.json`,
-  screenshots and `summary.json` in `out/model-forms-m5-wasm.*/runtime/`.
+  mesh recovery and mobile width.
+- The [configuration checks](../scripts/mucad-config.mjs) reopen downloads
+  offline, including in a fresh browser profile, change a source without
+  changing its identity, and exercise invalid, cancelled and superseded
+  openings. The recipe saves both `*.mucad-config.json` files,
+  `descriptors.json`, screenshots and `summary.json` in
+  `out/model-forms-m5-wasm.*/runtime/`.

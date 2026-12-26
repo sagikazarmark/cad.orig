@@ -8,6 +8,28 @@ async fn read_bytes(file: File) -> Result<Vec<u8>, JsValue> {
     Ok(js_sys::Uint8Array::new(&data).to_vec())
 }
 
+/// Read a bounded JSON object without silently replacing duplicate members
+/// or malformed UTF-8. Callers still validate their own document format.
+pub async fn read_json(
+    file: dioxus::html::FileData,
+    limit: usize,
+) -> Result<serde_json::Value, String> {
+    if file.size() > limit as u64 {
+        return Err(format!("Choose a JSON file of at most {limit} bytes."));
+    }
+    let bytes = file
+        .read_bytes()
+        .await
+        .map_err(|_| "Could not read the file.")?;
+    cad_input::preflight(&bytes, limit).map_err(|d| d.message)?;
+    let value: serde_json::Value =
+        serde_json::from_slice(&bytes).map_err(|_| "Invalid JSON file.")?;
+    if !value.is_object() {
+        return Err("Expected a JSON object.".into());
+    }
+    Ok(value)
+}
+
 pub async fn reference(file: File) -> Result<Design, String> {
     if file.size() > 262_144. {
         return Err("Use a single-solid STEP file up to 256 KiB.".into());

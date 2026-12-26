@@ -9,15 +9,24 @@ use preview::{Packet, Scene};
 use serde_json::Value;
 use std::rc::Rc;
 
+#[path = "model-forms-m5/configuration.rs"]
+mod configuration;
+
+#[derive(Clone, PartialEq)]
+struct Entry {
+    model: FormModel,
+    definition: Option<String>,
+}
+
 fn main() {
     cad_workspace::launch(app);
 }
 
 fn app() -> Element {
-    let mut selected = use_signal(|| 0usize);
+    let mut selected = use_signal(|| (0u64, 0usize, None::<Preview>));
     let loaded = use_resource(move || async {
-        let descriptors: Vec<ModelDescriptor> =
-            document::eval("return window.microcadModels ?? [window.microcadDescriptor];")
+        let descriptors: Vec<(ModelDescriptor, Option<String>)> =
+            document::eval("return window.microcadCatalog?.map(e=>[e.descriptor,e.definition]) ?? [[window.microcadDescriptor,null]];")
                 .join()
                 .await
                 .map_err(|_| {
@@ -28,32 +37,35 @@ fn app() -> Element {
         }
         descriptors
             .into_iter()
-            .map(FormModel::new)
+            .map(|(d, definition)| FormModel::new(d).map(|model| Entry { model, definition }))
             .collect::<Result<Vec<_>, _>>()
+            .map(Rc::new)
             .map_err(|issue| issue.message)
     });
     match &*loaded.read() {
         None => rsx! {p{role:"status","Loading dimensions…"}},
         Some(Err(message)) => rsx! {p{role:"alert",class:"p-5","{message}"}},
         Some(Ok(models)) => {
-            let names: Vec<_> = models.iter().map(|m| m.descriptor().name.clone()).collect();
-            let count = names.len();
+            let count = models.len();
             // Replace the whole editor, including outstanding tasks, measurements
             // and selection. No mesh can migrate to a different form installation.
             rsx! {
-                for index in [selected()] {
-                    Editor{key:"{index}",model:models[index].clone(),index,names:names.clone(),
-                        switch:move |next:usize| if next<count {selected.set(next)}}
+                for (generation,index,opening) in [selected()] {
+                    Editor{key:"{generation}",models:models.clone(),index,opening,
+                        switch:move |(next,checked):(usize,Option<Preview>)| if next<count {
+                            selected.set((generation+1,next,checked))
+                        }}
                 }
             }
         }
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Preview {
     mesh: Geometry,
     volume: f64,
+    values: Value,
 }
 
 fn failed() -> Diagnostic {
@@ -91,15 +103,16 @@ async fn render(model: &str, values: Value, revision: u32) -> Result<Preview, Di
     Ok(Preview {
         mesh: Geometry(Rc::new(scene)),
         volume,
+        values,
     })
 }
 
 #[component]
 fn Editor(
-    model: FormModel,
+    models: Rc<Vec<Entry>>,
     index: usize,
-    names: Vec<String>,
-    switch: EventHandler<usize>,
+    opening: Option<Preview>,
+    switch: EventHandler<(usize, Option<Preview>)>,
 ) -> Element {
     // Stage shares display controls with the apps. Its CAD engine remains
     // dormant: there is no native Design, export job or manufacturing plan.
@@ -110,23 +123,50 @@ fn Editor(
     let debug = use_hook(|| cad_workspace::query().has("debug"));
     let mut last = use_signal(|| None::<DraftId>);
     let mut sequence = use_signal(|| 0u32);
-    let mut accepted = use_signal(|| None::<Preview>);
+    let mut accepted = use_signal(|| opening.clone());
+    let mut ticket = use_signal(|| 0u64);
+    let mut feedback = use_signal(String::new);
+    let mut pending = use_signal(|| true);
+    let mut dirty = use_signal(|| false);
     let mut external = use_signal(|| None::<Findings>);
     let mut status = use_signal(|| "Preparing preview…");
-    let model_id = model.descriptor().identity.id.clone();
+    let model = &models[index].model;
+    let descriptor = model.descriptor();
+    let seed = opening
+        .as_ref()
+        .map(|p| &p.values)
+        .unwrap_or(&descriptor.defaults);
+    let initial = seed.clone();
+    let model_id = descriptor.identity.id.clone();
     let submit = move |draft: Draft| {
         let id = draft.id;
         if last.replace(Some(id)) == Some(id) {
             return;
         }
         sequence += 1;
+        ticket += 1;
+        feedback.set(String::new());
+        dirty.set(draft.values != initial || !draft.blocked.is_empty());
         let revision = *sequence.peek();
         external.set(None);
         selection.set(None);
         if draft.validity != Validity::Valid {
+            pending.set(false);
             status.set("Check dimensions");
             return;
         }
+        // A file opening already passed the worker and Packet checks.
+        if revision == 1
+            && accepted
+                .peek()
+                .as_ref()
+                .is_some_and(|p| p.values == draft.values)
+        {
+            pending.set(false);
+            status.set("Preview current");
+            return;
+        }
+        pending.set(true);
         status.set("Updating preview…");
         let model_id = model_id.clone();
         spawn(async move {
@@ -134,6 +174,7 @@ fn Editor(
             if *last.peek() != Some(id) {
                 return;
             }
+            pending.set(false);
             match reply {
                 Ok(preview) => {
                     accepted.set(Some(preview));
@@ -149,7 +190,47 @@ fn Editor(
             }
         });
     };
-    let descriptor = model.descriptor();
+    let catalog = models.clone();
+    let open = move |e: FormEvent| {
+        let Some(file) = e.files().into_iter().next() else {
+            return;
+        };
+        ticket += 1;
+        let request = *ticket.peek();
+        feedback.set("Checking configuration…".into());
+        let models = catalog.clone();
+        spawn(async move {
+            let result = configuration::open(file, &models, ticket, request).await;
+            if request != *ticket.peek() {
+                return;
+            }
+            match result {
+                Err(message) => feedback.set(message),
+                Ok((next, preview)) => {
+                    if !*dirty.peek()
+                        || cad_workspace::projects::confirm(
+                            "Replace your current edits with this configuration?",
+                        )
+                    {
+                        switch.call((next, Some(preview)));
+                    } else {
+                        feedback.set(String::new());
+                    }
+                }
+            }
+        });
+    };
+    let entry = models[index].clone();
+    let download = move |_| {
+        let saved = accepted.peek();
+        if let Some(p) = saved
+            .as_ref()
+            .filter(|p| p.mesh.0.bodies()[0].mesh.revision == *sequence.peek())
+            && let Err(message) = configuration::download(&entry, &p.values)
+        {
+            feedback.set(message);
+        }
+    };
     let provider = match descriptor.identity.source.as_str() {
         "mucad-wasm-0.7.1" => "µcad 0.7.1 · Browser preview",
         _ => "µcad 0.5.1 · Local preview",
@@ -164,13 +245,13 @@ fn Editor(
             "data-current":"{current}","data-revision":"{sequence}",
             "data-positions":if debug {mesh.as_ref().map(|g|serde_json::json!(g.0.bodies()[0].mesh.positions).to_string())},
             header{class:"col-span-full flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-4 py-2",
-                if names.len()>1{
+                if models.len()>1{
                     h1{class:"sr-only","{descriptor.name}"}
                     label{class:"flex items-center gap-2 font-semibold","Model"
                         select{class:"select select-sm w-44",aria_label:"Model",
-                            onchange:move |e|if let Ok(next)=e.value().parse(){switch.call(next)},
-                            for (i,name) in names.iter().enumerate(){
-                                option{value:"{i}",selected:i==index,"{name}"}
+                            onchange:move |e|if let Ok(next)=e.value().parse(){switch.call((next,None))},
+                            for (i,item) in models.iter().enumerate(){
+                                option{value:"{i}",selected:i==index,"{item.model.descriptor().name}"}
                             }
                         }
                     }
@@ -179,11 +260,27 @@ fn Editor(
                     h1{class:"text-lg font-bold","{descriptor.name}"}
                 }
                 span{class:"text-xs","{provider}"}
+                if models[index].definition.is_some(){
+                    div{class:"flex gap-2",
+                        label{class:"btn btn-sm relative overflow-hidden focus-within:outline-2 focus-within:outline-primary",
+                            "Open JSON"
+                            for key in [ticket()] {
+                                input{key:"{key}",id:"open-config",r#type:"file",accept:".json",aria_label:"Open configuration JSON",
+                                    class:"absolute inset-0 h-full w-full cursor-pointer opacity-0",disabled:pending(),onchange:open.clone()}
+                            }
+                        }
+                        button{class:"btn btn-sm",disabled:!current,onclick:download,
+                            "Download JSON"}
+                    }
+                }
             }
             aside{class:"inputs border-r border-base-300 p-4",
+                if !feedback.read().is_empty(){
+                    p{id:"config-message",role:"status",class:"mb-3 text-sm break-words","{feedback}"}
+                }
                 h2{class:"panel-title",{icon(Icon::Sliders)}"Parameters"}
                 p{class:"mt-1 mb-4 text-sm text-base-content/80","{descriptor.description}"}
-                DescriptorForm{model:model.clone(),value:descriptor.defaults.clone(),external:external(),
+                DescriptorForm{model:model.clone(),value:seed.clone(),external:external(),
                     onchange:move |_|{},onstate:submit}
             }
             if mesh.is_none() && (external.read().is_some() || status()=="Check dimensions"){

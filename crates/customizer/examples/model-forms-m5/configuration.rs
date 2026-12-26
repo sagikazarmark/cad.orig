@@ -1,0 +1,87 @@
+//! Private configuration for a matching, installed browser catalog entry.
+use super::{Entry, Preview, render};
+use cad_workspace::files;
+use dioxus::prelude::*;
+use serde_json::{Value, json};
+
+const LIMIT: usize = 8192;
+const KIND: &str = "mucad-config";
+const VERSION: u64 = 1;
+
+fn resolve(models: &[Entry], doc: &mut Value) -> Result<usize, String> {
+    if doc.as_object().is_none_or(|o| o.len() != 5)
+        || doc["kind"] != KIND
+        || doc["version"].as_u64() != Some(VERSION)
+        || !doc["definition"].is_string()
+    {
+        return Err("Choose a version 1 µcad configuration.".into());
+    }
+    let index = models
+        .iter()
+        .position(|entry| {
+            doc["identity"] == json!(entry.model.descriptor().identity)
+                && entry.definition.as_deref() == doc["definition"].as_str()
+        })
+        .ok_or("This configuration needs a different model or revision of the catalog.")?;
+    let model = models[index].model.descriptor();
+    let values = &mut doc["values"];
+    if values
+        .as_object()
+        .is_none_or(|fields| fields.len() != model.field_order.len())
+    {
+        return Err("Expected exactly the published dimensions.".into());
+    }
+    // Check before crossing the worker boundary. Invalid files must not
+    // terminate the current worker, especially while disconnected.
+    for key in &model.field_order {
+        let schema = &model.schema["properties"][key];
+        let label = schema["title"].as_str().unwrap_or(key);
+        let number = values[key]
+            .as_f64()
+            .filter(|n| n.is_finite())
+            .ok_or_else(|| format!("{label} must be a number."))?;
+        if !schema["minimum"].as_f64().is_some_and(|min| number >= min)
+            || !schema["maximum"].as_f64().is_some_and(|max| number <= max)
+        {
+            return Err(format!("{label} is outside the allowed range."));
+        }
+        // µcad consumes binary64 numbers. Discard arbitrary-precision spellings.
+        values[key] = if number.fract() == 0. {
+            json!(number as u64)
+        } else {
+            json!(number)
+        };
+    }
+    Ok(index)
+}
+
+pub(super) async fn open(
+    file: dioxus::html::FileData,
+    models: &[Entry],
+    ticket: Signal<u64>,
+    request: u64,
+) -> Result<(usize, Preview), String> {
+    let mut doc = files::read_json(file, LIMIT).await?;
+    let index = resolve(models, &mut doc)?;
+    if *ticket.peek() != request {
+        return Err("Opening cancelled.".into());
+    }
+    let model = models[index].model.descriptor();
+    let preview = render(&model.identity.id, doc["values"].take(), 1)
+        .await
+        .map_err(|d| d.message)?;
+    Ok((index, preview))
+}
+
+pub(super) fn download(entry: &Entry, values: &Value) -> Result<(), String> {
+    let model = entry.model.descriptor();
+    let mut doc = json!({"kind":KIND,"version":VERSION,"identity":model.identity,
+        "definition":entry.definition,"values":values});
+    resolve(std::slice::from_ref(entry), &mut doc)?;
+    let text = serde_json::to_string_pretty(&doc).map_err(|e| e.to_string())?;
+    if text.len() > LIMIT {
+        return Err("Configuration exceeds the file size limit.".into());
+    }
+    files::save_text(&format!("{}.mucad-config.json", model.identity.id), &text)
+        .map_err(|_| "Could not download the configuration.".into())
+}

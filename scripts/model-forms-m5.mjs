@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir,mkdtemp,readFile,writeFile} from 'node:fs/promises';
 import {pixels,serve,session} from './browser05.mjs';
 import {latest} from '../web/mucad/bindings.mjs';
+import {downloadConfig,checkConfigs,changedCatalog} from './mucad-config.mjs';
 
 const interactive=process.env.HEADED==='1';
 const wasm=process.env.MUCAD_WASM==='1';
@@ -15,8 +16,8 @@ const url=server.root+(interactive?'/':'/?debug');
 const report={browser:browser.version(),wasm,errors,requests:[],jobs:[],previews:[]};
 
 async function check() {
-  await page.waitForFunction(()=>window.microcadModels || window.microcadDescriptor || document.querySelector('[role=alert]'));
-  const model=await page.evaluate(()=>window.microcadModels?.[0] ?? window.microcadDescriptor);
+  await page.waitForFunction(()=>window.microcadCatalog || window.microcadDescriptor || document.querySelector('[role=alert]'));
+  const model=await page.evaluate(()=>window.microcadCatalog?.[0].descriptor ?? window.microcadDescriptor);
   assert.equal(model?.identity.source,wasm?'mucad-wasm-0.7.1':'microcad-0.5.1');
   await writeFile(`${dir}/descriptor.json`,JSON.stringify(model,null,2)+'\n');
   const native=JSON.parse(await readFile('examples/sketch/mount.json','utf8'));
@@ -53,6 +54,8 @@ async function check() {
     return volume;
   }
   const base=await sample(80);
+  const download=page.getByRole('button',{name:'Download JSON'});
+  assert.equal(await download.count(),wasm?1:0);
   if(wasm){
     assert.equal(page.workers().length,1);
     assert(page.workers()[0].url().endsWith('/mucad-worker.mjs'));
@@ -74,6 +77,7 @@ async function check() {
     await page.locator('#stale-preview').waitFor();
     assert.equal(await frame(),last);
     assert.equal(await width.inputValue(),text);
+    if(wasm)assert(await download.isDisabled());
   }
   if(wasm)report.jobs=await page.evaluate(()=>window.jobs);
   assert.deepEqual(report.jobs.map(v=>v.width),[80,100,12]);
@@ -98,6 +102,7 @@ async function check() {
   for(const [held,next] of [[110,90],[14,100.125]]){
     await width.fill(String(held));
     await page.waitForFunction(()=>window.release);
+    if(wasm)assert(await download.isDisabled());
     await width.fill(String(next));
     await sample(next);
     await page.evaluate(async ()=>{
@@ -108,6 +113,7 @@ async function check() {
     assert.equal(await frame(),report.previews.at(-1).revision);
     assert.equal(await page.locator('[data-finding],#stale-preview').count(),0);
   }
+  if(wasm)await downloadConfig(page,dir,'mount',{width:100.125,height:50,thickness:6,diameter:8});
   await width.fill('111');
   await page.locator('[data-finding="microcad.preview"]').waitFor();
   await page.locator('#stale-preview').waitFor();
@@ -116,7 +122,7 @@ async function check() {
   await sample(100);
   if(wasm){
     const models=page.getByRole('combobox',{name:'Model',exact:true});
-    const registry=await page.evaluate(()=>window.microcadModels);
+    const registry=await page.evaluate(()=>window.microcadCatalog.map(entry=>entry.descriptor));
     assert(registry.some(m=>m.identity.id==='spacer'));
     assert(registry.every(m=>!('source' in m) && !m.description.startsWith('///')));
     await writeFile(`${dir}/descriptors.json`,JSON.stringify(registry,null,2)+'\n');
@@ -162,6 +168,7 @@ async function check() {
     await bore.fill('22');
     await spacer(24,22,16);
     assert.equal(report.spacers.at(-1).triangles,2048);
+    await downloadConfig(page,dir,'spacer',{outer:24,bore:22,length:16});
     await bore.fill('-');
     await page.locator('#stale-preview').waitFor();
     await models.selectOption({label:'Mounting plate'});
@@ -169,6 +176,7 @@ async function check() {
     await sample(80,50,6,8,0);
     assert.equal(await width.inputValue(),'80');
     assert.equal(await bore.count(),0);
+    report.configurations=await checkConfigs(page,dir,sample);
     assert.equal(page.workers().length,1);
   }
   await page.setViewportSize({width:375,height:812});
@@ -182,8 +190,6 @@ async function check() {
     assert(report.requests.every(path=>path.startsWith(server.root+'/') && !path.includes('engine-worker')));
   }else assert(report.requests.every(path=>!path.includes('worker')));
   assert.deepEqual(errors,[]);
-  report.pass=true;
-  console.log('model-forms-m5 PASS',report.previews);
 }
 
 try {
@@ -219,7 +225,16 @@ try {
   page.on('request',req=>report.requests.push(req.url()));
   await page.goto(url);
   if(interactive)await page.waitForEvent('close',{timeout:0});
-  else await check();
+  else {
+    await check();
+    if(wasm){
+      await changedCatalog(browser,url,dir);
+      report.configurations.freshProfile=true;
+      report.configurations.changedDefinitionRejected=true;
+    }
+    report.pass=true;
+    console.log('model-forms-m5 PASS',report.previews);
+  }
 } catch(error) {
   report.failure=String(error);
   if(!page.isClosed()){

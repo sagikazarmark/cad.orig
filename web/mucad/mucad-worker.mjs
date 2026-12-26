@@ -8,13 +8,18 @@ async function load() {
   // Fail before presenting any options if a declaration, binding or preset
   // cannot produce a closed preview using the actual browser toolchain.
   for(const entry of catalog){
+    // Bind saved dimensions to the installed source and interface even if a
+    // catalog author accidentally reuses a revision. Keep source in the worker.
+    const bytes=new TextEncoder().encode(JSON.stringify(entry));
+    const digest=await crypto.subtle.digest('SHA-256',bytes);
+    entry.definition=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
     const {defaults,presets}=entry.descriptor;
     for(const values of [defaults,...presets.map(p=>p.values)]){
       const {issue}=evaluate(entry,values);
       if(issue)throw Error(`${entry.part}: ${issue.message}`);
     }
   }
-  return catalog.map(entry=>entry.descriptor);
+  return catalog.map(({descriptor,definition})=>({descriptor,definition}));
 }
 
 function evaluate(entry,values) {
@@ -63,7 +68,7 @@ self.onmessage=async ({data})=>{
     descriptors ??= await load();
     if(data===null)return self.postMessage(descriptors);
     const entry=catalog.find(item=>item.descriptor.identity.id===data.id);
-    if(!entry || entry.descriptor.identity.revision!==data.revision)
+    if(!entry || entry.descriptor.identity.revision!==data.revision || entry.definition!==data.definition)
       throw Error('Unknown µcad model or revision');
     self.postMessage(evaluate(entry,data.values));
   } catch(error) {
