@@ -7,6 +7,8 @@ on:
       - crates/**/Cargo.toml
       - crates/cad-runtime/**
       - crates/dioxus-parameters/**
+      - crates/parameters/**
+      - crates/cad-input/**
       - crates/dioxus-prepare/**
       - crates/cad-prepare/**
       - crates/forms/**
@@ -22,6 +24,7 @@ on:
       - scripts/graphs2.py
       - scripts/graphs7.py
       - scripts/forms1.mjs
+      - scripts/model-forms-m1.mjs
       - scripts/slices2.mjs
       - scripts/placement2.mjs
       - scripts/css.py
@@ -72,4 +75,6 @@ jobs:
       - run: npx --no-install playwright install --with-deps --only-shell chromium
       - run: node scripts/forms1.mjs
       - run: node scripts/slices2.mjs
+      - run: cargo test --locked --release -p parameters -p dioxus-parameters -p forms
+      - run: node scripts/model-forms-m1.mjs
       - run: just viewport-smoke

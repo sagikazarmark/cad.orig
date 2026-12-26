@@ -5,6 +5,7 @@ use dioxus_parameters::{ParameterForm, placement::PlacementDemo};
 use parameters::{Design, Diagnostic, Parameters, Spec};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+mod dynamic;
 
 #[derive(Serialize, Deserialize, JsonSchema)]
 enum Sound {
@@ -117,7 +118,15 @@ fn main() {
 }
 
 fn demo() -> Element {
-    let washer = use_hook(washer_route);
+    if route("dynamic") {
+        return rsx! { dynamic::Runtime {} };
+    }
+    rsx! { PracticeDemo {} }
+}
+
+#[component]
+fn PracticeDemo() -> Element {
+    let washer = use_hook(|| route("washer"));
     let spec = use_hook(|| {
         if washer {
             cad_documents::catalog()
@@ -170,14 +179,14 @@ fn demo() -> Element {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn washer_route() -> bool {
-    let search = web_sys::window().unwrap().location().search().unwrap();
-    web_sys::UrlSearchParams::new_with_str(&search)
-        .unwrap()
-        .has("washer")
+fn route(key: &str) -> bool {
+    web_sys::window()
+        .and_then(|w| w.location().search().ok())
+        .and_then(|s| web_sys::UrlSearchParams::new_with_str(&s).ok())
+        .is_some_and(|query| query.has(key))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn washer_route() -> bool {
+fn route(_: &str) -> bool {
     false
 }

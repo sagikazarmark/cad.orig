@@ -31,7 +31,7 @@ def expected_edges(package, kernel):
         "cad-cli": domains | {"cad-documents", "cad-input", "model"} | geometry,
         "dioxus-parameters": {"parameters"},
         "dioxus-prepare": {"cad-prepare"},
-        "forms": {"parameters", "dioxus-parameters", "cad-documents"},
+        "forms": {"parameters", "dioxus-parameters", "cad-documents", "cad-input"},
         "cad-workspace": domains | {"cad-input", "cad-runtime", "cad-documents", "dioxus-parameters", "dioxus-prepare"},
         "customizer": {"cad-workspace", "parameters", "generators", "cad-prepare", "cad-documents",
                        "cad-runtime", "dioxus-parameters"},

@@ -1,7 +1,9 @@
-//! Schemaform adapter for the catalog and typed occurrence editor.
+//! Runtime Schemaform editor and typed occurrence controls.
+mod definition;
 mod live;
 pub mod placement;
-pub use live::ParameterForm;
+pub use definition::FormModel;
+pub use live::{DescriptorForm, Draft, DraftId, Findings, ParameterForm, Validity};
 /// Keep the kit's fallback binding alive for one mount. In dioxus-field
 /// 0.9.0 the standalone fallback allocates scope-owned callbacks on every
 /// render. Controlled selects still read their owner's `value`.

@@ -7,6 +7,24 @@ default:
 summary:
     sh scripts/check425.sh summary
 
+# No OCCT, worker image or GPU required. Keep historical forms results intact.
+model-forms-m1:
+    #!/bin/sh
+    set -eu
+    mkdir -p out
+    run=$(mktemp -d "$PWD/out/model-forms-m1.XXXXXXXX")
+    echo "$run"
+    npm ci
+    if [ -z "${CHROME:-}" ]; then npx --no-install playwright install --only-shell chromium; fi
+    python3 scripts/graphs2.py > "$run/graphs.json"
+    python3 scripts/graphs7.py > "$run/features.json"
+    cargo test --locked --release -p parameters -p dioxus-parameters -p forms
+    cargo clippy --locked --release --target wasm32-unknown-unknown -p dioxus-parameters -p forms -- -D warnings
+    sh scripts/ui.sh forms
+    DIST=dist RESULTS="$run/planner" node scripts/forms1.mjs
+    DIST=dist RESULTS="$run/washer" node scripts/slices2.mjs
+    DIST=dist RESULTS="$run/runtime" node scripts/model-forms-m1.mjs
+
 project-native:
     cargo test --locked --release -p generators -p cad-documents -p cad-runtime -p parameters
     scripts/verified.sh cargo test --locked --release -p cad-cli --bin cad

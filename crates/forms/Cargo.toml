@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 cad-documents.workspace = true
+cad-input.workspace = true
 dioxus-parameters = { path = "../dioxus-parameters" }
 dioxus.workspace = true
 daisy.workspace = true

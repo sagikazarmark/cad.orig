@@ -3170,6 +3170,7 @@ name = "forms"
 version = "0.1.0"
 dependencies = [
  "cad-documents",
+ "cad-input",
  "dioxus",
  "dioxus-daisyui-components",
  "dioxus-parameters",
