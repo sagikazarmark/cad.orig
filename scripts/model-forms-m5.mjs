@@ -5,6 +5,8 @@ import {pixels,serve,session} from './browser05.mjs';
 import {latest} from '../web/mucad/bindings.mjs';
 import {downloadConfig,checkConfigs,changedCatalog} from './mucad-config.mjs';
 import {checkStandoff} from './mucad-standoff.mjs';
+import {checkSocket} from './mucad-socket.mjs';
+import {displayedMesh} from './mucad-frame.mjs';
 
 const interactive=process.env.HEADED==='1';
 const wasm=process.env.MUCAD_WASM==='1';
@@ -130,14 +132,7 @@ async function check() {
     const bore=page.locator('input[name="/bore"]');
     report.spacers=[];
     async function spacer(outer,bore,length){
-      const ready=await page.waitForFunction(after=>{
-        const root=document.querySelector('main')?.dataset;
-        const view=JSON.parse(document.querySelector('section[data-frame]')?.dataset.frame || 'null');
-        return document.querySelector('[data-model="spacer"]') && root.current==='true' &&
-          view?.revision===Number(root.revision) && view.revision>after &&
-          {revision:view.revision,points:JSON.parse(root.positions)};
-      },report.spacers.at(-1)?.revision ?? 0);
-      const {revision,points}=await ready.jsonValue();
+      const {revision,points}=await displayedMesh(page,'spacer',report.spacers.at(-1)?.revision);
       const radii=points.map(([x,y])=>Math.hypot(x,y));
       assert(Math.abs(Math.max(...radii)-outer/2)<1e-4);
       assert(Math.abs(Math.min(...radii)-bore/2)<1e-4);
@@ -173,6 +168,7 @@ async function check() {
     await bore.fill('-');
     await page.locator('#stale-preview').waitFor();
     report.standoffs=await checkStandoff(page,dir);
+    report.sockets=await checkSocket(page,dir);
     await models.selectOption({label:'Mounting plate'});
     await page.locator('[data-model="mount"]').waitFor();
     await sample(80,50,6,8,0);

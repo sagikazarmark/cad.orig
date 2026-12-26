@@ -30,7 +30,7 @@ struct Field {
 
 // Keep the original length policy. Removing a unit in the source must
 // never silently turn a published dimension into an integer count.
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 enum Control {
     Length {
@@ -41,17 +41,19 @@ enum Control {
     Scalar(Scalar),
 }
 
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 enum Scalar {
     Integer { minimum: u16, maximum: u16 },
     Boolean {},
+    Choice { options: Vec<String> },
 }
 
 enum DefaultValue {
     Length(f64),
     Integer(u16),
     Boolean(bool),
+    Choice(String),
 }
 
 impl Field {
@@ -60,9 +62,9 @@ impl Field {
         if label.trim().is_empty() || label.len() > 128 {
             return Err(format!("Invalid field label for {}", self.parameter));
         }
-        match (self.control, default) {
+        match (&self.control, default) {
             (
-                Control::Length {
+                &Control::Length {
                     minimum,
                     maximum,
                     step,
@@ -80,7 +82,7 @@ impl Field {
                     json!(n),
                 ))
             }
-            (Control::Scalar(Scalar::Integer { minimum, maximum }), DefaultValue::Integer(n))
+            (&Control::Scalar(Scalar::Integer { minimum, maximum }), DefaultValue::Integer(n))
                 if minimum >= 1
                     && maximum <= 500
                     && minimum < maximum
@@ -93,6 +95,17 @@ impl Field {
             }
             (Control::Scalar(Scalar::Boolean {}), DefaultValue::Boolean(b)) => {
                 Ok((json!({"type":"boolean","title":label}), json!(b)))
+            }
+            (Control::Scalar(Scalar::Choice { options }), DefaultValue::Choice(s))
+                if (2..=16).contains(&options.len())
+                    && options.iter().all(|option| identifier(option))
+                    && options.iter().collect::<BTreeSet<_>>().len() == options.len()
+                    && options.contains(&s) =>
+            {
+                Ok((
+                    json!({"type":"string","title":label,"enum":options}),
+                    json!(s),
+                ))
             }
             _ => Err(format!(
                 "Invalid type, bounds or default for {}",
@@ -112,6 +125,9 @@ impl Field {
                 .as_u64()
                 .is_some_and(|n| (u64::from(minimum)..=u64::from(maximum)).contains(&n)),
             Control::Scalar(Scalar::Boolean {}) => value.is_boolean(),
+            Control::Scalar(Scalar::Choice { ref options }) => {
+                options.iter().any(|option| value == option)
+            }
         }
     }
 }
@@ -175,6 +191,9 @@ fn describe(policy: Policy, source: &str) -> Result<Entry, String> {
                     .ok_or_else(|| format!("Expected a positive count for {key}"))?,
             ),
             LiteralKind::Bool(b) => DefaultValue::Boolean(b.value),
+            LiteralKind::String(s) if identifier(&s.content) => {
+                DefaultValue::Choice(s.content.clone())
+            }
             _ => return Err(format!("Unsupported literal for {key}")),
         };
         literals.insert(key, value);
@@ -213,6 +232,20 @@ fn describe(policy: Policy, source: &str) -> Result<Entry, String> {
                 .any(|f| !f.accepts(&p.values[&f.parameter]))
         {
             return Err(format!("Invalid preset: {}", p.name));
+        }
+    }
+    // The worker compiles defaults and presets at startup. Make sure that
+    // every choice will be exercised, including options added in later edits.
+    for field in &policy.fields {
+        if let Control::Scalar(Scalar::Choice { options }) = &field.control {
+            let key = &field.parameter;
+            for option in options {
+                if defaults[key] != *option
+                    && !policy.presets.iter().any(|p| p.values[key] == *option)
+                {
+                    return Err(format!("Missing preset for {key} = {option}"));
+                }
+            }
         }
     }
     Ok(Entry {
@@ -292,6 +325,7 @@ mod tests {
     const CATALOG: &str = include_str!("../../../examples/microcad/catalog.json");
     const SPACER: &str = include_str!("../../../examples/microcad/spacer.mu");
     const STANDOFF: &str = include_str!("../../../examples/microcad/standoff.mu");
+    const SOCKET: &str = include_str!("../../../examples/microcad/socket.mu");
 
     fn policy(id: &str) -> Policy {
         policies(CATALOG.as_bytes())
@@ -303,6 +337,53 @@ mod tests {
 
     fn spacer() -> Policy {
         policy("spacer")
+    }
+
+    #[test]
+    fn choices_preserve_order_and_require_a_reviewed_example_for_every_option() {
+        let model = describe(policy("socket"), SOCKET).unwrap().descriptor;
+        assert_eq!(model.defaults["profile"], "Hexagonal");
+        assert_eq!(
+            model.schema["properties"]["profile"],
+            json!({"title":"Bore shape","type":"string","enum":["Round","Square","Hexagonal"]})
+        );
+        for replacement in ["\"Other\"", "true", "1", "\"Hexagonal\" + \"\""] {
+            let source = SOCKET.replacen("\"Hexagonal\"", replacement, 1);
+            assert!(
+                describe(policy("socket"), &source).is_err(),
+                "{replacement}"
+            );
+        }
+        for bad in [json!("round"), json!(1), json!(false), json!(["Round"])] {
+            let mut p = policy("socket");
+            p.presets[0].values["profile"] = bad;
+            assert!(describe(p, SOCKET).is_err());
+        }
+        let mut p = policy("socket");
+        p.presets.pop();
+        assert!(describe(p, SOCKET).is_err_and(|e| e.contains("Missing preset")));
+    }
+
+    #[test]
+    fn choices_are_distinct_literal_tokens() {
+        for bad in [
+            "Round",
+            "",
+            "Two words",
+            "a\"b",
+            "{x}",
+            "a\\b",
+            "123",
+            &"X".repeat(65),
+        ] {
+            let mut p = policy("socket");
+            let Control::Scalar(Scalar::Choice { options }) = &mut p.fields[0].control else {
+                panic!()
+            };
+            options[1] = bad.into();
+            p.presets[1].values["profile"] = json!(bad);
+            assert!(describe(p, SOCKET).is_err(), "{bad}");
+        }
     }
 
     #[test]
@@ -347,6 +428,8 @@ mod tests {
         for extra in [
             json!({"type":"boolean","minimum":0}),
             json!({"type":"string"}),
+            json!({"type":"choice"}),
+            json!({"type":"choice","options":["A","B"],"step":1}),
             json!({"type":"integer","minimum":1.5,"maximum":10}),
             json!({"type":"integer","minimum":3,"maximum":10,"step":1}),
             json!({"minimum":3,"maximum":10,"step":1,"unit":"cm"}),

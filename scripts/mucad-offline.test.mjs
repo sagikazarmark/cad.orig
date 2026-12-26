@@ -7,6 +7,7 @@ import {chromium} from 'playwright';
 import {args,pixels} from './browser05.mjs';
 import {downloadConfig} from './mucad-config.mjs';
 import {standoff} from './mucad-standoff.mjs';
+import {socket} from './mucad-socket.mjs';
 
 const run=process.argv[2];
 assert(run,'Supply the M5 WASM results directory');
@@ -106,6 +107,8 @@ try {
     const saved=JSON.parse(await readFile(`${dir}/mount.mucad-config.json`,'utf8'));
     const served=JSON.parse(await readFile(`${run}/runtime/mount.mucad-config.json`,'utf8'));
     assert.equal(saved.definition,served.definition);
+    await page.setInputFiles('#open-config',`${run}/runtime/socket.mucad-config.json`);
+    report.reloadedSocket=await socket(page,{profile:'Square',size:12,outer:22,height:16});
     report.freshBrowser=true;
   });
   report.pass=true;

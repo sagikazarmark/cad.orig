@@ -56,6 +56,20 @@ test('integer counts and booleans stay unitless and never coerce strings',()=>{
   assert.throws(()=>call({}));
 });
 
+test('only exact listed choice tokens can become quoted µcad arguments',()=>{
+  const profile={type:'string',enum:['Square','Round']};
+  const entry={part:'Socket',descriptor:{field_order:['profile'],schema:{properties:{profile}}}};
+  const call=value=>callFor(entry,{profile:value});
+  assert.equal(call('Square'),'Socket(profile = "Square");');
+  for(const value of ['square','Other',null,1,false,['Square'],{}])assert.throws(()=>call(value));
+  for(const value of ['{size}','"','Round\n','A B','a\\b','X'.repeat(65)]){
+    profile.enum.push(value);
+    assert.throws(()=>call(value));
+  }
+  delete profile.enum;
+  assert.throws(()=>call('Round'));
+});
+
 test('the STL adapter rejects missing, open, flipped, duplicate and malformed facets',()=>{
   const a='0 0 0',b='1 0 0',c='0 1 0',d='0 0 1';
   const faces=[[a,c,b],[a,b,d],[a,d,c],[b,c,d]];

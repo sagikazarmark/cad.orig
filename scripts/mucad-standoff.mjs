@@ -1,16 +1,10 @@
 import assert from 'node:assert/strict';
 import {downloadConfig} from './mucad-config.mjs';
+import {displayedMesh} from './mucad-frame.mjs';
 
 // Inspect the displayed mesh on both end planes, independently of form state.
 export async function standoff(page,{sides,radius,height,drilled},after=0){
-  const ready=await page.waitForFunction(after=>{
-    const root=document.querySelector('main')?.dataset;
-    const view=JSON.parse(document.querySelector('section[data-frame]')?.dataset.frame || 'null');
-    return document.querySelector('[data-model="standoff"]') && root?.current==='true' &&
-      view?.revision===Number(root.revision) && view.revision>after &&
-      {revision:view.revision,points:JSON.parse(root.positions)};
-  },after);
-  const {revision,points}=await ready.jsonValue();
+  const {revision,points}=await displayedMesh(page,'standoff',after);
   assert.deepEqual(new Set(points.map(p=>p[2])),new Set([0,height]));
   for(const z of [0,height]){
     const corners=new Set(),rim=new Set();

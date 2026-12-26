@@ -32,6 +32,12 @@ center to each flat. The 6 mm bore would leave no material there. Clear
 **Through bore** to make a solid triangle, or increase the radius to
 8 mm to leave a 1 mm wall. Try **Solid square** and **Drilled octagon**.
 
+For **Socket insert**, keep **Bore size** at 10 mm and set **Outer diameter**
+to 14 mm. The default **Hexagonal** bore fits. Choose **Square** under
+**Bore shape**: the corners now extend beyond the outside wall. Choose
+**Round** to restore a valid preview. Bore size measures the distance
+across opposite flats for polygons and the diameter for a circle.
+
 ## Save and reopen parameters
 
 Set **Plate width** to `100.125` and wait for **Preview current**. Choose
@@ -50,8 +56,8 @@ and regular apps do not read this format.
   reader requires a UTF-8 JSON object up to 8 KiB. Duplicate keys, extra
   or missing fields, incompatible versions and incorrectly typed values
   are rejected. Counts use JSON integer literals and switches use `true`
-  or `false`. Adding the standoff leaves the two earlier definitions
-  unchanged, so their saved configurations still open.
+  or `false`. Choices store the exact catalog string, e.g. `"Square"`.
+  Adding a model leaves the other definitions and their saved files valid.
 - The worker uses Web Crypto to calculate SHA-256 over the
   UTF-8 `JSON.stringify` representation of each generated entry (part,
   descriptor and source). A change to that representation, including a
@@ -127,6 +133,15 @@ literal in the declaration:
 | `10mm` | `minimum`, `maximum`, `step` | Length in mm, bounded within 0.001–500. Step controls editing. |
 | `6` | `"type":"integer"`, `minimum`, `maximum` | Whole count, bounded within 1–500. Step is 1. |
 | `true` | `"type":"boolean"` | Checkbox with no bounds or unit. |
+| `"Hexagonal"` | `"type":"choice"`, `"options":["Round","Square","Hexagonal"]` | Dropdown with 2–16 distinct, case-sensitive options. |
+
+For a choice, use an ASCII letter followed by up to 63 ASCII letters,
+digits or underscores. The names `constructor` and `prototype` are reserved.
+Cover every option with the default or a preset so the worker compiles a
+valid example of each at startup. The generated schema exposes a string
+`enum`. The file reader and worker check membership before the worker
+quotes the selected token in a named argument. See
+[socket.mu](../examples/microcad/socket.mu) for the corresponding branches.
 
 The builder rejects duplicate JSON members, unknown bindings, invalid
 bounds, type mismatches and incomplete presets. It packages the reviewed source and
@@ -149,6 +164,9 @@ is a build input, separate from the portable native template format.
   Fractional side counts stop at the form. The model checks the distance
   to each flat (`radius × cos(180° / sides)`) when drilling and attaches
   clearance errors to `/radius`.
+- The [socket checks](../scripts/mucad-socket.mjs) measure the opening on
+  both end faces, check the volume for each shape and verify that a shape
+  change violating the 1 mm wall rule preserves the previous preview.
 - At 0.1 mm resolution, `renderMeshes()` returns 280 triangles for this
   plate, including eight with repeated vertices. `exportStl()` gives those
   faces non-finite normals. The display adapter drops only exact repeats,
@@ -165,12 +183,12 @@ is a build input, separate from the portable native template format.
 - The [configuration checks](../scripts/mucad-config.mjs) reopen downloads
   offline, including in a fresh browser profile, change a source without
   changing its identity, and exercise invalid, cancelled and superseded
-  openings. The recipe saves all three `*.mucad-config.json` files,
+  openings. The recipe saves all four `*.mucad-config.json` files,
   `descriptors.json`, screenshots and `summary.json` in
   `out/model-forms-m5-wasm.*/runtime/`.
 - The [offline check](../scripts/mucad-offline.test.mjs) copies just the HTML
   into a fresh directory and launches Chromium offline twice. It measures
   the plate, downloads and reopens its JSON, simulates a failed worker,
-  verifies the next edit recovers, reloads, and opens all three configurations
+  verifies the next edit recovers, reloads, and opens all four configurations
   from the HTTP tests. See `offline/summary.json` in the same run for
   startup times, byte count, requests and geometry.

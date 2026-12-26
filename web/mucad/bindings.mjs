@@ -17,6 +17,10 @@ export function callFor({part,descriptor},values) {
       args.push(`${key} = ${value}`);
     else if(field.type==='boolean' && !('x-unit' in field) && typeof value==='boolean')
       args.push(`${key} = ${value}`);
+    // Only literal catalog tokens, never free text or µcad interpolation.
+    else if(field.type==='string' && !('x-unit' in field) && typeof value==='string' &&
+        identifier.test(value) && Array.isArray(field.enum) && field.enum.includes(value))
+      args.push(`${key} = "${value}"`);
     else throw Error(`Invalid µcad parameter: ${key}`);
   }
   return `${part}(${args.join(', ')});`;

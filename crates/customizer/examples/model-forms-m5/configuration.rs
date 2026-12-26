@@ -37,6 +37,16 @@ fn resolve(models: &[Entry], doc: &mut Value) -> Result<usize, String> {
         let schema = &model.schema["properties"][key];
         let label = schema["title"].as_str().unwrap_or(key);
         match schema["type"].as_str() {
+            Some("string") => {
+                if values[key].is_string()
+                    && schema["enum"]
+                        .as_array()
+                        .is_some_and(|options| options.contains(&values[key]))
+                {
+                    continue;
+                }
+                return Err(format!("{label} must be one of the listed options."));
+            }
             Some("boolean") if values[key].is_boolean() => continue,
             Some("boolean") => return Err(format!("{label} must be true or false.")),
             Some("integer") if !values[key].is_u64() => {

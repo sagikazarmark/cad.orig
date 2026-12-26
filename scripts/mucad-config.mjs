@@ -34,6 +34,8 @@ export async function checkConfigs(page,dir,sample){
   const original=JSON.parse(await readFile(plate,'utf8'));
   const standoff=JSON.parse(await readFile(file(dir,'standoff'),'utf8'));
   const typed=edits=>({...standoff,values:{...standoff.values,...edits}});
+  const socket=JSON.parse(await readFile(file(dir,'socket'),'utf8'));
+  const choice=profile=>({...socket,values:{...socket.values,profile}});
   const width=page.locator('input[name="/width"]');
   const open=input=>page.setInputFiles('#open-config',input);
   const edit=w=>({...original,values:{...original.values,width:w}});
@@ -54,6 +56,8 @@ export async function checkConfigs(page,dir,sample){
     ['fractional count',typed({sides:5.5})],['out-of-range count',typed({sides:13})],
     ['string count',typed({sides:'5'})],['string boolean',typed({drilled:'false'})],
     ['numeric boolean',typed({drilled:0})],
+    ['unknown choice',choice('Triangle')],['wrong case',choice('square')],
+    ['numeric choice',choice(1)],['choice array',choice(['Square'])],
   ]){
     const message=await rejected(page,bytes(data));
     assert.equal(await width.inputValue(),'-');
