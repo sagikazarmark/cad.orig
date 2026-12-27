@@ -197,7 +197,12 @@ impl Entry {
             let [recess, opening] = self.derived.as_slice() else {
                 return None;
             };
-            if recess.operation != Operation::Length(-2) || opening.left != Operand::Earlier(0) {
+            if recess.operation != Operation::Length(-2)
+                || !matches!(&recess.left, Operand::Input(key) if key == "outer")
+                || !matches!(&recess.right, Operand::Input(key) if key == "rim")
+                || opening.left != Operand::Earlier(0)
+                || !matches!(&opening.right, Operand::Input(key) if key == "ledge")
+            {
                 return None;
             }
             values.pop()

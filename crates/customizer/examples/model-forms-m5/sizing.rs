@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 #[path = "inside_fit.rs"]
 mod inside_fit;
+use inside_fit::Fit;
 
 pub(super) fn goal(descriptor: &ModelDescriptor) -> Option<Goal> {
     let identity = &descriptor.identity;
@@ -300,6 +301,13 @@ impl Request {
     }
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Mode {
+    Primary,
+    Recess,
+    Pair(Fit),
+}
+
 #[component]
 pub(super) fn Sizing(
     goal: Goal,
@@ -307,37 +315,59 @@ pub(super) fn Sizing(
     current: Option<Preview>,
     onapply: EventHandler<Value>,
 ) -> Element {
-    let mut secondary = use_signal(|| false);
+    let choices: &'static [(&str, &str, Mode)] = match goal {
+        Goal::OpeningWidth => &[
+            ("opening", "Opening width", Mode::Primary),
+            ("recess", "Recess width", Mode::Recess),
+            ("both", "Recess and opening", Mode::Pair(Fit::Frame)),
+        ],
+        Goal::FloorArea => &[
+            ("area", "Floor area", Mode::Primary),
+            (
+                "inside",
+                "Inside dimensions",
+                Mode::Pair(Fit::Container(Cavity::Tray)),
+            ),
+        ],
+        Goal::Capacity => &[
+            ("capacity", "Capacity", Mode::Primary),
+            (
+                "inside",
+                "Inside dimensions",
+                Mode::Pair(Fit::Container(Cavity::Bin)),
+            ),
+        ],
+        _ => &[],
+    };
+    let mut selected = use_signal(|| 0usize);
+    let mode = choices
+        .get(selected())
+        .map_or(Mode::Primary, |choice| choice.2);
     let primary = use_signal(move || Request::new(goal));
     let recess = use_signal(|| Request::new(Goal::RecessWidth));
     let spans = use_signal(|| [String::new(), String::new()]);
-    let choices = match goal {
-        Goal::OpeningWidth => Some(("opening", "Opening width", "recess", "Recess width")),
-        Goal::FloorArea => Some(("area", "Floor area", "inside", "Inside dimensions")),
-        Goal::Capacity => Some(("capacity", "Capacity", "inside", "Inside dimensions")),
-        _ => None,
-    };
-    let selector = rsx! {
-        if let Some((first, first_label, second, second_label)) = choices {
-            label {class:"mb-1 flex items-center gap-3",
-                "Size by"
-                select {class:"select select-sm min-w-0 flex-1", disabled:current.is_none(),
-                    value:if secondary() {second} else {first},
-                    onchange:move |e|secondary.set(e.value()==second),
-                    option {value:first, {first_label}}
-                    option {value:second, {second_label}}
-                }
-            }
-        }
-    };
     rsx! {
         div {class:"mt-4 border-t border-base-300 pt-3",
-            {selector}
-            if goal == Goal::FloorArea && secondary() {
-                inside_fit::InsideFit {kind:Cavity::Tray,entry,current,spans,onapply}
-            } else if goal == Goal::Capacity && secondary() {
-                inside_fit::InsideFit {kind:Cavity::Bin,entry,current,spans,onapply}
-            } else if goal == Goal::OpeningWidth && secondary() {
+            if let Some(&(active, _, _)) = choices.get(selected()) {
+                label {class:"mb-1 flex items-center gap-3",
+                    "Size by"
+                    select {class:"select select-sm min-w-0 flex-1", disabled:current.is_none(),
+                        value:active,
+                        onchange:move |e| {
+                            let value = e.value();
+                            if let Some(i) = choices.iter().position(|choice| choice.0 == value) {
+                                selected.set(i);
+                            }
+                        },
+                        for &(key, label, _) in choices {
+                            option {value:key, {label}}
+                        }
+                    }
+                }
+            }
+            if let Mode::Pair(kind) = mode {
+                inside_fit::InsideFit {kind,entry,current,spans,onapply}
+            } else if mode == Mode::Recess {
                 SingleTarget {goal:Goal::RecessWidth,entry,current,request:recess,onapply}
             } else {
                 SingleTarget {goal,entry,current,request:primary,onapply}

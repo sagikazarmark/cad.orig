@@ -18,6 +18,17 @@ export function frameSizing(page,goal='opening'){
   };
 }
 
+export function frameFit(page){
+  const form=page.getByRole('form',{name:'Size by inside dimensions'});
+  return {
+    select:page.getByRole('combobox',{name:'Size by',exact:true}),
+    recess:form.getByRole('textbox',{name:'Recess',exact:true}),
+    opening:form.getByRole('textbox',{name:'Opening',exact:true}),
+    apply:form.getByRole('button',{name:'Set rim and ledge'}),
+    hint:form.getByRole('status'),
+  };
+}
+
 // Independently measure the bottom, ledge and top loops. A bounding box
 // alone cannot distinguish either change to the inside of this frame.
 export async function frame(page,{outer,rim,ledge},after){
@@ -189,6 +200,80 @@ async function checkRecess(page,original){
   return [narrow,wide,limited];
 }
 
+async function checkFit(page,original){
+  const {select,recess,opening,apply,hint}=frameFit(page);
+  const before=await snapshot(page);
+  await select.selectOption({label:'Recess and opening'});
+  assert.equal(await recess.inputValue(),'');
+  assert.equal(await opening.inputValue(),'');
+  assert(await apply.isDisabled());
+  for(const text of ['-','5.999','52.0001','58.001']){
+    await recess.fill(text);
+    assert.equal(await recess.getAttribute('aria-invalid'),'true');
+    assert.equal(await opening.getAttribute('aria-invalid'),'false');
+    assert.match(await hint.textContent(),/recess width from 6 to 58 mm/);
+    assert(await apply.isDisabled());
+  }
+  await recess.fill('52');
+  assert(await apply.isDisabled());
+  for(const text of ['3.999','4e1','56.001']){
+    await opening.fill(text);
+    assert.equal(await opening.getAttribute('aria-invalid'),'true');
+    assert.equal(await recess.getAttribute('aria-invalid'),'false');
+    assert.match(await hint.textContent(),/opening width from 4 to 56 mm/);
+    assert(await apply.isDisabled());
+  }
+  // Both are minimums. A large opening needs a ledge on either side;
+  // a wide recess can leave a larger opening even at the ledge limit.
+  for(const [r,o,rim,ledge,pocket,hole] of [
+    [6,4,16,12,28,4],[58,56,1,1,58,56],[48,48,5,1,50,48],
+    [58,4,1,12,58,34],[50.251,44.001,4.874,3.125,50.252,44.002],
+    [50.001,44,4.999,3.001,50.002,44],
+  ]){
+    await recess.fill(String(r));
+    await opening.fill(String(o));
+    assert.equal(await hint.textContent(),`Rim: ${rim} mm · Ledge: ${ledge} mm\nRecess: ${pocket} mm · Opening: ${hole} mm`);
+    assert(await apply.isEnabled());
+  }
+  await recess.fill('48');
+  await opening.fill('40');
+  assert.match(await hint.textContent(),/Already set/);
+  assert(await apply.isDisabled());
+  await recess.fill('52');
+  await opening.fill('46');
+  await select.selectOption('recess');
+  assert.equal(await frameSizing(page,'recess').target.inputValue(),'6');
+  await select.selectOption('opening');
+  assert.equal(await frameSizing(page).target.inputValue(),'44');
+  assert(await frameSizing(page).ledgeMode.isChecked());
+  await select.selectOption('both');
+  assert.equal(await recess.inputValue(),'52');
+  assert.equal(await opening.inputValue(),'46');
+  assert.deepEqual(await snapshot(page),before);
+  await opening.press('Enter');
+  const fitted=await frame(page,{...original,rim:4,ledge:3},original.revision);
+  assert(await apply.isDisabled());
+  assert.deepEqual((await comparison(page)).changes,[
+    ['Rim width','6 mm → 4 mm'],['Ledge width','4 mm → 3 mm'],
+    ['Recess width','48 mm → 52 mm'],['Opening width','40 mm → 46 mm'],
+  ]);
+  await step(page,'Undo',original.revision);
+  await frame(page,original);
+  assert(await apply.isEnabled());
+  await step(page,'Redo',fitted.revision);
+  await frame(page,fitted);
+  await recess.fill('6');
+  await opening.fill('4');
+  await apply.click();
+  const limited=await frame(page,{...original,rim:16,ledge:12},fitted.revision);
+  assert.equal(limited.opening,4);
+  await restorePin(page);
+  await frame(page,original);
+  assert.equal(await hint.textContent(),'Rim: 16 mm · Ledge: 12 mm\nRecess: 28 mm · Opening: 4 mm');
+  await select.selectOption('opening');
+  return [fitted,limited];
+}
+
 export async function checkFrame(page,dir){
   const samples=[];
   const sample=async values=>samples.push(await frame(page,values,samples.at(-1)?.revision));
@@ -204,6 +289,7 @@ export async function checkFrame(page,dir){
   await pin(page);
   const sized=await checkOpening(page,samples[0]);
   sized.push(...await checkRecess(page,samples[0]));
+  sized.push(...await checkFit(page,samples[0]));
   const {target,apply,widthMode,rimMode,ledgeMode,hint}=frameSizing(page);
   await rim.fill('8');
   await sample(wide);
@@ -274,13 +360,29 @@ export async function checkFrame(page,dir){
   // Now only the ledge is off-grid. A 24 mm frame would give a 12 mm
   // recess but only a 3.9999996 mm opening, which displays as 4 mm.
   await rim.fill('6');
-  await displayedMesh(page,'frame',fine.revision);
+  const reset=await displayedMesh(page,'frame',fine.revision);
   assert.equal(await pocket.hint.textContent(),
     'Outside width: 24.001 mm · 12.001 mm recess · 4.001 mm opening. The opening needs at least 4 mm.');
+  // The outside width displays as 60 mm, but a 4 mm rim would undershoot
+  // both targets. Preserve the finer value when submitting the edit.
+  await outside.fill('59.9999998');
+  const precise=await displayedMesh(page,'frame',reset.revision);
+  const fit=frameFit(page);
+  await fit.select.selectOption('both');
+  await fit.recess.fill('58');
+  assert.match(await fit.hint.textContent(),/6 to 57.999 mm/);
+  await fit.recess.fill('52');
+  await fit.opening.fill('46');
+  assert.equal(await fit.hint.textContent(),'Rim: 3.999 mm · Ledge: 3 mm\nRecess: 52.002 mm · Opening: 46.002 mm');
+  await fit.apply.click();
+  await displayedMesh(page,'frame',precise.revision);
+  assert.deepEqual(await outputs.allTextContents(),['52.002 mm','46.002 mm']);
   const jobs=await page.evaluate(()=>window.jobs.filter(j=>j.id==='frame'));
-  assert.equal(jobs.length,16);
+  assert.equal(jobs.length,20);
   assert.deepEqual(jobs.slice(1,4).map(j=>[j.outer,j.rim,j.ledge]),[[64,6,4],[60,4,4],[60,6,2]]);
   assert.deepEqual(jobs.slice(4,7).map(j=>[j.outer,j.rim,j.ledge]),[[60,4.875,4],[62.25,6,4],[24,6,4]]);
+  assert.deepEqual(jobs.slice(7,9).map(j=>[j.outer,j.rim,j.ledge]),[[60,4,3],[60,16,12]]);
+  assert.deepEqual([jobs.at(-1).outer,jobs.at(-1).rim,jobs.at(-1).ledge],[59.9999998,3.999,3]);
   for(const job of jobs)assert.deepEqual(Object.keys(job).sort(),['id','ledge','outer','revision','rim']);
   return [samples[0],...sized,...samples.slice(1)];
 }

@@ -98,7 +98,7 @@ For example, a 17.125 mm target at 20 mm outside width gives 1.437 mm
 walls and a 17.126 mm opening. Applying a suggestion makes one undoable
 edit. Saved configurations contain the resulting dimensions only.
 
-## Size a recessed frame by its opening or recess
+## Size a recessed frame by its opening, recess or both
 
 The **Opening width** measures the square hole through the ledge. The
 **Recess width** measures the larger pocket above it. Use **Size by** to
@@ -138,10 +138,25 @@ example, requesting a 6 mm recess by adjusting **Width** on the default
 frame gives a 12 mm recess because the two 4 mm ledges need 8 mm. The
 suggestion shows both widths and flags when the opening sets the limit.
 
-Each mode remembers its own target and adjustment while you edit.
-Switching modes leaves the geometry alone. Only the active target applies
-when you submit an edit. Saved configurations contain the three frame
-dimensions; reopening one starts with **Opening width** and a blank target.
+### Fit both widths within a fixed frame
+
+Select **Recess and opening** under **Size by** to keep the outside width
+fixed. On the default 60 mm frame, enter `52` for **Recess** and `46` for
+**Opening**. **Set rim and ledge** changes the rim to 4 mm and the ledge
+to 3 mm in one undoable edit.
+
+Enter minimum widths with up to three decimal places: at least 6 mm for
+the recess and 4 mm for the opening. The tool finds the widest rim that
+fits both, then the widest ledge that still leaves the requested opening.
+Check both suggested widths before applying. For example, entering `48`
+for both gives a 50 mm recess because the opening needs a 1 mm ledge on
+each side. On a 60 mm frame, the largest recess is 58 mm and the largest
+opening is 56 mm.
+
+Each mode remembers its own inputs while you edit. Switching modes leaves
+the geometry alone. Only the active targets apply when you submit an edit.
+Saved configurations contain the three frame dimensions. Reopening one
+starts with **Opening width** and a blank target.
 
 ## Size an open tray by floor area or inside dimensions
 
@@ -517,6 +532,13 @@ Apply the schema limits, then check the calculated spans and floor area
 or capacity together. Submit both inputs in a single draft so neither
 intermediate shape needs to meet the model minimum.
 
+For paired frame sizing, first reserve room for the larger of the recess
+target and the opening target plus two minimum ledges. Split the remaining
+width between the two rims, rounding down to 0.001 mm and respecting the
+rim limit. Use the resulting recess to size the ledge the same way. Count
+only whole micrometres of available width when choosing the two offsets.
+Use the full outside width for the calculated outputs and the edit.
+
 The search uses the unrounded projection. For the tube and frame, if all
 fixed inputs to a width are also on the 0.001 mm grid, that width must be
 a whole number of micrometres. The search corrects binary subtraction
@@ -607,9 +629,10 @@ is a build input, separate from the portable native template format.
   that rounded display values never feed later calculations. They compare
   three ways to get a 44 mm opening and check which ones alter the recess.
   They also check two ways to get a 50.25 mm recess and a smaller target
-  constrained by the 4 mm opening. The offline check switches targets,
-  recovers from a failed rim edit and restores a variation with the
-  compiler stopped.
+  constrained by the 4 mm opening. They fit both widths on a 60 mm frame,
+  undo both offsets together and check a fixed outside width just below
+  60 mm. The offline check switches targets, recovers from a failed rim
+  and ledge edit and restores a variation with the compiler stopped.
 - The [tray checks](../scripts/mucad-tray.mjs) measure the inside floor
   from the mesh vertices and check its area, the remaining material
   volume, the 600 mm² limit and comparisons in square millimetres. They

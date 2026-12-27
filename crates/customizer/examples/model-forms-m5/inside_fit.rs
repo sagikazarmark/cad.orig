@@ -1,25 +1,60 @@
-//! Fit two inside dimensions in one edit, keeping the accepted wall thickness.
-use super::{Cavity, Entry, MIN_FLOOR, MIN_ML, Preview, bounds, millimetres, thousandths};
+//! Fit two inside dimensions in one edit.
+use super::{
+    Cavity, Entry, Goal, MIN_FLOOR, MIN_ML, MIN_OPENING, Preview, bounds, millimetres, thousandths,
+};
 use crate::derived::number;
 use crate::history::same_values;
 use dioxus::prelude::*;
 use serde_json::Value;
+
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Fit {
+    Container(Cavity),
+    Frame,
+}
 
 struct Problem {
     invalid: [bool; 2],
     message: String,
 }
 
-fn proposal(
+fn both(message: &str) -> Problem {
+    Problem {
+        invalid: [true; 2],
+        message: message.into(),
+    }
+}
+
+fn target(
+    spans: &[String; 2],
+    i: usize,
+    label: &str,
+    min: u32,
+    max: u32,
+) -> Result<Option<u32>, Problem> {
+    let text = spans[i].trim();
+    if text.is_empty() {
+        return Ok(None);
+    }
+    thousandths(text)
+        .filter(|n| (min..=max).contains(n))
+        .map(Some)
+        .ok_or_else(|| Problem {
+            invalid: [i == 0, i == 1],
+            message: format!(
+                "Enter {label} from {} to {} mm with up to three decimal places.",
+                millimetres(min),
+                millimetres(max)
+            ),
+        })
+}
+
+fn container(
     kind: Cavity,
     entry: &Entry,
     preview: &Preview,
     spans: &[String; 2],
 ) -> Result<(Value, String), Problem> {
-    let both = |message: &str| Problem {
-        invalid: [true; 2],
-        message: message.into(),
-    };
     let mut values = preview.values.clone();
     let fields = &entry.model.descriptor().schema["properties"];
     let wall = values["wall"].as_f64().expect("checked wall thickness");
@@ -27,15 +62,6 @@ fn proposal(
     let mut incomplete = false;
     let [(base, _), (second, _)] = kind.axes();
     for (i, (key, count)) in kind.axes().into_iter().enumerate() {
-        let text = spans[i].trim();
-        if text.is_empty() {
-            incomplete = true;
-            continue;
-        }
-        let invalid = |message| Problem {
-            invalid: [i == 0, i == 1],
-            message,
-        };
         // Round the allowance for this axis up once. A half-micron wall
         // gives a whole-micron pair of walls but a finer bin floor.
         let offset = f64::from(count) * wall;
@@ -47,16 +73,16 @@ fn proposal(
         let limit = max
             .checked_sub(allowance)
             .ok_or_else(|| both("Check the wall thickness."))?;
-        let label = if i == 0 { "width" } else { second };
-        let target = thousandths(text)
-            .filter(|n| *n > 0 && *n <= limit)
-            .ok_or_else(|| {
-                invalid(format!(
-                    "Enter an inside {label} from 0.001 to {} mm with up to three decimal places.",
-                    millimetres(limit)
-                ))
-            })?;
-        values[key] = millimetres(min.max(target + allowance));
+        let label = match (i, kind) {
+            (0, _) => "an inside width",
+            (_, Cavity::Tray) => "an inside depth",
+            (_, Cavity::Bin) => "an inside height",
+        };
+        if let Some(span) = target(spans, i, label, 1, limit)? {
+            values[key] = millimetres(min.max(span + allowance));
+        } else {
+            incomplete = true;
+        }
     }
     if incomplete {
         return Err(Problem {
@@ -104,9 +130,69 @@ fn proposal(
     Ok((values, hint))
 }
 
+fn frame(
+    entry: &Entry,
+    preview: &Preview,
+    spans: &[String; 2],
+) -> Result<(Value, String), Problem> {
+    let fields = &entry.model.descriptor().schema["properties"];
+    let (min_rim, max_rim) = bounds(&fields["rim"]).map_err(both)?;
+    let (min_ledge, max_ledge) = bounds(&fields["ledge"]).map_err(both)?;
+    let mut values = preview.values.clone();
+    // Targets and both offsets are in whole microns. Count only complete
+    // microns of the fixed outside width, retaining its exact value for
+    // projection and submission.
+    let outer = values["outer"].as_f64().expect("checked frame width");
+    let nearest = (outer * 1000.).round() as u32;
+    let available = nearest - u32::from(f64::from(nearest) / 1000. > outer);
+    let smallest = MIN_OPENING * 1000;
+    let largest = available
+        .checked_sub(2 * min_rim)
+        .filter(|&n| n >= smallest + 2 * min_ledge)
+        .ok_or_else(|| both("Increase the outside width to fit the rim and ledge."))?;
+    let recess = target(
+        spans,
+        0,
+        "a recess width",
+        smallest + 2 * min_ledge,
+        largest,
+    )?;
+    let opening = target(
+        spans,
+        1,
+        "an opening width",
+        smallest,
+        largest - 2 * min_ledge,
+    )?;
+    let (Some(recess), Some(opening)) = (recess, opening) else {
+        return Err(Problem {
+            invalid: [false; 2],
+            message: "Enter both minimums. The outside width stays fixed.".into(),
+        });
+    };
+    // Reserve room for the opening and two ledges before maximizing
+    // the rim. Use the actual remaining space for the widest ledge.
+    let required = recess.max(opening + 2 * min_ledge);
+    let rim = max_rim.min((available - required) / 2);
+    let ledge = max_ledge.min((available - 2 * rim - opening) / 2);
+    values["rim"] = millimetres(rim);
+    values["ledge"] = millimetres(ledge);
+    let measured = entry
+        .sizing_value(&values, Goal::RecessWidth)
+        .ok_or_else(|| both("Missing frame dimensions."))?;
+    let hint = format!(
+        "Rim: {} mm · Ledge: {} mm\nRecess: {} mm · Opening: {} mm",
+        values["rim"],
+        values["ledge"],
+        number(measured.value),
+        number(measured.opening.expect("checked frame opening"))
+    );
+    Ok((values, hint))
+}
+
 #[component]
 pub(super) fn InsideFit(
-    kind: Cavity,
+    kind: Fit,
     entry: Entry,
     current: Option<Preview>,
     mut spans: Signal<[String; 2]>,
@@ -114,9 +200,13 @@ pub(super) fn InsideFit(
 ) -> Element {
     let mut next = None;
     let mut invalid = [false; 2];
+    let proposal = |preview: &Preview| match kind {
+        Fit::Container(cavity) => container(cavity, &entry, preview, &spans.read()),
+        Fit::Frame => frame(&entry, preview, &spans.read()),
+    };
     let hint = match &current {
         None => "Sizing needs a current preview.".into(),
-        Some(preview) => match proposal(kind, &entry, preview, &spans.read()) {
+        Some(preview) => match proposal(preview) {
             Err(problem) => {
                 invalid = problem.invalid;
                 problem.message
@@ -131,9 +221,10 @@ pub(super) fn InsideFit(
         },
     };
     let disabled = next.is_none();
-    let (second, action) = match kind {
-        Cavity::Tray => ("Depth", "Set width and depth"),
-        Cavity::Bin => ("Height", "Set width and height"),
+    let (labels, action) = match kind {
+        Fit::Container(Cavity::Tray) => (["Width", "Depth"], "Set width and depth"),
+        Fit::Container(Cavity::Bin) => (["Width", "Height"], "Set width and height"),
+        Fit::Frame => (["Recess", "Opening"], "Set rim and ledge"),
     };
     rsx! {
         form {class:"mt-3", aria_label:"Size by inside dimensions",
@@ -142,9 +233,9 @@ pub(super) fn InsideFit(
                 if let Some(values) = next.clone() { onapply.call(values); }
             },
             fieldset {class:"min-w-0",
-                legend {"Minimum inside dimensions (mm)"}
+                legend {if kind == Fit::Frame {"Minimum widths (mm)"} else {"Minimum inside dimensions (mm)"}}
                 div {class:"mt-2 grid grid-cols-2 gap-2",
-                    for (i,label) in ["Width",second].into_iter().enumerate() {
+                    for (i,label) in labels.into_iter().enumerate() {
                         label {class:"grid min-w-0 gap-1",
                             {label}
                             input {class:"input input-sm w-full min-w-0 tabular-nums",
