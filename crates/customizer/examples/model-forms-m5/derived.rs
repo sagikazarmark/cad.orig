@@ -1,5 +1,6 @@
 //! Read-only dimensions projected from reviewed µcad assignments.
 use super::{Entry, ModelDescriptor, Preview};
+use serde_json::Value;
 use std::collections::BTreeMap;
 
 pub(super) type Output = (
@@ -133,11 +134,11 @@ pub(super) fn resolve(
 impl Entry {
     // Accumulate at full input precision. Round only the displayed strings,
     // never an intermediate length or area used by another row.
-    pub(super) fn dimensions(&self, preview: &Preview) -> Vec<String> {
+    fn evaluate(&self, inputs: &Value) -> Vec<f64> {
         let mut values = Vec::with_capacity(self.derived.len());
         for rule in &self.derived {
             let value = |operand: &Operand| match operand {
-                Operand::Input(key) => preview.values[key].as_f64().expect("checked length"),
+                Operand::Input(key) => inputs[key].as_f64().expect("checked length"),
                 Operand::Earlier(i) => values[*i],
             };
             let (a, b) = (value(&rule.left), value(&rule.right));
@@ -147,6 +148,18 @@ impl Entry {
             });
         }
         values
+    }
+
+    pub(super) fn capacity(&self, inputs: &Value) -> Option<f64> {
+        let index = self
+            .derived
+            .iter()
+            .position(|d| d.operation == Operation::Volume)?;
+        Some(self.evaluate(inputs)[index])
+    }
+
+    pub(super) fn dimensions(&self, preview: &Preview) -> Vec<String> {
+        self.evaluate(&preview.values)
             .into_iter()
             .zip(&self.derived)
             .map(|(n, rule)| {

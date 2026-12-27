@@ -10,6 +10,8 @@ use preview::{Packet, Scene};
 use serde_json::Value;
 use std::rc::Rc;
 
+#[path = "model-forms-m5/capacity.rs"]
+mod capacity;
 #[path = "model-forms-m5/comparison.rs"]
 mod comparison;
 #[path = "model-forms-m5/configuration.rs"]
@@ -260,6 +262,16 @@ fn Editor(
             }
         });
     };
+    // Supersede file reads and delayed replies before remounting. A new
+    // height follows normal draft validation and rendering. History entries
+    // can reuse a checked scene once their inputs validate.
+    let mut install = move |values| {
+        ticket += 1;
+        last.set(None);
+        state.set(PreviewState::Preparing);
+        external.set(None);
+        form_seed.set((reset_id + 1, values));
+    };
     let mut navigate = move |action| {
         let allowed = match action {
             Action::Restore => state.peek().can_restore(),
@@ -273,13 +285,7 @@ fn Editor(
         let Some(values) = history.write().navigate(action) else {
             return;
         };
-        // Supersede file reads and delayed replies before remounting. Wait
-        // for the new form to validate its seed before enabling downloads.
-        ticket += 1;
-        last.set(None);
-        state.set(PreviewState::Preparing);
-        external.set(None);
-        form_seed.set((reset_id + 1, values));
+        install(values);
     };
     let catalog = models.clone();
     let open = move |e: FormEvent| {
@@ -418,6 +424,10 @@ fn Editor(
                             }
                         }
                     }
+                }
+                if descriptor.identity.id=="bin" && descriptor.identity.revision=="1" {
+                    capacity::Sizing{entry:models[index].clone(),current:preview.clone().filter(|_|current),
+                        onapply:move |values|if *state.peek()==PreviewState::Current {install(values)}}
                 }
                 variations::Variations{items:variations,pins,current:preview.clone().filter(|_|current),
                     onapply:move |p|navigate(Action::Apply(p))}

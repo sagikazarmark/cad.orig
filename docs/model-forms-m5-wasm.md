@@ -83,6 +83,26 @@ Dashes replace the values while an edit is pending or invalid. Saved files
 contain only the inputs for each model. Reopening a file recalculates the
 dimensions.
 
+## Size a square bin by capacity
+
+With the default **Square bin**, enter `125` in **Minimum capacity (mL)**
+below the calculated dimensions. The proposed outside height is 53 mm.
+Choose **Set height** or press Enter to apply it. The width stays 56 mm
+and the walls stay 3 mm thick. **Undo** restores the 43 mm height.
+
+Enter at least 10 mL, with up to three decimal places. The maximum
+depends on the width and wall thickness. The tool finds the shortest
+allowed height in 0.001 mm steps that meets the target. For example,
+with 3.25 mm walls, 125 mL requires a height of 54.266 mm and gives
+125.001954 mL. The 10 mm minimum height can also give extra capacity.
+
+Typing a target leaves the design untouched. The suggestion updates
+with each accepted preview. **Set height** sends the proposed height
+through the usual form and compiler checks as one edit. If the preview
+fails, **Restore last valid** recovers the previous design. The target
+stays in this editor only. It never locks the height or enters a saved
+configuration.
+
 ## Undo and redo
 
 Use **Undo** and **Redo** beside **Parameters** to move through up to 20
@@ -343,6 +363,12 @@ Keep the operand order, parentheses and unit literals as shown. The
 builder checks all three conversions. Only a volume can use an area,
 and volumes cannot feed another calculation.
 
+The [height sizing tool](../crates/customizer/examples/model-forms-m5/capacity.rs)
+applies only to the reviewed square bin revision 1. Its capacity increases
+with height at fixed width and wall thickness, so a binary search can
+evaluate the unrounded calculation locally. Recheck that assumption and
+the 10 mL minimum before enabling sizing on another revision.
+
 Each length operand must be an always-visible length input or an earlier
 listed length. The builder rejects mismatched units, duplicate names,
 duplicate labels, forward references and cycles. The editor uses the
@@ -431,8 +457,11 @@ is a build input, separate from the portable native template format.
 - The [bin checks](../scripts/mucad-bin.mjs) measure the cavity from the
   floor and rim vertices. Capacity plus material volume must equal the
   volume of the outer box. They check the 10,000 mm³ minimum, rounding,
-  comparisons and recovery. The offline check restores a saved variation
-  with the worker stopped.
+  comparisons and recovery. They also check that typing a target submits
+  no jobs, applying it submits just one, and a delayed response cannot
+  overwrite a newer height. The offline check sizes a bin to 147.015 mL,
+  recovers from a failed resize and restores a saved variation with the
+  worker stopped.
 - At 0.1 mm resolution, `renderMeshes()` returns 280 triangles for this
   plate, including eight with repeated vertices. `exportStl()` gives those
   faces non-finite normals. The display adapter drops only exact repeats,

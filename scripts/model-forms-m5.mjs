@@ -154,7 +154,8 @@ async function check() {
     const call=window.microcadPreview;
     window.microcadPreview=async (values,id)=>{
       const result=await call(values,id);
-      if((id==='mount' && [110,14].includes(values.width)) || (id==='tube' && values.wall===4.5))
+      if((id==='mount' && [110,14].includes(values.width)) || (id==='tube' && values.wall===4.5)
+        || (id==='bin' && values.height===32))
         await new Promise(resolve=>{window.release=resolve;});
       if(id==='mount' && values.width===111)return {bytes:[0],volume:1};
       return result;
@@ -262,6 +263,7 @@ async function check() {
     await models.selectOption({label:'Mounting plate'});
     await page.locator('[data-model="mount"]').waitFor();
     assert.equal(await page.locator('#derived-dimensions').count(),0);
+    assert.equal(await page.getByRole('form',{name:'Size by capacity'}).count(),0);
     await sample(80,50,6,8,0);
     assert.equal(await width.inputValue(),'80');
     assert.equal(await bore.count(),0);
