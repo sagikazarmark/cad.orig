@@ -14,6 +14,7 @@ pub(super) type Output = (
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Goal {
     InsideWidth,
+    OpeningWidth,
     Capacity,
     FloorArea,
 }
@@ -160,7 +161,7 @@ impl Entry {
     // The reviewed sizing models publish the quantity to optimize last.
     pub(super) fn sizing_value(&self, inputs: &Value, goal: Goal) -> Option<f64> {
         let expected = match goal {
-            Goal::InsideWidth => Operation::Length(-2),
+            Goal::InsideWidth | Goal::OpeningWidth => Operation::Length(-2),
             Goal::Capacity => Operation::Volume,
             Goal::FloorArea => Operation::Area,
         };

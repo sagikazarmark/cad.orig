@@ -98,6 +98,27 @@ For example, a 17.125 mm target at 20 mm outside width gives 1.437 mm
 walls and a 17.126 mm opening. Applying a suggestion makes one undoable
 edit. Saved configurations contain the resulting dimensions only.
 
+## Size a recessed frame by its opening
+
+The **Opening width** measures the square hole through the ledge. The
+**Recess width** measures the larger pocket above it. On the default
+**Recessed frame**, enter `44` in **Minimum opening width (mm)**. All
+three choices give a 44 mm opening. Use **Undo** between choices to start
+each one from the same 60 mm frame.
+
+| Adjust | Suggested change | Outside width | Recess width |
+| --- | --- | ---: | ---: |
+| Width | Increase outside width to 64 mm | 64 mm | 52 mm |
+| Rim | Narrow the rim from 6 to 4 mm | 60 mm | 52 mm |
+| Ledge | Narrow the ledge from 4 to 2 mm | 60 mm | 48 mm |
+
+Choose **Ledge** to keep an existing pocket the same size. Choose **Rim**
+to keep the ledge width, or **Width** to keep both the rim and ledge.
+Enter at least 4 mm with up to three decimal places. The tool finds the
+smallest outside width or widest rim or ledge that meets the minimum,
+in 0.001 mm steps. The 5 mm recess depth and 3 mm ledge thickness stay
+fixed. Applying the suggestion makes one undoable edit.
+
 ## Size an open tray by floor area
 
 On the default **Open tray**, enter `3500` in **Minimum floor area (mm²)**.
@@ -413,16 +434,18 @@ builder checks all three conversions. Only a volume can use an area,
 and volumes cannot feed another calculation.
 
 The [sizing tool](../crates/customizer/examples/model-forms-m5/sizing.rs)
-supports revision 1 of the square tube, open tray and square bin. The last
-calculated output is the tube's inside width, the tray's floor area or the
-bin's capacity. A local binary search starts at the smallest outside
-dimension or thickest wall. Increasing that dimension or thinning the walls
-increases the result. Recheck the output, monotonicity and the 2 mm,
-600 mm² or 10 mL minimum before enabling another revision.
+supports revision 1 of the square tube, recessed frame, open tray and
+square bin. It uses the last calculated output: inside width, opening
+width, floor area or capacity, respectively. A local binary search starts
+at the smallest outside dimension or the widest wall, rim or ledge.
+Increasing an outside dimension or narrowing a wall, rim or ledge increases
+the result. Recheck the output, monotonicity and the 2 mm, 4 mm, 600 mm²
+or 10 mL minimum before enabling another revision.
 
-The search uses the unrounded projection. For the tube, if the fixed
-dimension is also on the 0.001 mm grid, the opening must be a whole number
-of micrometres. The search corrects binary subtraction error on that grid
+The search uses the unrounded projection. For the tube and frame, if all
+fixed inputs to the opening are also on the 0.001 mm grid, the opening
+must be a whole number of micrometres. The search corrects binary
+subtraction error on that grid
 so, for example, 8.008 mm outside with 3.004 mm walls gives exactly 2 mm
 inside. A finer fixed input retains its full precision.
 
@@ -506,8 +529,10 @@ is a build input, separate from the portable native template format.
   to supply the calculated width before submitting a compiler job.
 - The [frame checks](../scripts/mucad-recess.mjs) measure the corners at
   Z = 0, 3 and 8 mm, check volume and the 4 mm opening limit, and verify
-  that rounded display values never feed later calculations. The offline
-  check restores both widths from a variation with the compiler stopped.
+  that rounded display values never feed later calculations. They compare
+  three ways to get a 44 mm opening and check which ones alter the recess.
+  The offline check sizes the rim and ledge, recovers from a failed width
+  edit and restores both widths from a variation with the compiler stopped.
 - The [tray checks](../scripts/mucad-tray.mjs) measure the inside floor
   from the mesh vertices and check its area, the remaining material
   volume, the 600 mm² limit and comparisons in square millimetres. They

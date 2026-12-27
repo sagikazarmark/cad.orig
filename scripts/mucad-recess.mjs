@@ -5,6 +5,18 @@ import {pin,comparison,compareFile,restorePin} from './mucad-compare.mjs';
 import {step} from './mucad-history.mjs';
 import {overlay} from './mucad-overlay.mjs';
 
+export function frameSizing(page){
+  const form=page.getByRole('form',{name:'Size by opening'});
+  return {
+    target:form.getByRole('textbox',{name:'Minimum opening width (mm)'}),
+    widthMode:form.getByRole('radio',{name:'Width'}),
+    rimMode:form.getByRole('radio',{name:'Rim'}),
+    ledgeMode:form.getByRole('radio',{name:'Ledge'}),
+    apply:form.getByRole('button',{name:/^Set (width|rim|ledge)$/}),
+    hint:form.getByRole('status'),
+  };
+}
+
 // Independently measure the bottom, ledge and top loops. A bounding box
 // alone cannot distinguish either change to the inside of this frame.
 export async function frame(page,{outer,rim,ledge},after){
@@ -27,6 +39,81 @@ export async function frame(page,{outer,rim,ledge},after){
   return {revision,outer,rim,ledge,recess,opening,volume};
 }
 
+async function checkOpening(page,original){
+  const {target,widthMode,rimMode,ledgeMode,apply,hint}=frameSizing(page);
+  const snapshot=()=>page.evaluate(()=>{
+    const root=document.querySelector('main').dataset;
+    return [root.revision,root.edit,root.positions,window.jobs.length];
+  });
+  const before=await snapshot();
+  assert(await widthMode.isChecked());
+  assert.equal(await target.inputValue(),'');
+  assert(await apply.isDisabled());
+  for(const text of ['-','4e1','3.999','4.0001','100.001']){
+    await target.fill(text);
+    assert.equal(await target.getAttribute('aria-invalid'),'true');
+    assert(await apply.isDisabled());
+  }
+  assert.match(await hint.textContent(),/4 to 100 mm for this rim and ledge/);
+  await target.fill('50');
+  await widthMode.press('ArrowRight');
+  assert(await rimMode.isChecked());
+  assert.equal(await hint.textContent(),'Rim width: 1 mm · 50 mm opening');
+  await rimMode.press('ArrowRight');
+  assert(await ledgeMode.isChecked());
+  assert.match(await hint.textContent(),/4 to 46 mm for this outside width and rim/);
+  assert(await apply.isDisabled());
+  for(const [mode,label,limit,min,max,odd] of [
+    [widthMode,'Outside width',100,'24 mm · 4','120 mm · 100','64.125 mm · 44.125'],
+    [rimMode,'Rim width',50,'16 mm · 20','1 mm · 50','3.937 mm · 44.126'],
+    [ledgeMode,'Ledge width',46,'12 mm · 24','1 mm · 46','1.937 mm · 44.126'],
+  ]){
+    await mode.check();
+    for(const [text,expected] of [['4',min],[String(limit),max],['44.125',odd]]){
+      await target.fill(text);
+      assert.equal(await hint.textContent(),`${label}: ${expected} mm opening`);
+      assert(await apply.isEnabled());
+    }
+    await target.fill(`${limit}.001`);
+    assert(await apply.isDisabled());
+    await target.fill('40');
+    assert.match(await hint.textContent(),/Already set/);
+    assert(await apply.isDisabled());
+  }
+  assert.deepEqual(await snapshot(),before);
+  // Keep the same target and start each alternative from the original pin.
+  await target.fill('44');
+  const results=[];
+  for(const [mode,edit,recess,delta] of [
+    [widthMode,{outer:64},52,'+960.00'],
+    [rimMode,{rim:4},52,'-3008.00'],
+    [ledgeMode,{ledge:2},48,'-1008.00'],
+  ]){
+    await mode.check();
+    if(mode===widthMode)await target.press('Enter');
+    else await apply.click();
+    const result=await frame(page,{...original,...edit},results.at(-1)?.revision??original.revision);
+    results.push(result);
+    assert.equal(result.opening,44);
+    assert.equal(result.recess,recess);
+    assert(await apply.isDisabled());
+    const diff=await comparison(page);
+    assert.deepEqual(diff.changes.at(-1),['Opening width','40 mm → 44 mm']);
+    assert.equal(diff.changes.some(([name])=>name==='Recess width'),mode!==ledgeMode);
+    assert.equal(diff.measures.at(-1)[2],delta);
+    await step(page,'Undo',original.revision);
+    await frame(page,original);
+    assert(await mode.isChecked());
+    assert.equal(await target.inputValue(),'44');
+    assert(await apply.isEnabled());
+  }
+  await step(page,'Redo',results.at(-1).revision);
+  await frame(page,results.at(-1));
+  await restorePin(page);
+  await frame(page,original);
+  return results;
+}
+
 export async function checkFrame(page,dir){
   const samples=[];
   const sample=async values=>samples.push(await frame(page,values,samples.at(-1)?.revision));
@@ -40,6 +127,8 @@ export async function checkFrame(page,dir){
   await page.getByRole('combobox',{name:'Model',exact:true}).selectOption({label:'Recessed frame'});
   await sample(defaults);
   await pin(page);
+  const sized=await checkOpening(page,samples[0]);
+  const {target,apply,widthMode,rimMode,ledgeMode,hint}=frameSizing(page);
   await rim.fill('8');
   await sample(wide);
   assert.deepEqual((await comparison(page)).changes,[
@@ -60,14 +149,20 @@ export async function checkFrame(page,dir){
   await frame(page,edited);
   await outside.fill('30.25');
   await sample({...edited,outer:30.25});
+  await target.fill('4');
+  assert.match(await hint.textContent(),/Already set/);
   await outside.fill('-');
   await page.locator('#stale-preview').waitFor();
+  assert(await target.isDisabled());
+  assert(await apply.isDisabled());
   assert.deepEqual(await outputs.allTextContents(),['—','—']);
   await outside.fill('30');
   await page.locator('[data-path="/ledge"] [data-finding="microcad.clearance"]').waitFor();
+  assert(await ledgeMode.isDisabled());
   assert.deepEqual(await outputs.allTextContents(),['—','—']);
   await restore(page);
   await frame(page,{...edited,outer:30.25});
+  assert(await target.isEnabled());
   await compareFile(page,`${dir}/frame.mucad-config.json`);
   assert.deepEqual((await comparison(page)).changes,[
     ['Outside width','60 mm → 30.25 mm'],['Recess width','44 mm → 14.25 mm'],['Opening width','33.75 mm → 4 mm'],
@@ -82,8 +177,19 @@ export async function checkFrame(page,dir){
   await ledge.fill('4.0000002');
   await displayedMesh(page,'frame',revision);
   assert.deepEqual(await outputs.allTextContents(),['68 mm','59.999999 mm']);
+  await target.fill('60');
+  // Either fixed offset can be finer than the search grid. Rounding
+  // the recess to 68 first would give an undersized through-opening.
+  assert.equal(await hint.textContent(),'Ledge width: 3.999 mm · 60.002 mm opening');
+  await rimMode.check();
+  assert.equal(await hint.textContent(),'Rim width: 5.999 mm · 60.002 mm opening');
+  await widthMode.check();
+  assert.equal(await hint.textContent(),'Outside width: 80.001 mm · 60.000999 mm opening');
+  await target.fill('100');
+  assert.match(await hint.textContent(),/4 to 99.999 mm/);
   const jobs=await page.evaluate(()=>window.jobs.filter(j=>j.id==='frame'));
-  assert.equal(jobs.length,9);
-  assert(jobs.every(j=>!('opening' in j || 'recess' in j)));
-  return samples;
+  assert.equal(jobs.length,12);
+  assert.deepEqual(jobs.slice(1,4).map(j=>[j.outer,j.rim,j.ledge]),[[64,6,4],[60,4,4],[60,6,2]]);
+  for(const job of jobs)assert.deepEqual(Object.keys(job).sort(),['id','ledge','outer','revision','rim']);
+  return [samples[0],...sized,...samples.slice(1)];
 }
