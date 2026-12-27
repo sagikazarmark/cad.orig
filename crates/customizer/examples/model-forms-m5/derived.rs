@@ -15,8 +15,15 @@ pub(super) type Output = (
 pub(super) enum Goal {
     InsideWidth,
     OpeningWidth,
+    RecessWidth,
     Capacity,
     FloorArea,
+}
+
+pub(super) struct SizingValue {
+    pub value: f64,
+    // The recess must also leave room for the through-opening.
+    pub opening: Option<f64>,
 }
 
 #[derive(Clone, PartialEq)]
@@ -158,17 +165,33 @@ impl Entry {
         values
     }
 
-    // The reviewed sizing models publish the quantity to optimize last.
-    pub(super) fn sizing_value(&self, inputs: &Value, goal: Goal) -> Option<f64> {
+    pub(super) fn sizing_value(&self, inputs: &Value, goal: Goal) -> Option<SizingValue> {
         let expected = match goal {
-            Goal::InsideWidth | Goal::OpeningWidth => Operation::Length(-2),
+            Goal::InsideWidth | Goal::OpeningWidth | Goal::RecessWidth => Operation::Length(-2),
             Goal::Capacity => Operation::Volume,
             Goal::FloorArea => Operation::Area,
         };
         if self.derived.last()?.operation != expected {
             return None;
         }
-        self.evaluate(inputs).pop()
+        let mut values = self.evaluate(inputs);
+        // The frame publishes its recess first, then the opening calculated
+        // from it. Keep the two measurements from the same evaluation.
+        let opening = if goal == Goal::RecessWidth {
+            let [recess, opening] = self.derived.as_slice() else {
+                return None;
+            };
+            if recess.operation != Operation::Length(-2) || opening.left != Operand::Earlier(0) {
+                return None;
+            }
+            values.pop()
+        } else {
+            None
+        };
+        Some(SizingValue {
+            value: values.pop()?,
+            opening,
+        })
     }
 
     pub(super) fn dimensions(&self, preview: &Preview) -> Vec<String> {

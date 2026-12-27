@@ -1,7 +1,7 @@
 //! One-shot sizing for reviewed models with a monotonic calculated output.
 use super::{
     Entry, ModelDescriptor, Preview,
-    derived::{Goal, display},
+    derived::{Goal, SizingValue, display},
 };
 use dioxus::prelude::*;
 use serde_json::{Value, json};
@@ -22,6 +22,7 @@ impl Goal {
         match self {
             Self::InsideWidth => &[Adjust::Width, Adjust::Wall],
             Self::OpeningWidth => &[Adjust::Width, Adjust::Rim, Adjust::Ledge],
+            Self::RecessWidth => &[Adjust::Width, Adjust::Rim],
             Self::Capacity => &[Adjust::Height, Adjust::Width, Adjust::Wall],
             Self::FloorArea => &[Adjust::Width, Adjust::Depth, Adjust::Wall],
         }
@@ -29,7 +30,7 @@ impl Goal {
 
     fn unit(self) -> &'static str {
         match self {
-            Self::InsideWidth | Self::OpeningWidth => "mm",
+            Self::InsideWidth | Self::OpeningWidth | Self::RecessWidth => "mm",
             Self::Capacity => "mL",
             Self::FloorArea => "mm²",
         }
@@ -38,7 +39,7 @@ impl Goal {
     fn display(self, value: f64) -> String {
         let n = match self {
             Self::Capacity => value / 1000.,
-            Self::InsideWidth | Self::OpeningWidth | Self::FloorArea => value,
+            _ => value,
         };
         display(n, self.unit())
     }
@@ -48,7 +49,7 @@ impl Goal {
     fn limit(self, maximum: f64) -> f64 {
         match self {
             Self::Capacity => maximum.floor(),
-            Self::InsideWidth | Self::OpeningWidth | Self::FloorArea => {
+            _ => {
                 let n = (maximum * 1000.).round();
                 if n / 1000. > maximum {
                     (n - 1.) / 1000.
@@ -75,7 +76,7 @@ impl Adjust {
         match self {
             Self::Height => "height",
             Self::Width => match goal {
-                Goal::InsideWidth | Goal::OpeningWidth => "outer",
+                Goal::InsideWidth | Goal::OpeningWidth | Goal::RecessWidth => "outer",
                 Goal::Capacity => "side",
                 Goal::FloorArea => "width",
             },
@@ -109,6 +110,9 @@ impl Adjust {
     }
 
     fn description(self, goal: Goal) -> &'static str {
+        if goal == Goal::RecessWidth {
+            return "Keep the ledge width and leave at least a 4 mm opening.";
+        }
         match self {
             Self::Height => "Change only the outside height, in 0.001 mm steps.",
             Self::Width => "Change only the outside width, in 0.001 mm steps.",
@@ -138,7 +142,15 @@ fn thousandths(text: &str) -> Option<u32> {
     format!("{whole}{fraction:0<3}").parse().ok()
 }
 
-// Search in order of increasing opening, floor area or capacity. Start at the
+const MIN_OPENING: u32 = 4;
+
+impl SizingValue {
+    fn fits(&self, required: f64) -> bool {
+        self.value >= required && self.opening.is_none_or(|n| n >= f64::from(MIN_OPENING))
+    }
+}
+
+// Search in order of increasing width, floor area or capacity. Start at the
 // smallest outside dimension or the thickest wall, in 0.001 mm steps.
 fn proposal(
     entry: &Entry,
@@ -155,7 +167,9 @@ fn proposal(
     };
     let (minimum, required) = match goal {
         Goal::InsideWidth => (2, f64::from(target) / 1000.),
-        Goal::OpeningWidth => (4, f64::from(target) / 1000.),
+        Goal::OpeningWidth => (MIN_OPENING, f64::from(target) / 1000.),
+        // The narrowest allowed ledge is 1 mm on each side.
+        Goal::RecessWidth => (MIN_OPENING + 2, f64::from(target) / 1000.),
         Goal::Capacity => (10, f64::from(target)),
         Goal::FloorArea => (600, f64::from(target) / 1000.),
     };
@@ -167,17 +181,22 @@ fn proposal(
     let mut low = 0;
     let mut high = max.checked_sub(min).ok_or("Invalid dimension limits.")?;
     let mut values = preview.values.clone();
-    // The candidate is on the micron grid. Every other input that feeds
-    // the opening must also be on that grid before correcting subtraction
-    // noise. In particular, preserve a finer rim through both frame steps.
-    let micron_opening = matches!(goal, Goal::InsideWidth | Goal::OpeningWidth)
-        && goal.choices().iter().all(|&choice| {
-            choice == adjust
-                || values[choice.key(goal)]
-                    .as_f64()
-                    .is_some_and(|n| (n * 1000.).round() / 1000. == n)
-        });
-    let mut at = |step: u32| -> Result<f64, &'static str> {
+    // Check the two frame widths independently. A finer ledge affects the
+    // opening but not the recess. The proposed input is always on the grid.
+    let on_grid = |key: &str| {
+        values[key]
+            .as_f64()
+            .is_some_and(|n| (n * 1000.).round() / 1000. == n)
+    };
+    let micron_width = matches!(
+        goal,
+        Goal::InsideWidth | Goal::OpeningWidth | Goal::RecessWidth
+    ) && goal
+        .choices()
+        .iter()
+        .all(|&choice| choice == adjust || on_grid(choice.key(goal)));
+    let micron_opening = goal == Goal::RecessWidth && micron_width && on_grid("ledge");
+    let mut at = |step: u32| -> Result<SizingValue, &'static str> {
         let microns = match adjust {
             Adjust::Wall | Adjust::Rim | Adjust::Ledge => max - step,
             Adjust::Width | Adjust::Height | Adjust::Depth => min + step,
@@ -187,21 +206,25 @@ fn proposal(
         } else {
             json!(f64::from(microns) / 1000.)
         };
-        let value = entry
+        let mut result = entry
             .sizing_value(&values, goal)
             .ok_or("Missing calculated dimension.")?;
         // For example, 20 − 2 × 8.9 is just below 2.2 in binary64.
-        if micron_opening {
-            return Ok((value * 1000.).round() / 1000.);
+        let snap = |value: f64| (value * 1000.).round() / 1000.;
+        if micron_width {
+            result.value = snap(result.value);
         }
-        Ok(value)
+        if micron_opening {
+            result.opening = result.opening.map(snap);
+        }
+        Ok(result)
     };
-    let maximum = at(high)?;
+    let maximum = at(high)?.value;
     if target < minimum * 1000 || required > maximum {
         let fixed = match (goal, adjust) {
             (_, Adjust::Height | Adjust::Depth) => "width and wall thickness",
             (Goal::InsideWidth, Adjust::Width) => "wall thickness",
-            (Goal::OpeningWidth, Adjust::Width) => "rim and ledge",
+            (Goal::OpeningWidth | Goal::RecessWidth, Adjust::Width) => "rim and ledge",
             (_, Adjust::Rim) => "outside width and ledge",
             (_, Adjust::Ledge) => "outside width and rim",
             (Goal::Capacity, Adjust::Width) => "height and wall thickness",
@@ -217,21 +240,47 @@ fn proposal(
     }
     while low < high {
         let mid = low.midpoint(high);
-        if at(mid)? >= required {
+        if at(mid)?.fits(required) {
             high = mid;
         } else {
             low = mid + 1;
         }
     }
-    let result = goal.display(at(low)?);
+    // Both widths increase together. If the preceding step fits the recess
+    // alone, it was the opening constraint that required the extra space.
+    let limited = goal == Goal::RecessWidth && low > 0 && at(low - 1)?.value >= required;
+    let measured = at(low)?;
+    let result = goal.display(measured.value);
     let label = field["title"].as_str().unwrap_or(key);
     let suffix = match goal {
         Goal::InsideWidth => " inside",
         Goal::OpeningWidth => " opening",
+        Goal::RecessWidth => " recess",
         Goal::Capacity | Goal::FloorArea => "",
     };
-    let hint = format!("{label}: {} mm · {result}{suffix}", values[key]);
+    let mut hint = format!("{label}: {} mm · {result}{suffix}", values[key]);
+    if let Some(opening) = measured.opening {
+        hint.push_str(&format!(" · {} opening", display(opening, "mm")));
+        if limited {
+            hint.push_str(". The opening needs at least 4 mm.");
+        }
+    }
     Ok((values, hint))
+}
+
+#[derive(Clone)]
+struct Request {
+    text: String,
+    mode: Adjust,
+}
+
+impl Request {
+    fn new(goal: Goal) -> Self {
+        Self {
+            text: String::new(),
+            mode: goal.choices()[0],
+        }
+    }
 }
 
 #[component]
@@ -241,16 +290,23 @@ pub(super) fn Sizing(
     current: Option<Preview>,
     onapply: EventHandler<Value>,
 ) -> Element {
-    let mut input = use_signal(String::new);
-    let mut adjust = use_signal(move || goal.choices()[0]);
+    let frame = goal == Goal::OpeningWidth;
+    let mut by_recess = use_signal(|| false);
+    let primary = use_signal(move || Request::new(goal));
+    let recess = use_signal(|| Request::new(Goal::RecessWidth));
+    let (goal, mut request) = if frame && by_recess() {
+        (Goal::RecessWidth, recess)
+    } else {
+        (goal, primary)
+    };
     let (form_label, target_label) = match goal {
         Goal::InsideWidth => ("Size by opening", "Minimum inside width (mm)"),
         Goal::OpeningWidth => ("Size by opening", "Minimum opening width (mm)"),
+        Goal::RecessWidth => ("Size by recess", "Minimum recess width (mm)"),
         Goal::Capacity => ("Size by capacity", "Minimum capacity (mL)"),
         Goal::FloorArea => ("Size by floor area", "Minimum floor area (mm²)"),
     };
-    let mode = adjust();
-    let text = input();
+    let Request { text, mode } = request();
     let mut next = None;
     let mut invalid = false;
     let hint = match &current {
@@ -277,13 +333,24 @@ pub(super) fn Sizing(
                 event.prevent_default();
                 if let Some(values) = next.clone() { onapply.call(values); }
             },
+            if frame {
+                label {class:"mb-1 flex items-center gap-3",
+                    "Size by"
+                    select {class:"select select-sm min-w-0 flex-1", disabled:current.is_none(),
+                        value:if by_recess() {"recess"} else {"opening"},
+                        onchange:move |e|by_recess.set(e.value()=="recess"),
+                        option {value:"opening", "Opening width"}
+                        option {value:"recess", "Recess width"}
+                    }
+                }
+            }
             div {class:"mb-2 flex flex-wrap items-center justify-between gap-x-2", role:"radiogroup", aria_labelledby:"size-adjust",
                 span {id:"size-adjust","Adjust"}
                 for &choice in goal.choices() {
                     label {class:"flex min-h-11 cursor-pointer items-center gap-1.5",
                         input {r#type:"radio",name:"size-axis",value:choice.key(goal),
                             class:"size-4 accent-primary", disabled:current.is_none(),
-                            checked:mode==choice, onchange:move |_|adjust.set(choice)}
+                            checked:mode==choice, onchange:move |_|request.write().mode=choice}
                         {choice.label()}
                     }
                 }
@@ -293,7 +360,7 @@ pub(super) fn Sizing(
                 input {id:"size-target", class:"input input-sm min-w-0 flex-1 tabular-nums",
                     r#type:"text", inputmode:"decimal", maxlength:16, autocomplete:"off",
                     disabled:current.is_none(), aria_describedby:"size-hint", aria_invalid:"{invalid}",
-                    value:"{input}", oninput:move |e|input.set(e.value())}
+                    value:"{text}", oninput:move |e|request.write().text=e.value()}
                 button {class:"btn btn-sm", r#type:"submit", disabled, {mode.action()}}
             }
             p {id:"size-hint", role:"status", class:"mt-2 text-xs text-balance tabular-nums wrap-anywhere",

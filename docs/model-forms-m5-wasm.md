@@ -98,13 +98,18 @@ For example, a 17.125 mm target at 20 mm outside width gives 1.437 mm
 walls and a 17.126 mm opening. Applying a suggestion makes one undoable
 edit. Saved configurations contain the resulting dimensions only.
 
-## Size a recessed frame by its opening
+## Size a recessed frame by its opening or recess
 
 The **Opening width** measures the square hole through the ledge. The
-**Recess width** measures the larger pocket above it. On the default
-**Recessed frame**, enter `44` in **Minimum opening width (mm)**. All
-three choices give a 44 mm opening. Use **Undo** between choices to start
-each one from the same 60 mm frame.
+**Recess width** measures the larger pocket above it. Use **Size by** to
+choose which width matters for the fit.
+
+### Fit the through-opening
+
+On the default **Recessed frame**, leave **Opening width** selected and
+enter `44` in **Minimum opening width (mm)**. All three choices give a
+44 mm opening. Use **Undo** between choices to start each one from the
+same 60 mm frame.
 
 | Adjust | Suggested change | Outside width | Recess width |
 | --- | --- | ---: | ---: |
@@ -118,6 +123,25 @@ Enter at least 4 mm with up to three decimal places. The tool finds the
 smallest outside width or widest rim or ledge that meets the minimum,
 in 0.001 mm steps. The 5 mm recess depth and 3 mm ledge thickness stay
 fixed. Applying the suggestion makes one undoable edit.
+
+### Fit an insert in the recess
+
+Select **Recess width** under **Size by**. On the default frame, enter
+`50.25` in **Minimum recess width (mm)**. Choose **Set width** to widen
+the frame to 62.25 mm. Or **Undo**, select **Rim** and choose **Set rim**
+to keep the frame 60 mm wide and narrow the rim to 4.875 mm. Both options
+keep the 4 mm ledge and produce a 42.25 mm through-opening.
+
+The smallest recess the model permits is 6 mm: a 4 mm opening plus a
+1 mm ledge on each side. The current ledge can require more space. For
+example, requesting a 6 mm recess by adjusting **Width** on the default
+frame gives a 12 mm recess because the two 4 mm ledges need 8 mm. The
+suggestion shows both widths and flags when the opening sets the limit.
+
+Each mode remembers its own target and adjustment while you edit.
+Switching modes leaves the geometry alone. Only the active target applies
+when you submit an edit. Saved configurations contain the three frame
+dimensions; reopening one starts with **Opening width** and a blank target.
 
 ## Size an open tray by floor area
 
@@ -435,19 +459,22 @@ and volumes cannot feed another calculation.
 
 The [sizing tool](../crates/customizer/examples/model-forms-m5/sizing.rs)
 supports revision 1 of the square tube, recessed frame, open tray and
-square bin. It uses the last calculated output: inside width, opening
-width, floor area or capacity, respectively. A local binary search starts
-at the smallest outside dimension or the widest wall, rim or ledge.
+square bin. It normally uses the last calculated output: inside width,
+opening width, floor area or capacity, respectively. For recess sizing it
+checks the frame's two linked outputs in one evaluation. Both must meet
+their minimums, and both grow together when the outside width increases
+or the rim narrows. A local binary search starts at the smallest outside
+dimension or the widest wall, rim or ledge.
 Increasing an outside dimension or narrowing a wall, rim or ledge increases
-the result. Recheck the output, monotonicity and the 2 mm, 4 mm, 600 mm²
-or 10 mL minimum before enabling another revision.
+the result. Before enabling another revision, recheck the output,
+monotonicity and model minimums, including the frame's 1 mm ledge.
 
 The search uses the unrounded projection. For the tube and frame, if all
-fixed inputs to the opening are also on the 0.001 mm grid, the opening
-must be a whole number of micrometres. The search corrects binary
-subtraction error on that grid
-so, for example, 8.008 mm outside with 3.004 mm walls gives exactly 2 mm
-inside. A finer fixed input retains its full precision.
+fixed inputs to a width are also on the 0.001 mm grid, that width must be
+a whole number of micrometres. The search corrects binary subtraction
+error on that grid so, for example, 8.008 mm outside with 3.004 mm walls
+gives exactly 2 mm inside. A finer fixed input retains its full precision.
+Check the frame widths separately: the ledge affects only the opening.
 
 Each length operand must be an always-visible length input or an earlier
 listed length. The builder rejects mismatched units, duplicate names,
@@ -531,8 +558,10 @@ is a build input, separate from the portable native template format.
   Z = 0, 3 and 8 mm, check volume and the 4 mm opening limit, and verify
   that rounded display values never feed later calculations. They compare
   three ways to get a 44 mm opening and check which ones alter the recess.
-  The offline check sizes the rim and ledge, recovers from a failed width
-  edit and restores both widths from a variation with the compiler stopped.
+  They also check two ways to get a 50.25 mm recess and a smaller target
+  constrained by the 4 mm opening. The offline check switches targets,
+  recovers from a failed rim edit and restores a variation with the
+  compiler stopped.
 - The [tray checks](../scripts/mucad-tray.mjs) measure the inside floor
   from the mesh vertices and check its area, the remaining material
   volume, the 600 mm² limit and comparisons in square millimetres. They
