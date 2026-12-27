@@ -49,6 +49,119 @@ fn target(
         })
 }
 
+fn whole_microns(mm: f64) -> u32 {
+    let nearest = (mm * 1000.).round() as u32;
+    nearest - u32::from(f64::from(nearest) / 1000. > mm)
+}
+
+fn measure(
+    entry: &Entry,
+    kind: Cavity,
+    values: &Value,
+    on_grid: bool,
+) -> Result<[f64; 3], Problem> {
+    let [width, other, mut result] = entry
+        .cavity(values, kind)
+        .ok_or_else(|| both("Missing inside dimensions."))?;
+    // Only whole-micron spans guarantee whole square or cubic microns.
+    if on_grid {
+        let scale = match kind {
+            Cavity::Tray => 1_000_000.,
+            Cavity::Bin => 1_000_000_000.,
+        };
+        result = (result * scale).round() / scale;
+    }
+    Ok([width, other, result])
+}
+
+fn span_label(kind: Cavity, i: usize) -> &'static str {
+    match (i, kind) {
+        (0, _) => "an inside width",
+        (_, Cavity::Tray) => "an inside depth",
+        (_, Cavity::Bin) => "an inside height",
+    }
+}
+
+fn inside(kind: Cavity, [width, other, result]: [f64; 3]) -> String {
+    let width = number(width);
+    let other = number(other);
+    match kind {
+        Cavity::Tray => format!("{width} × {other} mm ({} mm²)", number(result)),
+        Cavity::Bin => format!(
+            "{width} × {width} × {other} mm ({} mL)",
+            number(result / 1000.)
+        ),
+    }
+}
+
+fn wall(
+    kind: Cavity,
+    entry: &Entry,
+    preview: &Preview,
+    spans: &[String; 2],
+) -> Result<(Value, String), Problem> {
+    let mut values = preview.values.clone();
+    let field = &entry.model.descriptor().schema["properties"]["wall"];
+    let (min, mut max) = bounds(field).map_err(both)?;
+    let mut on_grid = true;
+    let mut incomplete = false;
+    // Both spans put an upper bound on thickness. Count only complete
+    // microns of fixed outside dimensions, preserving their full values.
+    for (i, (key, count)) in kind.axes().into_iter().enumerate() {
+        let outside = values[key].as_f64().expect("checked outside dimension");
+        let available = whole_microns(outside);
+        on_grid &= f64::from(available) / 1000. == outside;
+        let count = count as u32;
+        let limit = available
+            .checked_sub(count * min)
+            .ok_or_else(|| both("Check the outside dimensions."))?;
+        if let Some(span) = target(spans, i, span_label(kind, i), 1, limit)? {
+            max = max.min((available - span) / count);
+        } else {
+            incomplete = true;
+        }
+    }
+    if incomplete {
+        return Err(Problem {
+            invalid: [false; 2],
+            message: "Enter both minimums. The outside dimensions stay fixed.".into(),
+        });
+    }
+    // As the wall and floor thicken, both usable spans and their product
+    // decrease. The model minimum can limit thickness before either span.
+    let (minimum, reason) = match kind {
+        Cavity::Tray => (MIN_FLOOR, "The floor needs at least 600 mm²."),
+        Cavity::Bin => (MIN_ML * 1000, "The bin needs at least 10 mL."),
+    };
+    let mut at = |microns| {
+        values["wall"] = millimetres(microns);
+        measure(entry, kind, &values, on_grid)
+    };
+    let (mut low, mut high) = (min, max);
+    while low < high {
+        let mid = low + (high - low).div_ceil(2);
+        if at(mid)?[2] >= f64::from(minimum) {
+            low = mid;
+        } else {
+            high = mid - 1;
+        }
+    }
+    let measured = at(low)?;
+    if measured[2] < f64::from(minimum) {
+        return Err(both(reason));
+    }
+    let mut hint = format!(
+        "Wall and floor: {} mm.\nInside: {}.",
+        values["wall"],
+        inside(kind, measured)
+    );
+    if low < max {
+        hint.push(' ');
+        hint.push_str(reason);
+    }
+    Ok((values, hint))
+}
+
 fn container(
     kind: Cavity,
     entry: &Entry,
@@ -73,12 +186,7 @@ fn container(
         let limit = max
             .checked_sub(allowance)
             .ok_or_else(|| both("Check the wall thickness."))?;
-        let label = match (i, kind) {
-            (0, _) => "an inside width",
-            (_, Cavity::Tray) => "an inside depth",
-            (_, Cavity::Bin) => "an inside height",
-        };
-        if let Some(span) = target(spans, i, label, 1, limit)? {
+        if let Some(span) = target(spans, i, span_label(kind, i), 1, limit)? {
             values[key] = millimetres(min.max(span + allowance));
         } else {
             incomplete = true;
@@ -90,44 +198,32 @@ fn container(
             message: "Enter both minimums. The walls and floor stay the same thickness.".into(),
         });
     }
-    let [width, other, mut result] = entry
-        .cavity(&values, kind)
-        .ok_or_else(|| both("Missing inside dimensions."))?;
-    // Only whole-micron spans guarantee whole square or cubic microns.
-    if on_grid {
-        let scale = match kind {
-            Cavity::Tray => 1_000_000.,
-            Cavity::Bin => 1_000_000_000.,
-        };
-        result = (result * scale).round() / scale;
-    }
+    let measured = measure(entry, kind, &values, on_grid)?;
     let outside = &values[base];
     let height_or_depth = &values[second];
-    let width = number(width);
-    let other = number(other);
-    let hint = match kind {
+    let dimensions = match kind {
         Cavity::Tray => {
-            if result < f64::from(MIN_FLOOR) {
+            if measured[2] < f64::from(MIN_FLOOR) {
                 return Err(both(
                     "Increase the width or depth to leave at least 600 mm² of floor space.",
                 ));
             }
-            format!(
-                "Outside: {outside} × {height_or_depth} mm.\nInside: {width} × {other} mm ({} mm²).",
-                number(result)
-            )
+            format!("{outside} × {height_or_depth}")
         }
         Cavity::Bin => {
-            if result < f64::from(MIN_ML * 1000) {
+            if measured[2] < f64::from(MIN_ML * 1000) {
                 return Err(both("Increase the width or height to hold at least 10 mL."));
             }
-            format!(
-                "Outside: {outside} × {outside} × {height_or_depth} mm.\nInside: {width} × {width} × {other} mm ({} mL).",
-                number(result / 1000.)
-            )
+            format!("{outside} × {outside} × {height_or_depth}")
         }
     };
-    Ok((values, hint))
+    Ok((
+        values,
+        format!(
+            "Outside: {dimensions} mm.\nInside: {}.",
+            inside(kind, measured)
+        ),
+    ))
 }
 
 fn frame(
@@ -143,8 +239,7 @@ fn frame(
     // microns of the fixed outside width, retaining its exact value for
     // projection and submission.
     let outer = values["outer"].as_f64().expect("checked frame width");
-    let nearest = (outer * 1000.).round() as u32;
-    let available = nearest - u32::from(f64::from(nearest) / 1000. > outer);
+    let available = whole_microns(outer);
     let smallest = MIN_OPENING * 1000;
     let largest = available
         .checked_sub(2 * min_rim)
@@ -196,11 +291,13 @@ pub(super) fn InsideFit(
     entry: Entry,
     current: Option<Preview>,
     mut spans: Signal<[String; 2]>,
+    mut adjust_wall: Signal<bool>,
     onapply: EventHandler<Value>,
 ) -> Element {
     let mut next = None;
     let mut invalid = [false; 2];
     let proposal = |preview: &Preview| match kind {
+        Fit::Container(cavity) if adjust_wall() => wall(cavity, &entry, preview, &spans.read()),
         Fit::Container(cavity) => container(cavity, &entry, preview, &spans.read()),
         Fit::Frame => frame(&entry, preview, &spans.read()),
     };
@@ -221,17 +318,35 @@ pub(super) fn InsideFit(
         },
     };
     let disabled = next.is_none();
-    let (labels, action) = match kind {
+    let (labels, resize) = match kind {
         Fit::Container(Cavity::Tray) => (["Width", "Depth"], "Set width and depth"),
         Fit::Container(Cavity::Bin) => (["Width", "Height"], "Set width and height"),
         Fit::Frame => (["Recess", "Opening"], "Set rim and ledge"),
     };
+    let action = if adjust_wall() {
+        "Set thickness"
+    } else {
+        resize
+    };
     rsx! {
-        form {class:"mt-3", aria_label:"Size by inside dimensions",
+        form {class:if kind == Fit::Frame {"mt-3"} else {""}, aria_label:"Size by inside dimensions",
             onsubmit:move |event| {
                 event.prevent_default();
                 if let Some(values) = next.clone() { onapply.call(values); }
             },
+            if kind != Fit::Frame {
+                div {class:"mb-2 flex flex-wrap items-center justify-between gap-x-2", role:"radiogroup", aria_labelledby:"size-adjust",
+                    span {id:"size-adjust","Adjust"}
+                    for (is_wall,label) in [(false,"Outside size"),(true,"Wall")] {
+                        label {class:"flex min-h-11 cursor-pointer items-center gap-1.5",
+                            input {r#type:"radio",name:"size-axis",value:label,
+                                class:"size-4 accent-primary",disabled:current.is_none(),
+                                checked:adjust_wall()==is_wall,onchange:move |_|adjust_wall.set(is_wall)}
+                            {label}
+                        }
+                    }
+                }
+            }
             fieldset {class:"min-w-0",
                 legend {if kind == Fit::Frame {"Minimum widths (mm)"} else {"Minimum inside dimensions (mm)"}}
                 div {class:"mt-2 grid grid-cols-2 gap-2",

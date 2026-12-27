@@ -54,12 +54,84 @@ export function traySizing(page){
 export function trayFit(page){
   const form=page.getByRole('form',{name:'Size by inside dimensions'});
   return {
+    ...fitModes(form),
     select:page.getByRole('combobox',{name:'Size by',exact:true}),
     width:form.getByRole('textbox',{name:'Width',exact:true}),
     depth:form.getByRole('textbox',{name:'Depth',exact:true}),
     apply:form.getByRole('button',{name:'Set width and depth'}),
     hint:form.getByRole('status'),
   };
+}
+
+export function fitModes(form){
+  return {
+    outsideMode:form.getByRole('radio',{name:'Outside size'}),
+    wallMode:form.getByRole('radio',{name:'Wall',exact:true}),
+    thickness:form.getByRole('button',{name:'Set thickness'}),
+  };
+}
+
+// Both containers start with 3 mm walls. Exercise each limiting span
+// separately, then check the accepted floor, history and pin.
+export async function checkWallFit(page,fit,original,measure){
+  const {width,outsideMode,wallMode,thickness,hint,select}=fit;
+  const other=fit.depth??fit.height;
+  const [maxWidth,maxOther]=fit.depth?[78,48]:[54,42];
+  const snapshot=()=>page.evaluate(()=>{
+    const root=document.querySelector('main').dataset;
+    return [root.revision,root.edit,root.positions,window.jobs.length];
+  });
+  const before=await snapshot();
+  assert(await outsideMode.isChecked());
+  await outsideMode.press('ArrowRight');
+  assert(await wallMode.isChecked());
+  await width.fill('1');
+  await other.fill('1');
+  assert.match(await hint.textContent(),/^Wall and floor: 8 mm/);
+  for(const [input,max] of [[width,maxWidth],[other,maxOther]]){
+    await input.fill(`${max}.001`);
+    assert.equal(await input.getAttribute('aria-invalid'),'true');
+    assert(await thickness.isDisabled());
+    await input.fill(String(max));
+    assert.match(await hint.textContent(),/^Wall and floor: 1 mm/);
+    await input.fill('1');
+  }
+  await width.fill(fit.depth?'76.125':'52.125');
+  assert.match(await hint.textContent(),/^Wall and floor: 1.937 mm/);
+  await width.fill(fit.depth?'74':'50');
+  await other.fill(fit.depth?'44':'40');
+  assert.match(await hint.textContent(),/^Already set/);
+  assert(await thickness.isDisabled());
+  await width.fill(fit.depth?'76':'52');
+  await select.selectOption(fit.depth?'area':'capacity');
+  await select.selectOption('inside');
+  assert(await wallMode.isChecked());
+  assert.equal(await hint.textContent(),fit.depth
+    ? 'Wall and floor: 2 mm.\nInside: 76 × 46 mm (3496 mm²).'
+    : 'Wall and floor: 2 mm.\nInside: 52 × 52 × 41 mm (110.864 mL).');
+  assert.deepEqual(await snapshot(),before);
+  await width.press('Enter');
+  const thin=await measure(page,{...original,wall:2},original.revision);
+  assert(await thickness.isDisabled());
+  assert.deepEqual((await comparison(page)).changes[0],['Wall thickness','3 mm → 2 mm']);
+  await width.fill('40');
+  await other.fill(fit.depth?'42':'39');
+  assert.equal(await hint.textContent(),fit.depth
+    ? 'Wall and floor: 4 mm.\nInside: 72 × 42 mm (3024 mm²).'
+    : 'Wall and floor: 4 mm.\nInside: 48 × 48 × 39 mm (89.856 mL).');
+  await thickness.click();
+  const thick=await measure(page,{...original,wall:4},thin.revision);
+  await step(page,'Undo',thin.revision);
+  await measure(page,thin);
+  assert(await thickness.isEnabled());
+  await step(page,'Redo',thick.revision);
+  await measure(page,thick);
+  assert(await thickness.isDisabled());
+  await restorePin(page);
+  await measure(page,original);
+  assert(await wallMode.isChecked());
+  await outsideMode.check();
+  return [thin,thick];
 }
 
 async function checkFit(page,original){
@@ -134,8 +206,9 @@ async function checkFit(page,original){
   await restorePin(page);
   await tray(page,original);
   assert.equal(await hint.textContent(),'Outside: 26 × 36 mm.\nInside: 20 × 30 mm (600 mm²).');
+  const walls=await checkWallFit(page,trayFit(page),original,tray);
   await select.selectOption('area');
-  return [compact,tall];
+  return [compact,tall,...walls];
 }
 
 async function checkSizing(page,original){
@@ -287,11 +360,31 @@ export async function checkTray(page,dir){
   const floor=exact.points.filter(p=>Math.fround(p[2])===Math.fround(3.516));
   assert.deepEqual(new Set(floor.map(([x,y])=>`${x},${y}`)),new Set(['-12,-12.5','-12,12.5','12,-12.5','12,12.5']));
   assert(await fit.apply.isDisabled());
+  await fit.wallMode.check();
+  await fit.width.fill('1');
+  await fit.depth.fill('1');
+  assert.equal(await fit.hint.textContent(),
+    'Already set. Wall and floor: 3.516 mm.\nInside: 24 × 25 mm (600 mm²). The floor needs at least 600 mm².');
+  assert(await fit.thickness.isDisabled());
+  // A fixed width just below 31.032 mm leaves less than 600 mm² with
+  // 3.516 mm walls. The displayed width alone cannot distinguish it.
+  await wall.fill('1');
+  const thin=await displayedMesh(page,'tray',exact.revision);
+  await page.locator('input[name="/width"]').fill('31.0319998');
+  const precise=await displayedMesh(page,'tray',thin.revision);
+  assert.equal(await fit.hint.textContent(),
+    'Wall and floor: 3.515 mm.\nInside: 24.002 × 25.002 mm (600.097999 mm²). The floor needs at least 600 mm².');
+  await fit.thickness.click();
+  await displayedMesh(page,'tray',precise.revision);
+  assert(await fit.thickness.isDisabled());
   const jobs=await page.evaluate(()=>window.jobs.filter(j=>j.id==='tray'));
-  assert.equal(jobs.length,14);
-  assert.deepEqual([jobs.at(-1).width,jobs.at(-1).depth,jobs.at(-1).wall],[31.032,32.032,3.516]);
+  assert.equal(jobs.length,19);
+  assert.deepEqual(jobs.slice(-4).map(j=>[j.width,j.depth,j.wall]),[
+    [31.032,32.032,3.516],[31.032,32.032,1],[31.0319998,32.032,1],[31.0319998,32.032,3.515],
+  ]);
   assert.deepEqual(jobs.slice(1,4).map(j=>[j.width,j.depth,j.wall]),[[90.125,50,3],[90.125,60,3],[90.125,60,5]]);
   assert.deepEqual(jobs.slice(4,6).map(j=>[j.width,j.depth,j.wall]),[[30,31,3],[26,36,3]]);
+  assert.deepEqual(jobs.slice(6,8).map(j=>[j.width,j.depth,j.wall]),[[80,50,2],[80,50,4]]);
   for(const job of jobs)assert.deepEqual(Object.keys(job).sort(),['depth','id','revision','wall','width']);
   return [samples[0],...sized,...samples.slice(1)];
 }

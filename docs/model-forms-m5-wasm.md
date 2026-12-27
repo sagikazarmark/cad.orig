@@ -186,8 +186,8 @@ target. The target and choice stay out of downloaded configurations.
 
 Under **Size by**, choose **Inside dimensions**. Enter the minimum
 **Width** and **Depth** in millimetres, including any clearance you need.
-For example, `84.125` × `54` with the default 3 mm walls gives a
-90.125 × 60 mm tray with 4,542.75 mm² of floor space. **Set width and
+With **Outside size** selected, `84.125` × `54` and the default 3 mm walls
+give a 90.125 × 60 mm tray with 4,542.75 mm² of floor space. **Set width and
 depth** changes both outside dimensions together. **Undo** restores both
 in one step. The wall and floor thickness and the 20 mm height stay fixed.
 
@@ -196,6 +196,12 @@ dimension rounds up to the next 0.001 mm if necessary and must be at
 least 20 mm. Check the suggested inside measurements before applying.
 If the resulting floor is smaller than 600 mm², increase either target.
 The tray can be up to 160 mm wide and 120 mm deep.
+
+If the tray must fit an existing space, choose **Wall** under **Adjust**.
+On the default 80 × 50 mm tray, enter `76` × `44` and choose **Set
+thickness**. The walls and floor shrink to 2 mm, leaving 76 × 46 mm
+inside. The width sets the limit here. With `40` × `42`, the depth
+sets the limit and the thickest walls that fit are 4 mm.
 
 Switching back to **Floor area** restores its previous target and choice.
 Both sets of targets stay in the editor. Reopening a saved tray starts
@@ -239,9 +245,9 @@ contain the resulting dimensions only.
 
 Under **Size by**, choose **Inside dimensions**. Enter the minimum
 **Width** across the square base and the minimum **Height** from the
-floor to the rim. Include any clearance you need. For example, `60` mm
-wide and `45` mm high gives a 66 × 66 × 48 mm bin with the default 3 mm
-walls. It holds 162 mL. **Set width and height** changes both outside
+floor to the rim. Include any clearance you need. With **Outside size**
+selected, `60` mm wide and `45` mm high gives a 66 × 66 × 48 mm bin with
+the default 3 mm walls. It holds 162 mL. **Set width and height** changes both outside
 dimensions in one undoable edit and keeps the wall and floor thickness.
 
 Enter positive lengths with up to three decimal places. Outside width
@@ -250,6 +256,17 @@ suggestion shows the resulting inside dimensions and capacity. If the
 bin would hold less than 10 mL, increase either target. Switching back
 to **Capacity** restores its previous target and adjustment. Reopening
 a saved bin starts with **Capacity** and blank targets.
+
+Choose **Wall** to keep the outside width and height fixed. On the
+default 56 × 56 × 43 mm bin, enter `52` for **Width** and `40` for
+**Height**. **Set thickness** gives 2 mm walls and a 2 mm floor. The
+52 × 52 × 41 mm interior holds 110.864 mL.
+
+On both models, **Wall** finds the thickest walls and floor from 1 to
+8 mm in 0.001 mm steps. The hint explains when the tray's 600 mm²
+floor minimum or the bin's 10 mL capacity minimum limits the thickness.
+Switching between **Outside size** and **Wall** keeps the two targets.
+Only applying a suggestion changes the model.
 
 ## Undo and redo
 
@@ -532,6 +549,12 @@ Apply the schema limits, then check the calculated spans and floor area
 or capacity together. Submit both inputs in a single draft so neither
 intermediate shape needs to meet the model minimum.
 
+At fixed outside dimensions, each requested span sets an upper bound
+on thickness. Subtract the span from the available whole micrometres
+and divide by two for a pair of walls or one for a floor. Search up to
+the tighter bound for the thickest wall that also preserves the minimum
+area or capacity. Evaluate that constraint with the full outside inputs.
+
 For paired frame sizing, first reserve room for the larger of the recess
 target and the opening target plus two minimum ledges. Split the remaining
 width between the two rims, rounding down to 0.001 mm and respecting the
@@ -639,8 +662,9 @@ is a build input, separate from the portable native template format.
   size by width, depth and wall thickness, check that the search uses
   unrounded lengths and verify one compiler job per applied suggestion.
   They also resize a 24 × 25 mm floor to 20 × 30 mm and undo both changes
-  together. The offline check sizes by depth, fits both spans, recovers
-  from a failed resize, restores a pinned tray and downloads its inputs
+  together. They check both spans as limits on wall thickness, including
+  an exact 600 mm² floor. The offline check fits both spans, thins the walls,
+  recovers from a failed resize, restores a pinned tray and downloads its inputs
   with the worker stopped.
 - The [bin checks](../scripts/mucad-bin.mjs) measure the cavity from the
   floor and rim vertices. Capacity plus material volume must equal the
@@ -652,7 +676,8 @@ is a build input, separate from the portable native template format.
   They resize a 25 × 25 × 16 mm interior to 20 × 20 × 25 mm in one edit
   and check both at exactly 10 mL. The offline check sizes a bin to
   147.015 mL by height, widens it to 150 mL and thickens the walls to
-  leave 135.936 mL. It then fits a 50 × 50 × 40 mm interior, recovers
+  leave 135.936 mL. It then fits a 50 × 50 × 40 mm interior, thins the
+  walls and floor to gain 1 mm of usable height, recovers
   from a failed resize and restores a variation with the worker stopped.
 - At 0.1 mm resolution, `renderMeshes()` returns 280 triangles for this
   plate, including eight with repeated vertices. `exportStl()` gives those

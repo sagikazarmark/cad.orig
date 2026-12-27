@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cavity} from './mucad-tray.mjs';
+import {cavity,checkWallFit,fitModes} from './mucad-tray.mjs';
 import {downloadConfig} from './mucad-config.mjs';
 import {displayedMesh,restore} from './mucad-frame.mjs';
 import {pin,comparison,compareFile,restorePin,paused} from './mucad-compare.mjs';
@@ -21,6 +21,7 @@ export function sizing(page){
 export function binFit(page){
   const form=page.getByRole('form',{name:'Size by inside dimensions'});
   return {
+    ...fitModes(form),
     select:page.getByRole('combobox',{name:'Size by',exact:true}),
     width:form.getByRole('textbox',{name:'Width',exact:true}),
     height:form.getByRole('textbox',{name:'Height',exact:true}),
@@ -109,8 +110,9 @@ async function checkFit(page,original){
   await restorePin(page);
   await bin(page,original);
   assert.equal(await hint.textContent(),'Outside: 26 × 26 × 28 mm.\nInside: 20 × 20 × 25 mm (10 mL).');
+  const walls=await checkWallFit(page,binFit(page),original,bin);
   await select.selectOption('capacity');
-  return [squat,narrow];
+  return [squat,narrow,...walls];
 }
 
 async function checkTargets(page){
@@ -362,10 +364,28 @@ export async function checkBin(page,dir){
   const floor=exact.points.filter(p=>Math.fround(p[2])===Math.fround(6.016));
   assert.deepEqual(new Set(floor.map(([x,y])=>`${x},${y}`)),new Set(['-10,-10','-10,10','10,-10','10,10']));
   assert(await fit.apply.isDisabled());
+  await fit.wallMode.check();
+  await fit.width.fill('1');
+  await fit.height.fill('1');
+  assert.equal(await fit.hint.textContent(),
+    'Already set. Wall and floor: 6.016 mm.\nInside: 20 × 20 × 25 mm (10 mL). The bin needs at least 10 mL.');
+  assert(await fit.thickness.isDisabled());
+  await wall.fill('1');
+  const thin=await displayedMesh(page,'bin',exact.revision);
+  await height.fill('31.0159998');
+  const shorter=await displayedMesh(page,'bin',thin.revision);
+  assert.equal(await fit.hint.textContent(),
+    'Wall and floor: 6.015 mm.\nInside: 20.002 × 20.002 × 25.001 mm (10.0024 mL). The bin needs at least 10 mL.');
+  await fit.thickness.click();
+  await displayedMesh(page,'bin',shorter.revision);
+  assert(await fit.thickness.isDisabled());
   const jobs=await page.evaluate(()=>window.jobs.filter(j=>j.id==='bin'));
-  assert.deepEqual(jobs.map(j=>j.height),[43,19,28,53,53,28,27.999,53,53,53,32,43,53,53,53,53,53,31.016]);
-  assert.deepEqual(jobs.slice(1,3).map(j=>[j.side,j.wall]),[[31,3],[26,3]]);
-  assert.deepEqual(jobs.slice(-6).map(j=>[j.side,j.wall]),[[66,3],[66,5],[66,2],[66,3.0005],[66,6.016],[32.032,6.016]]);
+  assert.deepEqual(jobs.slice(0,-3).map(j=>j.height),[43,19,28,43,43,53,53,28,27.999,53,53,53,32,43,53,53,53,53,53,31.016]);
+  assert.deepEqual(jobs.slice(1,5).map(j=>[j.side,j.wall]),[[31,3],[26,3],[56,2],[56,4]]);
+  assert.deepEqual(jobs.slice(-9,-3).map(j=>[j.side,j.wall]),[[66,3],[66,5],[66,2],[66,3.0005],[66,6.016],[32.032,6.016]]);
+  assert.deepEqual(jobs.slice(-3).map(j=>[j.side,j.height,j.wall]),[
+    [32.032,31.016,1],[32.032,31.0159998,1],[32.032,31.0159998,6.015],
+  ]);
   for(const job of jobs)assert.deepEqual(Object.keys(job).sort(),['height','id','revision','side','wall']);
   return [samples[0],...fitted,...samples.slice(1)];
 }

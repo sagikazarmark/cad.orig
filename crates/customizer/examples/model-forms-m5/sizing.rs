@@ -346,6 +346,7 @@ pub(super) fn Sizing(
     let primary = use_signal(move || Request::new(goal));
     let recess = use_signal(|| Request::new(Goal::RecessWidth));
     let spans = use_signal(|| [String::new(), String::new()]);
+    let adjust_wall = use_signal(|| false);
     rsx! {
         div {class:"mt-4 border-t border-base-300 pt-3",
             if let Some(&(active, _, _)) = choices.get(selected()) {
@@ -366,7 +367,7 @@ pub(super) fn Sizing(
                 }
             }
             if let Mode::Pair(kind) = mode {
-                inside_fit::InsideFit {kind,entry,current,spans,onapply}
+                inside_fit::InsideFit {kind,entry,current,spans,adjust_wall,onapply}
             } else if mode == Mode::Recess {
                 SingleTarget {goal:Goal::RecessWidth,entry,current,request:recess,onapply}
             } else {
