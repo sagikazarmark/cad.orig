@@ -83,6 +83,21 @@ Dashes replace the values while an edit is pending or invalid. Saved files
 contain only the inputs for each model. Reopening a file recalculates the
 dimensions.
 
+## Size a square tube by its opening
+
+On the default **Square tube**, enter `17.25` in **Minimum inside width
+(mm)**. Choose **Set width** to widen the outside from 20 to 21.25 mm
+with 2 mm walls. **Undo**, select **Wall**, then choose **Set thickness**
+to get the same opening with a 20 mm outside width and 1.375 mm walls.
+Both choices keep the tube 40 mm long.
+
+Enter at least 2 mm with up to three decimal places. **Width** finds the
+smallest outside width that fits. **Wall** finds the thickest walls that
+fit. The step is 0.001 mm per wall, so the opening changes by 0.002 mm.
+For example, a 17.125 mm target at 20 mm outside width gives 1.437 mm
+walls and a 17.126 mm opening. Applying a suggestion makes one undoable
+edit. Saved configurations contain the resulting dimensions only.
+
 ## Size an open tray by floor area
 
 On the default **Open tray**, enter `3500` in **Minimum floor area (mm²)**.
@@ -398,13 +413,18 @@ builder checks all three conversions. Only a volume can use an area,
 and volumes cannot feed another calculation.
 
 The [sizing tool](../crates/customizer/examples/model-forms-m5/sizing.rs)
-supports revision 1 of the open tray and square bin. The last calculated
-output is the tray's floor area or the bin's capacity. Inside dimensions
-stay positive across the allowed ranges, so increasing an outside
-dimension or thinning the walls increases the result. A local binary
-search evaluates the unrounded calculation from the smallest outside
-dimension or thickest wall. Recheck the output, monotonicity and the
+supports revision 1 of the square tube, open tray and square bin. The last
+calculated output is the tube's inside width, the tray's floor area or the
+bin's capacity. A local binary search starts at the smallest outside
+dimension or thickest wall. Increasing that dimension or thinning the walls
+increases the result. Recheck the output, monotonicity and the 2 mm,
 600 mm² or 10 mL minimum before enabling another revision.
+
+The search uses the unrounded projection. For the tube, if the fixed
+dimension is also on the 0.001 mm grid, the opening must be a whole number
+of micrometres. The search corrects binary subtraction error on that grid
+so, for example, 8.008 mm outside with 3.004 mm walls gives exactly 2 mm
+inside. A finer fixed input retains its full precision.
 
 Each length operand must be an always-visible length input or an earlier
 listed length. The builder rejects mismatched units, duplicate names,
@@ -480,8 +500,10 @@ is a build input, separate from the portable native template format.
   edits and reopen a negative whole angle in the offline file.
 - The [tube checks](../scripts/mucad-tube.mjs) measure both square loops
   on both ends and check volume, the 2 mm opening limit, delayed replies
-  and changes from a pin. The configuration checks reject attempts to
-  supply the calculated width before submitting a compiler job.
+  and changes from a pin. They verify the same 17.25 mm opening by changing
+  either width or thickness. The offline check sizes both ways and restores
+  a variation after a failed resize. The configuration checks reject attempts
+  to supply the calculated width before submitting a compiler job.
 - The [frame checks](../scripts/mucad-recess.mjs) measure the corners at
   Z = 0, 3 and 8 mm, check volume and the 4 mm opening limit, and verify
   that rounded display values never feed later calculations. The offline

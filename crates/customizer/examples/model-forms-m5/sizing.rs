@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 pub(super) fn goal(descriptor: &ModelDescriptor) -> Option<Goal> {
     let identity = &descriptor.identity;
     match (identity.id.as_str(), identity.revision.as_str()) {
+        ("tube", "1") => Some(Goal::InsideWidth),
         ("bin", "1") => Some(Goal::Capacity),
         ("tray", "1") => Some(Goal::FloorArea),
         _ => None,
@@ -16,15 +17,17 @@ pub(super) fn goal(descriptor: &ModelDescriptor) -> Option<Goal> {
 }
 
 impl Goal {
-    fn choices(self) -> [Adjust; 3] {
+    fn choices(self) -> &'static [Adjust] {
         match self {
-            Self::Capacity => [Adjust::Height, Adjust::Width, Adjust::Wall],
-            Self::FloorArea => [Adjust::Width, Adjust::Depth, Adjust::Wall],
+            Self::InsideWidth => &[Adjust::Width, Adjust::Wall],
+            Self::Capacity => &[Adjust::Height, Adjust::Width, Adjust::Wall],
+            Self::FloorArea => &[Adjust::Width, Adjust::Depth, Adjust::Wall],
         }
     }
 
     fn unit(self) -> &'static str {
         match self {
+            Self::InsideWidth => "mm",
             Self::Capacity => "mL",
             Self::FloorArea => "mm²",
         }
@@ -33,7 +36,7 @@ impl Goal {
     fn display(self, value: f64) -> String {
         let n = match self {
             Self::Capacity => value / 1000.,
-            Self::FloorArea => value,
+            Self::InsideWidth | Self::FloorArea => value,
         };
         display(n, self.unit())
     }
@@ -43,7 +46,7 @@ impl Goal {
     fn limit(self, maximum: f64) -> f64 {
         match self {
             Self::Capacity => maximum.floor(),
-            Self::FloorArea => {
+            Self::InsideWidth | Self::FloorArea => {
                 let n = (maximum * 1000.).round();
                 if n / 1000. > maximum {
                     (n - 1.) / 1000.
@@ -67,8 +70,11 @@ impl Adjust {
     fn key(self, goal: Goal) -> &'static str {
         match self {
             Self::Height => "height",
-            Self::Width if goal == Goal::Capacity => "side",
-            Self::Width => "width",
+            Self::Width => match goal {
+                Goal::InsideWidth => "outer",
+                Goal::Capacity => "side",
+                Goal::FloorArea => "width",
+            },
             Self::Depth => "depth",
             Self::Wall => "wall",
         }
@@ -92,11 +98,14 @@ impl Adjust {
         }
     }
 
-    fn description(self) -> &'static str {
+    fn description(self, goal: Goal) -> &'static str {
         match self {
             Self::Height => "Change only the outside height, in 0.001 mm steps.",
             Self::Width => "Change only the outside width, in 0.001 mm steps.",
             Self::Depth => "Change only the outside depth, in 0.001 mm steps.",
+            Self::Wall if goal == Goal::InsideWidth => {
+                "Find the thickest walls that leave the requested opening."
+            }
             Self::Wall => "Find the thickest walls and floor that leave enough space inside.",
         }
     }
@@ -117,7 +126,7 @@ fn thousandths(text: &str) -> Option<u32> {
     format!("{whole}{fraction:0<3}").parse().ok()
 }
 
-// Search in order of increasing floor area or capacity. Start at the
+// Search in order of increasing opening, floor area or capacity. Start at the
 // smallest outside dimension or the thickest wall, in 0.001 mm steps.
 fn proposal(
     entry: &Entry,
@@ -133,6 +142,7 @@ fn proposal(
         ));
     };
     let (minimum, required) = match goal {
+        Goal::InsideWidth => (2, f64::from(target) / 1000.),
         Goal::Capacity => (10, f64::from(target)),
         Goal::FloorArea => (600, f64::from(target) / 1000.),
     };
@@ -144,7 +154,18 @@ fn proposal(
     let mut low = 0;
     let mut high = max.checked_sub(min).ok_or("Invalid dimension limits.")?;
     let mut values = preview.values.clone();
-    let mut at = |step: u32| {
+    // The candidate is always on the micron grid. The fixed tube input
+    // may be finer; preserve its full precision in that case.
+    let micron_opening = goal == Goal::InsideWidth && {
+        let fixed = if adjust == Adjust::Wall {
+            "outer"
+        } else {
+            "wall"
+        };
+        let n = values[fixed].as_f64().ok_or("Missing tube dimension.")?;
+        (n * 1000.).round() / 1000. == n
+    };
+    let mut at = |step: u32| -> Result<f64, &'static str> {
         let microns = match adjust {
             Adjust::Wall => max - step,
             _ => min + step,
@@ -154,14 +175,23 @@ fn proposal(
         } else {
             json!(f64::from(microns) / 1000.)
         };
-        entry
+        let value = entry
             .sizing_value(&values, goal)
-            .ok_or("Missing calculated dimension.")
+            .ok_or("Missing calculated dimension.")?;
+        // A tube with both inputs on the micron grid has a whole-micron
+        // opening. Correct subtraction noise (20 − 2 × 8.9 is just below
+        // 2.2 in binary64) before comparing with the requested minimum.
+        if micron_opening {
+            return Ok((value * 1000.).round() / 1000.);
+        }
+        Ok(value)
     };
     let maximum = at(high)?;
     if target < minimum * 1000 || required > maximum {
         let fixed = match (goal, adjust) {
             (_, Adjust::Height | Adjust::Depth) => "width and wall thickness",
+            (Goal::InsideWidth, Adjust::Width) => "wall thickness",
+            (Goal::InsideWidth, Adjust::Wall) => "outside width",
             (Goal::Capacity, Adjust::Width) => "height and wall thickness",
             (Goal::FloorArea, Adjust::Width) => "depth and wall thickness",
             (Goal::Capacity, Adjust::Wall) => "outside width and height",
@@ -182,7 +212,12 @@ fn proposal(
     }
     let result = goal.display(at(low)?);
     let label = field["title"].as_str().unwrap_or(key);
-    let hint = format!("{label}: {} mm · {result}", values[key]);
+    let suffix = if goal == Goal::InsideWidth {
+        " inside"
+    } else {
+        ""
+    };
+    let hint = format!("{label}: {} mm · {result}{suffix}", values[key]);
     Ok((values, hint))
 }
 
@@ -196,6 +231,7 @@ pub(super) fn Sizing(
     let mut input = use_signal(String::new);
     let mut adjust = use_signal(move || goal.choices()[0]);
     let (form_label, target_label) = match goal {
+        Goal::InsideWidth => ("Size by opening", "Minimum inside width (mm)"),
         Goal::Capacity => ("Size by capacity", "Minimum capacity (mL)"),
         Goal::FloorArea => ("Size by floor area", "Minimum floor area (mm²)"),
     };
@@ -205,7 +241,7 @@ pub(super) fn Sizing(
     let mut invalid = false;
     let hint = match &current {
         None => "Sizing needs a current preview.".into(),
-        Some(_) if text.trim().is_empty() => mode.description().into(),
+        Some(_) if text.trim().is_empty() => mode.description(goal).into(),
         Some(preview) => match proposal(&entry, preview, goal, mode, text.trim()) {
             Err(message) => {
                 invalid = true;
@@ -229,7 +265,7 @@ pub(super) fn Sizing(
             },
             div {class:"mb-2 flex flex-wrap items-center justify-between gap-x-2", role:"radiogroup", aria_labelledby:"size-adjust",
                 span {id:"size-adjust","Adjust"}
-                for choice in goal.choices() {
+                for &choice in goal.choices() {
                     label {class:"flex min-h-11 cursor-pointer items-center gap-1.5",
                         input {r#type:"radio",name:"size-axis",value:choice.key(goal),
                             class:"size-4 accent-primary", disabled:current.is_none(),
