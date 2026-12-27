@@ -83,6 +83,28 @@ Dashes replace the values while an edit is pending or invalid. Saved files
 contain only the inputs for each model. Reopening a file recalculates the
 dimensions.
 
+## Size an open tray by floor area
+
+On the default **Open tray**, enter `3500` in **Minimum floor area (mm²)**.
+Choose which dimension to adjust, then press Enter in the target field or
+use the **Set** button. Starting from the same 80 × 50 mm tray with 3 mm
+walls, each choice gives a different way to fit at least 3,500 mm²:
+
+| Adjust | Suggested dimension | Usable floor area |
+| --- | ---: | ---: |
+| Width | 85.546 mm | 3,500.024 mm² |
+| Depth | 53.298 mm | 3,500.052 mm² |
+| Wall | 1.983 mm | 3,500.149156 mm² |
+
+Width and depth give the smallest outside dimension that fits. **Wall**
+keeps the outside dimensions fixed and finds the thickest walls that fit.
+The floor shares the wall thickness. The tray stays 20 mm tall.
+
+Enter at least 600 mm² with up to three decimal places. The suggestion
+uses 0.001 mm steps and updates as you edit the tray. **Undo** restores
+the previous dimensions so you can try another option with the same
+target. The target and choice stay out of downloaded configurations.
+
 ## Size a square bin by capacity
 
 With the default **Square bin**, enter `125` in **Minimum capacity (mL)**
@@ -375,14 +397,14 @@ Keep the operand order, parentheses and unit literals as shown. The
 builder checks all three conversions. Only a volume can use an area,
 and volumes cannot feed another calculation.
 
-The [capacity sizing tool](../crates/customizer/examples/model-forms-m5/capacity.rs)
-applies only to the reviewed square bin revision 1. Its inside width and
-height stay positive across the allowed ranges. Capacity increases as
-outside width or height increases. Thinning the walls also increases
-capacity by expanding the floor area and lowering the floor. The binary
-search evaluates the unrounded calculation locally, starting at the
-opposite end of the range for thickness. Recheck these assumptions and
-the 10 mL minimum before enabling sizing on another revision.
+The [sizing tool](../crates/customizer/examples/model-forms-m5/sizing.rs)
+supports revision 1 of the open tray and square bin. The last calculated
+output is the tray's floor area or the bin's capacity. Inside dimensions
+stay positive across the allowed ranges, so increasing an outside
+dimension or thinning the walls increases the result. A local binary
+search evaluates the unrounded calculation from the smallest outside
+dimension or thickest wall. Recheck the output, monotonicity and the
+600 mm² or 10 mL minimum before enabling another revision.
 
 Each length operand must be an always-visible length input or an earlier
 listed length. The builder rejects mismatched units, duplicate names,
@@ -467,8 +489,10 @@ is a build input, separate from the portable native template format.
 - The [tray checks](../scripts/mucad-tray.mjs) measure the inside floor
   from the mesh vertices and check its area, the remaining material
   volume, the 600 mm² limit and comparisons in square millimetres. They
-  also check that the area uses unrounded lengths. The offline check
-  restores a pinned tray and downloads its inputs with the worker stopped.
+  size by width, depth and wall thickness, check that the search uses
+  unrounded lengths and verify one compiler job per applied suggestion.
+  The offline check sizes by depth, recovers from a failed resize, restores
+  a pinned tray and downloads its inputs with the worker stopped.
 - The [bin checks](../scripts/mucad-bin.mjs) measure the cavity from the
   floor and rim vertices. Capacity plus material volume must equal the
   volume of the outer box. They check the 10,000 mm³ minimum, rounding,

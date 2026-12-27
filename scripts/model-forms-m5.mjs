@@ -263,7 +263,7 @@ async function check() {
     await models.selectOption({label:'Mounting plate'});
     await page.locator('[data-model="mount"]').waitFor();
     assert.equal(await page.locator('#derived-dimensions').count(),0);
-    assert.equal(await page.getByRole('form',{name:'Size by capacity'}).count(),0);
+    assert.equal(await page.getByRole('form',{name:/^Size by /}).count(),0);
     await sample(80,50,6,8,0);
     assert.equal(await width.inputValue(),'80');
     assert.equal(await bore.count(),0);

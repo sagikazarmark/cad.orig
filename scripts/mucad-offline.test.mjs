@@ -12,7 +12,7 @@ import {guide} from './mucad-guide.mjs';
 import {slot} from './mucad-slot.mjs';
 import {tube} from './mucad-tube.mjs';
 import {frame} from './mucad-recess.mjs';
-import {tray} from './mucad-tray.mjs';
+import {tray,traySizing} from './mucad-tray.mjs';
 import {bin,sizing} from './mucad-bin.mjs';
 import {restore} from './mucad-frame.mjs';
 import {pin,paused,plateComparison,compareFile,comparison,restorePin} from './mucad-compare.mjs';
@@ -271,16 +271,26 @@ try {
     const trayValues={width:80,depth:50,wall:5.125};
     report.reloadedTray=await tray(page,trayValues);
     await pin(page);
-    await page.locator('input[name="/depth"]').fill('60');
+    const floor=traySizing(page);
+    assert(await floor.widthMode.isChecked());
+    await floor.depthMode.check();
+    await floor.target.fill('3470.062');
+    assert.equal(await floor.hint.textContent(),'Outside depth: 60 mm · 3470.0625 mm²');
+    await floor.apply.click();
     report.deeperTray=await tray(page,{...trayValues,depth:60},report.reloadedTray.revision);
     assert.deepEqual((await comparison(page)).changes,[
       ['Outside depth','50 mm → 60 mm'],['Inside depth','39.75 mm → 49.75 mm'],
       ['Floor area','2772.5625 mm² → 3470.0625 mm²'],
     ]);
     await failWorker(page.workers()[0]);
-    await page.locator('input[name="/depth"]').fill('61');
+    await floor.target.fill('3539.812');
+    await floor.apply.click();
     await page.locator('[data-finding="microcad.preview"]').waitFor();
+    assert(await floor.target.isDisabled());
     await restore(page);
+    await tray(page,{...trayValues,depth:60});
+    assert(await floor.depthMode.isChecked());
+    assert(await floor.apply.isEnabled());
     await restorePin(page);
     await tray(page,trayValues);
     await downloadConfig(page,dir,'tray',trayValues);
@@ -288,6 +298,7 @@ try {
     await page.setInputFiles('#open-config',`${run}/runtime/bin.mucad-config.json`);
     const binValues={side:56,height:53,wall:3.25};
     report.reloadedBin=await bin(page,binValues);
+    assert.equal(await floor.target.count(),0);
     const savedBin=await saveVariation(page,'Original bin');
     await pin(page);
     const {target,apply,hint,heightMode,widthMode,wallMode}=sizing(page);

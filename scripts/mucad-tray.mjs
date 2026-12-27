@@ -39,6 +39,87 @@ export async function tray(page,{width,depth,wall},after){
   return {revision,width,depth,wall,area,volume};
 }
 
+export function traySizing(page){
+  const form=page.getByRole('form',{name:'Size by floor area'});
+  return {
+    target:form.getByRole('textbox',{name:'Minimum floor area (mm²)'}),
+    widthMode:form.getByRole('radio',{name:'Width'}),
+    depthMode:form.getByRole('radio',{name:'Depth'}),
+    wallMode:form.getByRole('radio',{name:'Wall',exact:true}),
+    apply:form.getByRole('button',{name:/^Set (width|depth|thickness)$/}),
+    hint:form.getByRole('status'),
+  };
+}
+
+async function checkSizing(page,original){
+  const {target,widthMode,depthMode,wallMode,apply,hint}=traySizing(page);
+  const snapshot=()=>page.evaluate(()=>{
+    const root=document.querySelector('main').dataset;
+    return [root.revision,root.edit,root.positions,window.jobs.length];
+  });
+  const before=await snapshot();
+  assert(await widthMode.isChecked());
+  assert(await apply.isDisabled());
+  for(const text of ['-','1e3','599.999','600.0001','6776.001']){
+    await target.fill(text);
+    assert.equal(await target.getAttribute('aria-invalid'),'true');
+    assert(await apply.isDisabled());
+  }
+  assert.match(await hint.textContent(),/600 to 6776 mm² for this depth/);
+  await widthMode.press('ArrowRight');
+  assert(await depthMode.isChecked());
+  assert.equal(await target.inputValue(),'6776.001');
+  assert.equal(await target.getAttribute('aria-invalid'),'false');
+  assert(await apply.isEnabled());
+  for(const [mode,limit,minHint,maxHint,midHint] of [
+    [widthMode,6776,'Outside width: 20 mm · 616','Outside width: 160 mm · 6776','Outside width: 85.546 mm · 3500.024'],
+    [depthMode,8436,'Outside depth: 20 mm · 1036','Outside depth: 120 mm · 8436','Outside depth: 53.298 mm · 3500.052'],
+    [wallMode,3744,'Wall thickness: 8 mm · 2176','Wall thickness: 1 mm · 3744','Wall thickness: 1.983 mm · 3500.149156'],
+  ]){
+    await mode.check();
+    for(const [value,expected] of [[600,minHint],[limit,maxHint],[3500,midHint]]){
+      await target.fill(String(value));
+      assert.equal(await hint.textContent(),`${expected} mm²`);
+      assert(await apply.isEnabled());
+    }
+    await target.fill(`${limit}.001`);
+    assert(await apply.isDisabled());
+    await target.fill('3256');
+    assert.match(await hint.textContent(),/Already set/);
+    assert(await apply.isDisabled());
+  }
+  assert.deepEqual(await snapshot(),before);
+  await widthMode.check();
+  await target.fill('3701.5');
+  await target.press('Enter');
+  const wide=await tray(page,{width:90.125,depth:50,wall:3},original.revision);
+  assert(await apply.isDisabled());
+  await depthMode.check();
+  await target.fill('4542.75');
+  assert.equal(await apply.textContent(),'Set depth');
+  await apply.click();
+  const deep=await tray(page,{...wide,depth:60},wide.revision);
+  assert.deepEqual((await comparison(page)).changes.at(-1),['Floor area','3256 mm² → 4542.75 mm²']);
+  await step(page,'Undo',wide.revision);
+  await tray(page,wide);
+  assert(await depthMode.isChecked());
+  assert(await apply.isEnabled());
+  await step(page,'Redo',deep.revision);
+  await tray(page,deep);
+  assert(await apply.isDisabled());
+  await wallMode.check();
+  await target.fill('4006.25');
+  await apply.click();
+  const thick=await tray(page,{...deep,wall:5},deep.revision);
+  assert.equal(thick.area,4006.25);
+  await restorePin(page);
+  await tray(page,original);
+  assert(await wallMode.isChecked());
+  assert.match(await hint.textContent(),/600 to 3744 mm² for this outside width and depth/);
+  await widthMode.check();
+  return [wide,deep,thick];
+}
+
 export async function checkTray(page,dir){
   const samples=[];
   const sample=async values=>samples.push(await tray(page,values,samples.at(-1)?.revision));
@@ -51,6 +132,8 @@ export async function checkTray(page,dir){
   await page.getByRole('combobox',{name:'Model',exact:true}).selectOption({label:'Open tray'});
   await sample(defaults);
   await pin(page);
+  const sized=await checkSizing(page,samples[0]);
+  const {target,apply,wallMode,hint}=traySizing(page);
   await wall.fill('5');
   await sample({...defaults,wall:5});
   assert.deepEqual((await comparison(page)).changes,[
@@ -69,23 +152,35 @@ export async function checkTray(page,dir){
   await page.getByRole('combobox',{name:'Preset'}).selectOption({label:'Compact'});
   await sample(compact);
   assert.equal(samples.at(-1).area,600);
+  await target.fill('600');
+  assert(await apply.isDisabled());
   await depth.fill('30');
   await page.locator('[data-path="/wall"] [data-finding="microcad.clearance"]').filter({hasText:'600 mm²'}).waitFor();
   assert.deepEqual(await outputs.allTextContents(),['—','—','—']);
+  assert(await target.isDisabled());
+  assert(await wallMode.isDisabled());
   assert(await page.getByRole('button',{name:'Download JSON'}).isDisabled());
   await restore(page);
   await tray(page,compact);
+  assert.match(await hint.textContent(),/Already set/);
   await compareFile(page,`${dir}/tray.mucad-config.json`);
   assert.deepEqual((await comparison(page)).changes.at(-1),['Floor area','2772.5625 mm² → 600 mm²']);
-  await restorePin(page);
+  const pinned=await restorePin(page);
   await tray(page,edited);
   // Both inside dimensions round to their defaults. Multiplying the
   // displayed numbers would incorrectly restore the default area too.
   await wall.fill('3.0000002');
-  await displayedMesh(page,'tray',samples.at(-1).revision);
+  await displayedMesh(page,'tray',pinned);
   assert.deepEqual(await outputs.allTextContents(),['74 mm','44 mm','3255.999953 mm²']);
+  await target.fill('3256');
+  assert.equal(await hint.textContent(),'Outside width: 80.001 mm · 3256.043953 mm²');
+  await target.fill('6776');
+  assert.match(await hint.textContent(),/600 to 6775.999 mm²/);
+  await target.fill('6775.999');
+  assert(await apply.isEnabled());
   const jobs=await page.evaluate(()=>window.jobs.filter(j=>j.id==='tray'));
-  assert.equal(jobs.length,7);
+  assert.equal(jobs.length,10);
+  assert.deepEqual(jobs.slice(1,4).map(j=>[j.width,j.depth,j.wall]),[[90.125,50,3],[90.125,60,3],[90.125,60,5]]);
   for(const job of jobs)assert.deepEqual(Object.keys(job).sort(),['depth','id','revision','wall','width']);
-  return samples;
+  return [samples[0],...sized,...samples.slice(1)];
 }

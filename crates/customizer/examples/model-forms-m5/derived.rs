@@ -11,6 +11,12 @@ pub(super) type Output = (
     Option<[String; 2]>,
 );
 
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Goal {
+    Capacity,
+    FloorArea,
+}
+
 #[derive(Clone, PartialEq)]
 enum Operand {
     Input(String),
@@ -150,26 +156,31 @@ impl Entry {
         values
     }
 
-    pub(super) fn capacity(&self, inputs: &Value) -> Option<f64> {
-        let index = self
-            .derived
-            .iter()
-            .position(|d| d.operation == Operation::Volume)?;
-        Some(self.evaluate(inputs)[index])
+    // Both reviewed sizing models publish the quantity to optimize last.
+    pub(super) fn sizing_value(&self, inputs: &Value, goal: Goal) -> Option<f64> {
+        let expected = match goal {
+            Goal::Capacity => Operation::Volume,
+            Goal::FloorArea => Operation::Area,
+        };
+        if self.derived.last()?.operation != expected {
+            return None;
+        }
+        self.evaluate(inputs).pop()
     }
 
     pub(super) fn dimensions(&self, preview: &Preview) -> Vec<String> {
         self.evaluate(&preview.values)
             .into_iter()
             .zip(&self.derived)
-            .map(|(n, rule)| {
-                let unit = rule.operation.unit();
-                let text = format!("{n:.6}");
-                format!(
-                    "{} {unit}",
-                    text.trim_end_matches('0').trim_end_matches('.')
-                )
-            })
+            .map(|(n, rule)| display(n, rule.operation.unit()))
             .collect()
     }
+}
+
+pub(super) fn display(value: f64, unit: &str) -> String {
+    let text = format!("{value:.6}");
+    format!(
+        "{} {unit}",
+        text.trim_end_matches('0').trim_end_matches('.')
+    )
 }

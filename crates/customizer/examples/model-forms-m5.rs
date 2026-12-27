@@ -10,8 +10,6 @@ use preview::{Packet, Scene};
 use serde_json::Value;
 use std::rc::Rc;
 
-#[path = "model-forms-m5/capacity.rs"]
-mod capacity;
 #[path = "model-forms-m5/comparison.rs"]
 mod comparison;
 #[path = "model-forms-m5/configuration.rs"]
@@ -20,6 +18,8 @@ mod configuration;
 mod derived;
 #[path = "model-forms-m5/history.rs"]
 mod history;
+#[path = "model-forms-m5/sizing.rs"]
+mod sizing;
 #[path = "model-forms-m5/variations.rs"]
 mod variations;
 
@@ -425,8 +425,8 @@ fn Editor(
                         }
                     }
                 }
-                if descriptor.identity.id=="bin" && descriptor.identity.revision=="1" {
-                    capacity::Sizing{entry:models[index].clone(),current:preview.clone().filter(|_|current),
+                if let Some(goal)=sizing::goal(descriptor) {
+                    sizing::Sizing{goal,entry:models[index].clone(),current:preview.clone().filter(|_|current),
                         onapply:move |values|if *state.peek()==PreviewState::Current {install(values)}}
                 }
                 variations::Variations{items:variations,pins,current:preview.clone().filter(|_|current),
