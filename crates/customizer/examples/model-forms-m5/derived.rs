@@ -194,6 +194,28 @@ impl Entry {
         })
     }
 
+    // Paired tray sizing relies on two independent spans with the same
+    // wall offset. Check that relationship before offering the edit.
+    pub(super) fn tray_floor(&self, inputs: &Value) -> Option<[f64; 3]> {
+        let [width, depth, area] = self.derived.as_slice() else {
+            return None;
+        };
+        let span = |rule: &Dimension, key: &str| {
+            rule.operation == Operation::Length(-2)
+                && matches!(&rule.left, Operand::Input(name) if name == key)
+                && matches!(&rule.right, Operand::Input(name) if name == "wall")
+        };
+        if !span(width, "width")
+            || !span(depth, "depth")
+            || area.operation != Operation::Area
+            || area.left != Operand::Earlier(0)
+            || area.right != Operand::Earlier(1)
+        {
+            return None;
+        }
+        self.evaluate(inputs).try_into().ok()
+    }
+
     pub(super) fn dimensions(&self, preview: &Preview) -> Vec<String> {
         self.evaluate(&preview.values)
             .into_iter()
@@ -203,10 +225,11 @@ impl Entry {
     }
 }
 
-pub(super) fn display(value: f64, unit: &str) -> String {
+pub(super) fn number(value: f64) -> String {
     let text = format!("{value:.6}");
-    format!(
-        "{} {unit}",
-        text.trim_end_matches('0').trim_end_matches('.')
-    )
+    text.trim_end_matches('0').trim_end_matches('.').into()
+}
+
+pub(super) fn display(value: f64, unit: &str) -> String {
+    format!("{} {unit}", number(value))
 }

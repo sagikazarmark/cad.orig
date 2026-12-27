@@ -12,7 +12,7 @@ import {guide} from './mucad-guide.mjs';
 import {slot} from './mucad-slot.mjs';
 import {tube,tubeSizing} from './mucad-tube.mjs';
 import {frame,frameSizing} from './mucad-recess.mjs';
-import {tray,traySizing} from './mucad-tray.mjs';
+import {tray,traySizing,trayFit} from './mucad-tray.mjs';
 import {bin,sizing} from './mucad-bin.mjs';
 import {restore} from './mucad-frame.mjs';
 import {pin,paused,plateComparison,compareFile,comparison,restorePin} from './mucad-compare.mjs';
@@ -336,13 +336,25 @@ try {
       ['Outside depth','50 mm → 60 mm'],['Inside depth','39.75 mm → 49.75 mm'],
       ['Floor area','2772.5625 mm² → 3470.0625 mm²'],
     ]);
+    const fit=trayFit(page);
+    await fit.select.selectOption('inside');
+    await fit.width.fill('72.5');
+    await fit.depth.fill('50');
+    await fit.apply.click();
+    const fitted={...trayValues,width:82.75,depth:60.25};
+    report.fittedTray=await tray(page,fitted,report.deeperTray.revision);
+    assert.equal(report.fittedTray.area,3625);
     await failWorker(page.workers()[0]);
-    await floor.target.fill('3539.812');
-    await floor.apply.click();
+    await fit.width.fill('75');
+    await fit.depth.fill('55');
+    await fit.apply.click();
     await page.locator('[data-finding="microcad.preview"]').waitFor();
-    assert(await floor.target.isDisabled());
+    for(const input of [fit.select,fit.width,fit.depth,fit.apply])assert(await input.isDisabled());
     await restore(page);
-    await tray(page,{...trayValues,depth:60});
+    await tray(page,fitted);
+    assert.equal(await fit.hint.textContent(),'Outside: 85.25 × 65.25 mm.\nInside: 75 × 55 mm (4125 mm²).');
+    await fit.select.selectOption('area');
+    assert.equal(await floor.target.inputValue(),'3470.062');
     assert(await floor.depthMode.isChecked());
     assert(await floor.apply.isEnabled());
     await restorePin(page);

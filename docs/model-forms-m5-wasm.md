@@ -143,7 +143,9 @@ Switching modes leaves the geometry alone. Only the active target applies
 when you submit an edit. Saved configurations contain the three frame
 dimensions; reopening one starts with **Opening width** and a blank target.
 
-## Size an open tray by floor area
+## Size an open tray by floor area or inside dimensions
+
+### Fit a floor area
 
 On the default **Open tray**, enter `3500` in **Minimum floor area (mm²)**.
 Choose which dimension to adjust, then press Enter in the target field or
@@ -164,6 +166,25 @@ Enter at least 600 mm² with up to three decimal places. The suggestion
 uses 0.001 mm steps and updates as you edit the tray. **Undo** restores
 the previous dimensions so you can try another option with the same
 target. The target and choice stay out of downloaded configurations.
+
+### Fit a rectangular item
+
+Under **Size by**, choose **Inside dimensions**. Enter the minimum
+**Width** and **Depth** in millimetres, including any clearance you need.
+For example, `84.125` × `54` with the default 3 mm walls gives a
+90.125 × 60 mm tray with 4,542.75 mm² of floor space. **Set width and
+depth** changes both outside dimensions together. **Undo** restores both
+in one step. The wall and floor thickness and the 20 mm height stay fixed.
+
+Enter positive lengths with up to three decimal places. Each outside
+dimension rounds up to the next 0.001 mm if necessary and must be at
+least 20 mm. Check the suggested inside measurements before applying.
+If the resulting floor is smaller than 600 mm², increase either target.
+The tray can be up to 160 mm wide and 120 mm deep.
+
+Switching back to **Floor area** restores its previous target and choice.
+Both sets of targets stay in the editor. Reopening a saved tray starts
+with **Floor area** and blank targets.
 
 ## Size a square bin by capacity
 
@@ -469,6 +490,13 @@ Increasing an outside dimension or narrowing a wall, rim or ledge increases
 the result. Before enabling another revision, recheck the output,
 monotonicity and model minimums, including the frame's 1 mm ledge.
 
+For [paired tray sizing](../crates/customizer/examples/model-forms-m5/tray_fit.rs),
+the two spans are independent at fixed wall thickness. Add the combined
+thickness of two walls, rounded up to whole micrometres, to each target.
+Apply the schema limits, then check the two length assignments and their
+product together. Submit the proposed inputs in a single draft so neither
+intermediate shape needs to meet the floor minimum.
+
 The search uses the unrounded projection. For the tube and frame, if all
 fixed inputs to a width are also on the 0.001 mm grid, that width must be
 a whole number of micrometres. The search corrects binary subtraction
@@ -567,8 +595,10 @@ is a build input, separate from the portable native template format.
   volume, the 600 mm² limit and comparisons in square millimetres. They
   size by width, depth and wall thickness, check that the search uses
   unrounded lengths and verify one compiler job per applied suggestion.
-  The offline check sizes by depth, recovers from a failed resize, restores
-  a pinned tray and downloads its inputs with the worker stopped.
+  They also resize a 24 × 25 mm floor to 20 × 30 mm and undo both changes
+  together. The offline check sizes by depth, fits both spans, recovers
+  from a failed resize, restores a pinned tray and downloads its inputs
+  with the worker stopped.
 - The [bin checks](../scripts/mucad-bin.mjs) measure the cavity from the
   floor and rim vertices. Capacity plus material volume must equal the
   volume of the outer box. They check the 10,000 mm³ minimum, rounding,

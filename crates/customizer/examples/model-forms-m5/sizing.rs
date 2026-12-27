@@ -6,6 +6,9 @@ use super::{
 use dioxus::prelude::*;
 use serde_json::{Value, json};
 
+#[path = "tray_fit.rs"]
+mod tray_fit;
+
 pub(super) fn goal(descriptor: &ModelDescriptor) -> Option<Goal> {
     let identity = &descriptor.identity;
     match (identity.id.as_str(), identity.revision.as_str()) {
@@ -143,6 +146,25 @@ fn thousandths(text: &str) -> Option<u32> {
 }
 
 const MIN_OPENING: u32 = 4;
+const MIN_FLOOR: u32 = 600;
+
+fn bounds(field: &Value) -> Result<(u32, u32), &'static str> {
+    let bound = |key: &str| field[key].as_f64().ok_or("Missing dimension limit.");
+    let min = (bound("minimum")? * 1000.).ceil() as u32;
+    let max = (bound("maximum")? * 1000.).floor() as u32;
+    if max < min {
+        return Err("Invalid dimension limits.");
+    }
+    Ok((min, max))
+}
+
+fn millimetres(microns: u32) -> Value {
+    if microns.is_multiple_of(1000) {
+        json!(microns / 1000)
+    } else {
+        json!(f64::from(microns) / 1000.)
+    }
+}
 
 impl SizingValue {
     fn fits(&self, required: f64) -> bool {
@@ -171,15 +193,13 @@ fn proposal(
         // The narrowest allowed ledge is 1 mm on each side.
         Goal::RecessWidth => (MIN_OPENING + 2, f64::from(target) / 1000.),
         Goal::Capacity => (10, f64::from(target)),
-        Goal::FloorArea => (600, f64::from(target) / 1000.),
+        Goal::FloorArea => (MIN_FLOOR, f64::from(target) / 1000.),
     };
     let key = adjust.key(goal);
     let field = &entry.model.descriptor().schema["properties"][key];
-    let bound = |key: &str| field[key].as_f64().ok_or("Missing dimension limit.");
-    let min = (bound("minimum")? * 1000.).ceil() as u32;
-    let max = (bound("maximum")? * 1000.).floor() as u32;
+    let (min, max) = bounds(field)?;
     let mut low = 0;
-    let mut high = max.checked_sub(min).ok_or("Invalid dimension limits.")?;
+    let mut high = max - min;
     let mut values = preview.values.clone();
     // Check the two frame widths independently. A finer ledge affects the
     // opening but not the recess. The proposed input is always on the grid.
@@ -201,11 +221,7 @@ fn proposal(
             Adjust::Wall | Adjust::Rim | Adjust::Ledge => max - step,
             Adjust::Width | Adjust::Height | Adjust::Depth => min + step,
         };
-        values[key] = if microns.is_multiple_of(1000) {
-            json!(microns / 1000)
-        } else {
-            json!(f64::from(microns) / 1000.)
-        };
+        values[key] = millimetres(microns);
         let mut result = entry
             .sizing_value(&values, goal)
             .ok_or("Missing calculated dimension.")?;
@@ -290,15 +306,50 @@ pub(super) fn Sizing(
     current: Option<Preview>,
     onapply: EventHandler<Value>,
 ) -> Element {
-    let frame = goal == Goal::OpeningWidth;
-    let mut by_recess = use_signal(|| false);
+    let mut secondary = use_signal(|| false);
     let primary = use_signal(move || Request::new(goal));
     let recess = use_signal(|| Request::new(Goal::RecessWidth));
-    let (goal, mut request) = if frame && by_recess() {
-        (Goal::RecessWidth, recess)
-    } else {
-        (goal, primary)
+    let spans = use_signal(|| [String::new(), String::new()]);
+    let choices = match goal {
+        Goal::OpeningWidth => Some(("opening", "Opening width", "recess", "Recess width")),
+        Goal::FloorArea => Some(("area", "Floor area", "inside", "Inside dimensions")),
+        _ => None,
     };
+    let selector = rsx! {
+        if let Some((first, first_label, second, second_label)) = choices {
+            label {class:"mb-1 flex items-center gap-3",
+                "Size by"
+                select {class:"select select-sm min-w-0 flex-1", disabled:current.is_none(),
+                    value:if secondary() {second} else {first},
+                    onchange:move |e|secondary.set(e.value()==second),
+                    option {value:first, {first_label}}
+                    option {value:second, {second_label}}
+                }
+            }
+        }
+    };
+    rsx! {
+        div {class:"mt-4 border-t border-base-300 pt-3",
+            {selector}
+            if goal == Goal::FloorArea && secondary() {
+                tray_fit::TrayFit {entry,current,spans,onapply}
+            } else if goal == Goal::OpeningWidth && secondary() {
+                SingleTarget {goal:Goal::RecessWidth,entry,current,request:recess,onapply}
+            } else {
+                SingleTarget {goal,entry,current,request:primary,onapply}
+            }
+        }
+    }
+}
+
+#[component]
+fn SingleTarget(
+    goal: Goal,
+    entry: Entry,
+    current: Option<Preview>,
+    mut request: Signal<Request>,
+    onapply: EventHandler<Value>,
+) -> Element {
     let (form_label, target_label) = match goal {
         Goal::InsideWidth => ("Size by opening", "Minimum inside width (mm)"),
         Goal::OpeningWidth => ("Size by opening", "Minimum opening width (mm)"),
@@ -328,22 +379,11 @@ pub(super) fn Sizing(
     };
     let disabled = next.is_none();
     rsx! {
-        form { class:"mt-4 border-t border-base-300 pt-3", aria_label:form_label,
+        form { aria_label:form_label,
             onsubmit:move |event| {
                 event.prevent_default();
                 if let Some(values) = next.clone() { onapply.call(values); }
             },
-            if frame {
-                label {class:"mb-1 flex items-center gap-3",
-                    "Size by"
-                    select {class:"select select-sm min-w-0 flex-1", disabled:current.is_none(),
-                        value:if by_recess() {"recess"} else {"opening"},
-                        onchange:move |e|by_recess.set(e.value()=="recess"),
-                        option {value:"opening", "Opening width"}
-                        option {value:"recess", "Recess width"}
-                    }
-                }
-            }
             div {class:"mb-2 flex flex-wrap items-center justify-between gap-x-2", role:"radiogroup", aria_labelledby:"size-adjust",
                 span {id:"size-adjust","Adjust"}
                 for &choice in goal.choices() {

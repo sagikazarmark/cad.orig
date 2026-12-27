@@ -51,6 +51,93 @@ export function traySizing(page){
   };
 }
 
+export function trayFit(page){
+  const form=page.getByRole('form',{name:'Size by inside dimensions'});
+  return {
+    select:page.getByRole('combobox',{name:'Size by',exact:true}),
+    width:form.getByRole('textbox',{name:'Width',exact:true}),
+    depth:form.getByRole('textbox',{name:'Depth',exact:true}),
+    apply:form.getByRole('button',{name:'Set width and depth'}),
+    hint:form.getByRole('status'),
+  };
+}
+
+async function checkFit(page,original){
+  const {select,width,depth,apply,hint}=trayFit(page);
+  const area=traySizing(page);
+  const snapshot=()=>page.evaluate(()=>{
+    const root=document.querySelector('main').dataset;
+    return [root.revision,root.edit,root.positions,window.jobs.length];
+  });
+  const before=await snapshot();
+  assert.equal(await select.inputValue(),'area');
+  await select.selectOption({label:'Inside dimensions'});
+  assert.equal(await width.inputValue(),'');
+  assert.equal(await depth.inputValue(),'');
+  assert(await apply.isDisabled());
+  for(const text of ['-','1e2','0','0.0001','154.001','4294967.295']){
+    await width.fill(text);
+    assert.equal(await width.getAttribute('aria-invalid'),'true');
+    assert.equal(await depth.getAttribute('aria-invalid'),'false');
+    assert(await apply.isDisabled());
+  }
+  assert.match(await hint.textContent(),/0.001 to 154 mm/);
+  await width.fill('154');
+  assert(await apply.isDisabled());
+  await depth.fill('114.001');
+  assert.equal(await depth.getAttribute('aria-invalid'),'true');
+  assert.match(await hint.textContent(),/0.001 to 114 mm/);
+  await depth.fill('114');
+  assert.equal(await hint.textContent(),'Outside: 160 × 120 mm.\nInside: 154 × 114 mm (17556 mm²).');
+  await width.fill('0.001');
+  await depth.fill('45');
+  assert.equal(await hint.textContent(),'Outside: 20 × 51 mm.\nInside: 14 × 45 mm (630 mm²).');
+  await width.fill('74');
+  await depth.fill('44');
+  assert.match(await hint.textContent(),/Already set/);
+  assert(await apply.isDisabled());
+  await width.fill('24');
+  await depth.fill('24.999');
+  assert.match(await hint.textContent(),/at least 600 mm²/);
+  assert(await apply.isDisabled());
+  for(const input of [width,depth])assert.equal(await input.getAttribute('aria-invalid'),'true');
+  await depth.fill('25');
+  await select.selectOption('area');
+  assert.equal(await area.target.inputValue(),'4006.25');
+  assert(await area.widthMode.isChecked());
+  await select.selectOption('inside');
+  assert.equal(await width.inputValue(),'24');
+  assert.equal(await depth.inputValue(),'25');
+  assert.deepEqual(await snapshot(),before);
+  await depth.press('Enter');
+  const compact=await tray(page,{...original,width:30,depth:31},original.revision);
+  assert.equal(compact.area,600);
+  assert(await apply.isDisabled());
+  // Changing just the width here would leave a 500 mm² floor. Submit
+  // the two new dimensions together and traverse them as a single edit.
+  await width.fill('20');
+  assert(await apply.isDisabled());
+  await depth.fill('30');
+  await apply.click();
+  const tall=await tray(page,{...original,width:26,depth:36},compact.revision);
+  assert.deepEqual((await comparison(page)).changes,[
+    ['Outside width','80 mm → 26 mm'],['Outside depth','50 mm → 36 mm'],
+    ['Inside width','74 mm → 20 mm'],['Inside depth','44 mm → 30 mm'],
+    ['Floor area','3256 mm² → 600 mm²'],
+  ]);
+  await step(page,'Undo',compact.revision);
+  await tray(page,compact);
+  assert(await apply.isEnabled());
+  await step(page,'Redo',tall.revision);
+  await tray(page,tall);
+  assert(await apply.isDisabled());
+  await restorePin(page);
+  await tray(page,original);
+  assert.equal(await hint.textContent(),'Outside: 26 × 36 mm.\nInside: 20 × 30 mm (600 mm²).');
+  await select.selectOption('area');
+  return [compact,tall];
+}
+
 async function checkSizing(page,original){
   const {target,widthMode,depthMode,wallMode,apply,hint}=traySizing(page);
   const snapshot=()=>page.evaluate(()=>{
@@ -133,6 +220,7 @@ export async function checkTray(page,dir){
   await sample(defaults);
   await pin(page);
   const sized=await checkSizing(page,samples[0]);
+  sized.push(...await checkFit(page,samples[0]));
   const {target,apply,wallMode,hint}=traySizing(page);
   await wall.fill('5');
   await sample({...defaults,wall:5});
@@ -159,6 +247,7 @@ export async function checkTray(page,dir){
   assert.deepEqual(await outputs.allTextContents(),['—','—','—']);
   assert(await target.isDisabled());
   assert(await wallMode.isDisabled());
+  assert(await trayFit(page).select.isDisabled());
   assert(await page.getByRole('button',{name:'Download JSON'}).isDisabled());
   await restore(page);
   await tray(page,compact);
@@ -170,7 +259,7 @@ export async function checkTray(page,dir){
   // Both inside dimensions round to their defaults. Multiplying the
   // displayed numbers would incorrectly restore the default area too.
   await wall.fill('3.0000002');
-  await displayedMesh(page,'tray',pinned);
+  const fine=await displayedMesh(page,'tray',pinned);
   assert.deepEqual(await outputs.allTextContents(),['74 mm','44 mm','3255.999953 mm²']);
   await target.fill('3256');
   assert.equal(await hint.textContent(),'Outside width: 80.001 mm · 3256.043953 mm²');
@@ -178,9 +267,31 @@ export async function checkTray(page,dir){
   assert.match(await hint.textContent(),/600 to 6775.999 mm²/);
   await target.fill('6775.999');
   assert(await apply.isEnabled());
+  const fit=trayFit(page);
+  await fit.select.selectOption('inside');
+  await fit.width.fill('74');
+  await fit.depth.fill('44');
+  assert.equal(await fit.hint.textContent(),'Outside: 80.001 × 50.001 mm.\nInside: 74.001 × 44.001 mm (3256.117954 mm²).');
+  await fit.width.fill('154');
+  assert.match(await fit.hint.textContent(),/0.001 to 153.999 mm/);
+  // (31.032 − 7.032) × (32.032 − 7.032) falls just below 600 in
+  // binary64. The whole-micron floor fits exactly, including in µcad.
+  await wall.fill('3.516');
+  const changed=await displayedMesh(page,'tray',fine.revision);
+  await fit.width.fill('24');
+  await fit.depth.fill('25');
+  assert.equal(await fit.hint.textContent(),'Outside: 31.032 × 32.032 mm.\nInside: 24 × 25 mm (600 mm²).');
+  await fit.apply.click();
+  const exact=await displayedMesh(page,'tray',changed.revision);
+  assert.deepEqual(await outputs.allTextContents(),['24 mm','25 mm','600 mm²']);
+  const floor=exact.points.filter(p=>Math.fround(p[2])===Math.fround(3.516));
+  assert.deepEqual(new Set(floor.map(([x,y])=>`${x},${y}`)),new Set(['-12,-12.5','-12,12.5','12,-12.5','12,12.5']));
+  assert(await fit.apply.isDisabled());
   const jobs=await page.evaluate(()=>window.jobs.filter(j=>j.id==='tray'));
-  assert.equal(jobs.length,10);
+  assert.equal(jobs.length,14);
+  assert.deepEqual([jobs.at(-1).width,jobs.at(-1).depth,jobs.at(-1).wall],[31.032,32.032,3.516]);
   assert.deepEqual(jobs.slice(1,4).map(j=>[j.width,j.depth,j.wall]),[[90.125,50,3],[90.125,60,3],[90.125,60,5]]);
+  assert.deepEqual(jobs.slice(4,6).map(j=>[j.width,j.depth,j.wall]),[[30,31,3],[26,36,3]]);
   for(const job of jobs)assert.deepEqual(Object.keys(job).sort(),['depth','id','revision','wall','width']);
   return [samples[0],...sized,...samples.slice(1)];
 }
