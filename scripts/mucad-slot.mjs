@@ -3,6 +3,7 @@ import {downloadConfig} from './mucad-config.mjs';
 import {displayedMesh} from './mucad-frame.mjs';
 import {pin,comparison} from './mucad-compare.mjs';
 import {step} from './mucad-history.mjs';
+import {overlay,overlayPath} from './mucad-overlay.mjs';
 
 // Undo the requested rotation on both rims. Mirrored angles remove the
 // same volume, so compare every corner in the slot's own coordinates.
@@ -85,6 +86,23 @@ export async function checkSlot(page,dir){
     const diff=await comparison(page);
     assert.deepEqual(diff.changes,[['Slot angle',`30° → ${degrees}°`]]);
     assert(diff.measures.every(row=>row[2]==='0.00'));
+    if(degrees===-30){
+      // The pinned slot slopes up to the right while the solid slopes down.
+      // In an orthographic Top view its long edges span 32 mm; the outside
+      // edges are horizontal or vertical.
+      await page.locator('#orientation').selectOption({label:'Top'});
+      await overlay(page,true);
+      await page.waitForFunction(()=>{
+        const {width,height}=document.querySelector('.cad-viewport path[stroke-dasharray]').getBBox();
+        return Math.abs(width/height-60/36)<0.001;
+      });
+      const slopes=[...(await overlayPath(page)).matchAll(/M([\d.]+),([\d.]+)L([\d.]+),([\d.]+)/g)]
+        .map(([,x,y,u,v])=>[u-x,y-v]).filter(([dx,dy])=>Math.abs(dx)>Math.abs(dy) && Math.abs(dy)>1);
+      assert.equal(slopes.length,4);
+      for(const [dx,dy] of slopes)assert(Math.abs(Math.atan(dy/dx)*180/Math.PI-30)<0.01);
+      await page.screenshot({path:`${dir}/slot-overlay.png`});
+      await overlay(page,false);
+    }
   }
   await preset.selectOption({label:'Horizontal'});
   await sample({angle:0,length:48,width:8,thickness:6});

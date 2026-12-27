@@ -1,5 +1,5 @@
 //! One checked preview per pin, sharing its scene with history when restored.
-use super::{Entry, ModelDescriptor, Preview, configuration, history};
+use super::{Entry, Geometry, ModelDescriptor, Preview, configuration, history};
 use dioxus::prelude::*;
 use serde_json::Value;
 
@@ -17,6 +17,7 @@ enum Source {
 #[derive(Clone, Copy, PartialEq)]
 pub(super) struct Pins {
     reference: Signal<Option<Pin>>,
+    overlay: Signal<bool>,
     notice: Signal<Option<(u64, String)>>,
     ticket: Signal<u64>,
 }
@@ -24,12 +25,23 @@ pub(super) struct Pins {
 pub(super) fn use_pins(ticket: Signal<u64>) -> Pins {
     Pins {
         reference: use_signal(|| None),
+        overlay: use_signal(|| false),
         notice: use_signal(|| None),
         ticket,
     }
 }
 
 impl Pins {
+    pub fn ghost(self, current: bool) -> Option<Geometry> {
+        if !current || !(self.overlay)() {
+            return None;
+        }
+        self.reference
+            .read()
+            .as_ref()
+            .map(|p| p.preview.mesh.clone())
+    }
+
     // A manual pin supersedes a pending comparison, but must not cancel an
     // unrelated Open JSON request or hide its feedback.
     fn set(mut self, value: Option<Pin>) {
@@ -42,6 +54,9 @@ impl Pins {
             self.ticket += 1;
         }
         self.notice.set(None);
+        if value.is_none() {
+            self.overlay.set(false);
+        }
         self.reference.set(value);
     }
 
@@ -159,6 +174,7 @@ pub(super) fn Comparison(
 ) -> Element {
     let Pins {
         mut reference,
+        mut overlay,
         mut notice,
         mut ticket,
     } = pins;
@@ -247,6 +263,14 @@ pub(super) fn Comparison(
                 }
                 if let Some(Source::Variation(name))=pinned.as_ref().map(|p|&p.source) {
                     p { class:"mt-3", "Pinned variation: " bdi { id:"pinned-variation", "{name}" } }
+                }
+            }
+            if pinned.is_some() {
+                label { class:"mt-2 flex min-h-9 items-center gap-2 text-sm pointer-coarse:min-h-11",
+                    title:"Show the pin’s feature edges through the current solid in every view",
+                    input { r#type:"checkbox", class:"size-4", checked:overlay(), disabled,
+                        onchange:move |e|overlay.set(e.checked()) }
+                    "Overlay pinned edges"
                 }
             }
             {comparison}

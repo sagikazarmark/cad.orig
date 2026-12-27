@@ -11,6 +11,7 @@ import {checkSlot} from './mucad-slot.mjs';
 import {displayedMesh,restore} from './mucad-frame.mjs';
 import {pin,restorePin,clearPin,paused,comparison,plateComparison} from './mucad-compare.mjs';
 import {availability,step,plateHistory,historyLimit} from './mucad-history.mjs';
+import {plateOverlay,overlay,overlayPath,noOverlay} from './mucad-overlay.mjs';
 import {saveVariation,plateVariations,pausedVariations,confirmVariation,emptyVariations,variationLimit} from './mucad-variations.mjs';
 
 const interactive=process.env.HEADED==='1';
@@ -83,6 +84,7 @@ async function check() {
   report.comparison=await plateComparison(page);
   report.render=await pixels(page);
   await page.screenshot({path:`${dir}/plate.png`});
+  report.overlay=await plateOverlay(page,dir,report.previews);
   const last=await frame();
   for(const [text,code] of [['-'],['0','minimum'],['12','microcad.clearance']]){
     await width.fill(text);
@@ -102,6 +104,7 @@ async function check() {
   assert.deepEqual(report.jobs.map(v=>v.width),[80,100,12]);
   await page.screenshot({path:`${dir}/clearance.png`});
   report.restores=[await restore(page)];
+  await overlayPath(page);
   await plateComparison(page);
   assert.equal(await width.inputValue(),'100');
   if(wasm)assert(await download.isEnabled());
@@ -111,6 +114,7 @@ async function check() {
   assert.equal(await width.inputValue(),'100');
   assert.equal(await page.locator('input[name="/height"]').inputValue(),'50');
   report.history=await plateHistory(page,dir,report.previews);
+  await overlayPath(page);
   report.variations=await plateVariations(page,dir,report.previews);
   if(!wasm)assert.deepEqual(report.jobs.map(v=>v.width),[80,100,12]);
   await pin(page,true);
@@ -140,6 +144,7 @@ async function check() {
   assert.equal(await width.inputValue(),'80');
   await pin(page);
   await saveVariation(page,'Default plate');
+  await overlay(page,true);
   // Hold real replies after evaluation to exercise out-of-order delivery.
   await page.evaluate(()=>{
     const call=window.microcadPreview;
@@ -220,6 +225,7 @@ async function check() {
     assert.equal(await width.inputValue(),'110');
     await confirmVariation(page,switchModel,true);
     await spacer(20,8,12);
+    await noOverlay(page);
     await emptyVariations(page);
     await availability(page,false,false);
     assert.equal(await page.getByRole('button',{name:'Clear pin'}).count(),0);

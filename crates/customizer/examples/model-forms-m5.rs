@@ -139,6 +139,9 @@ async fn render(model: &str, values: Value, revision: u32) -> Result<Preview, Di
     let bytes: Vec<u8> = serde_json::from_value(raw).map_err(|_| failed())?;
     let mut packet = Packet::binary_stl(&bytes).map_err(|_| failed())?;
     packet.revision = revision;
+    // The solid renderer derives these edges on upload if absent. Retain them
+    // once so the viewport's X-ray pass can reuse the same checked scene.
+    packet.edges = packet.feature_edges();
     let scene = Scene::try_single(packet).map_err(|_| failed())?;
     Ok(Preview {
         mesh: Geometry(Rc::new(scene)),
@@ -386,7 +389,7 @@ fn Editor(
                 article{class:"grid place-content-center p-4 text-white","Check the dimensions to see a preview."}
             }else{
                 views::Stage {view,reserved_views:if (view.multi)(){3}else{1},engine,
-                    mesh:mesh.clone(),overlay:Default::default(),trial,selection,whole:true,
+                    mesh:mesh.clone(),ghost:pins.ghost(current),overlay:Default::default(),trial,selection,whole:true,
                     busy:false,debug,valid:current,stale:false,
                     onpick:move |event:views::PickEvent|selection.set(event.hit),
                     ondimension:move |_|{},onmanipulate:move |_|{}}

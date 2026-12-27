@@ -1,0 +1,11 @@
+/* Keep the viewport's pink X-ray lines legible over both the lit solid
+   and the background. Filter the viewport-sized SVG, not the zoomed path. */
+.cad-viewport > svg:has(> path[stroke-dasharray]) {
+  filter: drop-shadow(1px 0 0 #411447) drop-shadow(0 1px 0 #411447);
+}
+.cad-viewport > svg:has(> path[stroke-dasharray]) + span {
+  margin: 6px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: .75rem;
+}

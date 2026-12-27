@@ -45,6 +45,8 @@ with TemporaryDirectory(dir=target, prefix="css-") as work, TemporaryDirectory(d
     sources = '@import "../../web/app.css";\n'
     if args.app == "cad-studio":
         sources += '@import "../../crates/cad-studio/src/drawing.css";\n'
+    if args.app == "model-forms-m5":
+        sources += '@import "../../web/mucad/overlay.css";\n'
     sources += '@source "./components";\n'
     if args.app in ("model-forms-m2", "model-forms-m5"):
         sources += f'@source "../../crates/customizer/examples/{args.app}.rs";\n'

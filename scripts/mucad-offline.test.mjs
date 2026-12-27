@@ -13,6 +13,7 @@ import {slot} from './mucad-slot.mjs';
 import {restore} from './mucad-frame.mjs';
 import {pin,paused,plateComparison,compareFile,comparison,restorePin} from './mucad-compare.mjs';
 import {availability,step} from './mucad-history.mjs';
+import {overlay,overlayPath,noOverlay} from './mucad-overlay.mjs';
 import {saveVariation,applyVariation,pinVariation,emptyVariations,confirmVariation} from './mucad-variations.mjs';
 
 const run=process.argv[2];
@@ -118,9 +119,13 @@ try {
     await pinVariation(page,'Wide');
     await applyVariation(page,'Base',baseRevision);
     await plate(page,80);
+    await overlay(page,true);
+    const wideOutline=await overlayPath(page);
     assert.deepEqual((await comparison(page)).changes,[['Plate width','100 mm → 80 mm']]);
     await applyVariation(page,'Wide',wide);
     await plate(page,100);
+    assert.notEqual(await overlayPath(page),wideOutline);
+    report.overlayWithoutWorker=true;
     assert.equal(page.workers().length,0);
     report.variationsWithoutWorker=true;
     await downloadConfig(page,dir,'mount',{width:100,height:50,thickness:6,diameter:8});
@@ -144,6 +149,7 @@ try {
     report.comparisonRecovered=true;
     await page.reload();
     await plate(page,80);
+    await noOverlay(page);
     await emptyVariations(page);
     await availability(page,false,false);
     assert.equal(await page.getByRole('button',{name:'Clear pin'}).count(),0);
@@ -170,8 +176,11 @@ try {
     const diff=await comparison(page);
     assert.deepEqual(diff.changes,[['Slot angle','-45° → -44.5°']]);
     assert(diff.measures.every(row=>row[2]==='0.00'));
+    await overlay(page,true);
+    const slotOutline=await overlayPath(page);
     await failWorker(page.workers()[0]);
     await compareFile(page,`${run}/runtime/slot.mucad-config.json`,/preview failed/);
+    assert.equal(await overlayPath(page),slotOutline);
     const restored=await restorePin(page);
     assert.notEqual(restored,report.reloadedSlot.revision);
     report.restoredFilePin=await slot(page,clockwise);
@@ -181,10 +190,12 @@ try {
     await slot(page,{...clockwise,angle:-44.5});
     await applyVariation(page,'Clockwise',report.reloadedSlot.revision);
     await slot(page,clockwise);
+    await overlay(page,false);
     assert.equal(page.workers().length,0);
   });
   await launch(async page=>{
     await compareFile(page,`${dir}/mount.mucad-config.json`);
+    await overlay(page,true);
     report.comparedFile=await comparison(page);
     assert.deepEqual(report.comparedFile.changes,[['Plate width','100 mm → 80 mm']]);
     assert.deepEqual(report.comparedFile.measures.at(-1),['Volume (mm³)','29698.89','-6000.00']);
@@ -205,6 +216,7 @@ try {
     await availability(page,false,true);
     await confirmVariation(page,open,true);
     await plate(page,100);
+    await noOverlay(page);
     await emptyVariations(page);
     assert.equal(await page.locator('#pinned-file').count(),0);
     await page.setInputFiles('#open-config',`${run}/runtime/mount.mucad-config.json`);

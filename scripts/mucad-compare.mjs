@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {basename} from 'node:path';
+import {noOverlay} from './mucad-overlay.mjs';
 
 const panel=page=>page.getByRole('region',{name:'Compare previews'});
 const button=(page,name)=>panel(page).getByRole('button',{name,exact:true});
@@ -43,6 +44,7 @@ export async function clearPin(page){
   await button(page,'Clear pin').click();
   await button(page,'Pin for comparison').waitFor();
   assert.equal(await panel(page).locator('table').count(),0);
+  await noOverlay(page);
   assert.deepEqual(await counts(page),before);
 }
 
@@ -51,6 +53,8 @@ export async function paused(page){
   assert(await button(page,'Update pin').isDisabled());
   assert(await button(page,'Restore pin').isDisabled());
   assert.equal(await panel(page).locator('table,dl').count(),0);
+  assert(await panel(page).getByRole('checkbox',{name:'Overlay pinned edges'}).isDisabled());
+  assert.equal(await page.getByText('X-ray context').count(),0);
 }
 
 export async function comparison(page){

@@ -95,6 +95,19 @@ and display two decimal places. The parameter list also shows changes
 that leave those measurements unchanged, such as rotating a slot or
 changing the stored spacing on a single-hole drill guide.
 
+Choose **Top** and check **Overlay pinned edges**. The pink outline shows
+the 80 mm plate and its bore at X = 68 mm. The solid shows the 100 mm
+plate with its bore at X = 88 mm. Each bore stays 12 mm from the right
+edge. On **Slotted plate**, compare 30° with −30° to see a change that
+leaves the bounding dimensions and volume unchanged.
+
+The overlay draws the pinned mesh's feature edges through the solid in
+every view. **Edges** controls the current solid separately. Picking,
+measurements and **Fit** use the current solid, so a larger reference
+can extend beyond the view. Zoom out or change orientation to inspect it.
+The overlay pauses with comparison, follows a replacement pin and turns
+off when you clear the pin. It works with the compiler stopped.
+
 To compare a saved design, download the 100 mm plate, reset to 80 mm,
 then select the downloaded file with **Compare JSON**. The filename appears
 above the table. The saved design is the reference, so X now shows −20 mm
@@ -283,6 +296,12 @@ is a build input, separate from the portable native template format.
   job. The editor assigns distinct frame revisions to compared files and
   form builds, so the viewport can distinguish a restored file from the
   opening design even when their measurements match.
+- The [overlay checks](../scripts/mucad-overlay.mjs) measure the projected
+  bore, pick through the pinned outline and check perspective and three
+  views. The example retains `Packet::feature_edges()` on each checked STL
+  packet so the viewport can draw its X-ray layer from the same scene.
+  Toggling it leaves the solid's revision unchanged and requires no new
+  GPU uploads or compiler jobs.
 - The [variation checks](../scripts/mucad-variations.mjs) cover duplicate
   names and designs, the six-design limit, eviction from history, removal
   and pinning. Offline checks apply saved plates and a rotated slot while

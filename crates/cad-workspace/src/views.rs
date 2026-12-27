@@ -238,6 +238,7 @@ pub struct PickEvent {
 pub fn Panel(
     views: u32,
     mesh: Geometry,
+    ghost: Option<Geometry>,
     engine: CadEngine,
     trial: Signal<Option<crate::assembly::Trial>>,
     onmanipulate: EventHandler<(Manipulation, Geometry)>,
@@ -375,7 +376,7 @@ pub fn Panel(
                 appearance:Appearance{views,..appearance()},inspection_only:temporary.is_some(),
                 gizmo:overlay.gizmo, markers:overlay.markers, locked:overlay.locked,
                 onmanipulate:move |event|onmanipulate.call((event,base.clone())),
-                mesh, selection, camera, orientation, projection, uncached, whole_part: whole, show_edges: edges,
+                mesh, ghost, selection, camera, orientation, projection, uncached, whole_part: whole, show_edges: edges,
                 onselect: move |hit:Option<Hit>|{
                     let view = (*submitted.peek()).and_then(|(revision,pose,mode)| {
                         (hit.map(|h|h.revision)==revision && mode==projection).then_some((pose,mode))
@@ -710,6 +711,8 @@ pub fn Stage(
     reserved_views: u32,
     engine: CadEngine,
     mesh: Option<Geometry>,
+    /// Optional X-ray feature edges in the same world coordinates as the solid.
+    ghost: Option<Geometry>,
     overlay: crate::assembly::Overlay,
     trial: Signal<Option<crate::assembly::Trial>>,
     selection: Signal<Option<Hit>>,
@@ -744,7 +747,7 @@ pub fn Stage(
                             Panel {
                                 views: reserved_views,
                                 engine, trial, ondimension, onmanipulate, overlay:overlay.clone(),
-                                mesh: g.clone(), camera, selection, whole, edges: edges(),
+                                mesh: g.clone(), ghost:ghost.clone(), camera, selection, whole, edges: edges(),
                                 perspective: perspective(), debug, onpick,
                             }
                             if multi() {
@@ -752,7 +755,7 @@ pub fn Stage(
                                     Panel {
                                         views: reserved_views,
                                         engine, trial, ondimension, onmanipulate, overlay:overlay.clone(),
-                                        key: "{orientation:?}", mesh: g.clone(), orientation, selection,
+                                        key: "{orientation:?}", mesh: g.clone(), ghost:ghost.clone(), orientation, selection,
                                         whole, edges: edges(), debug, onpick,
                                     }
                                 }

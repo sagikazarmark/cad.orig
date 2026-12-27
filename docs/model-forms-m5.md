@@ -28,7 +28,9 @@ The first run installs the pinned CLI with its published lockfile under
 
 The second command opens a private Chromium window. Choose **Pin for
 comparison** and change **Plate width** from 80 to 100 mm. Check for
-+20 mm in X and +6,000 mm³ in volume. **Restore pin** brings back the
++20 mm in X and +6,000 mm³ in volume. Choose **Top** and check
+**Overlay pinned edges** to see the original bore at X = 68 mm beside
+the current bore at X = 88 mm. **Restore pin** brings back the
 80 mm plate as one undoable edit. The pin lasts only for this session.
 Use **Undo** and **Redo** beside **Parameters** to revisit the last 20
 accepted changes without running the CLI. The [keyboard shortcuts and

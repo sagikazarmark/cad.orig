@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {restore} from './mucad-frame.mjs';
 import {pin,paused,clearPin,comparison,compareFile,restorePin} from './mucad-compare.mjs';
 import {availability,step} from './mucad-history.mjs';
+import {overlay,overlayPath} from './mucad-overlay.mjs';
 import {saveVariation,pinVariation,applyVariation,emptyVariations} from './mucad-variations.mjs';
 
 const filename=id=>`${id}.mucad-config.json`;
@@ -164,6 +165,8 @@ export async function checkConfigs(page,dir,sample){
   assert.deepEqual(saved.changes,[['Plate width','100.125 mm → 80 mm']]);
   assert.deepEqual(saved.measures.at(-1),['Volume (mm³)','29736.39','-6037.50']);
   await page.screenshot({path:`${dir}/compare-file.png`});
+  await overlay(page,true);
+  const fileOutline=await overlayPath(page);
   await compareFile(page,plate);
   await compareFile(page,spacer,/different model or revision/);
   await compareFile(page,bytes({...original,definition:'0'.repeat(64)}),/different model or revision/);
@@ -172,6 +175,7 @@ export async function checkConfigs(page,dir,sample){
   assert.equal(await jobs(),compareStart+2);
   await compareFile(page,bytes(edit(12)),/leave material/);
   await compareFile(page,bytes(edit(111)),/preview failed/);
+  assert.equal(await overlayPath(page),fileOutline);
   assert.deepEqual(await comparison(page),saved);
   assert.equal(await page.locator('#pinned-file').textContent(),filename('mount'));
   // A delayed comparison cannot replace a newer file, a manual pin or a
@@ -224,6 +228,7 @@ export async function checkConfigs(page,dir,sample){
   await holdComparison();
   await pin(page,true);
   await release();
+  assert.notEqual(await overlayPath(page),fileOutline);
   assert.equal(await page.locator('#pinned-file,#compare-message').count(),0);
   assert.deepEqual((await comparison(page)).changes,[]);
   await holdComparison();
