@@ -26,6 +26,22 @@ pub(super) struct SizingValue {
     pub opening: Option<f64>,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Cavity {
+    Tray,
+    Bin,
+}
+
+impl Cavity {
+    // Outside input and the number of wall thicknesses lost on each axis.
+    pub fn axes(self) -> [(&'static str, i32); 2] {
+        match self {
+            Self::Tray => [("width", 2), ("depth", 2)],
+            Self::Bin => [("side", 2), ("height", 1)],
+        }
+    }
+}
+
 #[derive(Clone, PartialEq)]
 enum Operand {
     Input(String),
@@ -194,26 +210,35 @@ impl Entry {
         })
     }
 
-    // Paired tray sizing relies on two independent spans with the same
-    // wall offset. Check that relationship before offering the edit.
-    pub(super) fn tray_floor(&self, inputs: &Value) -> Option<[f64; 3]> {
-        let [width, depth, area] = self.derived.as_slice() else {
+    // Verify the independent spans and their product before offering a
+    // paired edit. The tray uses both spans for area. The square bin uses
+    // width twice for area, then multiplies by usable height for capacity.
+    pub(super) fn cavity(&self, inputs: &Value, kind: Cavity) -> Option<[f64; 3]> {
+        let [width, second, area, rest @ ..] = self.derived.as_slice() else {
             return None;
         };
-        let span = |rule: &Dimension, key: &str| {
-            rule.operation == Operation::Length(-2)
+        for (rule, (key, count)) in [width, second].into_iter().zip(kind.axes()) {
+            if !(rule.operation == Operation::Length(-count)
                 && matches!(&rule.left, Operand::Input(name) if name == key)
-                && matches!(&rule.right, Operand::Input(name) if name == "wall")
-        };
-        if !span(width, "width")
-            || !span(depth, "depth")
-            || area.operation != Operation::Area
-            || area.left != Operand::Earlier(0)
-            || area.right != Operand::Earlier(1)
-        {
+                && matches!(&rule.right, Operand::Input(name) if name == "wall"))
+            {
+                return None;
+            }
+        }
+        if area.operation != Operation::Area || area.left != Operand::Earlier(0) {
             return None;
         }
-        self.evaluate(inputs).try_into().ok()
+        match (kind, rest) {
+            (Cavity::Tray, []) if area.right == Operand::Earlier(1) => {}
+            (Cavity::Bin, [capacity])
+                if area.right == Operand::Earlier(0)
+                    && capacity.operation == Operation::Volume
+                    && capacity.left == Operand::Earlier(2)
+                    && capacity.right == Operand::Earlier(1) => {}
+            _ => return None,
+        }
+        let values = self.evaluate(inputs);
+        Some([values[0], values[1], *values.last()?])
     }
 
     pub(super) fn dimensions(&self, preview: &Preview) -> Vec<String> {

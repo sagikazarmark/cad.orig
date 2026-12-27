@@ -1,13 +1,13 @@
 //! One-shot sizing for reviewed models with a monotonic calculated output.
 use super::{
     Entry, ModelDescriptor, Preview,
-    derived::{Goal, SizingValue, display},
+    derived::{Cavity, Goal, SizingValue, display},
 };
 use dioxus::prelude::*;
 use serde_json::{Value, json};
 
-#[path = "tray_fit.rs"]
-mod tray_fit;
+#[path = "inside_fit.rs"]
+mod inside_fit;
 
 pub(super) fn goal(descriptor: &ModelDescriptor) -> Option<Goal> {
     let identity = &descriptor.identity;
@@ -147,6 +147,7 @@ fn thousandths(text: &str) -> Option<u32> {
 
 const MIN_OPENING: u32 = 4;
 const MIN_FLOOR: u32 = 600;
+const MIN_ML: u32 = 10;
 
 fn bounds(field: &Value) -> Result<(u32, u32), &'static str> {
     let bound = |key: &str| field[key].as_f64().ok_or("Missing dimension limit.");
@@ -192,7 +193,7 @@ fn proposal(
         Goal::OpeningWidth => (MIN_OPENING, f64::from(target) / 1000.),
         // The narrowest allowed ledge is 1 mm on each side.
         Goal::RecessWidth => (MIN_OPENING + 2, f64::from(target) / 1000.),
-        Goal::Capacity => (10, f64::from(target)),
+        Goal::Capacity => (MIN_ML, f64::from(target)),
         Goal::FloorArea => (MIN_FLOOR, f64::from(target) / 1000.),
     };
     let key = adjust.key(goal);
@@ -313,6 +314,7 @@ pub(super) fn Sizing(
     let choices = match goal {
         Goal::OpeningWidth => Some(("opening", "Opening width", "recess", "Recess width")),
         Goal::FloorArea => Some(("area", "Floor area", "inside", "Inside dimensions")),
+        Goal::Capacity => Some(("capacity", "Capacity", "inside", "Inside dimensions")),
         _ => None,
     };
     let selector = rsx! {
@@ -332,7 +334,9 @@ pub(super) fn Sizing(
         div {class:"mt-4 border-t border-base-300 pt-3",
             {selector}
             if goal == Goal::FloorArea && secondary() {
-                tray_fit::TrayFit {entry,current,spans,onapply}
+                inside_fit::InsideFit {kind:Cavity::Tray,entry,current,spans,onapply}
+            } else if goal == Goal::Capacity && secondary() {
+                inside_fit::InsideFit {kind:Cavity::Bin,entry,current,spans,onapply}
             } else if goal == Goal::OpeningWidth && secondary() {
                 SingleTarget {goal:Goal::RecessWidth,entry,current,request:recess,onapply}
             } else {

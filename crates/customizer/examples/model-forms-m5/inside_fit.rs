@@ -1,5 +1,5 @@
-//! Fit both tray spans in one edit, keeping the accepted wall thickness.
-use super::{Entry, MIN_FLOOR, Preview, bounds, millimetres, thousandths};
+//! Fit two inside dimensions in one edit, keeping the accepted wall thickness.
+use super::{Cavity, Entry, MIN_FLOOR, MIN_ML, Preview, bounds, millimetres, thousandths};
 use crate::derived::number;
 use crate::history::same_values;
 use dioxus::prelude::*;
@@ -11,6 +11,7 @@ struct Problem {
 }
 
 fn proposal(
+    kind: Cavity,
     entry: &Entry,
     preview: &Preview,
     spans: &[String; 2],
@@ -21,13 +22,11 @@ fn proposal(
     };
     let mut values = preview.values.clone();
     let fields = &entry.model.descriptor().schema["properties"];
-    // Both targets are whole microns. Round the combined wall allowance
-    // up once, comparing back in mm so a finer wall is never rounded down.
-    let walls = 2. * values["wall"].as_f64().expect("checked tray wall");
-    let nearest = (walls * 1000.).round() as u32;
-    let allowance = nearest + u32::from(f64::from(nearest) / 1000. < walls);
+    let wall = values["wall"].as_f64().expect("checked wall thickness");
+    let mut on_grid = true;
     let mut incomplete = false;
-    for (i, key) in ["width", "depth"].into_iter().enumerate() {
+    let [(base, _), (second, _)] = kind.axes();
+    for (i, (key, count)) in kind.axes().into_iter().enumerate() {
         let text = spans[i].trim();
         if text.is_empty() {
             incomplete = true;
@@ -37,15 +36,23 @@ fn proposal(
             invalid: [i == 0, i == 1],
             message,
         };
+        // Round the allowance for this axis up once. A half-micron wall
+        // gives a whole-micron pair of walls but a finer bin floor.
+        let offset = f64::from(count) * wall;
+        let nearest = (offset * 1000.).round() as u32;
+        let rounded = f64::from(nearest) / 1000.;
+        on_grid &= rounded == offset;
+        let allowance = nearest + u32::from(rounded < offset);
         let (min, max) = bounds(&fields[key]).map_err(both)?;
         let limit = max
             .checked_sub(allowance)
             .ok_or_else(|| both("Check the wall thickness."))?;
+        let label = if i == 0 { "width" } else { second };
         let target = thousandths(text)
             .filter(|n| *n > 0 && *n <= limit)
             .ok_or_else(|| {
                 invalid(format!(
-                    "Enter an inside {key} from 0.001 to {} mm with up to three decimal places.",
+                    "Enter an inside {label} from 0.001 to {} mm with up to three decimal places.",
                     millimetres(limit)
                 ))
             })?;
@@ -57,31 +64,49 @@ fn proposal(
             message: "Enter both minimums. The walls and floor stay the same thickness.".into(),
         });
     }
-    let [width, depth, mut area] = entry
-        .tray_floor(&values)
-        .ok_or_else(|| both("Missing tray dimensions."))?;
-    // Two whole-micron lengths give a whole number of square microns.
-    if f64::from(allowance) / 1000. == walls {
-        area = (area * 1_000_000.).round() / 1_000_000.;
+    let [width, other, mut result] = entry
+        .cavity(&values, kind)
+        .ok_or_else(|| both("Missing inside dimensions."))?;
+    // Only whole-micron spans guarantee whole square or cubic microns.
+    if on_grid {
+        let scale = match kind {
+            Cavity::Tray => 1_000_000.,
+            Cavity::Bin => 1_000_000_000.,
+        };
+        result = (result * scale).round() / scale;
     }
-    if area < f64::from(MIN_FLOOR) {
-        return Err(both(
-            "Increase the width or depth to leave at least 600 mm² of floor space.",
-        ));
-    }
-    let hint = format!(
-        "Outside: {} × {} mm.\nInside: {} × {} mm ({} mm²).",
-        values["width"],
-        values["depth"],
-        number(width),
-        number(depth),
-        number(area)
-    );
+    let outside = &values[base];
+    let height_or_depth = &values[second];
+    let width = number(width);
+    let other = number(other);
+    let hint = match kind {
+        Cavity::Tray => {
+            if result < f64::from(MIN_FLOOR) {
+                return Err(both(
+                    "Increase the width or depth to leave at least 600 mm² of floor space.",
+                ));
+            }
+            format!(
+                "Outside: {outside} × {height_or_depth} mm.\nInside: {width} × {other} mm ({} mm²).",
+                number(result)
+            )
+        }
+        Cavity::Bin => {
+            if result < f64::from(MIN_ML * 1000) {
+                return Err(both("Increase the width or height to hold at least 10 mL."));
+            }
+            format!(
+                "Outside: {outside} × {outside} × {height_or_depth} mm.\nInside: {width} × {width} × {other} mm ({} mL).",
+                number(result / 1000.)
+            )
+        }
+    };
     Ok((values, hint))
 }
 
 #[component]
-pub(super) fn TrayFit(
+pub(super) fn InsideFit(
+    kind: Cavity,
     entry: Entry,
     current: Option<Preview>,
     mut spans: Signal<[String; 2]>,
@@ -91,7 +116,7 @@ pub(super) fn TrayFit(
     let mut invalid = [false; 2];
     let hint = match &current {
         None => "Sizing needs a current preview.".into(),
-        Some(preview) => match proposal(&entry, preview, &spans.read()) {
+        Some(preview) => match proposal(kind, &entry, preview, &spans.read()) {
             Err(problem) => {
                 invalid = problem.invalid;
                 problem.message
@@ -106,6 +131,10 @@ pub(super) fn TrayFit(
         },
     };
     let disabled = next.is_none();
+    let (second, action) = match kind {
+        Cavity::Tray => ("Depth", "Set width and depth"),
+        Cavity::Bin => ("Height", "Set width and height"),
+    };
     rsx! {
         form {class:"mt-3", aria_label:"Size by inside dimensions",
             onsubmit:move |event| {
@@ -115,7 +144,7 @@ pub(super) fn TrayFit(
             fieldset {class:"min-w-0",
                 legend {"Minimum inside dimensions (mm)"}
                 div {class:"mt-2 grid grid-cols-2 gap-2",
-                    for (i,label) in ["Width","Depth"].into_iter().enumerate() {
+                    for (i,label) in ["Width",second].into_iter().enumerate() {
                         label {class:"grid min-w-0 gap-1",
                             {label}
                             input {class:"input input-sm w-full min-w-0 tabular-nums",
@@ -128,7 +157,7 @@ pub(super) fn TrayFit(
             }
             p {id:"size-hint",role:"status",class:"my-2 text-xs tabular-nums whitespace-pre-line wrap-anywhere",
                 class:if invalid.contains(&true) {"text-error"} else {"text-base-content/80"}, "{hint}"}
-            button {class:"btn btn-sm w-full", r#type:"submit",disabled,"Set width and depth"}
+            button {class:"btn btn-sm w-full", r#type:"submit",disabled,{action}}
         }
     }
 }

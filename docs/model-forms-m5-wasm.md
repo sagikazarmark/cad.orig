@@ -186,7 +186,9 @@ Switching back to **Floor area** restores its previous target and choice.
 Both sets of targets stay in the editor. Reopening a saved tray starts
 with **Floor area** and blank targets.
 
-## Size a square bin by capacity
+## Size a square bin by capacity or inside dimensions
+
+### Fit a minimum capacity
 
 With the default **Square bin**, enter `125` in **Minimum capacity (mL)**
 below the calculated dimensions. The proposed outside height is 53 mm.
@@ -217,6 +219,22 @@ one edit through the usual form and compiler checks. If the preview
 fails, **Restore last valid** recovers the previous design. The target and
 dimension choice stay in this editor through undo and redo. Saved files
 contain the resulting dimensions only.
+
+### Fit an item in a square bin
+
+Under **Size by**, choose **Inside dimensions**. Enter the minimum
+**Width** across the square base and the minimum **Height** from the
+floor to the rim. Include any clearance you need. For example, `60` mm
+wide and `45` mm high gives a 66 × 66 × 48 mm bin with the default 3 mm
+walls. It holds 162 mL. **Set width and height** changes both outside
+dimensions in one undoable edit and keeps the wall and floor thickness.
+
+Enter positive lengths with up to three decimal places. Outside width
+ranges from 20 to 120 mm and outside height from 10 to 100 mm. The
+suggestion shows the resulting inside dimensions and capacity. If the
+bin would hold less than 10 mL, increase either target. Switching back
+to **Capacity** restores its previous target and adjustment. Reopening
+a saved bin starts with **Capacity** and blank targets.
 
 ## Undo and redo
 
@@ -490,12 +508,14 @@ Increasing an outside dimension or narrowing a wall, rim or ledge increases
 the result. Before enabling another revision, recheck the output,
 monotonicity and model minimums, including the frame's 1 mm ledge.
 
-For [paired tray sizing](../crates/customizer/examples/model-forms-m5/tray_fit.rs),
-the two spans are independent at fixed wall thickness. Add the combined
-thickness of two walls, rounded up to whole micrometres, to each target.
-Apply the schema limits, then check the two length assignments and their
-product together. Submit the proposed inputs in a single draft so neither
-intermediate shape needs to meet the floor minimum.
+For [inside dimensions](../crates/customizer/examples/model-forms-m5/inside_fit.rs),
+the two spans are independent at fixed wall thickness. Add two walls to
+the width and tray depth, and one floor to the bin height. Round each
+allowance up to whole micrometres separately. For example, a 3.0005 mm
+wall adds 6.001 mm to the outside width and 3.001 mm to the bin height.
+Apply the schema limits, then check the calculated spans and floor area
+or capacity together. Submit both inputs in a single draft so neither
+intermediate shape needs to meet the model minimum.
 
 The search uses the unrounded projection. For the tube and frame, if all
 fixed inputs to a width are also on the 0.001 mm grid, that width must be
@@ -606,9 +626,11 @@ is a build input, separate from the portable native template format.
   dimensions submit no jobs, applying a suggestion submits just one, and
   a delayed response cannot overwrite a newer height. They also verify
   that both thicker and thinner walls preserve the outside dimensions.
-  The offline check sizes a bin to 147.015 mL by height, widens it to
-  150 mL and thickens the walls to leave 135.936 mL. It recovers from a
-  failed resize and restores a saved variation with the worker stopped.
+  They resize a 25 × 25 × 16 mm interior to 20 × 20 × 25 mm in one edit
+  and check both at exactly 10 mL. The offline check sizes a bin to
+  147.015 mL by height, widens it to 150 mL and thickens the walls to
+  leave 135.936 mL. It then fits a 50 × 50 × 40 mm interior, recovers
+  from a failed resize and restores a variation with the worker stopped.
 - At 0.1 mm resolution, `renderMeshes()` returns 280 triangles for this
   plate, including eight with repeated vertices. `exportStl()` gives those
   faces non-finite normals. The display adapter drops only exact repeats,

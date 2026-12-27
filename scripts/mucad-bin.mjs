@@ -18,6 +18,101 @@ export function sizing(page){
   };
 }
 
+export function binFit(page){
+  const form=page.getByRole('form',{name:'Size by inside dimensions'});
+  return {
+    select:page.getByRole('combobox',{name:'Size by',exact:true}),
+    width:form.getByRole('textbox',{name:'Width',exact:true}),
+    height:form.getByRole('textbox',{name:'Height',exact:true}),
+    apply:form.getByRole('button',{name:'Set width and height'}),
+    hint:form.getByRole('status'),
+  };
+}
+
+async function checkFit(page,original){
+  const {select,width,height,apply,hint}=binFit(page);
+  const capacity=sizing(page);
+  const snapshot=()=>page.evaluate(()=>{
+    const root=document.querySelector('main').dataset;
+    return [root.revision,root.edit,root.positions,window.jobs.length];
+  });
+  const before=await snapshot();
+  assert.equal(await select.inputValue(),'capacity');
+  await select.selectOption({label:'Inside dimensions'});
+  assert.equal(await width.inputValue(),'');
+  assert.equal(await height.inputValue(),'');
+  assert(await apply.isDisabled());
+  for(const text of ['0','1e2','0.0001','114.001']){
+    await width.fill(text);
+    assert.equal(await width.getAttribute('aria-invalid'),'true');
+    assert(await apply.isDisabled());
+  }
+  assert.match(await hint.textContent(),/inside width from 0.001 to 114 mm/);
+  await width.fill('114');
+  assert(await apply.isDisabled());
+  await height.fill('97.001');
+  assert.equal(await width.getAttribute('aria-invalid'),'false');
+  assert.equal(await height.getAttribute('aria-invalid'),'true');
+  assert.match(await hint.textContent(),/inside height from 0.001 to 97 mm/);
+  assert(await apply.isDisabled());
+  for(const [w,h,expected] of [
+    ['114','97','Outside: 120 × 120 × 100 mm.\nInside: 114 × 114 × 97 mm (1260.612 mL).'],
+    ['1','60','Outside: 20 × 20 × 63 mm.\nInside: 14 × 14 × 60 mm (11.76 mL).'],
+    ['40','1','Outside: 46 × 46 × 10 mm.\nInside: 40 × 40 × 7 mm (11.2 mL).'],
+    ['60','45','Outside: 66 × 66 × 48 mm.\nInside: 60 × 60 × 45 mm (162 mL).'],
+  ]){
+    await width.fill(w);
+    await height.fill(h);
+    assert.equal(await hint.textContent(),expected);
+    assert(await apply.isEnabled());
+  }
+  await width.fill('50');
+  await height.fill('40');
+  assert.match(await hint.textContent(),/Already set/);
+  assert(await apply.isDisabled());
+  await width.fill('20');
+  await height.fill('24.999');
+  assert.match(await hint.textContent(),/at least 10 mL/);
+  assert(await apply.isDisabled());
+  for(const input of [width,height])assert.equal(await input.getAttribute('aria-invalid'),'true');
+  await width.fill('25');
+  await height.fill('16');
+  await select.selectOption('capacity');
+  assert.equal(await capacity.target.inputValue(),'');
+  await select.selectOption('inside');
+  assert.equal(await width.inputValue(),'25');
+  assert.equal(await height.inputValue(),'16');
+  assert.deepEqual(await snapshot(),before);
+  await height.press('Enter');
+  const squat=await bin(page,{...original,side:31,height:19},original.revision);
+  assert.equal(squat.capacity,10000);
+  assert(await apply.isDisabled());
+  // Narrowing the base alone would leave 6.4 mL. Change both dimensions
+  // in one submission and cross the same boundary in one undo.
+  await width.fill('20');
+  assert(await apply.isDisabled());
+  await height.fill('25');
+  await apply.click();
+  const narrow=await bin(page,{...original,side:26,height:28},squat.revision);
+  assert.equal(narrow.capacity,10000);
+  assert.deepEqual((await comparison(page)).changes,[
+    ['Outside width','56 mm → 26 mm'],['Outside height','43 mm → 28 mm'],
+    ['Inside width','50 mm → 20 mm'],['Inside height','40 mm → 25 mm'],
+    ['Floor area','2500 mm² → 400 mm²'],['Capacity','100000 mm³ → 10000 mm³'],
+  ]);
+  await step(page,'Undo',squat.revision);
+  await bin(page,squat);
+  assert(await apply.isEnabled());
+  await step(page,'Redo',narrow.revision);
+  await bin(page,narrow);
+  assert(await apply.isDisabled());
+  await restorePin(page);
+  await bin(page,original);
+  assert.equal(await hint.textContent(),'Outside: 26 × 26 × 28 mm.\nInside: 20 × 20 × 25 mm (10 mL).');
+  await select.selectOption('capacity');
+  return [squat,narrow];
+}
+
 async function checkTargets(page){
   const {target,apply,hint,heightMode,widthMode,wallMode}=sizing(page);
   const snapshot=()=>page.evaluate(()=>{
@@ -146,6 +241,7 @@ export async function checkBin(page,dir){
   await page.getByRole('combobox',{name:'Model',exact:true}).selectOption({label:'Square bin'});
   await sample(defaults);
   await pin(page);
+  const fitted=await checkFit(page,samples[0]);
   await checkTargets(page);
   await sample(tall);
   assert.equal(await height.inputValue(),'53');
@@ -180,6 +276,7 @@ export async function checkBin(page,dir){
   await height.fill('27.999');
   await page.locator('[data-path="/height"] [data-finding="microcad.clearance"]').filter({hasText:'10,000 mm³'}).waitFor();
   await paused(page);
+  assert(await binFit(page).select.isDisabled());
   assert(await target.isDisabled());
   assert(await widthMode.isDisabled());
   assert(await wallMode.isDisabled());
@@ -206,6 +303,7 @@ export async function checkBin(page,dir){
   await target.fill('72.5');
   await apply.click();
   await page.waitForFunction(()=>window.release);
+  assert(await binFit(page).select.isDisabled());
   assert(await target.isDisabled());
   assert(await apply.isDisabled());
   assert(await widthMode.isDisabled());
@@ -243,9 +341,31 @@ export async function checkBin(page,dir){
   await step(page,'Redo',samples.at(-1).revision);
   await bin(page,wide);
   samples.push(...await checkWalls(page,wide,samples.at(-1).revision));
+  const fit=binFit(page);
+  await fit.select.selectOption('inside');
+  // Two 3.0005 mm walls fit on the micron grid. The floor alone needs
+  // rounding up, and the spare half micron contributes to capacity.
+  await wall.fill('3.0005');
+  const fractional=await displayedMesh(page,'bin',samples.at(-1).revision);
+  await fit.width.fill('60');
+  await fit.height.fill('45');
+  assert.equal(await fit.hint.textContent(),'Outside: 66.001 × 66.001 × 48.001 mm.\nInside: 60 × 60 × 45.0005 mm (162.0018 mL).');
+  // A binary64 product just below 10000 is exactly 10 mL on the grid.
+  await wall.fill('6.016');
+  const changed=await displayedMesh(page,'bin',fractional.revision);
+  await fit.width.fill('20');
+  await fit.height.fill('25');
+  assert.equal(await fit.hint.textContent(),'Outside: 32.032 × 32.032 × 31.016 mm.\nInside: 20 × 20 × 25 mm (10 mL).');
+  await fit.apply.click();
+  const exact=await displayedMesh(page,'bin',changed.revision);
+  assert.deepEqual(await outputs.allTextContents(),['20 mm','25 mm','400 mm²','10000 mm³']);
+  const floor=exact.points.filter(p=>Math.fround(p[2])===Math.fround(6.016));
+  assert.deepEqual(new Set(floor.map(([x,y])=>`${x},${y}`)),new Set(['-10,-10','-10,10','10,-10','10,10']));
+  assert(await fit.apply.isDisabled());
   const jobs=await page.evaluate(()=>window.jobs.filter(j=>j.id==='bin'));
-  assert.deepEqual(jobs.map(j=>j.height),[43,53,53,28,27.999,53,53,53,32,43,53,53,53]);
-  assert.deepEqual(jobs.slice(-3).map(j=>[j.side,j.wall]),[[66,3],[66,5],[66,2]]);
+  assert.deepEqual(jobs.map(j=>j.height),[43,19,28,53,53,28,27.999,53,53,53,32,43,53,53,53,53,53,31.016]);
+  assert.deepEqual(jobs.slice(1,3).map(j=>[j.side,j.wall]),[[31,3],[26,3]]);
+  assert.deepEqual(jobs.slice(-6).map(j=>[j.side,j.wall]),[[66,3],[66,5],[66,2],[66,3.0005],[66,6.016],[32.032,6.016]]);
   for(const job of jobs)assert.deepEqual(Object.keys(job).sort(),['height','id','revision','side','wall']);
-  return samples;
+  return [samples[0],...fitted,...samples.slice(1)];
 }
