@@ -5,31 +5,37 @@ import {pin,comparison,compareFile,restorePin} from './mucad-compare.mjs';
 import {step} from './mucad-history.mjs';
 import {overlay} from './mucad-overlay.mjs';
 
-// Measure the floor independently of the formulas sent to the editor.
-export async function tray(page,{width,depth,wall},after){
-  const {revision,points}=await displayedMesh(page,'tray',after);
+// Measure the floor and rim independently of the formulas sent to the editor.
+export async function cavity(page,model,{width,depth,height,wall},after){
+  const {revision,points}=await displayedMesh(page,model,after);
   const corners=(w,d)=>[-w/2,w/2].flatMap(x=>[`${x},${-d/2}`,`${x},${d/2}`]);
   const at=z=>points.filter(p=>p[2]===z);
   const outline=z=>new Set(at(z).map(([x,y])=>`${x},${y}`));
-  assert.deepEqual(new Set(points.map(p=>p[2])),new Set([0,wall,20]));
+  const levels=[...new Set(points.map(p=>p[2]))].sort((a,b)=>a-b);
+  assert.deepEqual(levels,[0,wall,height]);
   const outer=corners(width,depth),inner=corners(width-2*wall,depth-2*wall);
   assert.deepEqual(outline(0),new Set(outer));
   assert.deepEqual(outline(wall),new Set(inner));
-  assert.deepEqual(outline(20),new Set([...outer,...inner]));
+  assert.deepEqual(outline(height),new Set([...outer,...inner]));
   const span=i=>{
     const axis=at(wall).map(p=>p[i]);
     return Math.max(...axis)-Math.min(...axis);
   };
-  const area=span(0)*span(1);
-  assert(area>=600);
+  const area=span(0)*span(1),insideHeight=levels[2]-levels[1],capacity=area*insideHeight;
   const volume=parseFloat(await page.locator('#volume').textContent());
-  assert(Math.abs(volume-(width*depth*20-area*(20-wall)))<0.01);
+  assert(Math.abs(volume+capacity-width*depth*height)<0.01);
   const output=name=>page.getByRole('status',{name,exact:true}).textContent();
   assert.equal(await output('Inside width'),`${span(0)} mm`);
-  assert.equal(await output('Inside depth'),`${span(1)} mm`);
   assert.equal(await output('Floor area'),`${area} mm²`);
-  assert.equal(await page.locator('#derived-dimensions p').last().textContent(),'Inside width × Inside depth');
   assert.equal(await page.locator('#stale-preview,[data-finding]').count(),0);
+  return {revision,insideDepth:span(1),insideHeight,area,capacity,volume};
+}
+
+export async function tray(page,{width,depth,wall},after){
+  const {revision,insideDepth,area,volume}=await cavity(page,'tray',{width,depth,wall,height:20},after);
+  assert(area>=600);
+  assert.equal(await page.getByRole('status',{name:'Inside depth',exact:true}).textContent(),`${insideDepth} mm`);
+  assert.equal(await page.locator('#derived-dimensions p').last().textContent(),'Inside width × Inside depth');
   return {revision,width,depth,wall,area,volume};
 }
 

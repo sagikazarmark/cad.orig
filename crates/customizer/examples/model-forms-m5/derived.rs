@@ -7,6 +7,7 @@ pub(super) type Output = (
     String,
     Option<(String, String, i32)>,
     Option<[String; 2]>,
+    Option<[String; 2]>,
 );
 
 #[derive(Clone, PartialEq)]
@@ -19,6 +20,17 @@ enum Operand {
 enum Operation {
     Length(i32),
     Area,
+    Volume,
+}
+
+impl Operation {
+    fn unit(&self) -> &'static str {
+        match self {
+            Self::Length(_) => "mm",
+            Self::Area => "mm²",
+            Self::Volume => "mm³",
+        }
+    }
 }
 
 #[derive(Clone, PartialEq)]
@@ -49,42 +61,63 @@ pub(super) fn resolve(
             && field.get("x-visible-if").is_none()
             && let Some(title) = field["title"].as_str()
         {
-            available.insert(key.clone(), (Operand::Input(key.clone()), title.to_owned()));
+            available.insert(
+                key.clone(),
+                (Operand::Input(key.clone()), title.to_owned(), "mm"),
+            );
         }
     }
     let mut dimensions = Vec::new();
-    for (local, label, length, area) in outputs {
-        let (a, b, operation) = match (length, area) {
-            (Some((base, offset, factor)), None)
+    for (local, label, length, area, volume) in outputs {
+        let (a, b, operation) = match (length, area, volume) {
+            (Some((base, offset, factor)), None, None)
                 if base != offset && (1..=16).contains(&factor.unsigned_abs()) =>
             {
                 (base, offset, Operation::Length(factor))
             }
-            (None, Some([width, depth])) => (width, depth, Operation::Area),
+            (None, Some([width, depth]), None) => (width, depth, Operation::Area),
+            (None, None, Some([area, height])) => (area, height, Operation::Volume),
             _ => return Err("Check the derived dimension.".into()),
         };
-        let read = |key: &str| {
+        let read = |key: &str, expected: &str| {
             available
                 .get(key)
-                .cloned()
-                .ok_or("Expected an input or earlier length.")
+                .filter(|(_, _, unit)| *unit == expected)
+                .map(|(operand, title, _)| (operand.clone(), title.clone()))
+                .ok_or("Missing or incompatible dimension.")
         };
-        let (left, a) = read(&a)?;
-        let (right, b) = read(&b)?;
+        let (left, a) = read(
+            &a,
+            if operation == Operation::Volume {
+                "mm²"
+            } else {
+                "mm"
+            },
+        )?;
+        let (right, b) = read(&b, "mm")?;
         let formula = match operation {
             Operation::Length(factor) => {
                 let sign = if factor < 0 { '−' } else { '+' };
-                format!("{a} {sign} {} × {b}", factor.abs())
+                match factor.abs() {
+                    1 => format!("{a} {sign} {b}"),
+                    n => format!("{a} {sign} {n} × {b}"),
+                }
             }
-            Operation::Area => format!("{a} × {b}"),
+            Operation::Area | Operation::Volume => format!("{a} × {b}"),
         };
-        if matches!(operation, Operation::Length(_))
-            && let Some(key) = local
+        if let Some(key) = local
             && available
-                .insert(key, (Operand::Earlier(dimensions.len()), label.clone()))
+                .insert(
+                    key,
+                    (
+                        Operand::Earlier(dimensions.len()),
+                        label.clone(),
+                        operation.unit(),
+                    ),
+                )
                 .is_some()
         {
-            return Err("Duplicate derived length.".into());
+            return Err("Duplicate derived dimension.".into());
         }
         dimensions.push(Dimension {
             label,
@@ -99,28 +132,25 @@ pub(super) fn resolve(
 
 impl Entry {
     // Accumulate at full input precision. Round only the displayed strings,
-    // never an intermediate length used by another row.
+    // never an intermediate length or area used by another row.
     pub(super) fn dimensions(&self, preview: &Preview) -> Vec<String> {
         let mut values = Vec::with_capacity(self.derived.len());
         for rule in &self.derived {
-            let mm = |operand: &Operand| match operand {
+            let value = |operand: &Operand| match operand {
                 Operand::Input(key) => preview.values[key].as_f64().expect("checked length"),
                 Operand::Earlier(i) => values[*i],
             };
-            let (a, b) = (mm(&rule.left), mm(&rule.right));
+            let (a, b) = (value(&rule.left), value(&rule.right));
             values.push(match rule.operation {
                 Operation::Length(factor) => a + f64::from(factor) * b,
-                Operation::Area => a * b,
+                Operation::Area | Operation::Volume => a * b,
             });
         }
         values
             .into_iter()
             .zip(&self.derived)
             .map(|(n, rule)| {
-                let unit = match rule.operation {
-                    Operation::Length(_) => "mm",
-                    Operation::Area => "mm²",
-                };
+                let unit = rule.operation.unit();
                 let text = format!("{n:.6}");
                 format!(
                     "{} {unit}",

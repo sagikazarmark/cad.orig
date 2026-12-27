@@ -41,7 +41,8 @@ fn app() -> Element {
                 "return window.microcadCatalog?.map(({descriptor,definition,derived:d})=>
                 [descriptor,definition,(Array.isArray(d) ? d : d ? [d] : [])
                     .map(v=>[v.local ?? null,v.label,
-                        'base' in v ? [v.base,v.offset,v.factor] : null,v.area ?? null])])
+                        'base' in v ? [v.base,v.offset,v.factor] : null,
+                        v.area ?? null,v.volume ?? null])])
                 ?? [[window.microcadDescriptor,null,[]]];",
             )
             .join()

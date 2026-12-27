@@ -48,6 +48,7 @@ export async function checkConfigs(page,dir,sample){
   const tube=JSON.parse(await readFile(file(dir,'tube'),'utf8'));
   const frame=JSON.parse(await readFile(file(dir,'frame'),'utf8'));
   const tray=JSON.parse(await readFile(file(dir,'tray'),'utf8'));
+  const bin=JSON.parse(await readFile(file(dir,'bin'),'utf8'));
   const width=page.locator('input[name="/width"]');
   const open=input=>page.setInputFiles('#open-config',input);
   const edit=w=>({...original,values:{...original.values,width:w}});
@@ -80,6 +81,8 @@ export async function checkConfigs(page,dir,sample){
     ['chained override',{...frame,values:{outer:60,rim:8,opening:30}}],
     ['area override',{...tray,values:{...tray.values,floor_area:600}}],
     ['area instead of depth',{...tray,values:{width:80,wall:3,floor_area:3256}}],
+    ['capacity override',{...bin,values:{...bin.values,capacity:10000}}],
+    ['capacity instead of height',{...bin,values:{side:56,wall:3,capacity:100000}}],
   ]){
     const message=await rejected(page,bytes(data));
     assert.equal(await width.inputValue(),'-');

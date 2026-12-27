@@ -70,11 +70,18 @@ stay the same. Choose **Compact** for a 24 × 25 mm floor, exactly the
 600 mm² minimum. Reducing **Outside depth** to 30 mm takes it below
 the limit.
 
+For **Square bin**, pin the default preview and increase **Outside height**
+from 43 to 53 mm. The floor stays 50 × 50 mm. **Capacity** measures the
+space up to the rim and grows from 100,000 to 125,000 mm³. **Mesh volume**
+measures the material in the walls and floor and grows by 6,360 mm³.
+Choose **Small bin** for exactly 10,000 mm³ of capacity. Reducing the
+height from 28 to 27.999 mm takes it below the minimum.
+
 The read-only dimensions below the inputs show each calculation and update
 with every accepted preview, including undo, variations and restored pins.
-Dashes replace the values while an edit is pending or invalid. The tube,
-frame and tray save only their three inputs. Reopening a file recalculates
-the dimensions.
+Dashes replace the values while an edit is pending or invalid. Saved files
+contain only the inputs for each model. Reopening a file recalculates the
+dimensions.
 
 ## Undo and redo
 
@@ -321,11 +328,23 @@ To display an area, use `"unit":"mm²"` and multiply two lengths directly.
 For example, [tray.mu](../examples/microcad/tray.mu) calculates
 `floor_area = inside_width * inside_depth;`. Its third entry is
 `{"local":"floor_area","label":"Floor area","unit":"mm²"}`. Both operands
-can refer to the same length for a square. Areas are display-only and
-cannot feed another calculation.
+can refer to the same length for a square.
 
-Each operand must be an always-visible length input or an earlier listed
-length. The builder rejects mismatched units, duplicate names,
+To display a volume, use `"unit":"mm³"` and multiply an earlier listed
+area by a length. µcad 0.7.1 rejects direct multiplication of `Area` and
+`Length`. The builder recognizes the explicit conversion used in
+[bin.mu](../examples/microcad/bin.mu):
+
+```text
+capacity = (floor_area / 1mm²) * (inside_height / 1mm) * 1mm³;
+```
+
+Keep the operand order, parentheses and unit literals as shown. The
+builder checks all three conversions. Only a volume can use an area,
+and volumes cannot feed another calculation.
+
+Each length operand must be an always-visible length input or an earlier
+listed length. The builder rejects mismatched units, duplicate names,
 duplicate labels, forward references and cycles. The editor uses the
 accepted inputs for display and comparison, rounding only the final text
 to six decimal places. The compiler runs the original assignments for the
@@ -409,6 +428,11 @@ is a build input, separate from the portable native template format.
   volume, the 600 mm² limit and comparisons in square millimetres. They
   also check that the area uses unrounded lengths. The offline check
   restores a pinned tray and downloads its inputs with the worker stopped.
+- The [bin checks](../scripts/mucad-bin.mjs) measure the cavity from the
+  floor and rim vertices. Capacity plus material volume must equal the
+  volume of the outer box. They check the 10,000 mm³ minimum, rounding,
+  comparisons and recovery. The offline check restores a saved variation
+  with the worker stopped.
 - At 0.1 mm resolution, `renderMeshes()` returns 280 triangles for this
   plate, including eight with repeated vertices. `exportStl()` gives those
   faces non-finite normals. The display adapter drops only exact repeats,
@@ -431,6 +455,6 @@ is a build input, separate from the portable native template format.
 - The [offline check](../scripts/mucad-offline.test.mjs) copies just the HTML
   into a fresh directory and launches Chromium offline twice. It measures
   the plate, downloads and reopens its JSON, simulates a failed worker,
-  verifies the next edit recovers, reloads, and opens all nine configurations
+  verifies the next edit recovers, reloads, and opens all ten configurations
   from the HTTP tests. See `offline/summary.json` in the same run for
   startup times, byte count, requests and geometry.

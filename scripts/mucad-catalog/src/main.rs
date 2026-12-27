@@ -43,9 +43,11 @@ struct Output {
     unit: Unit,
 }
 
+#[derive(Clone, Copy, PartialEq)]
 enum Unit {
     Millimetres,
     SquareMillimetres,
+    CubicMillimetres,
 }
 
 impl TryFrom<BTreeMap<String, String>> for Output {
@@ -55,7 +57,8 @@ impl TryFrom<BTreeMap<String, String>> for Output {
         let unit = match fields.remove("unit").as_deref() {
             None | Some("mm") => Unit::Millimetres,
             Some("mm²") => Unit::SquareMillimetres,
-            _ => return Err("Expected mm or mm²"),
+            Some("mm³") => Unit::CubicMillimetres,
+            _ => return Err("Expected mm, mm² or mm³"),
         };
         if fields.len() != 2 {
             return Err("Expected local and label for a derived value");
@@ -90,6 +93,9 @@ enum Formula {
     Area {
         area: [String; 2],
     },
+    Volume {
+        volume: [String; 2],
+    },
 }
 
 fn derived(
@@ -104,10 +110,10 @@ fn derived(
     if !(1..=8).contains(&outputs.len()) {
         return None;
     }
-    let mut lengths: BTreeSet<_> = fields
+    let mut units: BTreeMap<_, _> = fields
         .iter()
         .filter(|f| f.visible_if.is_none() && matches!(f.control, Control::Length { .. }))
-        .map(|f| f.parameter.clone())
+        .map(|f| (f.parameter.clone(), Unit::Millimetres))
         .collect();
     let mut labels: BTreeSet<_> = fields.iter().map(|f| f.label.trim().to_owned()).collect();
     let statements = &part.body.statements.statements;
@@ -133,12 +139,9 @@ fn derived(
         {
             return None;
         }
-        // Only earlier lengths can feed another assignment. An area never
-        // enters this set, even when the next expression uses its name.
-        let formula = formula(&binding.expr, unit, &lengths)?;
-        if matches!(formula, Formula::Length { .. }) {
-            lengths.insert(local.clone());
-        }
+        // Resolve operands before publishing the local to later assignments.
+        let formula = formula(&binding.expr, unit, &units)?;
+        units.insert(local.clone(), unit);
         rules.push(Derived {
             local: (!single).then_some(local),
             label,
@@ -152,8 +155,31 @@ fn derived(
     })
 }
 
-fn formula(expr: &Expression, unit: Unit, lengths: &BTreeSet<String>) -> Option<Formula> {
-    let length = |expr: &Expression| {
+fn one(expr: &Expression, unit: &str) -> Option<()> {
+    let Expression::Literal(literal) = expr else {
+        return None;
+    };
+    let LiteralKind::Quantity(q) = &literal.literal else {
+        return None;
+    };
+    (q.unit.name == unit && q.value == "1").then_some(())
+}
+
+// µcad 0.7.1 has no Area * Length operator. Accept only the explicit
+// conversion (area / 1mm²) * (length / 1mm) * 1mm³, with no rescaling.
+fn unscaled<'a>(expr: &'a Expression, unit: &str) -> Option<&'a Expression> {
+    let Expression::Bracketed(inner, _) = expr else {
+        return None;
+    };
+    let Expression::BinaryOperation(ratio) = &**inner else {
+        return None;
+    };
+    one(&ratio.rhs, unit)?;
+    (ratio.op.value == BinaryOperator::Divide).then_some(&ratio.lhs)
+}
+
+fn formula(expr: &Expression, unit: Unit, units: &BTreeMap<String, Unit>) -> Option<Formula> {
+    let operand = |expr: &Expression, expected| {
         let Expression::SymbolPath(path) = expr else {
             return None;
         };
@@ -163,25 +189,42 @@ fn formula(expr: &Expression, unit: Unit, lengths: &BTreeSet<String>) -> Option<
         if path.prefix.is_some() {
             return None;
         }
-        lengths.get(id.name.as_str()).cloned()
+        (units.get(id.name.as_str()) == Some(&expected)).then(|| id.name.to_string())
     };
-    let Expression::BinaryOperation(sum) = expr else {
+    let length = |expr: &Expression| operand(expr, Unit::Millimetres);
+    let Expression::BinaryOperation(root) = expr else {
         return None;
     };
-    if matches!(unit, Unit::SquareMillimetres) {
-        if sum.op.value != BinaryOperator::Multiply {
+    if unit == Unit::CubicMillimetres {
+        let Expression::BinaryOperation(product) = &*root.lhs else {
+            return None;
+        };
+        if root.op.value != BinaryOperator::Multiply || product.op.value != BinaryOperator::Multiply
+        {
+            return None;
+        }
+        one(&root.rhs, "mm³")?;
+        return Some(Formula::Volume {
+            volume: [
+                operand(unscaled(&product.lhs, "mm²")?, Unit::SquareMillimetres)?,
+                length(unscaled(&product.rhs, "mm")?)?,
+            ],
+        });
+    }
+    if unit == Unit::SquareMillimetres {
+        if root.op.value != BinaryOperator::Multiply {
             return None;
         }
         return Some(Formula::Area {
-            area: [length(&sum.lhs)?, length(&sum.rhs)?],
+            area: [length(&root.lhs)?, length(&root.rhs)?],
         });
     }
-    let sign = match sum.op.value {
+    let sign = match root.op.value {
         BinaryOperator::Add => 1,
         BinaryOperator::Subtract => -1,
         _ => return None,
     };
-    let Expression::BinaryOperation(product) = &*sum.rhs else {
+    let Expression::BinaryOperation(product) = &*root.rhs else {
         return None;
     };
     let Expression::Literal(literal) = &*product.rhs else {
@@ -195,7 +238,7 @@ fn formula(expr: &Expression, unit: Unit, lengths: &BTreeSet<String>) -> Option<
     {
         return None;
     }
-    let base = length(&sum.lhs)?;
+    let base = length(&root.lhs)?;
     let offset = length(&product.lhs)?;
     (base != offset).then_some(Formula::Length {
         base,
@@ -606,6 +649,7 @@ mod tests {
     const TUBE: &str = include_str!("../../../examples/microcad/tube.mu");
     const FRAME: &str = include_str!("../../../examples/microcad/frame.mu");
     const TRAY: &str = include_str!("../../../examples/microcad/tray.mu");
+    const BIN: &str = include_str!("../../../examples/microcad/bin.mu");
 
     fn policy(id: &str) -> Policy {
         policies(CATALOG.as_bytes())
@@ -702,7 +746,7 @@ mod tests {
 
     #[test]
     fn reject_ambiguous_units_and_area_dependencies() {
-        for unit in ["mm2", "cm²", "°", ""] {
+        for unit in ["mm2", "cm²", "mm3", "cm³", "°", ""] {
             let invalid = json!({"local":"floor_area","label":"Floor area","unit":unit});
             assert!(serde_json::from_value::<Output>(invalid).is_err());
         }
@@ -739,6 +783,45 @@ mod tests {
             });
             let source = TRAY.replace("std::assert", &format!("extra = {expr}; std::assert"));
             assert!(describe(p, &source).is_err_and(|e| e.contains("derived")));
+        }
+    }
+
+    #[test]
+    fn volume_uses_an_earlier_area_and_a_length() {
+        let entry = describe(policy("bin"), BIN).unwrap();
+        assert_eq!(entry.descriptor.field_order, ["side", "height", "wall"]);
+        assert_eq!(
+            json!(entry.derived)[3],
+            json!({"local":"capacity","label":"Capacity","volume":["floor_area","inside_height"]})
+        );
+        let source = BIN.replace("inside_height / 1mm", "height / 1mm");
+        let changed = describe(policy("bin"), &source).unwrap();
+        assert_eq!(
+            json!(changed.derived)[3]["volume"],
+            json!(["floor_area", "height"])
+        );
+    }
+
+    #[test]
+    fn volume_rejects_rescaling_wrong_units_and_unresolved_operands() {
+        for expr in [
+            "floor_area * inside_height",
+            "(floor_area / 2mm²) * (inside_height / 1mm) * 1mm³",
+            "(floor_area / 1mm²) * (inside_height / 1cm) * 1mm³",
+            "(floor_area / 1mm²) * (inside_height / 1mm) * 2mm³",
+            "(floor_area / 1mm²) * (inside_height / 1mm) * 1mm²",
+            "(floor_area * 1mm²) * (inside_height / 1mm) * 1mm³",
+            "(floor_area / 1mm²) + (inside_height / 1mm) * 1mm³",
+            "(inside / 1mm²) * (inside_height / 1mm) * 1mm³",
+            "(floor_area / 1mm²) * (floor_area / 1mm) * 1mm³",
+            "(floor_area / 1mm²) * (capacity / 1mm) * 1mm³",
+            "(unknown / 1mm²) * (inside_height / 1mm) * 1mm³",
+        ] {
+            let source = BIN.replace("(floor_area / 1mm²) * (inside_height / 1mm) * 1mm³", expr);
+            assert!(
+                describe(policy("bin"), &source).is_err_and(|e| e.contains("derived")),
+                "{expr}"
+            );
         }
     }
 

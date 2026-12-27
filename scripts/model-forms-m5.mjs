@@ -11,6 +11,7 @@ import {checkSlot} from './mucad-slot.mjs';
 import {checkTube} from './mucad-tube.mjs';
 import {checkFrame} from './mucad-recess.mjs';
 import {checkTray} from './mucad-tray.mjs';
+import {checkBin} from './mucad-bin.mjs';
 import {displayedMesh,restore} from './mucad-frame.mjs';
 import {pin,restorePin,clearPin,paused,comparison,plateComparison} from './mucad-compare.mjs';
 import {availability,step,plateHistory,historyLimit} from './mucad-history.mjs';
@@ -257,6 +258,7 @@ async function check() {
     report.tubes=await checkTube(page,dir);
     report.frames=await checkFrame(page,dir);
     report.trays=await checkTray(page,dir);
+    report.bins=await checkBin(page,dir);
     await models.selectOption({label:'Mounting plate'});
     await page.locator('[data-model="mount"]').waitFor();
     assert.equal(await page.locator('#derived-dimensions').count(),0);
