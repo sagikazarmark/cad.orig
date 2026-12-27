@@ -10,7 +10,7 @@ pub(super) enum Action {
     Undo,
     Redo,
     Restore,
-    RestorePin(Preview),
+    Apply(Preview),
 }
 
 #[derive(Default)]
@@ -55,7 +55,7 @@ impl History {
             Action::Undo if self.can_undo() => self.cursor -= 1,
             Action::Redo if self.can_redo() => self.cursor += 1,
             Action::Restore => (),
-            Action::RestorePin(preview) => {
+            Action::Apply(preview) => {
                 if same_values(&self.current()?.values, &preview.values) {
                     return None;
                 }

@@ -11,6 +11,7 @@ import {checkSlot} from './mucad-slot.mjs';
 import {displayedMesh,restore} from './mucad-frame.mjs';
 import {pin,restorePin,clearPin,paused,comparison,plateComparison} from './mucad-compare.mjs';
 import {availability,step,plateHistory,historyLimit} from './mucad-history.mjs';
+import {saveVariation,plateVariations,pausedVariations,confirmVariation,emptyVariations,variationLimit} from './mucad-variations.mjs';
 
 const interactive=process.env.HEADED==='1';
 const wasm=process.env.MUCAD_WASM==='1';
@@ -76,6 +77,7 @@ async function check() {
   assert.deepEqual(await page.locator('.parameter-form input').evaluateAll(nodes=>nodes.map(n=>n.name)),
     ['/width','/height','/thickness','/diameter']);
   await pin(page);
+  await saveVariation(page,'  Original  ');
   await width.fill('100');
   assert.equal(await sample(100)-base,6000);
   report.comparison=await plateComparison(page);
@@ -87,6 +89,7 @@ async function check() {
     if(code)await page.locator(`[data-path="/width"] [data-finding="${code}"]`).waitFor();
     await page.locator('#stale-preview').waitFor();
     await paused(page);
+    await pausedVariations(page,'Original');
     await availability(page,false,false);
     assert.equal(await frame(),last);
     assert.equal(await width.inputValue(),text);
@@ -108,6 +111,7 @@ async function check() {
   assert.equal(await width.inputValue(),'100');
   assert.equal(await page.locator('input[name="/height"]').inputValue(),'50');
   report.history=await plateHistory(page,dir,report.previews);
+  report.variations=await plateVariations(page,dir,report.previews);
   if(!wasm)assert.deepEqual(report.jobs.map(v=>v.width),[80,100,12]);
   await pin(page,true);
   await preset.selectOption({label:'Compact'});
@@ -135,6 +139,7 @@ async function check() {
   await step(page,'Redo',report.previews.at(-1).revision);
   assert.equal(await width.inputValue(),'80');
   await pin(page);
+  await saveVariation(page,'Default plate');
   // Hold real replies after evaluation to exercise out-of-order delivery.
   await page.evaluate(()=>{
     const call=window.microcadPreview;
@@ -150,6 +155,7 @@ async function check() {
     await width.fill(String(held));
     await page.waitForFunction(()=>window.release);
     await paused(page);
+    await pausedVariations(page,'Default plate');
     await availability(page,false,false);
     assert.equal(await page.getByRole('button',{name:'Restore last valid'}).count(),0);
     if(wasm)assert(await download.isDisabled());
@@ -208,8 +214,13 @@ async function check() {
     // a different model's first frame has been accepted.
     await width.fill('110');
     await page.waitForFunction(()=>window.release);
-    await models.selectOption({label:'Tubular spacer'});
+    const switchModel=()=>models.selectOption({label:'Tubular spacer'});
+    await confirmVariation(page,switchModel,false);
+    assert.equal(await models.locator('option:checked').innerText(),'Mounting plate');
+    assert.equal(await width.inputValue(),'110');
+    await confirmVariation(page,switchModel,true);
     await spacer(20,8,12);
+    await emptyVariations(page);
     await availability(page,false,false);
     assert.equal(await page.getByRole('button',{name:'Clear pin'}).count(),0);
     await page.evaluate(()=>{window.release();delete window.release;});
@@ -241,6 +252,7 @@ async function check() {
     assert.equal(await bore.count(),0);
     report.configurations=await checkConfigs(page,dir,sample);
     report.history.limit=await historyLimit(page);
+    report.variations.limit=await variationLimit(page,report.configurations.middle);
     assert.equal(page.workers().length,1);
   }
   await page.setViewportSize({width:375,height:812});

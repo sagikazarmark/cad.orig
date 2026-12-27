@@ -13,6 +13,7 @@ import {slot} from './mucad-slot.mjs';
 import {restore} from './mucad-frame.mjs';
 import {pin,paused,plateComparison,compareFile,comparison,restorePin} from './mucad-compare.mjs';
 import {availability,step} from './mucad-history.mjs';
+import {saveVariation,applyVariation,pinVariation,emptyVariations,confirmVariation} from './mucad-variations.mjs';
 
 const run=process.argv[2];
 assert(run,'Supply the M5 WASM results directory');
@@ -79,6 +80,7 @@ try {
   await launch(async (page,base)=>{
     const width=page.locator('input[name="/width"]');
     await pin(page);
+    const baseRevision=await saveVariation(page,'Base');
     await width.fill('100');
     assert.equal(await plate(page,100)-base,6000);
     report.comparison=await plateComparison(page);
@@ -112,6 +114,15 @@ try {
     await plate(page,100);
     assert.equal(page.workers().length,0);
     report.pinWithoutWorker=true;
+    const wide=await saveVariation(page,'Wide');
+    await pinVariation(page,'Wide');
+    await applyVariation(page,'Base',baseRevision);
+    await plate(page,80);
+    assert.deepEqual((await comparison(page)).changes,[['Plate width','100 mm → 80 mm']]);
+    await applyVariation(page,'Wide',wide);
+    await plate(page,100);
+    assert.equal(page.workers().length,0);
+    report.variationsWithoutWorker=true;
     await downloadConfig(page,dir,'mount',{width:100,height:50,thickness:6,diameter:8});
     const next=page.waitForEvent('worker');
     await width.fill('90');
@@ -133,6 +144,7 @@ try {
     report.comparisonRecovered=true;
     await page.reload();
     await plate(page,80);
+    await emptyVariations(page);
     await availability(page,false,false);
     assert.equal(await page.getByRole('button',{name:'Clear pin'}).count(),0);
     await page.setInputFiles('#open-config',`${run}/runtime/spacer.mucad-config.json`);
@@ -141,10 +153,17 @@ try {
     assert.equal(await page.locator('#volume').textContent(),'1155.99 mm³');
     report.reloadedSpacer=true;
     await page.setInputFiles('#open-config',`${run}/runtime/standoff.mucad-config.json`);
-    report.reloadedStandoff=await standoff(page,{sides:3,radius:6,height:12,drilled:false});
-    await page.setInputFiles('#open-config',`${run}/runtime/slot.mucad-config.json`);
+    const solid={sides:3,radius:6,height:12,drilled:false};
+    report.reloadedStandoff=await standoff(page,solid);
+    const triangle=await saveVariation(page,'Solid <3> & µ');
+    await page.getByRole('combobox',{name:'Preset'}).selectOption({label:'Drilled octagon'});
+    await standoff(page,{sides:8,radius:12,height:20,drilled:true},triangle);
+    await applyVariation(page,'Solid <3> & µ',triangle);
+    assert.deepEqual(await standoff(page,solid),report.reloadedStandoff);
+    await confirmVariation(page,()=>page.setInputFiles('#open-config',`${run}/runtime/slot.mucad-config.json`),true);
     const clockwise={angle:-45,length:36,width:6,thickness:5};
     report.reloadedSlot=await slot(page,clockwise);
+    await saveVariation(page,'Clockwise');
     await page.getByRole('slider',{name:'Slot angle slider'}).press('ArrowRight');
     report.adjustedSlot=await slot(page,{...clockwise,angle:-44.5},report.reloadedSlot.revision);
     await compareFile(page,`${run}/runtime/slot.mucad-config.json`);
@@ -160,6 +179,8 @@ try {
     await downloadConfig(page,dir,'slot',clockwise);
     await step(page,'Undo',report.adjustedSlot.revision);
     await slot(page,{...clockwise,angle:-44.5});
+    await applyVariation(page,'Clockwise',report.reloadedSlot.revision);
+    await slot(page,clockwise);
     assert.equal(page.workers().length,0);
   });
   await launch(async page=>{
@@ -176,8 +197,15 @@ try {
     await step(page,'Redo',imported);
     await plate(page,100);
     await step(page,'Undo',1);
-    await page.setInputFiles('#open-config',`${dir}/mount.mucad-config.json`);
+    // Saving a variation protects even an otherwise clean editor.
+    await saveVariation(page,'Default');
+    const open=()=>page.setInputFiles('#open-config',`${dir}/mount.mucad-config.json`);
+    await confirmVariation(page,open,false);
+    await page.locator('#config-message').waitFor({state:'detached'});
+    await availability(page,false,true);
+    await confirmVariation(page,open,true);
     await plate(page,100);
+    await emptyVariations(page);
     assert.equal(await page.locator('#pinned-file').count(),0);
     await page.setInputFiles('#open-config',`${run}/runtime/mount.mucad-config.json`);
     await plate(page,100.125);
@@ -185,8 +213,14 @@ try {
     const served=JSON.parse(await readFile(`${run}/runtime/mount.mucad-config.json`,'utf8'));
     assert.equal(saved.definition,served.definition);
     await page.setInputFiles('#open-config',`${run}/runtime/socket.mucad-config.json`);
-    report.reloadedSocket=await socket(page,{profile:'Square',size:12,outer:22,height:16});
-    await page.setInputFiles('#open-config',`${run}/runtime/guide.mucad-config.json`);
+    const square={profile:'Square',size:12,outer:22,height:16};
+    report.reloadedSocket=await socket(page,square);
+    const deep=await saveVariation(page,'Deep square');
+    await page.locator('select[name="/profile"]').selectOption({label:'Round'});
+    await socket(page,{...square,profile:'Round'},deep);
+    await applyVariation(page,'Deep square',deep);
+    assert.deepEqual(await socket(page,square),report.reloadedSocket);
+    await confirmVariation(page,()=>page.setInputFiles('#open-config',`${run}/runtime/guide.mucad-config.json`),true);
     const single={length:60,height:10,diameter:6,paired:false,pitch:37.5};
     report.reloadedGuide=await guide(page,single);
     await page.locator('input[name="/paired"]').check();

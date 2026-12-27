@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {restore} from './mucad-frame.mjs';
 import {pin,paused,clearPin,comparison,compareFile,restorePin} from './mucad-compare.mjs';
 import {availability,step} from './mucad-history.mjs';
+import {saveVariation,pinVariation,applyVariation,emptyVariations} from './mucad-variations.mjs';
 
 const filename=id=>`${id}.mucad-config.json`;
 const file=(dir,id)=>`${dir}/${filename(id)}`;
@@ -83,11 +84,12 @@ export async function checkConfigs(page,dir,sample){
     report.rejected.push({name,message});
   }
   // The user can decline even a valid replacement without losing raw text.
-  const decide=async accept=>{
+  const decide=async (accept,expected=/current edits/)=>{
     const dialog=page.waitForEvent('dialog');
     const opening=open(spacer);
     const confirm=await dialog;
     assert.equal(confirm.type(),'confirm');
+    assert.match(confirm.message(),expected);
     if(accept)await confirm.accept();else await confirm.dismiss();
     await opening;
   };
@@ -98,6 +100,7 @@ export async function checkConfigs(page,dir,sample){
   const start=await jobs();
   await decide(true);
   await page.locator('main[data-current="true"] [data-model="spacer"]').waitFor();
+  await emptyVariations(page);
   assert.equal(await page.getByRole('button',{name:'Clear pin'}).count(),0);
   assert.equal(await page.locator('input[name="/bore"]').inputValue(),'22');
   assert.equal(await page.locator('#volume').textContent(),'1155.99 mm³');
@@ -227,9 +230,24 @@ export async function checkConfigs(page,dir,sample){
   await clearPin(page);
   await release();
   assert.equal(await page.locator('#pinned-file,#compare-message,table').count(),0);
+  await step(page,'Undo',edited);
+  report.middle=await saveVariation(page,'Middle');
+  await step(page,'Redo',reset);
+  await decide(false,/named variations/);
+  await page.locator('#config-message').waitFor({state:'detached'});
+  await holdComparison();
+  await pinVariation(page,'Middle');
+  await release();
+  assert.deepEqual((await comparison(page)).changes,[['Plate width','90 mm → 80 mm']]);
+  await held();
+  await applyVariation(page,'Middle',edited);
+  await release();
+  assert.equal(await width.inputValue(),'90');
+  await step(page,'Undo',reset);
+  await clearPin(page);
   report.compared=saved;
   report.restored=['spacer','mount'];
-  report.supersededBy=['file','edit','undo','restore','comparison','restore pin'];
+  report.supersededBy=['file','edit','undo','restore','comparison','restore pin','variation'];
   return report;
 }
 

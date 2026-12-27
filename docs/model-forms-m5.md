@@ -33,6 +33,9 @@ comparison** and change **Plate width** from 80 to 100 mm. Check for
 Use **Undo** and **Redo** beside **Parameters** to revisit the last 20
 accepted changes without running the CLI. The [keyboard shortcuts and
 history rules](model-forms-m5-wasm.md#undo-and-redo) match the browser preview.
+Use [Variations](model-forms-m5-wasm.md#keep-named-variations) to name,
+compare and apply up to six designs without calling the CLI again.
+The native preview keeps them in memory only and has no JSON file controls.
 Then try `-`, `0` and `12`. The last valid preview stays
 visible. **Restore last valid** returns all inputs to the displayed
 preview without running the native compiler again. Try **Compact**,

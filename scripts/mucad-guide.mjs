@@ -3,6 +3,7 @@ import {downloadConfig} from './mucad-config.mjs';
 import {displayedMesh,restore} from './mucad-frame.mjs';
 import {pin,comparison,compareFile,restorePin} from './mucad-compare.mjs';
 import {step} from './mucad-history.mjs';
+import {saveVariation,applyVariation,removeVariation} from './mucad-variations.mjs';
 
 export async function guide(page,{length,height,diameter,paired,pitch},after){
   const {revision,points}=await displayedMesh(page,'guide',after);
@@ -57,6 +58,7 @@ export async function checkGuide(page,dir){
   await spacing.fill('37.5');
   const single={...defaults,paired:false,pitch:37.5};
   await sample(single);
+  const saved=await saveVariation(page,'Single hole');
   await pin(page);
   await downloadConfig(page,dir,'guide',single);
   await paired.check();
@@ -89,6 +91,11 @@ export async function checkGuide(page,dir){
   assert.equal(await spacing.count(),0);
   await downloadConfig(page,dir,'guide',single);
   await step(page,'Undo',samples.at(-1).revision);
+  await applyVariation(page,'Single hole',saved);
+  assert.deepEqual((await comparison(page)).changes,[]);
+  await removeVariation(page,'Single hole');
+  await step(page,'Undo',samples.at(-1).revision);
+  assert.deepEqual(await comparison(page),diff);
   await paired.check();
   await clearance.filter({hasText:'at both ends'}).waitFor();
   assert.equal(await spacing.inputValue(),'80');

@@ -4,8 +4,64 @@ use dioxus::prelude::*;
 use serde_json::Value;
 
 struct Pin {
-    filename: Option<String>,
+    source: Source,
     preview: Preview,
+}
+
+enum Source {
+    Current,
+    File(String),
+    Variation(String),
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub(super) struct Pins {
+    reference: Signal<Option<Pin>>,
+    notice: Signal<Option<(u64, String)>>,
+    ticket: Signal<u64>,
+}
+
+pub(super) fn use_pins(ticket: Signal<u64>) -> Pins {
+    Pins {
+        reference: use_signal(|| None),
+        notice: use_signal(|| None),
+        ticket,
+    }
+}
+
+impl Pins {
+    // A manual pin supersedes a pending comparison, but must not cancel an
+    // unrelated Open JSON request or hide its feedback.
+    fn set(mut self, value: Option<Pin>) {
+        if self
+            .notice
+            .peek()
+            .as_ref()
+            .is_some_and(|(id, _)| *id == *self.ticket.peek())
+        {
+            self.ticket += 1;
+        }
+        self.notice.set(None);
+        self.reference.set(value);
+    }
+
+    pub fn toggle_variation(self, name: String, preview: Preview) {
+        if self.is_pinned(&name, &preview) {
+            self.set(None);
+        } else {
+            self.set(Some(Pin {
+                source: Source::Variation(name),
+                preview,
+            }));
+        }
+    }
+
+    pub fn is_pinned(self, name: &str, preview: &Preview) -> bool {
+        self.reference.read().as_ref().is_some_and(|pin| {
+            matches!(&pin.source, Source::Variation(n) if n == name)
+                && history::same_values(&pin.preview.values, &preview.values)
+        })
+    }
 }
 
 impl Preview {
@@ -98,25 +154,17 @@ pub(super) fn Comparison(
     current: Option<Preview>,
     onrestore: EventHandler<Preview>,
     mut frames: Signal<u32>,
-    mut ticket: Signal<u64>,
+    pins: Pins,
     mut open_feedback: Signal<String>,
 ) -> Element {
-    let mut reference = use_signal(|| None::<Pin>);
+    let Pins {
+        mut reference,
+        mut notice,
+        mut ticket,
+    } = pins;
     // Both file pickers use the editor's ticket. A later selection, edit or
     // history step supersedes the read and its message, but keeps the old pin.
-    let mut notice = use_signal(|| None::<(u64, String)>);
     let message = notice().filter(|(request, _)| *request == ticket());
-    let mut set_pin = move |value| {
-        if notice
-            .peek()
-            .as_ref()
-            .is_some_and(|(id, _)| *id == *ticket.peek())
-        {
-            ticket += 1;
-        }
-        notice.set(None);
-        reference.set(value);
-    };
     let pinned = reference.read();
     let comparison = match (&*pinned, &current) {
         (Some(base), Some(now)) => differences(entry.model.descriptor(), &base.preview, now),
@@ -155,7 +203,7 @@ pub(super) fn Comparison(
             match result {
                 Ok((_, preview)) => {
                     reference.set(Some(Pin {
-                        filename: Some(filename),
+                        source: Source::File(filename),
                         preview,
                     }));
                     notice.set(None);
@@ -178,7 +226,7 @@ pub(super) fn Comparison(
                 }
                 button { class:"btn btn-sm", disabled,
                     onclick:move |_| if let Some(preview)=current.clone() {
-                        set_pin(Some(Pin { filename:None, preview }));
+                        pins.set(Some(Pin { source:Source::Current, preview }));
                     },
                     if pinned.is_some() {"Update pin"} else {"Pin for comparison"}
                 }
@@ -187,17 +235,18 @@ pub(super) fn Comparison(
                         description:"Compare JSON with the current preview", ticket:ticket(), disabled, onchange:compare }
                 }
                 if pinned.is_some() {
-                    button { class:"btn btn-sm btn-ghost", onclick:move |_|set_pin(None), "Clear pin" }
+                    button { class:"btn btn-sm btn-ghost", onclick:move |_|pins.set(None), "Clear pin" }
                 }
             }
-            if files {
-                div { role:"status", class:"text-xs wrap-anywhere",
-                    if let Some((_, text))=message {
-                        p { id:"compare-message", class:"mt-3", "{text}" }
-                    }
-                    if let Some(name)=pinned.as_ref().and_then(|p|p.filename.as_ref()) {
-                        p { class:"mt-3", "Pinned: " bdi { id:"pinned-file", "{name}" } }
-                    }
+            div { role:"status", class:"text-xs wrap-anywhere",
+                if let Some((_, text))=message {
+                    p { id:"compare-message", class:"mt-3", "{text}" }
+                }
+                if let Some(Source::File(name))=pinned.as_ref().map(|p|&p.source) {
+                    p { class:"mt-3", "Pinned: " bdi { id:"pinned-file", "{name}" } }
+                }
+                if let Some(Source::Variation(name))=pinned.as_ref().map(|p|&p.source) {
+                    p { class:"mt-3", "Pinned variation: " bdi { id:"pinned-variation", "{name}" } }
                 }
             }
             {comparison}

@@ -16,6 +16,8 @@ mod comparison;
 mod configuration;
 #[path = "model-forms-m5/history.rs"]
 mod history;
+#[path = "model-forms-m5/variations.rs"]
+mod variations;
 
 #[derive(Clone, PartialEq)]
 struct Entry {
@@ -167,6 +169,9 @@ fn Editor(
     let mut frames = use_signal(|| u32::from(opening.is_some()));
     let mut history = use_signal(|| History::new(opening.clone()));
     let mut ticket = use_signal(|| 0u64);
+    let pins = comparison::use_pins(ticket);
+    let variations = use_signal(Vec::new);
+    let mut picker = use_signal(|| 0u64);
     let mut feedback = use_signal(String::new);
     let mut dirty = use_signal(|| false);
     let mut external = use_signal(|| None::<Findings>);
@@ -238,7 +243,7 @@ fn Editor(
     let mut navigate = move |action| {
         let allowed = match action {
             Action::Restore => state.peek().can_restore(),
-            Action::Undo | Action::Redo | Action::RestorePin(_) => {
+            Action::Undo | Action::Redo | Action::Apply(_) => {
                 *state.peek() == PreviewState::Current
             }
         };
@@ -274,11 +279,17 @@ fn Editor(
             match result {
                 Err(message) => feedback.set(message),
                 Ok((next, preview)) => {
-                    if !*dirty.peek()
-                        || cad_workspace::projects::confirm(
-                            "Replace your current edits with this configuration?",
+                    let replace = if !variations.peek().is_empty() {
+                        cad_workspace::projects::confirm(
+                            "Open this configuration? Your edits and named variations will be cleared.",
                         )
-                    {
+                    } else {
+                        !*dirty.peek()
+                            || cad_workspace::projects::confirm(
+                                "Replace your current edits with this configuration?",
+                            )
+                    };
+                    if replace {
                         switch.call((next, Some(preview)));
                     } else {
                         feedback.set(String::new());
@@ -316,10 +327,21 @@ fn Editor(
                 if models.len()>1{
                     h1{class:"sr-only","{descriptor.name}"}
                     label{class:"flex items-center gap-2 font-semibold","Model"
-                        select{class:"select select-sm w-44",aria_label:"Model",
-                            onchange:move |e|if let Ok(next)=e.value().parse(){switch.call((next,None))},
-                            for (i,item) in models.iter().enumerate(){
-                                option{value:"{i}",selected:i==index,"{item.model.descriptor().name}"}
+                        for key in [picker()] {
+                            select{key:"{key}",class:"select select-sm w-44",aria_label:"Model",
+                                onchange:move |e|if let Ok(next)=e.value().parse(){
+                                    if variations.peek().is_empty() || cad_workspace::projects::confirm(
+                                        "Switch models? Your edits and named variations will be cleared."
+                                    ){
+                                        switch.call((next,None))
+                                    }else{
+                                        // Recreate just the select to undo the browser's selection.
+                                        picker += 1;
+                                    }
+                                },
+                                for (i,item) in models.iter().enumerate(){
+                                    option{value:"{i}",selected:i==index,"{item.model.descriptor().name}"}
+                                }
                             }
                         }
                     }
@@ -357,6 +379,8 @@ fn Editor(
                 p{class:"mt-1 mb-4 text-sm text-base-content/80","{descriptor.description}"}
                 DescriptorForm{model:model.clone(),value:seed,reset_id,external:external(),
                     onchange:move |_|{},onstate:submit}
+                variations::Variations{items:variations,pins,current:preview.clone().filter(|_|current),
+                    onapply:move |p|navigate(Action::Apply(p))}
             }
             if mesh.is_none() && state().can_restore(){
                 article{class:"grid place-content-center p-4 text-white","Check the dimensions to see a preview."}
@@ -384,9 +408,9 @@ fn Editor(
                     }
                 }
                 div{class:"min-w-0",
-                    comparison::Comparison{entry:models[index].clone(),ticket,frames,open_feedback:feedback,
+                    comparison::Comparison{entry:models[index].clone(),pins,frames,open_feedback:feedback,
                         current:preview.filter(|_|current),
-                        onrestore:move |p|navigate(Action::RestorePin(p))}
+                        onrestore:move |p|navigate(Action::Apply(p))}
                     p{class:"mt-5 border-t border-base-300 pt-4 text-xs leading-relaxed",
                         "Measurements come from the preview mesh. Exact solid export and print preparation are unavailable."}
                 }

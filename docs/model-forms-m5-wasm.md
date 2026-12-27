@@ -66,6 +66,25 @@ works with the compiler stopped, and updates the configuration available
 for download. Opening a configuration, switching models or reloading
 starts a fresh history.
 
+## Keep named variations
+
+Under **Variations**, enter `Original` and choose **Save** or press
+**Enter**. Change **Plate width** from 80 to 100 mm and save `Wide`.
+Choose **Pin** beside `Original` to see the differences while keeping
+the wider plate on screen. **Unpin** clears that comparison.
+
+**Apply** brings back a variation as one undoable edit, keeping the camera
+and pin. It reuses the checked mesh and all parameters, including hidden
+values. A variation stays available even after it leaves the undo history.
+Removing one leaves the current design, undo history and pin intact.
+
+Each editor holds up to six distinct designs in memory. Names must be unique
+after trimming spaces and ignoring case. Saving, applying and pinning need
+a current preview. Opening a configuration or switching models asks before
+clearing the list. Closing or reloading the page loses all variations.
+To keep a design, apply it and choose **Download JSON**. The file contains
+only that design's parameters and catalog identifiers.
+
 ## Compare two previews
 
 On the default mounting plate, choose **Pin for comparison** under
@@ -96,10 +115,10 @@ when the current preview is valid and any parameter differs, including a
 hidden value. **Update pin** does the reverse: it replaces the reference
 with the current preview. **Clear pin** removes the reference.
 
-The pin retains one checked scene, its parameters and an optional filename
-in memory, even after the design leaves the 20-step history. Comparison
-pauses while an edit is pending or invalid and resumes after a valid edit
-or **Restore last valid**. Opening a configuration with **Open JSON**,
+The pin retains one checked scene, its parameters and an optional file
+or variation name in memory, even after the design leaves the 20-step
+history. Comparison pauses while an edit is pending or invalid and resumes
+after a valid edit or **Restore last valid**. Opening a configuration with **Open JSON**,
 switching models or reloading clears the pin and history. Downloads contain
 only the current configuration.
 
@@ -260,10 +279,15 @@ is a build input, separate from the portable native template format.
   File comparisons exercise the same strict reader as opening, including
   mismatched definitions, invalid inputs, clearance failures and malformed
   meshes. The offline test compares a saved plate and a rotated slot.
-  Restoring either kind of pin reuses its frame without another compiler
+  Restoring a pin reuses its frame without another compiler
   job. The editor assigns distinct frame revisions to compared files and
   form builds, so the viewport can distinguish a restored file from the
   opening design even when their measurements match.
+- The [variation checks](../scripts/mucad-variations.mjs) cover duplicate
+  names and designs, the six-design limit, eviction from history, removal
+  and pinning. Offline checks apply saved plates and a rotated slot while
+  the compiler is stopped. Switching models and opening a file exercise
+  both cancellation and confirmation.
 - The [history checks](../scripts/mucad-history.mjs) verify that navigation
   advances the edit counter while reusing the selected frame revision.
   They cover shortcuts, the 20-step limit, redo after recovery, branching
