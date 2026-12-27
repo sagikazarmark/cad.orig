@@ -95,11 +95,18 @@ undoing the height edit. Keep the 125 mL target. **Set width** changes
 the square base to 61.902 × 61.902 mm and gives 125.001344 mL. The
 height and wall thickness stay fixed.
 
+If the outside dimensions are fixed, choose **Wall**. The tool finds the
+thickest walls and floor that leave at least the requested capacity.
+On the default 56 × 56 × 43 mm bin, enter `90` and choose **Set thickness**.
+The walls and floor grow from 3 to 3.985 mm, leaving 90.002958 mL. A
+thickness of 3.986 mm would leave less than 90 mL. The 1 mm minimum
+thickness limits this bin to 122.472 mL.
+
 Enter at least 10 mL, with up to three decimal places. If a target is too
 large, the hint shows the maximum for the selected dimension. The tool
-finds the smallest allowed height or width in 0.001 mm steps that meets
-the target. Rounding up or reaching the minimum dimension can give extra
-capacity.
+uses 0.001 mm steps, rounding height and width up or wall thickness down.
+If the bin holds more than the target even at the smallest outside
+dimension or thickest wall, the suggestion stops at that limit.
 
 Typing a target or switching dimensions leaves the design untouched.
 The suggestion updates with each accepted preview. Applying it sends
@@ -370,10 +377,12 @@ and volumes cannot feed another calculation.
 
 The [capacity sizing tool](../crates/customizer/examples/model-forms-m5/capacity.rs)
 applies only to the reviewed square bin revision 1. Its inside width and
-height stay positive across the allowed ranges. Capacity increases with
-either dimension when the other inputs stay fixed, so a binary search
-can evaluate the unrounded calculation locally. Recheck that assumption
-and the 10 mL minimum before enabling sizing on another revision.
+height stay positive across the allowed ranges. Capacity increases as
+outside width or height increases. Thinning the walls also increases
+capacity by expanding the floor area and lowering the floor. The binary
+search evaluates the unrounded calculation locally, starting at the
+opposite end of the range for thickness. Recheck these assumptions and
+the 10 mL minimum before enabling sizing on another revision.
 
 Each length operand must be an always-visible length input or an earlier
 listed length. The builder rejects mismatched units, duplicate names,
@@ -465,9 +474,11 @@ is a build input, separate from the portable native template format.
   volume of the outer box. They check the 10,000 mm³ minimum, rounding,
   comparisons and recovery. They check that typing a target and switching
   dimensions submit no jobs, applying a suggestion submits just one, and
-  a delayed response cannot overwrite a newer height. The offline check
-  sizes a bin to 147.015 mL by height, widens it to 150 mL, recovers from
-  a failed resize and restores a saved variation with the worker stopped.
+  a delayed response cannot overwrite a newer height. They also verify
+  that both thicker and thinner walls preserve the outside dimensions.
+  The offline check sizes a bin to 147.015 mL by height, widens it to
+  150 mL and thickens the walls to leave 135.936 mL. It recovers from a
+  failed resize and restores a saved variation with the worker stopped.
 - At 0.1 mm resolution, `renderMeshes()` returns 280 triangles for this
   plate, including eight with repeated vertices. `exportStl()` gives those
   faces non-finite normals. The display adapter drops only exact repeats,

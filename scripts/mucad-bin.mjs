@@ -12,13 +12,14 @@ export function sizing(page){
     target:form.getByRole('textbox',{name:'Minimum capacity (mL)'}),
     heightMode:form.getByRole('radio',{name:'Height'}),
     widthMode:form.getByRole('radio',{name:'Width'}),
-    apply:form.getByRole('button',{name:/^Set (height|width)$/}),
+    wallMode:form.getByRole('radio',{name:'Wall',exact:true}),
+    apply:form.getByRole('button',{name:/^Set (height|width|thickness)$/}),
     hint:form.getByRole('status'),
   };
 }
 
 async function checkTargets(page){
-  const {target,apply,hint,heightMode,widthMode}=sizing(page);
+  const {target,apply,hint,heightMode,widthMode,wallMode}=sizing(page);
   const snapshot=()=>page.evaluate(()=>{
     const root=document.querySelector('main').dataset;
     return [root.revision,root.edit,root.positions,window.jobs.length];
@@ -50,6 +51,24 @@ async function checkTargets(page){
     assert.equal(await hint.textContent(),`Outside width: ${expected}`);
     assert(await apply.isEnabled());
   }
+  await widthMode.press('ArrowRight');
+  assert(await wallMode.isChecked());
+  assert.equal(await apply.textContent(),'Set thickness');
+  assert.equal(await target.inputValue(),'125');
+  assert.match(await hint.textContent(),/10 to 122.472 mL for this outside width and height/);
+  assert(await apply.isDisabled());
+  for(const [text,expected] of [
+    ['10','8 mm · 56 mL'],['56','8 mm · 56 mL'],['56.001','7.999 mm · 56.0072 mL'],
+    ['90','3.985 mm · 90.002958 mL'],['100.001','2.999 mm · 100.0105 mL'],
+    ['122.472','1 mm · 122.472 mL'],
+  ]){
+    await target.fill(text);
+    assert.equal(await hint.textContent(),`Wall thickness: ${expected}`);
+    assert(await apply.isEnabled());
+  }
+  await target.fill('122.473');
+  assert(await apply.isDisabled());
+  await target.fill('125');
   await heightMode.check();
   assert.equal(await hint.textContent(),'Outside height: 53 mm · 125 mL');
   assert.equal(await apply.textContent(),'Set height');
@@ -83,6 +102,39 @@ export async function bin(page,{side,height,wall},after){
   return {revision,side,height,wall,area,capacity,volume};
 }
 
+async function checkWalls(page,wide,previous){
+  const {target,apply,hint,wallMode}=sizing(page);
+  await pin(page,true);
+  await wallMode.check();
+  assert(await apply.isDisabled());
+  assert.match(await hint.textContent(),/Already set/);
+  await target.fill('150.528');
+  await target.press('Enter');
+  const thick={...wide,wall:5};
+  const result=await bin(page,thick,previous);
+  assert.equal(await page.locator('input[name="/wall"]').inputValue(),'5');
+  const diff=await comparison(page);
+  assert.deepEqual(diff.measures.map(row=>row[2]),['0.00','0.00','0.00','+29472.00']);
+  assert.deepEqual(diff.changes,[
+    ['Wall thickness','3 mm → 5 mm'],['Inside width','60 mm → 56 mm'],
+    ['Inside height','50 mm → 48 mm'],['Floor area','3600 mm² → 3136 mm²'],
+    ['Capacity','180000 mm³ → 150528 mm³'],
+  ]);
+  await step(page,'Undo',previous);
+  await bin(page,wide);
+  assert(await wallMode.isChecked());
+  assert(await apply.isEnabled());
+  await step(page,'Redo',result.revision);
+  await bin(page,thick);
+  assert(await apply.isDisabled());
+  // A larger target must thin the walls and the floor.
+  await target.fill('196.044');
+  await apply.click();
+  const thin=await bin(page,{...wide,wall:2},result.revision);
+  assert.equal(thin.capacity,196044);
+  return [result,thin];
+}
+
 export async function checkBin(page,dir){
   const samples=[];
   const sample=async (values,after=samples.at(-1)?.revision)=>samples.push(await bin(page,values,after));
@@ -90,7 +142,7 @@ export async function checkBin(page,dir){
   const edited={...tall,wall:3.25},small={side:26,height:28,wall:3};
   const height=page.locator('input[name="/height"]'),wall=page.locator('input[name="/wall"]');
   const outputs=page.locator('#derived-dimensions output');
-  const {target,apply,hint,heightMode,widthMode}=sizing(page);
+  const {target,apply,hint,heightMode,widthMode,wallMode}=sizing(page);
   await page.getByRole('combobox',{name:'Model',exact:true}).selectOption({label:'Square bin'});
   await sample(defaults);
   await pin(page);
@@ -130,6 +182,7 @@ export async function checkBin(page,dir){
   await paused(page);
   assert(await target.isDisabled());
   assert(await widthMode.isDisabled());
+  assert(await wallMode.isDisabled());
   assert.deepEqual(await outputs.allTextContents(),['—','—','—','—']);
   assert(await page.getByRole('button',{name:'Download JSON'}).isDisabled());
   await restore(page);
@@ -156,6 +209,7 @@ export async function checkBin(page,dir){
   assert(await target.isDisabled());
   assert(await apply.isDisabled());
   assert(await widthMode.isDisabled());
+  assert(await wallMode.isDisabled());
   assert.deepEqual(await outputs.allTextContents(),['—','—','—','—']);
   await height.fill('43');
   await sample(defaults);
@@ -188,9 +242,10 @@ export async function checkBin(page,dir){
   assert(await apply.isEnabled());
   await step(page,'Redo',samples.at(-1).revision);
   await bin(page,wide);
+  samples.push(...await checkWalls(page,wide,samples.at(-1).revision));
   const jobs=await page.evaluate(()=>window.jobs.filter(j=>j.id==='bin'));
-  assert.deepEqual(jobs.map(j=>j.height),[43,53,53,28,27.999,53,53,53,32,43,53]);
-  assert.equal(jobs.at(-1).side,66);
+  assert.deepEqual(jobs.map(j=>j.height),[43,53,53,28,27.999,53,53,53,32,43,53,53,53]);
+  assert.deepEqual(jobs.slice(-3).map(j=>[j.side,j.wall]),[[66,3],[66,5],[66,2]]);
   for(const job of jobs)assert.deepEqual(Object.keys(job).sort(),['height','id','revision','side','wall']);
   return samples;
 }
