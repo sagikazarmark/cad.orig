@@ -18,8 +18,8 @@ export async function tube(page,{outer,wall,length},after){
   }
   const volume=parseFloat(await page.locator('#volume').textContent());
   assert(Math.abs(volume-(outer**2-inner**2)*length)<0.01);
-  assert.equal(await page.locator('#derived-length').textContent(),`${inner} mm`);
-  assert.equal(await page.locator('#derived-formula').textContent(),'Outside width − 2 × Wall thickness');
+  assert.equal(await page.getByRole('status',{name:'Inside width'}).textContent(),`${inner} mm`);
+  assert.equal(await page.locator('#derived-lengths p').textContent(),'Outside width − 2 × Wall thickness');
   assert.equal(await page.locator('#stale-preview,[data-finding]').count(),0);
   return {revision,outer,wall,length,inner,volume};
 }
@@ -31,7 +31,7 @@ export async function checkTube(page,dir){
   const edited={...defaults,wall:3.125};
   const wall=page.locator('input[name="/wall"]');
   const outside=page.locator('input[name="/outer"]');
-  const output=page.locator('#derived-length');
+  const output=page.getByRole('status',{name:'Inside width'});
   await page.getByRole('combobox',{name:'Model',exact:true}).selectOption({label:'Square tube'});
   await sample(defaults);
   assert.deepEqual(await page.locator('.parameter-form input').evaluateAll(nodes=>nodes.map(n=>n.name)),

@@ -46,6 +46,7 @@ export async function checkConfigs(page,dir,sample){
   const slot=JSON.parse(await readFile(file(dir,'slot'),'utf8'));
   const rotated=angle=>({...slot,values:{...slot.values,angle}});
   const tube=JSON.parse(await readFile(file(dir,'tube'),'utf8'));
+  const frame=JSON.parse(await readFile(file(dir,'frame'),'utf8'));
   const width=page.locator('input[name="/width"]');
   const open=input=>page.setInputFiles('#open-config',input);
   const edit=w=>({...original,values:{...original.values,width:w}});
@@ -74,6 +75,8 @@ export async function checkConfigs(page,dir,sample){
     ['angle with unit',rotated('-45°')],['negative angle outside range',rotated(-91)],
     ['derived override',{...tube,values:{...tube.values,inner:12}}],
     ['derived instead of wall',{...tube,values:{outer:20,inner:12,length:40}}],
+    ['intermediate override',{...frame,values:{...frame.values,recess:44}}],
+    ['chained override',{...frame,values:{outer:60,rim:8,opening:30}}],
   ]){
     const message=await rejected(page,bytes(data));
     assert.equal(await width.inputValue(),'-');

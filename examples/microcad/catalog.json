@@ -102,5 +102,23 @@
       {"name":"Thin wall", "values":{"outer":16,"wall":1,"length":50}},
       {"name":"Heavy wall", "values":{"outer":30,"wall":5,"length":60}}
     ]
+  },
+  {
+    "id": "frame",
+    "revision": "1",
+    "name": "Recessed frame",
+    "fields": [
+      {"parameter":"outer", "label":"Outside width", "minimum":20, "maximum":120, "step":1},
+      {"parameter":"rim", "label":"Rim width", "minimum":1, "maximum":16, "step":0.5},
+      {"parameter":"ledge", "label":"Ledge width", "minimum":1, "maximum":12, "step":0.5}
+    ],
+    "derived": [
+      {"local":"recess", "label":"Recess width"},
+      {"local":"opening", "label":"Opening width"}
+    ],
+    "presets": [
+      {"name":"Narrow rim", "values":{"outer":60,"rim":3,"ledge":4}},
+      {"name":"Wide ledge", "values":{"outer":80,"rim":8,"ledge":10}}
+    ]
   }
 ]}

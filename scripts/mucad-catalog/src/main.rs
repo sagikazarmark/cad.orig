@@ -20,56 +20,119 @@ struct Policy {
     revision: String,
     name: String,
     fields: Vec<Field>,
-    derived: Option<Output>,
+    derived: Option<Outputs<Output>>,
     presets: Vec<Preset>,
 }
 
+// Preserve the original single-output representation in the definition
+// fingerprint so existing square-tube configurations still open.
+#[derive(Deserialize, Serialize)]
+#[serde(untagged)]
+enum Outputs<T> {
+    One(T),
+    Many(Vec<T>),
+}
+
+// Serde also accepts positional arrays for structs. Require named keys so
+// a list of strings cannot be mistaken for a single output.
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "BTreeMap<String, String>")]
 struct Output {
     local: String,
     label: String,
 }
 
-// Project one reviewed local length into display data. Only µcad executes
+impl TryFrom<BTreeMap<String, String>> for Output {
+    type Error = &'static str;
+
+    fn try_from(mut fields: BTreeMap<String, String>) -> Result<Self, Self::Error> {
+        if fields.len() != 2 {
+            return Err("Expected local and label for a derived length");
+        }
+        Ok(Self {
+            local: fields.remove("local").ok_or("Missing local")?,
+            label: fields.remove("label").ok_or("Missing label")?,
+        })
+    }
+}
+
+// Project reviewed local lengths into display data. Only µcad executes
 // the part; the editor never receives an expression or a writable binding.
 #[derive(Serialize)]
 struct Derived {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    local: Option<String>,
     label: String,
     base: String,
     offset: String,
     factor: i32,
 }
 
-fn derived(output: Output, part: &Workbench, fields: &[Field]) -> Option<Derived> {
-    let Output { local, label } = output;
-    if !identifier(&local)
-        || label.trim().is_empty()
-        || label.len() > 128
-        || fields.iter().any(|f| f.label.trim() == label.trim())
-        || part
-            .parameters
-            .parameters
-            .iter()
-            .any(|p| p.id.name == local)
-    {
-        return None;
-    }
-    // Requiring the first assignment and direct parameter references rules
-    // out shadowed inputs, chained calculations and cycles.
-    let statements = &part.body.statements.statements;
-    let (Statement::LocalAssignment(binding), _) = statements.first()? else {
-        return None;
+fn derived(
+    outputs: Outputs<Output>,
+    part: &Workbench,
+    fields: &[Field],
+) -> Option<Outputs<Derived>> {
+    let (outputs, single) = match outputs {
+        Outputs::One(output) => (vec![output], true),
+        Outputs::Many(list) => (list, false),
     };
-    if binding.id.name != local
-        || binding.ty.is_some()
-        || statements[1..]
-            .iter()
-            .any(|(s, _)| matches!(s, Statement::LocalAssignment(other) if other.id.name == local))
-    {
+    if !(1..=8).contains(&outputs.len()) {
         return None;
     }
-    let Expression::BinaryOperation(sum) = &*binding.expr else {
+    let mut lengths: BTreeSet<_> = fields
+        .iter()
+        .filter(|f| f.visible_if.is_none() && matches!(f.control, Control::Length { .. }))
+        .map(|f| f.parameter.clone())
+        .collect();
+    let mut labels: BTreeSet<_> = fields.iter().map(|f| f.label.trim().to_owned()).collect();
+    let statements = &part.body.statements.statements;
+    let mut rules = Vec::new();
+    for (index, Output { local, label }) in outputs.into_iter().enumerate() {
+        let (Statement::LocalAssignment(binding), _) = statements.get(index)? else {
+            return None;
+        };
+        if !identifier(&local)
+            || label.trim().is_empty()
+            || label.len() > 128
+            || !labels.insert(label.trim().to_owned())
+            || part
+                .parameters
+                .parameters
+                .iter()
+                .any(|p| p.id.name == local)
+            || binding.id.name != local
+            || binding.ty.is_some()
+            || statements[index + 1..].iter().any(
+                |(s, _)| matches!(s, Statement::LocalAssignment(other) if other.id.name == local),
+            )
+        {
+            return None;
+        }
+        // Make a local available only after resolving both operands. Forward
+        // references, self references and cycles cannot enter the projection.
+        let (base, offset, factor) = formula(&binding.expr)?;
+        if !lengths.contains(&base) || !lengths.contains(&offset) || !lengths.insert(local.clone())
+        {
+            return None;
+        }
+        rules.push(Derived {
+            local: (!single).then_some(local),
+            label,
+            base,
+            offset,
+            factor,
+        });
+    }
+    Some(if single {
+        Outputs::One(rules.pop()?)
+    } else {
+        Outputs::Many(rules)
+    })
+}
+
+fn formula(expr: &Expression) -> Option<(String, String, i32)> {
+    let Expression::BinaryOperation(sum) = expr else {
         return None;
     };
     let sign = match sum.op.value {
@@ -98,24 +161,11 @@ fn derived(output: Output, part: &Workbench, fields: &[Field]) -> Option<Derived
         let [id] = path.parts.as_slice() else {
             return None;
         };
-        fields
-            .iter()
-            .find(|f| {
-                path.prefix.is_none()
-                    && f.parameter == id.name
-                    && f.visible_if.is_none()
-                    && matches!(f.control, Control::Length { .. })
-            })
-            .map(|f| f.parameter.clone())
+        path.prefix.is_none().then(|| id.name.to_string())
     };
     let base = length(&sum.lhs)?;
     let offset = length(&product.lhs)?;
-    (base != offset).then_some(Derived {
-        label,
-        base,
-        offset,
-        factor: sign * n as i32,
-    })
+    (base != offset).then_some((base, offset, sign * n as i32))
 }
 
 #[derive(Deserialize)]
@@ -285,7 +335,7 @@ struct Entry {
     descriptor: ModelDescriptor,
     source: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    derived: Option<Derived>,
+    derived: Option<Outputs<Derived>>,
 }
 
 fn identifier(s: &str) -> bool {
@@ -516,6 +566,7 @@ mod tests {
     const GUIDE: &str = include_str!("../../../examples/microcad/guide.mu");
     const SLOT: &str = include_str!("../../../examples/microcad/slot.mu");
     const TUBE: &str = include_str!("../../../examples/microcad/tube.mu");
+    const FRAME: &str = include_str!("../../../examples/microcad/frame.mu");
 
     fn policy(id: &str) -> Policy {
         policies(CATALOG.as_bytes())
@@ -540,15 +591,87 @@ mod tests {
         assert!(tube.descriptor.defaults.get("inner").is_none());
         assert!(tube.descriptor.schema["properties"].get("inner").is_none());
         let source = TUBE.replace("outer - wall * 2.0", "length + wall * 3.0");
-        let result = describe(policy("tube"), &source).unwrap().derived.unwrap();
-        assert_eq!(result.base, "length");
-        assert_eq!(result.factor, 3);
+        let result = json!(describe(policy("tube"), &source).unwrap().derived);
+        assert_eq!(result["base"], "length");
+        assert_eq!(result["factor"], 3);
         // Keep existing catalog entries and their definition hashes intact.
         assert!(
             json!(describe(spacer(), SPACER).unwrap())
                 .get("derived")
                 .is_none()
         );
+    }
+
+    #[test]
+    fn chained_lengths_use_source_order_and_cannot_override_inputs() {
+        let frame = describe(policy("frame"), FRAME).unwrap();
+        assert_eq!(frame.descriptor.field_order, ["outer", "rim", "ledge"]);
+        assert_eq!(
+            json!(frame.derived),
+            json!([
+                {"local":"recess","label":"Recess width","base":"outer","offset":"rim","factor":-2},
+                {"local":"opening","label":"Opening width","base":"recess","offset":"ledge","factor":-2}
+            ])
+        );
+        for (old, new) in [
+            ("outer - rim", "opening - rim"),
+            ("recess - ledge", "opening - ledge"),
+            ("recess - ledge", "unknown - ledge"),
+            ("opening =", "recess ="),
+            ("recess =", "extra = 6mm; recess ="),
+            ("ledge = 4mm", "ledge = 4mm, opening = 2mm"),
+        ] {
+            assert!(
+                describe(policy("frame"), &FRAME.replace(old, new)).is_err(),
+                "{new}"
+            );
+        }
+        let mut p = policy("frame");
+        let Some(Outputs::Many(outputs)) = &mut p.derived else {
+            panic!()
+        };
+        outputs.reverse();
+        assert!(describe(p, FRAME).is_err());
+        let mut p = policy("frame");
+        let Some(Outputs::Many(outputs)) = &mut p.derived else {
+            panic!()
+        };
+        outputs[1].label = " Recess width ".into();
+        assert!(describe(p, FRAME).is_err());
+    }
+
+    #[test]
+    fn each_derived_length_requires_named_keys() {
+        for bad in [
+            json!(["inner", "Inside width"]),
+            json!([["inner", "Inside width"]]),
+            json!([{"local":"inner","label":"Inside width","other":true}]),
+            json!({"local":"inner","title":"Inside width"}),
+        ] {
+            assert!(serde_json::from_value::<Outputs<Output>>(bad).is_err());
+        }
+    }
+
+    #[test]
+    fn bound_the_number_of_calculated_lengths() {
+        for count in [0, 1, 8, 9] {
+            let mut p = policy("frame");
+            let mut assignments = String::new();
+            let mut base = "outer".to_owned();
+            let mut outputs = Vec::new();
+            for i in 0..count {
+                let local = format!("size{i}");
+                assignments.push_str(&format!("{local} = {base} + rim * 1.0; "));
+                base = local.clone();
+                outputs.push(Output {
+                    local,
+                    label: format!("Size {i}"),
+                });
+            }
+            p.derived = Some(Outputs::Many(outputs));
+            let source = FRAME.replacen('{', &format!("{{ {assignments}"), 1);
+            assert_eq!(describe(p, &source).is_ok(), (1..=8).contains(&count));
+        }
     }
 
     #[test]
@@ -571,10 +694,16 @@ mod tests {
             assert!(describe(policy("tube"), &source).is_err(), "{expression}");
         }
         let mut p = policy("tube");
-        p.derived.as_mut().unwrap().label = "Wall thickness".into();
+        p.derived = Some(Outputs::One(Output {
+            local: "inner".into(),
+            label: "Wall thickness".into(),
+        }));
         assert!(describe(p, TUBE).is_err());
         let mut p = policy("tube");
-        p.derived.as_mut().unwrap().local = "outer".into();
+        p.derived = Some(Outputs::One(Output {
+            local: "outer".into(),
+            label: "Inside width".into(),
+        }));
         assert!(describe(p, TUBE).is_err());
         let mut p = policy("tube");
         p.presets[0].values["inner"] = json!(14);
