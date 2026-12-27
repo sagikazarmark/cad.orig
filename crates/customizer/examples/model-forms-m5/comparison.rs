@@ -1,5 +1,5 @@
 //! One checked preview per pin, sharing its scene with history when restored.
-use super::{Entry, Geometry, ModelDescriptor, Preview, configuration, history};
+use super::{Entry, Geometry, Preview, configuration, history};
 use dioxus::prelude::*;
 use serde_json::Value;
 
@@ -119,8 +119,9 @@ fn display(value: &Value, schema: &Value) -> String {
     }
 }
 
-fn differences(descriptor: &ModelDescriptor, base: &Preview, current: &Preview) -> Element {
-    let changes = descriptor
+fn differences(entry: &Entry, base: &Preview, current: &Preview) -> Element {
+    let descriptor = entry.model.descriptor();
+    let mut changes = descriptor
         .field_order
         .iter()
         .filter_map(|key| {
@@ -130,6 +131,12 @@ fn differences(descriptor: &ModelDescriptor, base: &Preview, current: &Preview) 
             (before != after).then(|| (field["title"].as_str().unwrap_or(key), before, after))
         })
         .collect::<Vec<_>>();
+    if let Some(d) = &entry.derived {
+        let (before, after) = (d.display(base), d.display(current));
+        if before != after {
+            changes.push((d.label.as_str(), before, after));
+        }
+    }
     rsx! {
         table { class:"mt-4 w-full text-right text-xs tabular-nums", aria_label:"Changes from pinned measurements",
             thead { tr { class:"border-b border-base-300",
@@ -183,7 +190,7 @@ pub(super) fn Comparison(
     let message = notice().filter(|(request, _)| *request == ticket());
     let pinned = reference.read();
     let comparison = match (&*pinned, &current) {
-        (Some(base), Some(now)) => differences(entry.model.descriptor(), &base.preview, now),
+        (Some(base), Some(now)) => differences(&entry, &base.preview, now),
         (Some(_), None) => rsx! {
             p { class:"mt-3 text-xs", "Comparison paused until the preview is current." }
         },

@@ -87,5 +87,20 @@
       {"name":"Horizontal", "values":{"angle":0,"length":48,"width":8,"thickness":6}},
       {"name":"Clockwise", "values":{"angle":-45,"length":36,"width":6,"thickness":5}}
     ]
+  },
+  {
+    "id": "tube",
+    "revision": "1",
+    "name": "Square tube",
+    "fields": [
+      {"parameter":"outer", "label":"Outside width", "minimum":8, "maximum":50, "step":1},
+      {"parameter":"wall", "label":"Wall thickness", "minimum":0.5, "maximum":10, "step":0.5},
+      {"parameter":"length", "label":"Tube length", "minimum":5, "maximum":120, "step":1}
+    ],
+    "derived": {"local":"inner", "label":"Inside width"},
+    "presets": [
+      {"name":"Thin wall", "values":{"outer":16,"wall":1,"length":50}},
+      {"name":"Heavy wall", "values":{"outer":30,"wall":5,"length":60}}
+    ]
   }
 ]}

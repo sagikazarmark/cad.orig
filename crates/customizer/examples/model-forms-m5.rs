@@ -23,6 +23,64 @@ mod variations;
 struct Entry {
     model: FormModel,
     definition: Option<String>,
+    derived: Option<Derived>,
+}
+
+// Display a projection of the part's local assignment using only accepted
+// inputs. Recompute it on history navigation without any draft or job.
+#[derive(Clone, PartialEq)]
+struct Derived {
+    label: String,
+    formula: String,
+    base: String,
+    offset: String,
+    factor: i32,
+}
+
+type Output = (String, String, String, i32);
+
+impl Derived {
+    fn new(
+        (label, base, offset, factor): Output,
+        descriptor: &ModelDescriptor,
+    ) -> Result<Self, String> {
+        let fields = &descriptor.schema["properties"];
+        let title = |key: &str| {
+            let field = &fields[key];
+            field["title"]
+                .as_str()
+                .filter(|_| {
+                    field["type"] == "number"
+                        && field["x-unit"] == "mm"
+                        && descriptor.field_order.iter().any(|k| k == key)
+                })
+                .ok_or("Expected a published length.")
+        };
+        if base == offset || !(1..=16).contains(&factor.unsigned_abs()) {
+            return Err("Check the derived length.".into());
+        }
+        let sign = if factor < 0 { '−' } else { '+' };
+        let formula = format!(
+            "{} {sign} {} × {}",
+            title(&base)?,
+            factor.abs(),
+            title(&offset)?
+        );
+        Ok(Self {
+            label,
+            formula,
+            base,
+            offset,
+            factor,
+        })
+    }
+
+    fn display(&self, preview: &Preview) -> String {
+        let mm = |key: &str| preview.values[key].as_f64().expect("checked length");
+        let length = mm(&self.base) + f64::from(self.factor) * mm(&self.offset);
+        let text = format!("{length:.6}");
+        format!("{} mm", text.trim_end_matches('0').trim_end_matches('.'))
+    }
 }
 
 fn main() {
@@ -33,22 +91,32 @@ fn app() -> Element {
     let drag = history::use_history_input();
     let mut selected = use_signal(|| (0u64, 0usize, None::<Preview>));
     let loaded = use_resource(move || async {
-        let descriptors: Vec<(ModelDescriptor, Option<String>)> =
-            document::eval("return window.microcadCatalog?.map(e=>[e.descriptor,e.definition]) ?? [[window.microcadDescriptor,null]];")
-                .join()
-                .await
-                .map_err(|_| {
-                    "Start this preview with HEADED=1 node scripts/model-forms-m5.mjs.".to_owned()
-                })?;
+        let descriptors: Vec<(ModelDescriptor, Option<String>, Option<Output>)> = document::eval(
+            "return window.microcadCatalog?.map(({descriptor,definition,derived:d})=>
+                [descriptor,definition,d ? [d.label,d.base,d.offset,d.factor] : null])
+                ?? [[window.microcadDescriptor,null,null]];",
+        )
+        .join()
+        .await
+        .map_err(|_| {
+            "Start this preview with HEADED=1 node scripts/model-forms-m5.mjs.".to_owned()
+        })?;
         if !(1..=16).contains(&descriptors.len()) {
             return Err("Check the µcad catalog size.".to_string());
         }
         descriptors
             .into_iter()
-            .map(|(d, definition)| FormModel::new(d).map(|model| Entry { model, definition }))
+            .map(|(d, definition, output)| {
+                let derived = output.map(|o| Derived::new(o, &d)).transpose()?;
+                let model = FormModel::new(d).map_err(|issue| issue.message)?;
+                Ok(Entry {
+                    model,
+                    definition,
+                    derived,
+                })
+            })
             .collect::<Result<Vec<_>, _>>()
             .map(Rc::new)
-            .map_err(|issue| issue.message)
     });
     match &*loaded.read() {
         None => rsx! {p{role:"status","Loading dimensions…"}},
@@ -382,6 +450,20 @@ fn Editor(
                 p{class:"mt-1 mb-4 text-sm text-base-content/80","{descriptor.description}"}
                 DescriptorForm{model:model.clone(),value:seed,reset_id,external:external(),
                     onchange:move |_|{},onstate:submit}
+                if let Some(d)=&models[index].derived {
+                    div { class:"mt-4 border-t border-base-300 pt-3 wrap-anywhere",
+                        div { class:"flex flex-wrap items-baseline justify-between gap-x-2",
+                            span { id:"derived-label", "{d.label}" }
+                            output { id:"derived-length", class:"font-semibold tabular-nums",
+                                aria_labelledby:"derived-label", aria_describedby:"derived-formula",
+                                if let Some(p)=preview.as_ref().filter(|_|current) {
+                                    {d.display(p)}
+                                } else { "—" }
+                            }
+                        }
+                        p { id:"derived-formula", class:"mt-1 text-xs text-base-content/80", "{d.formula}" }
+                    }
+                }
                 variations::Variations{items:variations,pins,current:preview.clone().filter(|_|current),
                     onapply:move |p|navigate(Action::Apply(p))}
             }

@@ -19,7 +19,7 @@ async function load() {
       if(issue)throw Error(`${entry.part}: ${issue.message}`);
     }
   }
-  return catalog.map(({descriptor,definition})=>({descriptor,definition}));
+  return catalog.map(({descriptor,definition,derived})=>({descriptor,definition,derived}));
 }
 
 function evaluate(entry,values) {

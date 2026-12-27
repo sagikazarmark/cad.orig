@@ -1,7 +1,8 @@
 //! Inspect reviewed µcad declarations at build time, outside the app workspace.
 use mucad_lang_base::Source;
 use mucad_lang_parse::ast::{
-    Expression, LiteralKind, Statement, UnaryOperator, def::WorkbenchKind,
+    BinaryOperator, Expression, LiteralKind, Statement, UnaryOperator,
+    def::{Workbench, WorkbenchKind},
 };
 use parameters::descriptor::{ModelDescriptor, ModelIdentity, Preset};
 use serde::{Deserialize, Serialize};
@@ -19,7 +20,102 @@ struct Policy {
     revision: String,
     name: String,
     fields: Vec<Field>,
+    derived: Option<Output>,
     presets: Vec<Preset>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Output {
+    local: String,
+    label: String,
+}
+
+// Project one reviewed local length into display data. Only µcad executes
+// the part; the editor never receives an expression or a writable binding.
+#[derive(Serialize)]
+struct Derived {
+    label: String,
+    base: String,
+    offset: String,
+    factor: i32,
+}
+
+fn derived(output: Output, part: &Workbench, fields: &[Field]) -> Option<Derived> {
+    let Output { local, label } = output;
+    if !identifier(&local)
+        || label.trim().is_empty()
+        || label.len() > 128
+        || fields.iter().any(|f| f.label.trim() == label.trim())
+        || part
+            .parameters
+            .parameters
+            .iter()
+            .any(|p| p.id.name == local)
+    {
+        return None;
+    }
+    // Requiring the first assignment and direct parameter references rules
+    // out shadowed inputs, chained calculations and cycles.
+    let statements = &part.body.statements.statements;
+    let (Statement::LocalAssignment(binding), _) = statements.first()? else {
+        return None;
+    };
+    if binding.id.name != local
+        || binding.ty.is_some()
+        || statements[1..]
+            .iter()
+            .any(|(s, _)| matches!(s, Statement::LocalAssignment(other) if other.id.name == local))
+    {
+        return None;
+    }
+    let Expression::BinaryOperation(sum) = &*binding.expr else {
+        return None;
+    };
+    let sign = match sum.op.value {
+        BinaryOperator::Add => 1,
+        BinaryOperator::Subtract => -1,
+        _ => return None,
+    };
+    let Expression::BinaryOperation(product) = &*sum.rhs else {
+        return None;
+    };
+    let Expression::Literal(literal) = &*product.rhs else {
+        return None;
+    };
+    let LiteralKind::Float(scale) = &literal.literal else {
+        return None;
+    };
+    let n: f64 = scale.value.parse().ok()?;
+    if product.op.value != BinaryOperator::Multiply || !(1.0..=16.0).contains(&n) || n.fract() != 0.
+    {
+        return None;
+    }
+    let length = |expr: &Expression| {
+        let Expression::SymbolPath(path) = expr else {
+            return None;
+        };
+        let [id] = path.parts.as_slice() else {
+            return None;
+        };
+        fields
+            .iter()
+            .find(|f| {
+                path.prefix.is_none()
+                    && f.parameter == id.name
+                    && f.visible_if.is_none()
+                    && matches!(f.control, Control::Length { .. })
+            })
+            .map(|f| f.parameter.clone())
+    };
+    let base = length(&sum.lhs)?;
+    let offset = length(&product.lhs)?;
+    (base != offset).then_some(Derived {
+        label,
+        base,
+        offset,
+        factor: sign * n as i32,
+    })
 }
 
 #[derive(Deserialize)]
@@ -188,6 +284,8 @@ struct Entry {
     part: String,
     descriptor: ModelDescriptor,
     source: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    derived: Option<Derived>,
 }
 
 fn identifier(s: &str) -> bool {
@@ -334,6 +432,10 @@ fn describe(policy: Policy, source: &str) -> Result<Entry, String> {
         }
     }
     Ok(Entry {
+        derived: policy
+            .derived
+            .map(|output| derived(output, part, &policy.fields).ok_or("Unsupported derived length"))
+            .transpose()?,
         source: source.to_owned(),
         part: part.id.name.to_string(),
         descriptor: ModelDescriptor {
@@ -413,6 +515,7 @@ mod tests {
     const SOCKET: &str = include_str!("../../../examples/microcad/socket.mu");
     const GUIDE: &str = include_str!("../../../examples/microcad/guide.mu");
     const SLOT: &str = include_str!("../../../examples/microcad/slot.mu");
+    const TUBE: &str = include_str!("../../../examples/microcad/tube.mu");
 
     fn policy(id: &str) -> Policy {
         policies(CATALOG.as_bytes())
@@ -424,6 +527,67 @@ mod tests {
 
     fn spacer() -> Policy {
         policy("spacer")
+    }
+
+    #[test]
+    fn derived_length_follows_the_local_assignment_and_is_never_an_input() {
+        let tube = describe(policy("tube"), TUBE).unwrap();
+        assert_eq!(
+            json!(tube.derived),
+            json!({"label":"Inside width","base":"outer","offset":"wall","factor":-2})
+        );
+        assert_eq!(tube.descriptor.field_order, ["outer", "wall", "length"]);
+        assert!(tube.descriptor.defaults.get("inner").is_none());
+        assert!(tube.descriptor.schema["properties"].get("inner").is_none());
+        let source = TUBE.replace("outer - wall * 2.0", "length + wall * 3.0");
+        let result = describe(policy("tube"), &source).unwrap().derived.unwrap();
+        assert_eq!(result.base, "length");
+        assert_eq!(result.factor, 3);
+        // Keep existing catalog entries and their definition hashes intact.
+        assert!(
+            json!(describe(spacer(), SPACER).unwrap())
+                .get("derived")
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn reject_unsupported_or_ambiguous_derived_lengths() {
+        for expression in [
+            "outer - inner * 2.0",
+            "outer - outer * 2.0",
+            "unknown - wall * 2.0",
+            "outer - other::wall * 2.0",
+            "outer - wall / 2.0",
+            "outer - wall * 2mm",
+            "outer - wall * 0.0",
+            "outer - wall * 1.5",
+            "outer - wall * 17.0",
+            "outer - wall * length",
+            "outer - wall * 2.0; inner = 3mm",
+            "outer - wall * 2.0 + 1mm",
+        ] {
+            let source = TUBE.replace("outer - wall * 2.0", expression);
+            assert!(describe(policy("tube"), &source).is_err(), "{expression}");
+        }
+        let mut p = policy("tube");
+        p.derived.as_mut().unwrap().label = "Wall thickness".into();
+        assert!(describe(p, TUBE).is_err());
+        let mut p = policy("tube");
+        p.derived.as_mut().unwrap().local = "outer".into();
+        assert!(describe(p, TUBE).is_err());
+        let mut p = policy("tube");
+        p.presets[0].values["inner"] = json!(14);
+        assert!(describe(p, TUBE).is_err());
+        for (id, source, expr) in [
+            ("guide", GUIDE, "length - pitch * 2.0"),
+            ("slot", SLOT, "angle - width * 2.0"),
+        ] {
+            let mut p = policy(id);
+            p.derived = policy("tube").derived;
+            let source = source.replacen('{', &format!("{{ inner = {expr};"), 1);
+            assert!(describe(p, &source).is_err_and(|e| e.contains("derived")));
+        }
     }
 
     #[test]

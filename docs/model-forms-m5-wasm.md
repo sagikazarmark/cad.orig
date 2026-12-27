@@ -50,6 +50,18 @@ in 0.5° steps and the text field accepts finer values. At the default
 slot dimensions, `80` leaves too little material along the long edges.
 Choose **Clockwise** for a valid −45° slot.
 
+For **Square tube**, pin the default preview and change **Wall thickness**
+from 2 to 3.125 mm. **Inside width** decreases from 16 to 13.75 mm because
+both walls grow inward. Choose **Top** and check **Overlay pinned edges**
+to see the opening shrink while the outside stays 20 mm wide. Set
+**Outside width** to 8.25 mm for the smallest allowed opening (2 mm).
+At 8 mm the preview is rejected.
+
+The read-only width below the inputs shows the calculation and updates
+with each accepted preview, including undo, variations and restored pins.
+A dash replaces the value while an edit is pending or invalid. The JSON
+file stores only the three inputs. Reopening it recalculates the width.
+
 ## Undo and redo
 
 Use **Undo** and **Redo** beside **Parameters** to move through up to 20
@@ -173,9 +185,10 @@ and regular apps do not read this format.
   Adding a model leaves the other definitions and their saved files valid.
 - The worker uses Web Crypto to calculate SHA-256 over the
   UTF-8 `JSON.stringify` representation of each generated entry (part,
-  descriptor and source). A change to that representation, including a
-  source comment or label, invalidates the file even under the same ID
-  and revision. This checks compatibility; it does not authenticate files.
+  descriptor, source and optional derived length). A change to that
+  representation, including a source comment or label, invalidates the
+  file even under the same ID and revision. This checks compatibility;
+  it does not authenticate files.
 - The reader checks the candidate mesh before replacing the editor and
   asks before discarding edits. A failed or cancelled opening preserves
   the old preview and input text. A new edit, model switch or file
@@ -271,6 +284,16 @@ presets, worker calls and saved files. Invalid input stays visible for
 correction. In the part, apply any geometry constraints for that field
 only in the relevant branch, as in [guide.mu](../examples/microcad/guide.mu).
 
+To display a calculated length, add `"derived":{"local":"inner","label":"Inside width"}`
+to the model entry. In [tube.mu](../examples/microcad/tube.mu) the first
+statement is `inner = outer - wall * 2.0;`. The builder reads the operands,
+sign and multiplier from the parsed assignment. Both operands must be
+distinct, always-visible length inputs. The supported forms are `a - b * n`
+and `a + b * n` with a whole-valued float literal from `1.0` to `16.0`.
+Only one local can be displayed. Keep it out of fields and presets.
+The editor uses the extracted data and accepted inputs for display and
+comparison. The compiler runs the original assignment for the geometry.
+
 The builder rejects duplicate JSON members, unknown bindings, invalid
 bounds, type mismatches and incomplete presets. It packages the reviewed source and
 descriptor together in `catalog.mjs`. At startup the worker compiles
@@ -335,6 +358,10 @@ is a build input, separate from the portable native template format.
   on both faces and verify the four corners, distinguishing opposite
   rotations that remove the same volume. They exercise keyboard and pointer
   edits and reopen a negative whole angle in the offline file.
+- The [tube checks](../scripts/mucad-tube.mjs) measure both square loops
+  on both ends and check volume, the 2 mm opening limit, delayed replies
+  and changes from a pin. The configuration checks reject attempts to
+  supply the calculated width before submitting a compiler job.
 - At 0.1 mm resolution, `renderMeshes()` returns 280 triangles for this
   plate, including eight with repeated vertices. `exportStl()` gives those
   faces non-finite normals. The display adapter drops only exact repeats,
@@ -357,6 +384,6 @@ is a build input, separate from the portable native template format.
 - The [offline check](../scripts/mucad-offline.test.mjs) copies just the HTML
   into a fresh directory and launches Chromium offline twice. It measures
   the plate, downloads and reopens its JSON, simulates a failed worker,
-  verifies the next edit recovers, reloads, and opens all six configurations
+  verifies the next edit recovers, reloads, and opens all seven configurations
   from the HTTP tests. See `offline/summary.json` in the same run for
   startup times, byte count, requests and geometry.
