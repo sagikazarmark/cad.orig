@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {downloadConfig} from './mucad-config.mjs';
 import {displayedMesh,restore} from './mucad-frame.mjs';
-import {pin,comparison} from './mucad-compare.mjs';
+import {pin,comparison,compareFile} from './mucad-compare.mjs';
 import {step} from './mucad-history.mjs';
 
 export async function guide(page,{length,height,diameter,paired,pitch},after){
@@ -73,6 +73,8 @@ export async function checkGuide(page,dir){
   const diff=await comparison(page);
   assert.deepEqual(diff.changes,[['Hole spacing','37.5 mm → 80 mm']]);
   assert(diff.measures.every(row=>row[2]==='0.00'));
+  await compareFile(page,`${dir}/guide.mucad-config.json`);
+  assert.deepEqual(await comparison(page),diff);
   await paired.check();
   await clearance.filter({hasText:'at both ends'}).waitFor();
   assert.equal(await spacing.inputValue(),'80');

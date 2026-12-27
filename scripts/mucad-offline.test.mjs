@@ -11,7 +11,7 @@ import {socket} from './mucad-socket.mjs';
 import {guide} from './mucad-guide.mjs';
 import {slot} from './mucad-slot.mjs';
 import {restore} from './mucad-frame.mjs';
-import {pin,paused,plateComparison} from './mucad-compare.mjs';
+import {pin,paused,plateComparison,compareFile,comparison} from './mucad-compare.mjs';
 import {availability,step} from './mucad-history.mjs';
 
 const run=process.argv[2];
@@ -23,6 +23,9 @@ const isolated=await mkdtemp(`${root}/cold-`);
 const file=`${isolated}/µcad preview.html`;
 const url=pathToFileURL(file).href+'?debug';
 const report={loads:[],plates:[],errors:[],unexpectedRequests:[]};
+const failWorker=worker=>worker.evaluate(()=>{
+  self.onmessage=()=>self.postMessage({error:'simulated worker failure'});
+});
 
 async function plate(page,width){
   const ready=await page.waitForFunction(w=>{
@@ -85,7 +88,7 @@ try {
     // Trip the real provider's termination path, then rebuild from the
     // embedded assets in a new worker. The old mesh stays visible meanwhile.
     const [old]=page.workers();
-    await old.evaluate(()=>{self.onmessage=()=>self.postMessage({error:'simulated worker failure'});});
+    await failWorker(old);
     await width.fill('99');
     await page.locator('[data-finding="microcad.preview"]').waitFor();
     await paused(page);
@@ -110,6 +113,18 @@ try {
     await plate(page,90);
     assert(report.failureObserved);
     report.workerRecovered=true;
+    // A failed comparison must leave both the old pin and the edited design
+    // available. Check the actual download while the compiler is stopped.
+    const previous=await comparison(page);
+    await failWorker(await next);
+    await compareFile(page,`${dir}/mount.mucad-config.json`,/preview failed/);
+    assert.deepEqual(await comparison(page),previous);
+    assert.equal(page.workers().length,0);
+    await mkdir(`${dir}/compared`);
+    await downloadConfig(page,`${dir}/compared`,'mount',{width:90,height:50,thickness:6,diameter:8});
+    await compareFile(page,`${dir}/mount.mucad-config.json`);
+    assert.deepEqual((await comparison(page)).changes,[['Plate width','100 mm → 90 mm']]);
+    report.comparisonRecovered=true;
     await page.reload();
     await plate(page,80);
     await availability(page,false,false);
@@ -126,10 +141,21 @@ try {
     report.reloadedSlot=await slot(page,clockwise);
     await page.getByRole('slider',{name:'Slot angle slider'}).press('ArrowRight');
     report.adjustedSlot=await slot(page,{...clockwise,angle:-44.5},report.reloadedSlot.revision);
+    await compareFile(page,`${run}/runtime/slot.mucad-config.json`);
+    const diff=await comparison(page);
+    assert.deepEqual(diff.changes,[['Slot angle','-45° → -44.5°']]);
+    assert(diff.measures.every(row=>row[2]==='0.00'));
   });
   await launch(async page=>{
+    await compareFile(page,`${dir}/mount.mucad-config.json`);
+    report.comparedFile=await comparison(page);
+    assert.deepEqual(report.comparedFile.changes,[['Plate width','100 mm → 80 mm']]);
+    assert.deepEqual(report.comparedFile.measures.at(-1),['Volume (mm³)','29698.89','-6000.00']);
+    await plate(page,80);
+    await availability(page,false,false);
     await page.setInputFiles('#open-config',`${dir}/mount.mucad-config.json`);
     await plate(page,100);
+    assert.equal(await page.locator('#pinned-file').count(),0);
     await page.setInputFiles('#open-config',`${run}/runtime/mount.mucad-config.json`);
     await plate(page,100.125);
     const saved=JSON.parse(await readFile(`${dir}/mount.mucad-config.json`,'utf8'));

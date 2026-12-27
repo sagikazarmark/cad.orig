@@ -323,13 +323,8 @@ fn Editor(
                 span{class:"text-xs","{provider}"}
                 if models[index].definition.is_some(){
                     div{class:"flex gap-2",
-                        label{class:"btn btn-sm relative overflow-hidden focus-within:outline-2 focus-within:outline-primary",
-                            "Open JSON"
-                            for key in [ticket()] {
-                                input{key:"{key}",id:"open-config",r#type:"file",accept:".json",aria_label:"Open configuration JSON",
-                                    class:"absolute inset-0 h-full w-full cursor-pointer opacity-0",disabled:pending,onchange:open.clone()}
-                            }
-                        }
+                        configuration::Picker{id:"open-config",label:"Open JSON",description:"Open configuration JSON",
+                            ticket:ticket(),disabled:pending,onchange:open}
                         button{class:"btn btn-sm",disabled:!current,onclick:download,
                             "Download JSON"}
                     }
@@ -382,7 +377,8 @@ fn Editor(
                     }
                 }
                 div{class:"min-w-0",
-                    comparison::Comparison{model:model.clone(),current:preview.as_ref().filter(|_|current).map(comparison::Reference::from)}
+                    comparison::Comparison{entry:models[index].clone(),ticket,open_feedback:feedback,
+                        current:preview.as_ref().filter(|_|current).map(comparison::Reference::from)}
                     p{class:"mt-5 border-t border-base-300 pt-4 text-xs leading-relaxed",
                         "Measurements come from the preview mesh. Exact solid export and print preparation are unavailable."}
                 }

@@ -64,6 +64,7 @@ async function check() {
   await availability(page,false,false);
   const download=page.getByRole('button',{name:'Download JSON'});
   assert.equal(await download.count(),wasm?1:0);
+  assert.equal(await page.locator('#compare-config').count(),wasm?1:0);
   if(wasm){
     assert.equal(page.workers().length,1);
     assert(page.workers()[0].url().endsWith('/mucad-worker.mjs'));
@@ -89,7 +90,10 @@ async function check() {
     await availability(page,false,false);
     assert.equal(await frame(),last);
     assert.equal(await width.inputValue(),text);
-    if(wasm)assert(await download.isDisabled());
+    if(wasm){
+      assert(await download.isDisabled());
+      assert(await page.locator('#compare-config').isDisabled());
+    }
   }
   if(wasm)report.jobs=await page.evaluate(()=>window.jobs);
   assert.deepEqual(report.jobs.map(v=>v.width),[80,100,12]);

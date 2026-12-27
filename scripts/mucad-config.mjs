@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {restore} from './mucad-frame.mjs';
-import {pin,paused} from './mucad-compare.mjs';
+import {pin,paused,clearPin,comparison,compareFile} from './mucad-compare.mjs';
 import {availability,step} from './mucad-history.mjs';
 
 const filename=id=>`${id}.mucad-config.json`;
@@ -148,9 +148,69 @@ export async function checkConfigs(page,dir,sample){
   await page.locator('.parameter-form').getByRole('button',{name:'Reset',exact:true}).click();
   await sample(80);
   assert.equal(await width.inputValue(),'80');
+  const reset=Number(await page.locator('main').getAttribute('data-revision'));
   assert.equal(await page.locator('#config-message').count(),0);
+  // Compare a real download against an edited plate, superseding a pending
+  // opening. Even an identical model ID needs the exact definition.
+  await held();
+  const compareStart=await jobs();
+  await compareFile(page,plate);
+  await release();
+  assert.equal(await page.locator('#config-message').count(),0);
+  const saved=await comparison(page);
+  assert.deepEqual(saved.changes,[['Plate width','100.125 mm → 80 mm']]);
+  assert.deepEqual(saved.measures.at(-1),['Volume (mm³)','29736.39','-6037.50']);
+  await page.screenshot({path:`${dir}/compare-file.png`});
+  await compareFile(page,plate);
+  await compareFile(page,spacer,/different model or revision/);
+  await compareFile(page,bytes({...original,definition:'0'.repeat(64)}),/different model or revision/);
+  await compareFile(page,bytes(edit('80')),/must be a number/);
+  await compareFile(page,bytes(edit(201)),/outside the allowed range/);
+  assert.equal(await jobs(),compareStart+2);
+  await compareFile(page,bytes(edit(12)),/leave material/);
+  await compareFile(page,bytes(edit(111)),/preview failed/);
+  assert.deepEqual(await comparison(page),saved);
+  assert.equal(await page.locator('#pinned-file').textContent(),filename('mount'));
+  // A delayed comparison cannot replace a newer file, a manual pin or a
+  // cleared pin. History navigation also invalidates it.
+  const holdComparison=async ()=>{
+    await page.setInputFiles('#compare-config',bytes(edit(110)));
+    await page.waitForFunction(()=>window.release);
+    await page.locator('#compare-message').filter({hasText:'Checking comparison'}).waitFor();
+  };
+  await holdComparison();
+  await compareFile(page,plate);
+  await release();
+  assert.deepEqual(await comparison(page),saved);
+  await holdComparison();
+  await rejected(page,bytes({}));
+  await release();
+  assert.deepEqual(await comparison(page),saved);
+  await holdComparison();
+  await step(page,'Undo',edited);
+  await release();
+  assert.deepEqual((await comparison(page)).changes,[['Plate width','100.125 mm → 90 mm']]);
+  await step(page,'Redo',reset);
+  assert.deepEqual(await comparison(page),saved);
+  await holdComparison();
+  await width.fill('-');
+  await page.locator('#stale-preview').waitFor();
+  await release();
+  assert.equal(await width.inputValue(),'-');
+  await restore(page);
+  assert.deepEqual(await comparison(page),saved);
+  await holdComparison();
+  await pin(page,true);
+  await release();
+  assert.equal(await page.locator('#pinned-file,#compare-message').count(),0);
+  assert.deepEqual((await comparison(page)).changes,[]);
+  await holdComparison();
+  await clearPin(page);
+  await release();
+  assert.equal(await page.locator('#pinned-file,#compare-message,table').count(),0);
+  report.compared=saved;
   report.restored=['spacer','mount'];
-  report.supersededBy=['file','edit','undo','restore'];
+  report.supersededBy=['file','edit','undo','restore','comparison'];
   return report;
 }
 
@@ -172,6 +232,8 @@ export async function changedCatalog(browser,url,dir){
       await page.context().setOffline(true);
       const plate=file(dir,'mount');
       if(changed){
+        await compareFile(page,plate,/different model or revision/);
+        assert.equal(await page.locator('#pinned-file').count(),0);
         assert.match(await rejected(page,plate),/different model or revision/);
         assert.equal(await page.locator('input[name="/width"]').inputValue(),'80');
       }else{

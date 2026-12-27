@@ -8,6 +8,27 @@ const LIMIT: usize = 8192;
 const KIND: &str = "mucad-config";
 const VERSION: u64 = 1;
 
+// Remount after each selection so choosing the same file again still fires.
+#[component]
+pub(super) fn Picker(
+    id: &'static str,
+    label: &'static str,
+    description: &'static str,
+    ticket: u64,
+    disabled: bool,
+    onchange: EventHandler<FormEvent>,
+) -> Element {
+    rsx! {
+        label { class:"btn btn-sm relative overflow-hidden focus-within:outline-2 focus-within:outline-primary",
+            class:if disabled {"btn-disabled bg-base-200! text-base-content/60!"}, title:description, "{label}"
+            for key in [ticket] {
+                input { key:"{key}",id,r#type:"file",accept:".json",aria_label:description,
+                    class:"absolute inset-0 h-full w-full cursor-pointer opacity-0",disabled,onchange }
+            }
+        }
+    }
+}
+
 fn resolve(models: &[Entry], doc: &mut Value) -> Result<usize, String> {
     if doc.as_object().is_none_or(|o| o.len() != 5)
         || doc["kind"] != KIND

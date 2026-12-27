@@ -76,10 +76,22 @@ and display two decimal places. The parameter list also shows changes
 that leave those measurements unchanged, such as rotating a slot or
 changing the stored spacing on a single-hole drill guide.
 
+To compare a saved design, download the 100 mm plate, reset to 80 mm,
+then select the downloaded file with **Compare JSON**. The filename appears
+above the table. The saved design is the reference, so X now shows −20 mm
+and volume shows −6,000 mm³. Your inputs, displayed mesh, camera and undo
+history stay in place. Use **Open JSON** to replace the design instead.
+
+The file must match the current model and its catalog fingerprint.
+The browser checks the parameters and compiles the saved design locally
+before replacing the pin. A failed check keeps the previous pin. Another
+file selection, an edit, undo, redo or a manual change to the pin supersedes
+a pending comparison.
+
 **Update pin** replaces the reference with the current preview. **Clear pin**
 removes it. Comparison pauses while an edit is pending or invalid and
-resumes after a valid edit or **Restore last valid**. The pin holds only
-measurements and parameter values in memory. Opening another configuration,
+resumes after a valid edit or **Restore last valid**. The pin keeps the
+measurements, parameter values and optional filename in memory. Opening a configuration,
 switching models or reloading clears it. Downloads contain only the current
 configuration.
 
@@ -237,6 +249,9 @@ is a build input, separate from the portable native template format.
 - The [comparison checks](../scripts/mucad-compare.mjs) verify signed
   measurement changes, parameter labels and units, and that pinning,
   updating and clearing the reference submit no new edits or worker jobs.
+  File comparisons exercise the same strict reader as opening, including
+  mismatched definitions, invalid inputs, clearance failures and malformed
+  meshes. The offline test compares a saved plate and a rotated slot.
 - The [history checks](../scripts/mucad-history.mjs) verify that navigation
   advances the edit counter while reusing the selected frame revision.
   They cover shortcuts, the 20-step limit, redo after recovery, branching
