@@ -10,6 +10,7 @@ import {standoff} from './mucad-standoff.mjs';
 import {socket} from './mucad-socket.mjs';
 import {guide} from './mucad-guide.mjs';
 import {slot} from './mucad-slot.mjs';
+import {restore} from './mucad-frame.mjs';
 
 const run=process.argv[2];
 assert(run,'Supply the M5 WASM results directory');
@@ -85,6 +86,11 @@ try {
     await page.locator('[data-finding="microcad.preview"]').waitFor();
     assert.equal(await page.locator('#volume').textContent(),'29698.89 mm³');
     assert(await page.getByRole('button',{name:'Download JSON'}).isDisabled());
+    report.restoredWithoutWorker=await restore(page);
+    assert.equal(await width.inputValue(),'100');
+    assert.equal(page.workers().length,0);
+    await plate(page,100);
+    await downloadConfig(page,dir,'mount',{width:100,height:50,thickness:6,diameter:8});
     const next=page.waitForEvent('worker');
     await width.fill('90');
     assert.notEqual(await next,old);

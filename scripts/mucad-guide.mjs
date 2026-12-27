@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {downloadConfig} from './mucad-config.mjs';
-import {displayedMesh} from './mucad-frame.mjs';
+import {displayedMesh,restore} from './mucad-frame.mjs';
 
 export async function guide(page,{length,height,diameter,paired,pitch},after){
   const {revision,points}=await displayedMesh(page,'guide',after);
@@ -66,6 +66,12 @@ export async function checkGuide(page,dir){
   await paired.uncheck();
   await sample({...single,pitch:80});
   assert.equal(samples.at(-1).volume,samples[1].volume);
+  await paired.check();
+  await clearance.filter({hasText:'at both ends'}).waitFor();
+  assert.equal(await spacing.inputValue(),'80');
+  await restore(page);
+  assert.equal(await paired.isChecked(),false);
+  assert.equal(await spacing.count(),0);
   await paired.check();
   await clearance.filter({hasText:'at both ends'}).waitFor();
   assert.equal(await spacing.inputValue(),'80');

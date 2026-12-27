@@ -50,6 +50,21 @@ in 0.5° steps and the text field accepts finer values. At the default
 slot dimensions, `80` leaves too little material along the long edges.
 Choose **Clockwise** for a valid −45° slot.
 
+## Recover from an invalid edit
+
+Set **Plate width** to 100 mm, wait for **Preview current**, then enter
+`12`. Choose **Restore last valid** in the status bar. This replaces all
+inputs with the values behind the displayed mesh, including any hidden
+parameters. Width returns to 100 mm. **Reset** would return to the
+catalog default of 80 mm.
+
+Restore is available after a blocked or rejected edit when a previous
+preview exists. It discards unfinished input and cancels any pending file
+opening. The form validates the restored values under a fresh draft ID
+and reuses the accepted scene. Downloads work again even if the worker
+has stopped. The next valid edit starts a new worker if necessary.
+Switching models or reloading clears this in-memory recovery state.
+
 ## Save and reopen parameters
 
 Set **Plate width** to `100.125` and wait for **Preview current**. Choose
@@ -186,6 +201,11 @@ is a build input, separate from the portable native template format.
 - Clearance diagnostics attach to `/width` on the plate and `/bore` on
   the spacer. Invalid edits preserve the last accepted mesh and measurements
   for that model. A delayed plate reply cannot replace a spacer preview.
+- The [restore checks](../scripts/mucad-frame.mjs) verify that the edit
+  counter advances while the frame revision, vertices, volume and worker
+  job count stay unchanged. Delayed edits and file openings cannot replace
+  a recovered draft. The offline test also restores and downloads the plate
+  after a forced worker failure, before starting another worker.
 - The [standoff checks](../scripts/mucad-standoff.mjs) count the corners
   and measure the bore on each end face, then compare the mesh volume
   with the polygon area minus the optional circle, times the height.

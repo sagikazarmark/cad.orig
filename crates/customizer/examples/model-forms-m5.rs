@@ -68,6 +68,31 @@ struct Preview {
     values: Value,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum PreviewState {
+    Preparing,
+    Updating,
+    Invalid,
+    Rejected,
+    Current,
+}
+
+impl PreviewState {
+    fn message(self) -> &'static str {
+        match self {
+            Self::Preparing => "Preparing preview…",
+            Self::Updating => "Updating preview…",
+            Self::Invalid => "Check dimensions",
+            Self::Rejected => "Preview rejected",
+            Self::Current => "Preview current",
+        }
+    }
+
+    fn can_restore(self) -> bool {
+        matches!(self, Self::Invalid | Self::Rejected)
+    }
+}
+
 fn failed() -> Diagnostic {
     Diagnostic::error(
         "",
@@ -126,21 +151,24 @@ fn Editor(
     let mut accepted = use_signal(|| opening.clone());
     let mut ticket = use_signal(|| 0u64);
     let mut feedback = use_signal(String::new);
-    let mut pending = use_signal(|| true);
     let mut dirty = use_signal(|| false);
     let mut external = use_signal(|| None::<Findings>);
-    let mut status = use_signal(|| "Preparing preview…");
+    let mut state = use_signal(|| PreviewState::Preparing);
     let model = &models[index].model;
     let descriptor = model.descriptor();
-    let seed = opening
+    let initial = opening
         .as_ref()
         .map(|p| &p.values)
-        .unwrap_or(&descriptor.defaults);
-    let initial = seed.clone();
+        .unwrap_or(&descriptor.defaults)
+        .clone();
+    // Replacing the form must not change the baseline for unsaved edits.
+    let mut form_seed = use_signal(|| (0usize, initial.clone()));
+    let (reset_id, seed) = form_seed();
     let model_id = descriptor.identity.id.clone();
     let submit = move |draft: Draft| {
         let id = draft.id;
-        if last.replace(Some(id)) == Some(id) {
+        let previous = last.replace(Some(id));
+        if previous == Some(id) {
             return;
         }
         sequence += 1;
@@ -151,37 +179,34 @@ fn Editor(
         external.set(None);
         selection.set(None);
         if draft.validity != Validity::Valid {
-            pending.set(false);
-            status.set("Check dimensions");
+            state.set(PreviewState::Invalid);
             return;
         }
-        // A file opening already passed the worker and Packet checks.
-        if revision == 1
+        // A file opening or explicit restore can reuse the checked scene.
+        // Ordinary edits, including manual retries, still go to the provider.
+        if previous.is_none()
             && accepted
                 .peek()
                 .as_ref()
                 .is_some_and(|p| p.values == draft.values)
         {
-            pending.set(false);
-            status.set("Preview current");
+            state.set(PreviewState::Current);
             return;
         }
-        pending.set(true);
-        status.set("Updating preview…");
+        state.set(PreviewState::Updating);
         let model_id = model_id.clone();
         spawn(async move {
             let reply = render(&model_id, draft.values, revision).await;
             if *last.peek() != Some(id) {
                 return;
             }
-            pending.set(false);
             match reply {
                 Ok(preview) => {
                     accepted.set(Some(preview));
-                    status.set("Preview current");
+                    state.set(PreviewState::Current);
                 }
                 Err(issue) => {
-                    status.set("Preview rejected");
+                    state.set(PreviewState::Rejected);
                     external.set(Some(Findings {
                         id,
                         issues: vec![issue],
@@ -189,6 +214,21 @@ fn Editor(
                 }
             }
         });
+    };
+    let restore = move |_| {
+        if !state.peek().can_restore() {
+            return;
+        }
+        let Some(values) = accepted.peek().as_ref().map(|p| p.values.clone()) else {
+            return;
+        };
+        // Supersede file reads and delayed replies before remounting. Wait
+        // for the new form to validate its seed before enabling downloads.
+        ticket += 1;
+        last.set(None);
+        state.set(PreviewState::Preparing);
+        external.set(None);
+        form_seed.set((reset_id + 1, values));
     };
     let catalog = models.clone();
     let open = move |e: FormEvent| {
@@ -223,9 +263,8 @@ fn Editor(
     let entry = models[index].clone();
     let download = move |_| {
         let saved = accepted.peek();
-        if let Some(p) = saved
-            .as_ref()
-            .filter(|p| p.mesh.0.bodies()[0].mesh.revision == *sequence.peek())
+        if *state.peek() == PreviewState::Current
+            && let Some(p) = saved.as_ref()
             && let Err(message) = configuration::download(&entry, &p.values)
         {
             feedback.set(message);
@@ -237,12 +276,14 @@ fn Editor(
     };
     let preview = accepted();
     let mesh = preview.as_ref().map(|p| p.mesh.clone());
-    let current = mesh
-        .as_ref()
-        .is_some_and(|g| g.0.bodies()[0].mesh.revision == sequence());
+    let status = state().message();
+    let current = state() == PreviewState::Current;
+    let pending = matches!(state(), PreviewState::Preparing | PreviewState::Updating);
+    // Restoring is a new edit, but the frame and camera stay in place.
+    let revision = mesh.as_ref().map_or(0, |g| g.0.bodies()[0].mesh.revision);
     rsx! {
         main{class:"studio bg-base-100 text-base-content text-sm","data-theme":"light",
-            "data-current":"{current}","data-revision":"{sequence}",
+            "data-current":"{current}","data-revision":"{revision}","data-edit":"{sequence}",
             "data-positions":if debug {mesh.as_ref().map(|g|serde_json::json!(g.0.bodies()[0].mesh.positions).to_string())},
             header{class:"col-span-full flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-4 py-2",
                 if models.len()>1{
@@ -266,7 +307,7 @@ fn Editor(
                             "Open JSON"
                             for key in [ticket()] {
                                 input{key:"{key}",id:"open-config",r#type:"file",accept:".json",aria_label:"Open configuration JSON",
-                                    class:"absolute inset-0 h-full w-full cursor-pointer opacity-0",disabled:pending(),onchange:open.clone()}
+                                    class:"absolute inset-0 h-full w-full cursor-pointer opacity-0",disabled:pending,onchange:open.clone()}
                             }
                         }
                         button{class:"btn btn-sm",disabled:!current,onclick:download,
@@ -280,10 +321,10 @@ fn Editor(
                 }
                 h2{class:"panel-title",{icon(Icon::Sliders)}"Parameters"}
                 p{class:"mt-1 mb-4 text-sm text-base-content/80","{descriptor.description}"}
-                DescriptorForm{model:model.clone(),value:seed.clone(),external:external(),
+                DescriptorForm{model:model.clone(),value:seed,reset_id,external:external(),
                     onchange:move |_|{},onstate:submit}
             }
-            if mesh.is_none() && (external.read().is_some() || status()=="Check dimensions"){
+            if mesh.is_none() && state().can_restore(){
                 article{class:"grid place-content-center p-4 text-white","Check the dimensions to see a preview."}
             }else{
                 views::Stage {view,reserved_views:if (view.multi)(){3}else{1},engine,
@@ -311,9 +352,16 @@ fn Editor(
                 p{class:"mt-5 border-t border-base-300 pt-4 text-xs leading-relaxed",
                     "Measurements come from the preview mesh. Exact solid export and print preparation are unavailable."}
             }
-            footer{class:"col-span-full flex items-center gap-3 border-t border-base-300 bg-base-100 px-4",
+            footer{class:"col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-base-300 bg-base-100 px-4",
                 output{role:"status","{status}"}
-                if !current && mesh.is_some(){span{id:"stale-preview","Showing the last valid preview."}}
+                if !current && mesh.is_some(){
+                    span{id:"stale-preview",class:"max-sm:sr-only","Showing the last valid preview."}
+                    if state().can_restore(){
+                        button{class:"btn btn-sm",onclick:restore,
+                            title:"Restore all parameters from the displayed preview",
+                            {icon(Icon::History)} "Restore last valid"}
+                    }
+                }
             }
         }
     }

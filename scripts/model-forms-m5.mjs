@@ -8,7 +8,7 @@ import {checkStandoff} from './mucad-standoff.mjs';
 import {checkSocket} from './mucad-socket.mjs';
 import {checkGuide} from './mucad-guide.mjs';
 import {checkSlot} from './mucad-slot.mjs';
-import {displayedMesh} from './mucad-frame.mjs';
+import {displayedMesh,restore} from './mucad-frame.mjs';
 
 const interactive=process.env.HEADED==='1';
 const wasm=process.env.MUCAD_WASM==='1';
@@ -87,6 +87,15 @@ async function check() {
   if(wasm)report.jobs=await page.evaluate(()=>window.jobs);
   assert.deepEqual(report.jobs.map(v=>v.width),[80,100,12]);
   await page.screenshot({path:`${dir}/clearance.png`});
+  report.restores=[await restore(page)];
+  assert.equal(await width.inputValue(),'100');
+  if(wasm)assert(await download.isEnabled());
+  await width.fill('-');
+  await page.locator('input[name="/height"]').fill('65');
+  report.restores.push(await restore(page));
+  assert.equal(await width.inputValue(),'100');
+  assert.equal(await page.locator('input[name="/height"]').inputValue(),'50');
+  if(!wasm)assert.deepEqual(report.jobs.map(v=>v.width),[80,100,12]);
   await preset.selectOption({label:'Compact'});
   await sample(60,40,4,6);
   await preset.selectOption({label:'Wide'});
@@ -107,6 +116,7 @@ async function check() {
   for(const [held,next] of [[110,90],[14,100.125]]){
     await width.fill(String(held));
     await page.waitForFunction(()=>window.release);
+    assert.equal(await page.getByRole('button',{name:'Restore last valid'}).count(),0);
     if(wasm)assert(await download.isDisabled());
     await width.fill(String(next));
     await sample(next);
@@ -122,6 +132,19 @@ async function check() {
   await width.fill('111');
   await page.locator('[data-finding="microcad.preview"]').waitFor();
   await page.locator('#stale-preview').waitFor();
+  assert.equal(await frame(),report.previews.at(-1).revision);
+  report.restores.push(await restore(page));
+  assert.equal(await width.inputValue(),'100.125');
+  // An older successful reply must not replace the recovered form.
+  await width.fill('110');
+  await page.waitForFunction(()=>window.release);
+  await width.fill('-');
+  report.restores.push(await restore(page));
+  await page.evaluate(async ()=>{
+    window.release();delete window.release;
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
+  });
+  assert.equal(await width.inputValue(),'100.125');
   assert.equal(await frame(),report.previews.at(-1).revision);
   await width.fill('100');
   await sample(100);

@@ -28,7 +28,9 @@ The first run installs the pinned CLI with its published lockfile under
 
 The second command opens a private Chromium window. Change **Plate width**
 from 80 to 100 mm, then try `-`, `0` and `12`. The last valid preview stays
-visible. Try **Compact**, **Wide** and **Reset**. Closing the window ends
+visible. **Restore last valid** returns all inputs to the displayed
+preview without running the native compiler again. Try **Compact**,
+**Wide** and **Reset**. Closing the window ends
 the session. Serving `dist` alone has no native bridge.
 
 The recipe writes the generated descriptor, screenshots and measurements

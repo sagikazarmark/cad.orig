@@ -1,6 +1,7 @@
 // Configuration acceptance for the private µcad browser example.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {restore} from './mucad-frame.mjs';
 
 const filename=id=>`${id}.mucad-config.json`;
 const file=(dir,id)=>`${dir}/${filename(id)}`;
@@ -120,12 +121,23 @@ export async function checkConfigs(page,dir,sample){
   await sample(90);
   await release();
   assert.equal(await width.inputValue(),'90');
+  // Restoring while a candidate file is in flight also supersedes it.
+  // The recovered width still differs from the opening configuration.
+  await width.fill('-');
+  await page.locator('#stale-preview').waitFor();
+  await held();
+  report.recovered=await restore(page);
+  await release();
+  assert.equal(await width.inputValue(),'90');
+  await decide(false);
+  await page.locator('#config-message').waitFor({state:'detached'});
+  assert.equal(await width.inputValue(),'90');
   await page.locator('.parameter-form').getByRole('button',{name:'Reset',exact:true}).click();
   await sample(80);
   assert.equal(await width.inputValue(),'80');
   assert.equal(await page.locator('#config-message').count(),0);
   report.restored=['spacer','mount'];
-  report.supersededBy=['file','edit'];
+  report.supersededBy=['file','edit','restore'];
   return report;
 }
 
