@@ -63,10 +63,18 @@ on the recess, so it narrows from 40 to 36 mm. Choose **Top** and check
 **Overlay pinned edges** to see both changes. Now increase **Ledge width**
 to 5.125 mm. Only the opening narrows again, to 33.75 mm.
 
-The read-only widths below the inputs show each calculation and update
+For **Open tray**, pin the default preview and change **Wall thickness**
+from 3 to 5 mm. The floor shrinks from 74 × 44 mm to 70 × 40 mm.
+**Floor area** drops from 3,256 to 2,800 mm² while the outside dimensions
+stay the same. Choose **Compact** for a 24 × 25 mm floor, exactly the
+600 mm² minimum. Reducing **Outside depth** to 30 mm takes it below
+the limit.
+
+The read-only dimensions below the inputs show each calculation and update
 with every accepted preview, including undo, variations and restored pins.
-Dashes replace the values while an edit is pending or invalid. Both
-models save only their three inputs. Reopening a file recalculates the widths.
+Dashes replace the values while an edit is pending or invalid. The tube,
+frame and tray save only their three inputs. Reopening a file recalculates
+the dimensions.
 
 ## Undo and redo
 
@@ -191,7 +199,7 @@ and regular apps do not read this format.
   Adding a model leaves the other definitions and their saved files valid.
 - The worker uses Web Crypto to calculate SHA-256 over the
   UTF-8 `JSON.stringify` representation of each generated entry (part,
-  descriptor, source and optional derived lengths). A change to that
+  descriptor, source and optional derived dimensions). A change to that
   representation, including a source comment or label, invalidates the
   file even under the same ID and revision. This checks compatibility;
   it does not authenticate files.
@@ -295,9 +303,10 @@ to the model entry. In [tube.mu](../examples/microcad/tube.mu) the first
 statement is `inner = outer - wall * 2.0;`. The builder reads the operands,
 sign and multiplier from the parsed assignment. The supported forms are
 `a - b * n` and `a + b * n` with a whole-valued float literal from `1.0`
-to `16.0`. Keep calculated lengths out of fields and presets.
+to `16.0`. The two operands must differ. Lengths default to `"unit":"mm"`.
+Keep calculated dimensions out of fields and presets.
 
-For several lengths, list up to eight assignments in source order at the
+For several dimensions, list up to eight assignments in source order at the
 start of the part. For example, [frame.mu](../examples/microcad/frame.mu)
 uses `recess` to calculate `opening`. Its catalog entry includes:
 
@@ -308,8 +317,15 @@ uses `recess` to calculate `opening`. Its catalog entry includes:
 ]
 ```
 
+To display an area, use `"unit":"mm²"` and multiply two lengths directly.
+For example, [tray.mu](../examples/microcad/tray.mu) calculates
+`floor_area = inside_width * inside_depth;`. Its third entry is
+`{"local":"floor_area","label":"Floor area","unit":"mm²"}`. Both operands
+can refer to the same length for a square. Areas are display-only and
+cannot feed another calculation.
+
 Each operand must be an always-visible length input or an earlier listed
-length. The two operands must differ. The builder rejects duplicate names,
+length. The builder rejects mismatched units, duplicate names,
 duplicate labels, forward references and cycles. The editor uses the
 accepted inputs for display and comparison, rounding only the final text
 to six decimal places. The compiler runs the original assignments for the
@@ -388,6 +404,11 @@ is a build input, separate from the portable native template format.
   Z = 0, 3 and 8 mm, check volume and the 4 mm opening limit, and verify
   that rounded display values never feed later calculations. The offline
   check restores both widths from a variation with the compiler stopped.
+- The [tray checks](../scripts/mucad-tray.mjs) measure the inside floor
+  from the mesh vertices and check its area, the remaining material
+  volume, the 600 mm² limit and comparisons in square millimetres. They
+  also check that the area uses unrounded lengths. The offline check
+  restores a pinned tray and downloads its inputs with the worker stopped.
 - At 0.1 mm resolution, `renderMeshes()` returns 280 triangles for this
   plate, including eight with repeated vertices. `exportStl()` gives those
   faces non-finite normals. The display adapter drops only exact repeats,
@@ -410,6 +431,6 @@ is a build input, separate from the portable native template format.
 - The [offline check](../scripts/mucad-offline.test.mjs) copies just the HTML
   into a fresh directory and launches Chromium offline twice. It measures
   the plate, downloads and reopens its JSON, simulates a failed worker,
-  verifies the next edit recovers, reloads, and opens all eight configurations
+  verifies the next edit recovers, reloads, and opens all nine configurations
   from the HTTP tests. See `offline/summary.json` in the same run for
   startup times, byte count, requests and geometry.

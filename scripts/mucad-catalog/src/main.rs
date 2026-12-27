@@ -40,32 +40,56 @@ enum Outputs<T> {
 struct Output {
     local: String,
     label: String,
+    unit: Unit,
+}
+
+enum Unit {
+    Millimetres,
+    SquareMillimetres,
 }
 
 impl TryFrom<BTreeMap<String, String>> for Output {
     type Error = &'static str;
 
     fn try_from(mut fields: BTreeMap<String, String>) -> Result<Self, Self::Error> {
+        let unit = match fields.remove("unit").as_deref() {
+            None | Some("mm") => Unit::Millimetres,
+            Some("mm²") => Unit::SquareMillimetres,
+            _ => return Err("Expected mm or mm²"),
+        };
         if fields.len() != 2 {
-            return Err("Expected local and label for a derived length");
+            return Err("Expected local and label for a derived value");
         }
         Ok(Self {
+            unit,
             local: fields.remove("local").ok_or("Missing local")?,
             label: fields.remove("label").ok_or("Missing label")?,
         })
     }
 }
 
-// Project reviewed local lengths into display data. Only µcad executes
+// Project reviewed local dimensions into display data. Only µcad executes
 // the part; the editor never receives an expression or a writable binding.
 #[derive(Serialize)]
 struct Derived {
     #[serde(skip_serializing_if = "Option::is_none")]
     local: Option<String>,
     label: String,
-    base: String,
-    offset: String,
-    factor: i32,
+    #[serde(flatten)]
+    formula: Formula,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+enum Formula {
+    Length {
+        base: String,
+        offset: String,
+        factor: i32,
+    },
+    Area {
+        area: [String; 2],
+    },
 }
 
 fn derived(
@@ -88,7 +112,7 @@ fn derived(
     let mut labels: BTreeSet<_> = fields.iter().map(|f| f.label.trim().to_owned()).collect();
     let statements = &part.body.statements.statements;
     let mut rules = Vec::new();
-    for (index, Output { local, label }) in outputs.into_iter().enumerate() {
+    for (index, Output { local, label, unit }) in outputs.into_iter().enumerate() {
         let (Statement::LocalAssignment(binding), _) = statements.get(index)? else {
             return None;
         };
@@ -109,19 +133,16 @@ fn derived(
         {
             return None;
         }
-        // Make a local available only after resolving both operands. Forward
-        // references, self references and cycles cannot enter the projection.
-        let (base, offset, factor) = formula(&binding.expr)?;
-        if !lengths.contains(&base) || !lengths.contains(&offset) || !lengths.insert(local.clone())
-        {
-            return None;
+        // Only earlier lengths can feed another assignment. An area never
+        // enters this set, even when the next expression uses its name.
+        let formula = formula(&binding.expr, unit, &lengths)?;
+        if matches!(formula, Formula::Length { .. }) {
+            lengths.insert(local.clone());
         }
         rules.push(Derived {
             local: (!single).then_some(local),
             label,
-            base,
-            offset,
-            factor,
+            formula,
         });
     }
     Some(if single {
@@ -131,10 +152,30 @@ fn derived(
     })
 }
 
-fn formula(expr: &Expression) -> Option<(String, String, i32)> {
+fn formula(expr: &Expression, unit: Unit, lengths: &BTreeSet<String>) -> Option<Formula> {
+    let length = |expr: &Expression| {
+        let Expression::SymbolPath(path) = expr else {
+            return None;
+        };
+        let [id] = path.parts.as_slice() else {
+            return None;
+        };
+        if path.prefix.is_some() {
+            return None;
+        }
+        lengths.get(id.name.as_str()).cloned()
+    };
     let Expression::BinaryOperation(sum) = expr else {
         return None;
     };
+    if matches!(unit, Unit::SquareMillimetres) {
+        if sum.op.value != BinaryOperator::Multiply {
+            return None;
+        }
+        return Some(Formula::Area {
+            area: [length(&sum.lhs)?, length(&sum.rhs)?],
+        });
+    }
     let sign = match sum.op.value {
         BinaryOperator::Add => 1,
         BinaryOperator::Subtract => -1,
@@ -154,18 +195,13 @@ fn formula(expr: &Expression) -> Option<(String, String, i32)> {
     {
         return None;
     }
-    let length = |expr: &Expression| {
-        let Expression::SymbolPath(path) = expr else {
-            return None;
-        };
-        let [id] = path.parts.as_slice() else {
-            return None;
-        };
-        path.prefix.is_none().then(|| id.name.to_string())
-    };
     let base = length(&sum.lhs)?;
     let offset = length(&product.lhs)?;
-    (base != offset).then_some((base, offset, sign * n as i32))
+    (base != offset).then_some(Formula::Length {
+        base,
+        offset,
+        factor: sign * n as i32,
+    })
 }
 
 #[derive(Deserialize)]
@@ -484,7 +520,9 @@ fn describe(policy: Policy, source: &str) -> Result<Entry, String> {
     Ok(Entry {
         derived: policy
             .derived
-            .map(|output| derived(output, part, &policy.fields).ok_or("Unsupported derived length"))
+            .map(|output| {
+                derived(output, part, &policy.fields).ok_or("Unsupported derived dimension")
+            })
             .transpose()?,
         source: source.to_owned(),
         part: part.id.name.to_string(),
@@ -567,6 +605,7 @@ mod tests {
     const SLOT: &str = include_str!("../../../examples/microcad/slot.mu");
     const TUBE: &str = include_str!("../../../examples/microcad/tube.mu");
     const FRAME: &str = include_str!("../../../examples/microcad/frame.mu");
+    const TRAY: &str = include_str!("../../../examples/microcad/tray.mu");
 
     fn policy(id: &str) -> Policy {
         policies(CATALOG.as_bytes())
@@ -641,6 +680,69 @@ mod tests {
     }
 
     #[test]
+    fn areas_multiply_two_lengths_and_stay_out_of_inputs() {
+        let entry = describe(policy("tray"), TRAY).unwrap();
+        assert_eq!(entry.descriptor.field_order, ["width", "depth", "wall"]);
+        assert_eq!(
+            json!(entry.derived)[2],
+            json!({"local":"floor_area","label":"Floor area","area":["inside_width","inside_depth"]})
+        );
+        for (expr, operands) in [
+            ("width * depth", ["width", "depth"]),
+            (
+                "inside_width * inside_width",
+                ["inside_width", "inside_width"],
+            ),
+        ] {
+            let source = TRAY.replace("inside_width * inside_depth", expr);
+            let entry = describe(policy("tray"), &source).unwrap();
+            assert_eq!(json!(entry.derived)[2]["area"], json!(operands));
+        }
+    }
+
+    #[test]
+    fn reject_ambiguous_units_and_area_dependencies() {
+        for unit in ["mm2", "cm²", "°", ""] {
+            let invalid = json!({"local":"floor_area","label":"Floor area","unit":unit});
+            assert!(serde_json::from_value::<Output>(invalid).is_err());
+        }
+        for expr in [
+            "inside_width + inside_depth",
+            "inside_width / inside_depth",
+            "inside_width * 2.0",
+            "inside_width * 2mm",
+            "inside_width * unknown",
+            "inside_width * floor_area",
+            "inside_width * inside_depth * wall",
+        ] {
+            let source = TRAY.replace("inside_width * inside_depth", expr);
+            assert!(describe(policy("tray"), &source).is_err(), "{expr}");
+        }
+        let mut p = policy("tray");
+        let Some(Outputs::Many(outputs)) = &mut p.derived else {
+            panic!()
+        };
+        outputs[2].unit = Unit::Millimetres;
+        assert!(describe(p, TRAY).is_err());
+        for (unit, expr) in [
+            (Unit::Millimetres, "floor_area - wall * 2.0"),
+            (Unit::SquareMillimetres, "floor_area * wall"),
+        ] {
+            let mut p = policy("tray");
+            let Some(Outputs::Many(outputs)) = &mut p.derived else {
+                panic!()
+            };
+            outputs.push(Output {
+                local: "extra".into(),
+                label: "Extra".into(),
+                unit,
+            });
+            let source = TRAY.replace("std::assert", &format!("extra = {expr}; std::assert"));
+            assert!(describe(p, &source).is_err_and(|e| e.contains("derived")));
+        }
+    }
+
+    #[test]
     fn each_derived_length_requires_named_keys() {
         for bad in [
             json!(["inner", "Inside width"]),
@@ -664,6 +766,7 @@ mod tests {
                 assignments.push_str(&format!("{local} = {base} + rim * 1.0; "));
                 base = local.clone();
                 outputs.push(Output {
+                    unit: Unit::Millimetres,
                     local,
                     label: format!("Size {i}"),
                 });
@@ -695,12 +798,14 @@ mod tests {
         }
         let mut p = policy("tube");
         p.derived = Some(Outputs::One(Output {
+            unit: Unit::Millimetres,
             local: "inner".into(),
             label: "Wall thickness".into(),
         }));
         assert!(describe(p, TUBE).is_err());
         let mut p = policy("tube");
         p.derived = Some(Outputs::One(Output {
+            unit: Unit::Millimetres,
             local: "outer".into(),
             label: "Inside width".into(),
         }));

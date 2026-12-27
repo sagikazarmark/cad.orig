@@ -10,6 +10,7 @@ import {checkGuide} from './mucad-guide.mjs';
 import {checkSlot} from './mucad-slot.mjs';
 import {checkTube} from './mucad-tube.mjs';
 import {checkFrame} from './mucad-recess.mjs';
+import {checkTray} from './mucad-tray.mjs';
 import {displayedMesh,restore} from './mucad-frame.mjs';
 import {pin,restorePin,clearPin,paused,comparison,plateComparison} from './mucad-compare.mjs';
 import {availability,step,plateHistory,historyLimit} from './mucad-history.mjs';
@@ -152,9 +153,9 @@ async function check() {
     const call=window.microcadPreview;
     window.microcadPreview=async (values,id)=>{
       const result=await call(values,id);
-      if([110,14].includes(values.width) || (id==='tube' && values.wall===4.5))
+      if((id==='mount' && [110,14].includes(values.width)) || (id==='tube' && values.wall===4.5))
         await new Promise(resolve=>{window.release=resolve;});
-      if(values.width===111)return {bytes:[0],volume:1};
+      if(id==='mount' && values.width===111)return {bytes:[0],volume:1};
       return result;
     };
   });
@@ -255,9 +256,10 @@ async function check() {
     report.slots=await checkSlot(page,dir);
     report.tubes=await checkTube(page,dir);
     report.frames=await checkFrame(page,dir);
+    report.trays=await checkTray(page,dir);
     await models.selectOption({label:'Mounting plate'});
     await page.locator('[data-model="mount"]').waitFor();
-    assert.equal(await page.locator('#derived-lengths').count(),0);
+    assert.equal(await page.locator('#derived-dimensions').count(),0);
     await sample(80,50,6,8,0);
     assert.equal(await width.inputValue(),'80');
     assert.equal(await bore.count(),0);

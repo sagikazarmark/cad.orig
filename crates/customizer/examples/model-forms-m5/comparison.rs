@@ -131,11 +131,12 @@ fn differences(entry: &Entry, base: &Preview, current: &Preview) -> Element {
             (before != after).then(|| (field["title"].as_str().unwrap_or(key), before, after))
         })
         .collect::<Vec<_>>();
-    for (d, (before, after)) in entry
-        .derived
-        .iter()
-        .zip(entry.lengths(base).into_iter().zip(entry.lengths(current)))
-    {
+    for (d, (before, after)) in entry.derived.iter().zip(
+        entry
+            .dimensions(base)
+            .into_iter()
+            .zip(entry.dimensions(current)),
+    ) {
         if before != after {
             changes.push((d.label.as_str(), before, after));
         }

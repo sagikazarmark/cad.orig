@@ -21,7 +21,7 @@ export async function frame(page,{outer,rim,ledge},after){
   assert(Math.abs(volume-(8*outer**2-5*recess**2-3*opening**2))<0.01);
   for(const [label,value] of [['Recess width',recess],['Opening width',opening]])
     assert.equal(await page.getByRole('status',{name:label}).textContent(),`${value} mm`);
-  assert.deepEqual(await page.locator('#derived-lengths p').allTextContents(),
+  assert.deepEqual(await page.locator('#derived-dimensions p').allTextContents(),
     ['Outside width − 2 × Rim width','Recess width − 2 × Ledge width']);
   assert.equal(await page.locator('#stale-preview,[data-finding]').count(),0);
   return {revision,outer,rim,ledge,recess,opening,volume};
@@ -36,7 +36,7 @@ export async function checkFrame(page,dir){
   const outside=page.locator('input[name="/outer"]');
   const rim=page.locator('input[name="/rim"]');
   const ledge=page.locator('input[name="/ledge"]');
-  const outputs=page.locator('#derived-lengths output');
+  const outputs=page.locator('#derived-dimensions output');
   await page.getByRole('combobox',{name:'Model',exact:true}).selectOption({label:'Recessed frame'});
   await sample(defaults);
   await pin(page);

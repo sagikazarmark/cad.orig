@@ -25,7 +25,7 @@ mod variations;
 struct Entry {
     model: FormModel,
     definition: Option<String>,
-    derived: Vec<derived::Length>,
+    derived: Vec<derived::Dimension>,
 }
 
 fn main() {
@@ -40,7 +40,8 @@ fn app() -> Element {
             document::eval(
                 "return window.microcadCatalog?.map(({descriptor,definition,derived:d})=>
                 [descriptor,definition,(Array.isArray(d) ? d : d ? [d] : [])
-                    .map(v=>[v.local ?? null,v.label,v.base,v.offset,v.factor])])
+                    .map(v=>[v.local ?? null,v.label,
+                        'base' in v ? [v.base,v.offset,v.factor] : null,v.area ?? null])])
                 ?? [[window.microcadDescriptor,null,[]]];",
             )
             .join()
@@ -334,10 +335,10 @@ fn Editor(
     let mesh = preview.as_ref().map(|p| p.mesh.clone());
     let status = state().message();
     let current = state() == PreviewState::Current;
-    let lengths = preview
+    let dimensions = preview
         .as_ref()
         .filter(|_| current)
-        .map(|p| models[index].lengths(p));
+        .map(|p| models[index].dimensions(p));
     let pending = matches!(state(), PreviewState::Preparing | PreviewState::Updating);
     // History navigation advances the edit counter and reuses a frame revision.
     let revision = mesh.as_ref().map_or(0, |g| g.0.bodies()[0].mesh.revision);
@@ -402,14 +403,14 @@ fn Editor(
                 DescriptorForm{model:model.clone(),value:seed,reset_id,external:external(),
                     onchange:move |_|{},onstate:submit}
                 if !models[index].derived.is_empty() {
-                    div { id:"derived-lengths", class:"mt-4 grid gap-3 border-t border-base-300 pt-3 wrap-anywhere",
+                    div { id:"derived-dimensions", class:"mt-4 grid gap-3 border-t border-base-300 pt-3 wrap-anywhere",
                         for (i,d) in models[index].derived.iter().enumerate() {
                             div {
                                 div { class:"flex flex-wrap items-baseline justify-between gap-x-2",
                                     span { id:"derived-label-{i}", "{d.label}" }
                                     output { class:"font-semibold tabular-nums",
                                         aria_labelledby:"derived-label-{i}", aria_describedby:"derived-formula-{i}",
-                                        if let Some(values)=&lengths { "{values[i]}" } else { "—" }
+                                        if let Some(values)=&dimensions { "{values[i]}" } else { "—" }
                                     }
                                 }
                                 p { id:"derived-formula-{i}", class:"mt-1 text-xs text-base-content/80", "{d.formula}" }

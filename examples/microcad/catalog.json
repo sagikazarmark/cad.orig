@@ -120,5 +120,24 @@
       {"name":"Narrow rim", "values":{"outer":60,"rim":3,"ledge":4}},
       {"name":"Wide ledge", "values":{"outer":80,"rim":8,"ledge":10}}
     ]
+  },
+  {
+    "id": "tray",
+    "revision": "1",
+    "name": "Open tray",
+    "fields": [
+      {"parameter":"width", "label":"Outside width", "minimum":20, "maximum":160, "step":1},
+      {"parameter":"depth", "label":"Outside depth", "minimum":20, "maximum":120, "step":1},
+      {"parameter":"wall", "label":"Wall thickness", "minimum":1, "maximum":8, "step":0.5}
+    ],
+    "derived": [
+      {"local":"inside_width", "label":"Inside width"},
+      {"local":"inside_depth", "label":"Inside depth"},
+      {"local":"floor_area", "label":"Floor area", "unit":"mm²"}
+    ],
+    "presets": [
+      {"name":"Compact", "values":{"width":30,"depth":31,"wall":3}},
+      {"name":"Long tray", "values":{"width":120,"depth":40,"wall":2.5}}
+    ]
   }
 ]}

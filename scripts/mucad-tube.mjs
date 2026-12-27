@@ -19,7 +19,7 @@ export async function tube(page,{outer,wall,length},after){
   const volume=parseFloat(await page.locator('#volume').textContent());
   assert(Math.abs(volume-(outer**2-inner**2)*length)<0.01);
   assert.equal(await page.getByRole('status',{name:'Inside width'}).textContent(),`${inner} mm`);
-  assert.equal(await page.locator('#derived-lengths p').textContent(),'Outside width − 2 × Wall thickness');
+  assert.equal(await page.locator('#derived-dimensions p').textContent(),'Outside width − 2 × Wall thickness');
   assert.equal(await page.locator('#stale-preview,[data-finding]').count(),0);
   return {revision,outer,wall,length,inner,volume};
 }

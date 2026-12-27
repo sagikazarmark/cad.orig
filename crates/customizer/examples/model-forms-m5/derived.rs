@@ -1,8 +1,13 @@
-//! Read-only lengths projected from reviewed µcad assignments.
+//! Read-only dimensions projected from reviewed µcad assignments.
 use super::{Entry, ModelDescriptor, Preview};
 use std::collections::BTreeMap;
 
-pub(super) type Output = (Option<String>, String, String, String, i32);
+pub(super) type Output = (
+    Option<String>,
+    String,
+    Option<(String, String, i32)>,
+    Option<[String; 2]>,
+);
 
 #[derive(Clone, PartialEq)]
 enum Operand {
@@ -11,23 +16,29 @@ enum Operand {
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct Length {
+enum Operation {
+    Length(i32),
+    Area,
+}
+
+#[derive(Clone, PartialEq)]
+pub(super) struct Dimension {
     pub label: String,
     pub formula: String,
-    base: Operand,
-    offset: Operand,
-    factor: i32,
+    left: Operand,
+    right: Operand,
+    operation: Operation,
 }
 
 pub(super) fn resolve(
     outputs: Vec<Output>,
     descriptor: &ModelDescriptor,
-) -> Result<Vec<Length>, String> {
+) -> Result<Vec<Dimension>, String> {
     if outputs.is_empty() {
         return Ok(Vec::new());
     }
     if outputs.len() > 8 {
-        return Err("Too many derived lengths.".into());
+        return Err("Too many derived dimensions.".into());
     }
     let fields = &descriptor.schema["properties"];
     let mut available = BTreeMap::new();
@@ -41,56 +52,80 @@ pub(super) fn resolve(
             available.insert(key.clone(), (Operand::Input(key.clone()), title.to_owned()));
         }
     }
-    let mut lengths = Vec::new();
-    for (local, label, base, offset, factor) in outputs {
-        if base == offset || !(1..=16).contains(&factor.unsigned_abs()) {
-            return Err("Check the derived length.".into());
-        }
+    let mut dimensions = Vec::new();
+    for (local, label, length, area) in outputs {
+        let (a, b, operation) = match (length, area) {
+            (Some((base, offset, factor)), None)
+                if base != offset && (1..=16).contains(&factor.unsigned_abs()) =>
+            {
+                (base, offset, Operation::Length(factor))
+            }
+            (None, Some([width, depth])) => (width, depth, Operation::Area),
+            _ => return Err("Check the derived dimension.".into()),
+        };
         let read = |key: &str| {
             available
                 .get(key)
                 .cloned()
                 .ok_or("Expected an input or earlier length.")
         };
-        let (base, a) = read(&base)?;
-        let (offset, b) = read(&offset)?;
-        let sign = if factor < 0 { '−' } else { '+' };
-        let formula = format!("{a} {sign} {} × {b}", factor.abs());
-        if let Some(key) = local
+        let (left, a) = read(&a)?;
+        let (right, b) = read(&b)?;
+        let formula = match operation {
+            Operation::Length(factor) => {
+                let sign = if factor < 0 { '−' } else { '+' };
+                format!("{a} {sign} {} × {b}", factor.abs())
+            }
+            Operation::Area => format!("{a} × {b}"),
+        };
+        if matches!(operation, Operation::Length(_))
+            && let Some(key) = local
             && available
-                .insert(key, (Operand::Earlier(lengths.len()), label.clone()))
+                .insert(key, (Operand::Earlier(dimensions.len()), label.clone()))
                 .is_some()
         {
             return Err("Duplicate derived length.".into());
         }
-        lengths.push(Length {
+        dimensions.push(Dimension {
             label,
             formula,
-            base,
-            offset,
-            factor,
+            left,
+            right,
+            operation,
         });
     }
-    Ok(lengths)
+    Ok(dimensions)
 }
 
 impl Entry {
     // Accumulate at full input precision. Round only the displayed strings,
     // never an intermediate length used by another row.
-    pub(super) fn lengths(&self, preview: &Preview) -> Vec<String> {
+    pub(super) fn dimensions(&self, preview: &Preview) -> Vec<String> {
         let mut values = Vec::with_capacity(self.derived.len());
         for rule in &self.derived {
             let mm = |operand: &Operand| match operand {
                 Operand::Input(key) => preview.values[key].as_f64().expect("checked length"),
                 Operand::Earlier(i) => values[*i],
             };
-            values.push(mm(&rule.base) + f64::from(rule.factor) * mm(&rule.offset));
+            let (a, b) = (mm(&rule.left), mm(&rule.right));
+            values.push(match rule.operation {
+                Operation::Length(factor) => a + f64::from(factor) * b,
+                Operation::Area => a * b,
+            });
         }
         values
             .into_iter()
-            .map(|n| {
+            .zip(&self.derived)
+            .map(|(n, rule)| {
+                let unit = match rule.operation {
+                    Operation::Length(_) => "mm",
+                    Operation::Area => "mm²",
+                };
                 let text = format!("{n:.6}");
-                format!("{} mm", text.trim_end_matches('0').trim_end_matches('.'))
+                format!(
+                    "{} {unit}",
+                    text.trim_end_matches('0').trim_end_matches('.')
+                )
             })
             .collect()
     }

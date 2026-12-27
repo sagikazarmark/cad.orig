@@ -12,6 +12,7 @@ import {guide} from './mucad-guide.mjs';
 import {slot} from './mucad-slot.mjs';
 import {tube} from './mucad-tube.mjs';
 import {frame} from './mucad-recess.mjs';
+import {tray} from './mucad-tray.mjs';
 import {restore} from './mucad-frame.mjs';
 import {pin,paused,plateComparison,compareFile,comparison,restorePin} from './mucad-compare.mjs';
 import {availability,step} from './mucad-history.mjs';
@@ -258,12 +259,30 @@ try {
     await failWorker(page.workers()[0]);
     await rim.fill('5');
     await page.locator('[data-finding="microcad.preview"]').waitFor();
-    assert.deepEqual(await page.locator('#derived-lengths output').allTextContents(),['—','—']);
+    assert.deepEqual(await page.locator('#derived-dimensions output').allTextContents(),['—','—']);
     await restore(page);
     await frame(page,{...frameValues,rim:6});
     await applyVariation(page,'Original frame',savedFrame);
     await frame(page,frameValues);
     await downloadConfig(page,dir,'frame',frameValues);
+    assert.equal(page.workers().length,0);
+    await confirmVariation(page,()=>page.setInputFiles('#open-config',`${run}/runtime/tray.mucad-config.json`),true);
+    const trayValues={width:80,depth:50,wall:5.125};
+    report.reloadedTray=await tray(page,trayValues);
+    await pin(page);
+    await page.locator('input[name="/depth"]').fill('60');
+    report.deeperTray=await tray(page,{...trayValues,depth:60},report.reloadedTray.revision);
+    assert.deepEqual((await comparison(page)).changes,[
+      ['Outside depth','50 mm → 60 mm'],['Inside depth','39.75 mm → 49.75 mm'],
+      ['Floor area','2772.5625 mm² → 3470.0625 mm²'],
+    ]);
+    await failWorker(page.workers()[0]);
+    await page.locator('input[name="/depth"]').fill('61');
+    await page.locator('[data-finding="microcad.preview"]').waitFor();
+    await restore(page);
+    await restorePin(page);
+    await tray(page,trayValues);
+    await downloadConfig(page,dir,'tray',trayValues);
     assert.equal(page.workers().length,0);
     report.freshBrowser=true;
   });
