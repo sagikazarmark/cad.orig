@@ -41,6 +41,19 @@ test('only complete bounded numeric calls can cross the process boundary',()=>{
     assert.throws(()=>argumentsFor(invalid));
 });
 
+test('signed degrees and positive millimetres bind with their own units',()=>{
+  const properties={
+    angle:{type:'number',minimum:-90,maximum:90,'x-unit':'°'},
+    length:{type:'number',minimum:16,maximum:50,'x-unit':'mm'},
+  };
+  const entry={part:'Slot',descriptor:{field_order:['angle','length'],schema:{properties}}};
+  const call=angle=>callFor(entry,{angle,length:32});
+  for(const angle of [-90,-22.25,0,90])assert.equal(call(angle),`Slot(angle = ${angle}°, length = 32mm);`);
+  for(const angle of [-91,90.01,NaN,Infinity,'-45','30°',false,null])assert.throws(()=>call(angle));
+  properties.angle['x-unit']='rad';
+  assert.throws(()=>call(0));
+});
+
 test('integer counts and booleans stay unitless and never coerce strings',()=>{
   const properties={
     sides:{type:'integer',minimum:3,maximum:12},

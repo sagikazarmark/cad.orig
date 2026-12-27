@@ -1,6 +1,8 @@
 //! Inspect reviewed µcad declarations at build time, outside the app workspace.
 use mucad_lang_base::Source;
-use mucad_lang_parse::ast::{Expression, LiteralKind, Statement, def::WorkbenchKind};
+use mucad_lang_parse::ast::{
+    Expression, LiteralKind, Statement, UnaryOperator, def::WorkbenchKind,
+};
 use parameters::descriptor::{ModelDescriptor, ModelIdentity, Preset};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -58,13 +60,24 @@ enum Control {
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 enum Scalar {
-    Integer { minimum: u16, maximum: u16 },
+    Angle {
+        minimum: f64,
+        maximum: f64,
+        step: f64,
+    },
+    Integer {
+        minimum: u16,
+        maximum: u16,
+    },
     Boolean {},
-    Choice { options: Vec<String> },
+    Choice {
+        options: Vec<String>,
+    },
 }
 
 enum DefaultValue {
     Length(f64),
+    Angle(f64),
     Integer(u16),
     Boolean(bool),
     Choice(String),
@@ -92,6 +105,27 @@ impl Field {
             {
                 Ok((
                     json!({"type":"number","title":label,"x-unit":"mm","x-step":step,
+                    "minimum":minimum,"maximum":maximum}),
+                    json!(n),
+                ))
+            }
+            (
+                &Control::Scalar(Scalar::Angle {
+                    minimum,
+                    maximum,
+                    step,
+                }),
+                DefaultValue::Angle(n),
+            ) if minimum >= -360.
+                && maximum <= 360.
+                && minimum + step > minimum
+                && maximum - step < maximum
+                && ((maximum - minimum) / step).is_finite()
+                && step <= maximum - minimum
+                && (minimum..=maximum).contains(&n) =>
+            {
+                Ok((
+                    json!({"type":"number","title":label,"x-unit":"°","x-step":step,"x-slider":true,
                     "minimum":minimum,"maximum":maximum}),
                     json!(n),
                 ))
@@ -132,7 +166,10 @@ impl Field {
         match self.control {
             Control::Length {
                 minimum, maximum, ..
-            } => value
+            }
+            | Control::Scalar(Scalar::Angle {
+                minimum, maximum, ..
+            }) => value
                 .as_f64()
                 .is_some_and(|n| (minimum..=maximum).contains(&n)),
             Control::Scalar(Scalar::Integer { minimum, maximum }) => value
@@ -186,10 +223,28 @@ fn describe(policy: Policy, source: &str) -> Result<Entry, String> {
         if !identifier(key) || parameter.ty.is_some() || literals.contains_key(key) {
             return Err(format!("Unsupported or duplicate parameter: {key}"));
         }
-        let Some(Expression::Literal(literal)) = &parameter.default else {
+        // µcad parses a negative angle as unary minus on a quantity.
+        // Do not evaluate general expressions or allow signed lengths/counts.
+        let (expr, negative) = match &parameter.default {
+            Some(Expression::UnaryOperation(op)) if op.op.value == UnaryOperator::Minus => {
+                (Some(op.rhs.as_ref()), true)
+            }
+            other => (other.as_ref(), false),
+        };
+        let Some(Expression::Literal(literal)) = expr else {
             return Err(format!("Expected a literal default for {key}"));
         };
         let value = match &literal.literal {
+            LiteralKind::Quantity(q) if q.unit.name == "°" => {
+                let degrees = q
+                    .value
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|v| v.is_finite())
+                    .ok_or_else(|| format!("Expected degrees for {key}"))?;
+                DefaultValue::Angle(if negative { -degrees } else { degrees })
+            }
+            _ if negative => return Err(format!("Only angles can be negative: {key}")),
             LiteralKind::Quantity(q) if q.unit.name == "mm" => DefaultValue::Length(
                 q.value
                     .parse::<f64>()
@@ -357,6 +412,7 @@ mod tests {
     const STANDOFF: &str = include_str!("../../../examples/microcad/standoff.mu");
     const SOCKET: &str = include_str!("../../../examples/microcad/socket.mu");
     const GUIDE: &str = include_str!("../../../examples/microcad/guide.mu");
+    const SLOT: &str = include_str!("../../../examples/microcad/slot.mu");
 
     fn policy(id: &str) -> Policy {
         policies(CATALOG.as_bytes())
@@ -368,6 +424,69 @@ mod tests {
 
     fn spacer() -> Policy {
         policy("spacer")
+    }
+
+    #[test]
+    fn signed_degrees_have_a_bounded_slider_and_keep_their_unit() {
+        for (literal, degrees) in [("0°", 0.), ("-22.25°", -22.25), ("90°", 90.)] {
+            let model = describe(policy("slot"), &SLOT.replace("30°", literal))
+                .unwrap()
+                .descriptor;
+            assert_eq!(model.defaults["angle"].as_f64(), Some(degrees));
+            let angle = &model.schema["properties"]["angle"];
+            assert_eq!(angle["type"], "number");
+            assert_eq!(angle["x-unit"], "°");
+            assert_eq!(angle["x-step"], 0.5);
+            assert_eq!(angle["x-slider"], true);
+        }
+        for literal in [
+            "30",
+            "30mm",
+            "30rad",
+            "-91°",
+            "90.5°",
+            "15° + 15°",
+            "-(30°)",
+        ] {
+            assert!(
+                describe(policy("slot"), &SLOT.replace("30°", literal)).is_err(),
+                "{literal}"
+            );
+        }
+        for literal in ["-32mm", "32°"] {
+            assert!(
+                describe(
+                    policy("slot"),
+                    &SLOT.replace("length = 32mm", &format!("length = {literal}"))
+                )
+                .is_err()
+            );
+        }
+        for bad in [json!("-45°"), json!(-91), json!(false)] {
+            let mut p = policy("slot");
+            p.presets[1].values["angle"] = bad;
+            assert!(describe(p, SLOT).is_err());
+        }
+    }
+
+    #[test]
+    fn reject_invalid_degree_slider_ranges() {
+        for (minimum, maximum, step) in [
+            (-361., 90., 1.),
+            (-90., 361., 1.),
+            (20., 20., 1.),
+            (-90., 90., 0.),
+            (-90., 90., 1e-30),
+            (-90., 90., 181.),
+        ] {
+            let mut p = policy("slot");
+            p.fields[0].control = Control::Scalar(Scalar::Angle {
+                minimum,
+                maximum,
+                step,
+            });
+            assert!(describe(p, SLOT).is_err());
+        }
     }
 
     #[test]

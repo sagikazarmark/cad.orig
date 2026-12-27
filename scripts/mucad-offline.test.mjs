@@ -9,6 +9,7 @@ import {downloadConfig} from './mucad-config.mjs';
 import {standoff} from './mucad-standoff.mjs';
 import {socket} from './mucad-socket.mjs';
 import {guide} from './mucad-guide.mjs';
+import {slot} from './mucad-slot.mjs';
 
 const run=process.argv[2];
 assert(run,'Supply the M5 WASM results directory');
@@ -99,6 +100,11 @@ try {
     report.reloadedSpacer=true;
     await page.setInputFiles('#open-config',`${run}/runtime/standoff.mucad-config.json`);
     report.reloadedStandoff=await standoff(page,{sides:3,radius:6,height:12,drilled:false});
+    await page.setInputFiles('#open-config',`${run}/runtime/slot.mucad-config.json`);
+    const clockwise={angle:-45,length:36,width:6,thickness:5};
+    report.reloadedSlot=await slot(page,clockwise);
+    await page.getByRole('slider',{name:'Slot angle slider'}).press('ArrowRight');
+    report.adjustedSlot=await slot(page,{...clockwise,angle:-44.5},report.reloadedSlot.revision);
   });
   await launch(async page=>{
     await page.setInputFiles('#open-config',`${dir}/mount.mucad-config.json`);

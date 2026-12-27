@@ -66,7 +66,7 @@ fn resolve(models: &[Entry], doc: &mut Value) -> Result<usize, String> {
         }
         // µcad consumes binary64 numbers. Discard arbitrary-precision spellings.
         values[key] = if number.fract() == 0. {
-            json!(number as u64)
+            json!(number as i64)
         } else {
             json!(number)
         };

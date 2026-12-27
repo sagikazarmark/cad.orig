@@ -44,6 +44,12 @@ Download the JSON and reopen it. Check **Two holes** to restore the saved
 spacing. With the default block and hole sizes, spacing must be 8–50 mm
 to leave 2 mm between the holes and at each end.
 
+For **Slotted plate**, drag **Slot angle** through zero or type `-22.25`.
+Positive angles turn counterclockwise in the top view. The slider moves
+in 0.5° steps and the text field accepts finer values. At the default
+slot dimensions, `80` leaves too little material along the long edges.
+Choose **Clockwise** for a valid −45° slot.
+
 ## Save and reopen parameters
 
 Set **Plate width** to `100.125` and wait for **Preview current**. Choose
@@ -63,6 +69,7 @@ and regular apps do not read this format.
   or missing fields, incompatible versions and incorrectly typed values
   are rejected. Counts use JSON integer literals and switches use `true`
   or `false`. Choices store the exact catalog string, e.g. `"Square"`.
+  Angles use signed JSON numbers in degrees, e.g. `-45`.
   Adding a model leaves the other definitions and their saved files valid.
 - The worker uses Web Crypto to calculate SHA-256 over the
   UTF-8 `JSON.stringify` representation of each generated entry (part,
@@ -137,9 +144,16 @@ literal in the declaration:
 | Default | Additional catalog keys | Accepted input |
 | --- | --- | --- |
 | `10mm` | `minimum`, `maximum`, `step` | Length in mm, bounded within 0.001–500. Step controls editing. |
+| `30°` | `"type":"angle"`, `minimum`, `maximum`, `step` | Degrees within −360 to 360, with a slider and numeric input. |
 | `6` | `"type":"integer"`, `minimum`, `maximum` | Whole count, bounded within 1–500. Step is 1. |
 | `true` | `"type":"boolean"` | Checkbox with no bounds or unit. |
 | `"Hexagonal"` | `"type":"choice"`, `"options":["Round","Square","Hexagonal"]` | Dropdown with 2–16 distinct, case-sensitive options. |
+
+For an angle, use a literal with the `°` suffix, optionally prefixed by
+minus. The worker appends `°` when building the named argument. In
+[slot.mu](../examples/microcad/slot.mu), `Rect(width = length, height = width)`
+sets the long side along X before rotation. Explicit names matter here:
+µcad binds the variable `width` to the rectangle's width in a shorthand call.
 
 For a choice, use an ASCII letter followed by up to 63 ASCII letters,
 digits or underscores. The names `constructor` and `prototype` are reserved.
@@ -186,6 +200,10 @@ is a build input, separate from the portable native template format.
   and enabling the pair moves the centers from 0 to −18.75 and +18.75 mm.
   The tests also cover invalid spacing text, both clearance errors and
   missing, mistyped or out-of-range hidden values.
+- The [slot checks](../scripts/mucad-slot.mjs) undo the requested rotation
+  on both faces and verify the four corners, distinguishing opposite
+  rotations that remove the same volume. They exercise keyboard and pointer
+  edits and reopen a negative whole angle in the offline file.
 - At 0.1 mm resolution, `renderMeshes()` returns 280 triangles for this
   plate, including eight with repeated vertices. `exportStl()` gives those
   faces non-finite normals. The display adapter drops only exact repeats,
@@ -208,6 +226,6 @@ is a build input, separate from the portable native template format.
 - The [offline check](../scripts/mucad-offline.test.mjs) copies just the HTML
   into a fresh directory and launches Chromium offline twice. It measures
   the plate, downloads and reopens its JSON, simulates a failed worker,
-  verifies the next edit recovers, reloads, and opens all five configurations
+  verifies the next edit recovers, reloads, and opens all six configurations
   from the HTTP tests. See `offline/summary.json` in the same run for
   startup times, byte count, requests and geometry.

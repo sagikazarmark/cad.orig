@@ -11,8 +11,9 @@ export function callFor({part,descriptor},values) {
       throw Error(`Missing µcad parameter: ${key}`);
     const value=values[key];
     const bounded=Number.isFinite(value) && field.minimum<=value && value<=field.maximum;
-    if(field.type==='number' && field['x-unit']==='mm' && bounded)
-      args.push(`${key} = ${value}mm`);
+    const unit=field['x-unit'];
+    if(field.type==='number' && (unit==='mm' || unit==='°') && bounded)
+      args.push(`${key} = ${value}${unit}`);
     else if(field.type==='integer' && !('x-unit' in field) && bounded && Number.isSafeInteger(value))
       args.push(`${key} = ${value}`);
     else if(field.type==='boolean' && !('x-unit' in field) && typeof value==='boolean')
