@@ -50,6 +50,23 @@ in 0.5° steps and the text field accepts finer values. At the default
 slot dimensions, `80` leaves too little material along the long edges.
 Choose **Clockwise** for a valid −45° slot.
 
+## Compare two previews
+
+On the default mounting plate, choose **Pin for comparison** under
+**Preview measurements**, then set **Plate width** to 100 mm. The table
+shows the pinned measurements and the change from that preview: +20 mm
+in X and +6,000 mm³ in volume. Changes use the unrounded mesh measurements
+and display two decimal places. The parameter list also shows changes
+that leave those measurements unchanged, such as rotating a slot or
+changing the stored spacing on a single-hole drill guide.
+
+**Update pin** replaces the reference with the current preview. **Clear pin**
+removes it. Comparison pauses while an edit is pending or invalid and
+resumes after a valid edit or **Restore last valid**. The pin holds only
+measurements and parameter values in memory. Opening another configuration,
+switching models or reloading clears it. Downloads contain only the current
+configuration.
+
 ## Recover from an invalid edit
 
 Set **Plate width** to 100 mm, wait for **Preview current**, then enter
@@ -201,6 +218,9 @@ is a build input, separate from the portable native template format.
 - Clearance diagnostics attach to `/width` on the plate and `/bore` on
   the spacer. Invalid edits preserve the last accepted mesh and measurements
   for that model. A delayed plate reply cannot replace a spacer preview.
+- The [comparison checks](../scripts/mucad-compare.mjs) verify signed
+  measurement changes, parameter labels and units, and that pinning,
+  updating and clearing the reference submit no new edits or worker jobs.
 - The [restore checks](../scripts/mucad-frame.mjs) verify that the edit
   counter advances while the frame revision, vertices, volume and worker
   job count stay unchanged. Delayed edits and file openings cannot replace

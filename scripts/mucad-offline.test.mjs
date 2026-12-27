@@ -11,6 +11,7 @@ import {socket} from './mucad-socket.mjs';
 import {guide} from './mucad-guide.mjs';
 import {slot} from './mucad-slot.mjs';
 import {restore} from './mucad-frame.mjs';
+import {pin,paused,plateComparison} from './mucad-compare.mjs';
 
 const run=process.argv[2];
 assert(run,'Supply the M5 WASM results directory');
@@ -73,8 +74,10 @@ try {
   report.bytes=(await stat(file)).size;
   await launch(async (page,base)=>{
     const width=page.locator('input[name="/width"]');
+    await pin(page);
     await width.fill('100');
     assert.equal(await plate(page,100)-base,6000);
+    report.comparison=await plateComparison(page);
     report.render=await pixels(page);
     await downloadConfig(page,dir,'mount',{width:100,height:50,thickness:6,diameter:8});
     await page.screenshot({path:`${dir}/plate.png`});
@@ -84,9 +87,11 @@ try {
     await old.evaluate(()=>{self.onmessage=()=>self.postMessage({error:'simulated worker failure'});});
     await width.fill('99');
     await page.locator('[data-finding="microcad.preview"]').waitFor();
+    await paused(page);
     assert.equal(await page.locator('#volume').textContent(),'29698.89 mm³');
     assert(await page.getByRole('button',{name:'Download JSON'}).isDisabled());
     report.restoredWithoutWorker=await restore(page);
+    await plateComparison(page);
     assert.equal(await width.inputValue(),'100');
     assert.equal(page.workers().length,0);
     await plate(page,100);
@@ -99,6 +104,7 @@ try {
     report.workerRecovered=true;
     await page.reload();
     await plate(page,80);
+    assert.equal(await page.getByRole('button',{name:'Clear pin'}).count(),0);
     await page.setInputFiles('#open-config',`${run}/runtime/spacer.mucad-config.json`);
     await page.locator('main[data-current="true"] [data-model="spacer"]').waitFor();
     assert.equal(await page.locator('input[name="/bore"]').inputValue(),'22');

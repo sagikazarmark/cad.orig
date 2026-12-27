@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {restore} from './mucad-frame.mjs';
+import {pin,paused} from './mucad-compare.mjs';
 
 const filename=id=>`${id}.mucad-config.json`;
 const file=(dir,id)=>`${dir}/${filename(id)}`;
@@ -46,6 +47,7 @@ export async function checkConfigs(page,dir,sample){
   const edit=w=>({...original,values:{...original.values,width:w}});
   const jobs=()=>page.evaluate(()=>window.jobs.length);
   const report={rejected:[]};
+  await pin(page);
   await width.fill('-');
   await page.locator('#stale-preview').waitFor();
   const before=await jobs();
@@ -91,9 +93,11 @@ export async function checkConfigs(page,dir,sample){
   await decide(false);
   await page.locator('#config-message').waitFor({state:'detached'});
   assert.equal(await width.inputValue(),'-');
+  await paused(page);
   const start=await jobs();
   await decide(true);
   await page.locator('main[data-current="true"] [data-model="spacer"]').waitFor();
+  assert.equal(await page.getByRole('button',{name:'Clear pin'}).count(),0);
   assert.equal(await page.locator('input[name="/bore"]').inputValue(),'22');
   assert.equal(await page.locator('#volume').textContent(),'1155.99 mm³');
   assert.equal(await jobs(),start+1);

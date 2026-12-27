@@ -26,8 +26,10 @@ interactive window also run `npx --no-install playwright install chromium`.
 The first run installs the pinned CLI with its published lockfile under
 `target/microcad-0.5.1`. No OCCT build or container is required.
 
-The second command opens a private Chromium window. Change **Plate width**
-from 80 to 100 mm, then try `-`, `0` and `12`. The last valid preview stays
+The second command opens a private Chromium window. Choose **Pin for
+comparison** and change **Plate width** from 80 to 100 mm. Check for
++20 mm in X and +6,000 mm³ in volume. The pin lasts only for this session.
+Then try `-`, `0` and `12`. The last valid preview stays
 visible. **Restore last valid** returns all inputs to the displayed
 preview without running the native compiler again. Try **Compact**,
 **Wide** and **Reset**. Closing the window ends

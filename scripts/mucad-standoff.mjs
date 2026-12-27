@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {downloadConfig} from './mucad-config.mjs';
 import {displayedMesh} from './mucad-frame.mjs';
+import {pin,comparison} from './mucad-compare.mjs';
 
 // Inspect the displayed mesh on both end planes, independently of form state.
 export async function standoff(page,{sides,radius,height,drilled},after=0){
@@ -39,6 +40,7 @@ export async function checkStandoff(page,dir){
   const defaults={sides:6,radius:10,height:12,drilled:true};
   await sample(defaults);
   await page.screenshot({path:`${dir}/standoff.png`});
+  await pin(page);
   const jobs=()=>page.evaluate(()=>window.jobs.length);
   const before=await jobs();
   await sides.fill('5.5');
@@ -55,6 +57,9 @@ export async function checkStandoff(page,dir){
   await drilled.uncheck();
   const triangle={sides:3,radius:6,height:12,drilled:false};
   await sample(triangle);
+  assert.deepEqual((await comparison(page)).changes,[
+    ['Number of sides','6 → 3'],['Radius to corner','10 mm → 6 mm'],['Through bore','On → Off'],
+  ]);
   await downloadConfig(page,dir,'standoff',triangle);
   await preset.selectOption({label:'Solid square'});
   await sample({sides:4,radius:6,height:10,drilled:false});

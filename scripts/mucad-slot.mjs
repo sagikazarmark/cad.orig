@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {downloadConfig} from './mucad-config.mjs';
 import {displayedMesh} from './mucad-frame.mjs';
+import {pin,comparison} from './mucad-compare.mjs';
 
 // Undo the requested rotation on both rims. Mirrored angles remove the
 // same volume, so compare every corner in the slot's own coordinates.
@@ -44,6 +45,7 @@ export async function checkSlot(page,dir){
   await page.getByRole('combobox',{name:'Model',exact:true}).selectOption({label:'Slotted plate'});
   await sample(defaults);
   await page.screenshot({path:`${dir}/slot.png`});
+  await pin(page);
   await slider.press('ArrowLeft');
   await sample({...defaults,angle:29.5});
   // Drag across zero. The final step depends on the track's pixel width.
@@ -67,6 +69,9 @@ export async function checkSlot(page,dir){
   for(const degrees of [-90,-30,-22.25]){
     await angle.fill(String(degrees));
     await sample({...defaults,angle:degrees});
+    const diff=await comparison(page);
+    assert.deepEqual(diff.changes,[['Slot angle',`30° → ${degrees}°`]]);
+    assert(diff.measures.every(row=>row[2]==='0.00'));
   }
   await preset.selectOption({label:'Horizontal'});
   await sample({angle:0,length:48,width:8,thickness:6});

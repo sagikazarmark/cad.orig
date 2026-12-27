@@ -9,6 +9,8 @@ use preview::{Packet, Scene};
 use serde_json::Value;
 use std::rc::Rc;
 
+#[path = "model-forms-m5/comparison.rs"]
+mod comparison;
 #[path = "model-forms-m5/configuration.rs"]
 mod configuration;
 
@@ -66,6 +68,13 @@ struct Preview {
     mesh: Geometry,
     volume: f64,
     values: Value,
+}
+
+impl Preview {
+    fn size(&self) -> [f32; 3] {
+        let [a, b] = self.mesh.0.bounds();
+        std::array::from_fn(|i| b[i] - a[i])
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -333,24 +342,27 @@ fn Editor(
                     onpick:move |event:views::PickEvent|selection.set(event.hit),
                     ondimension:move |_|{},onmanipulate:move |_|{}}
             }
-            aside{class:"output border-l border-base-300 p-4",
+            aside{class:"output border-l border-base-300 p-4 min-[741px]:grid-cols-[minmax(0,1fr)_minmax(14rem,1fr)]!",
                 section {
                     h2{class:"panel-title",{icon(Icon::Ruler)}
                         if current || mesh.is_none() {"Preview measurements"} else {"Last valid preview"}
                     }
-                    if let Some(p)=preview{
-                        {let [a,b]=p.mesh.0.bounds();rsx!{
+                    if let Some(p)=&preview{
+                        {let [x,y,z]=p.size();rsx!{
                             dl{class:"mt-4 grid gap-4",
                                 div{dt{class:"text-xs","Overall size"}dd{class:"font-semibold",
-                                    {format!("{:.2} × {:.2} × {:.2} mm",b[0]-a[0],b[1]-a[1],b[2]-a[2])}}}
+                                    "{x:.2} × {y:.2} × {z:.2} mm"}}
                                 div{dt{class:"text-xs","Mesh volume"}dd{id:"volume",class:"text-xl font-semibold","{p.volume:.2} mm³"}}
                                 div{dt{class:"text-xs","Triangles"}dd{"{p.mesh.0.bodies()[0].mesh.triangles.len()}"}}
                             }
                         }}
                     }
                 }
-                p{class:"mt-5 border-t border-base-300 pt-4 text-xs leading-relaxed",
-                    "Measurements come from the preview mesh. Exact solid export and print preparation are unavailable."}
+                div{class:"min-w-0",
+                    comparison::Comparison{model:model.clone(),current:preview.as_ref().filter(|_|current).map(comparison::Reference::from)}
+                    p{class:"mt-5 border-t border-base-300 pt-4 text-xs leading-relaxed",
+                        "Measurements come from the preview mesh. Exact solid export and print preparation are unavailable."}
+                }
             }
             footer{class:"col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-base-300 bg-base-100 px-4",
                 output{role:"status","{status}"}

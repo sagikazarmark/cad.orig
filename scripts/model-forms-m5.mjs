@@ -9,6 +9,7 @@ import {checkSocket} from './mucad-socket.mjs';
 import {checkGuide} from './mucad-guide.mjs';
 import {checkSlot} from './mucad-slot.mjs';
 import {displayedMesh,restore} from './mucad-frame.mjs';
+import {pin,clearPin,paused,comparison,plateComparison} from './mucad-compare.mjs';
 
 const interactive=process.env.HEADED==='1';
 const wasm=process.env.MUCAD_WASM==='1';
@@ -71,8 +72,10 @@ async function check() {
   }
   assert.deepEqual(await page.locator('.parameter-form input').evaluateAll(nodes=>nodes.map(n=>n.name)),
     ['/width','/height','/thickness','/diameter']);
+  await pin(page);
   await width.fill('100');
   assert.equal(await sample(100)-base,6000);
+  report.comparison=await plateComparison(page);
   report.render=await pixels(page);
   await page.screenshot({path:`${dir}/plate.png`});
   const last=await frame();
@@ -80,6 +83,7 @@ async function check() {
     await width.fill(text);
     if(code)await page.locator(`[data-path="/width"] [data-finding="${code}"]`).waitFor();
     await page.locator('#stale-preview').waitFor();
+    await paused(page);
     assert.equal(await frame(),last);
     assert.equal(await width.inputValue(),text);
     if(wasm)assert(await download.isDisabled());
@@ -88,6 +92,7 @@ async function check() {
   assert.deepEqual(report.jobs.map(v=>v.width),[80,100,12]);
   await page.screenshot({path:`${dir}/clearance.png`});
   report.restores=[await restore(page)];
+  await plateComparison(page);
   assert.equal(await width.inputValue(),'100');
   if(wasm)assert(await download.isEnabled());
   await width.fill('-');
@@ -96,12 +101,20 @@ async function check() {
   assert.equal(await width.inputValue(),'100');
   assert.equal(await page.locator('input[name="/height"]').inputValue(),'50');
   if(!wasm)assert.deepEqual(report.jobs.map(v=>v.width),[80,100,12]);
+  await pin(page,true);
   await preset.selectOption({label:'Compact'});
   await sample(60,40,4,6);
+  const compact=await comparison(page);
+  assert.deepEqual(compact.measures.map(row=>row[2]),['-40.00','-10.00','-2.00','-20211.81']);
+  assert.equal(compact.changes.length,4);
+  await page.screenshot({path:`${dir}/comparison.png`});
   await preset.selectOption({label:'Wide'});
   await sample(100);
+  assert.deepEqual((await comparison(page)).changes,[]);
+  await clearPin(page);
   await page.locator('.parameter-form').getByRole('button',{name:'Reset',exact:true}).click();
   await sample(80);
+  await pin(page);
   // Hold real replies after evaluation to exercise out-of-order delivery.
   await page.evaluate(()=>{
     const call=window.microcadPreview;
@@ -116,6 +129,7 @@ async function check() {
   for(const [held,next] of [[110,90],[14,100.125]]){
     await width.fill(String(held));
     await page.waitForFunction(()=>window.release);
+    await paused(page);
     assert.equal(await page.getByRole('button',{name:'Restore last valid'}).count(),0);
     if(wasm)assert(await download.isDisabled());
     await width.fill(String(next));
@@ -126,6 +140,7 @@ async function check() {
       await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
     });
     assert.equal(await frame(),report.previews.at(-1).revision);
+    assert.deepEqual((await comparison(page)).changes,[['Plate width',`80 mm → ${next} mm`]]);
     assert.equal(await page.locator('[data-finding],#stale-preview').count(),0);
   }
   if(wasm)await downloadConfig(page,dir,'mount',{width:100.125,height:50,thickness:6,diameter:8});
@@ -174,6 +189,7 @@ async function check() {
     await page.waitForFunction(()=>window.release);
     await models.selectOption({label:'Tubular spacer'});
     await spacer(20,8,12);
+    assert.equal(await page.getByRole('button',{name:'Clear pin'}).count(),0);
     await page.evaluate(()=>{window.release();delete window.release;});
     assert.deepEqual(await page.locator('.parameter-form input').evaluateAll(nodes=>nodes.map(n=>n.name)),
       ['/length','/outer','/bore']);

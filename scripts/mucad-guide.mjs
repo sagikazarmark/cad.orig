@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {downloadConfig} from './mucad-config.mjs';
 import {displayedMesh,restore} from './mucad-frame.mjs';
+import {pin,comparison} from './mucad-compare.mjs';
 
 export async function guide(page,{length,height,diameter,paired,pitch},after){
   const {revision,points}=await displayedMesh(page,'guide',after);
@@ -55,6 +56,7 @@ export async function checkGuide(page,dir){
   await spacing.fill('37.5');
   const single={...defaults,paired:false,pitch:37.5};
   await sample(single);
+  await pin(page);
   await downloadConfig(page,dir,'guide',single);
   await paired.check();
   await sample({...defaults,pitch:37.5});
@@ -66,6 +68,10 @@ export async function checkGuide(page,dir){
   await paired.uncheck();
   await sample({...single,pitch:80});
   assert.equal(samples.at(-1).volume,samples[1].volume);
+  // Both single-hole previews hide spacing, but the saved values differ.
+  const diff=await comparison(page);
+  assert.deepEqual(diff.changes,[['Hole spacing','37.5 mm → 80 mm']]);
+  assert(diff.measures.every(row=>row[2]==='0.00'));
   await paired.check();
   await clearance.filter({hasText:'at both ends'}).waitFor();
   assert.equal(await spacing.inputValue(),'80');

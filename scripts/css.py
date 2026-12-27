@@ -48,6 +48,8 @@ with TemporaryDirectory(dir=target, prefix="css-") as work, TemporaryDirectory(d
     sources += '@source "./components";\n'
     if args.app in ("model-forms-m2", "model-forms-m5"):
         sources += f'@source "../../crates/customizer/examples/{args.app}.rs";\n'
+        if args.app == "model-forms-m5":
+            sources += '@source "../../crates/customizer/examples/model-forms-m5";\n'
     elif args.app:
         sources += f'@source "../../crates/{args.app}/src";\n'
     style.write_text(sources)

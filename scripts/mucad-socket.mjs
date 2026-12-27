@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {downloadConfig} from './mucad-config.mjs';
 import {displayedMesh} from './mucad-frame.mjs';
+import {pin,comparison} from './mucad-compare.mjs';
 
 export async function socket(page,{profile,size,outer,height},after){
   const {revision,points}=await displayedMesh(page,'socket',after);
@@ -48,12 +49,14 @@ export async function checkSocket(page,dir){
   await page.screenshot({path:`${dir}/socket.png`});
   await page.locator('input[name="/outer"]').fill('14');
   await sample({...defaults,outer:14});
+  await pin(page);
   await shape.selectOption({label:'Square'});
   await page.locator('[data-path="/outer"] [data-finding="microcad.clearance"]').waitFor();
   assert(await page.getByRole('button',{name:'Download JSON'}).isDisabled());
   assert.equal(parseFloat(await page.locator('#volume').textContent()),samples.at(-1).volume);
   await shape.selectOption({label:'Round'});
   await sample({...defaults,profile:'Round',outer:14});
+  assert.deepEqual((await comparison(page)).changes,[['Bore shape','Hexagonal → Round']]);
   await preset.selectOption({label:'Small round'});
   await sample({profile:'Round',size:8,outer:12,height:6});
   await preset.selectOption({label:'Deep square'});
