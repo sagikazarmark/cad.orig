@@ -10,18 +10,21 @@ export function sizing(page){
   const form=page.getByRole('form',{name:'Size by capacity'});
   return {
     target:form.getByRole('textbox',{name:'Minimum capacity (mL)'}),
-    apply:form.getByRole('button',{name:'Set height'}),
+    heightMode:form.getByRole('radio',{name:'Height'}),
+    widthMode:form.getByRole('radio',{name:'Width'}),
+    apply:form.getByRole('button',{name:/^Set (height|width)$/}),
     hint:form.getByRole('status'),
   };
 }
 
 async function checkTargets(page){
-  const {target,apply,hint}=sizing(page);
+  const {target,apply,hint,heightMode,widthMode}=sizing(page);
   const snapshot=()=>page.evaluate(()=>{
     const root=document.querySelector('main').dataset;
     return [root.revision,root.edit,root.positions,window.jobs.length];
   });
   const before=await snapshot();
+  assert(await heightMode.isChecked());
   assert(await apply.isDisabled());
   for(const text of ['-','NaN','1e2','10.0001','1.2.3','9.999','242.501']){
     await target.fill(text);
@@ -29,6 +32,27 @@ async function checkTargets(page){
     assert(await apply.isDisabled());
   }
   assert.match(await hint.textContent(),/10 to 242.5 mL/);
+  // The same target fits by widening the base at the current height.
+  await heightMode.press('ArrowRight');
+  assert(await widthMode.isChecked());
+  assert.equal(await target.inputValue(),'242.501');
+  assert.equal(await target.getAttribute('aria-invalid'),'false');
+  assert.equal(await apply.textContent(),'Set width');
+  assert(await apply.isEnabled());
+  await target.fill('519.841');
+  assert.match(await hint.textContent(),/10 to 519.84 mL for this height/);
+  assert(await apply.isDisabled());
+  for(const [text,expected] of [
+    ['10','21.812 mm · 10.000774 mL'],['519.84','120 mm · 519.84 mL'],
+    ['100.001','56.001 mm · 100.004 mL'],['125','61.902 mm · 125.001344 mL'],
+  ]){
+    await target.fill(text);
+    assert.equal(await hint.textContent(),`Outside width: ${expected}`);
+    assert(await apply.isEnabled());
+  }
+  await heightMode.check();
+  assert.equal(await hint.textContent(),'Outside height: 53 mm · 125 mL');
+  assert.equal(await apply.textContent(),'Set height');
   assert(await page.getByRole('button',{name:'Download JSON'}).isEnabled());
   await target.fill('100');
   assert.match(await hint.textContent(),/Already set/);
@@ -66,7 +90,7 @@ export async function checkBin(page,dir){
   const edited={...tall,wall:3.25},small={side:26,height:28,wall:3};
   const height=page.locator('input[name="/height"]'),wall=page.locator('input[name="/wall"]');
   const outputs=page.locator('#derived-dimensions output');
-  const {target,apply,hint}=sizing(page);
+  const {target,apply,hint,heightMode,widthMode}=sizing(page);
   await page.getByRole('combobox',{name:'Model',exact:true}).selectOption({label:'Square bin'});
   await sample(defaults);
   await pin(page);
@@ -105,6 +129,7 @@ export async function checkBin(page,dir){
   await page.locator('[data-path="/height"] [data-finding="microcad.clearance"]').filter({hasText:'10,000 mm³'}).waitFor();
   await paused(page);
   assert(await target.isDisabled());
+  assert(await widthMode.isDisabled());
   assert.deepEqual(await outputs.allTextContents(),['—','—','—','—']);
   assert(await page.getByRole('button',{name:'Download JSON'}).isDisabled());
   await restore(page);
@@ -119,6 +144,9 @@ export async function checkBin(page,dir){
   assert.deepEqual(await outputs.allTextContents(),['50 mm','50 mm','2500 mm²','124999.999975 mm³']);
   await target.fill('125');
   assert.equal(await hint.textContent(),'Outside height: 53.001 mm · 125.0025 mL');
+  await widthMode.check();
+  assert.equal(await hint.textContent(),'Outside width: 56.001 mm · 125.005 mL');
+  await heightMode.check();
   // Supersede a real sizing result while it is in flight.
   await wall.fill('3');
   await sample(tall,precise.revision);
@@ -127,6 +155,7 @@ export async function checkBin(page,dir){
   await page.waitForFunction(()=>window.release);
   assert(await target.isDisabled());
   assert(await apply.isDisabled());
+  assert(await widthMode.isDisabled());
   assert.deepEqual(await outputs.allTextContents(),['—','—','—','—']);
   await height.fill('43');
   await sample(defaults);
@@ -137,8 +166,31 @@ export async function checkBin(page,dir){
   assert.deepEqual(await bin(page,defaults),samples.at(-1));
   await step(page,'Undo',samples.at(-2).revision);
   await bin(page,tall);
+  await pin(page,true);
+  await widthMode.check();
+  await target.fill('180');
+  assert.equal(await hint.textContent(),'Outside width: 66 mm · 180 mL');
+  await apply.click();
+  const wide={...tall,side:66};
+  await sample(wide);
+  assert(await apply.isDisabled());
+  assert(await widthMode.isChecked());
+  assert.equal(await height.inputValue(),'53');
+  assert.equal(await wall.inputValue(),'3');
+  assert.equal(await page.locator('input[name="/side"]').inputValue(),'66');
+  assert.deepEqual((await comparison(page)).changes,[
+    ['Outside width','56 mm → 66 mm'],['Inside width','50 mm → 60 mm'],
+    ['Floor area','2500 mm² → 3600 mm²'],['Capacity','125000 mm³ → 180000 mm³'],
+  ]);
+  await step(page,'Undo',samples.at(-3).revision);
+  await bin(page,tall);
+  assert(await widthMode.isChecked());
+  assert(await apply.isEnabled());
+  await step(page,'Redo',samples.at(-1).revision);
+  await bin(page,wide);
   const jobs=await page.evaluate(()=>window.jobs.filter(j=>j.id==='bin'));
-  assert.deepEqual(jobs.map(j=>j.height),[43,53,53,28,27.999,53,53,53,32,43]);
+  assert.deepEqual(jobs.map(j=>j.height),[43,53,53,28,27.999,53,53,53,32,43,53]);
+  assert.equal(jobs.at(-1).side,66);
   for(const job of jobs)assert.deepEqual(Object.keys(job).sort(),['height','id','revision','side','wall']);
   return samples;
 }

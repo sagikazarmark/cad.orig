@@ -263,7 +263,7 @@ fn Editor(
         });
     };
     // Supersede file reads and delayed replies before remounting. A new
-    // height follows normal draft validation and rendering. History entries
+    // size follows normal draft validation and rendering. History entries
     // can reuse a checked scene once their inputs validate.
     let mut install = move |values| {
         ticket += 1;

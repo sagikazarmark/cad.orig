@@ -90,18 +90,23 @@ below the calculated dimensions. The proposed outside height is 53 mm.
 Choose **Set height** or press Enter to apply it. The width stays 56 mm
 and the walls stay 3 mm thick. **Undo** restores the 43 mm height.
 
-Enter at least 10 mL, with up to three decimal places. The maximum
-depends on the width and wall thickness. The tool finds the shortest
-allowed height in 0.001 mm steps that meets the target. For example,
-with 3.25 mm walls, 125 mL requires a height of 54.266 mm and gives
-125.001954 mL. The 10 mm minimum height can also give extra capacity.
+If the bin must stay 43 mm tall, choose **Width** under **Adjust** after
+undoing the height edit. Keep the 125 mL target. **Set width** changes
+the square base to 61.902 × 61.902 mm and gives 125.001344 mL. The
+height and wall thickness stay fixed.
 
-Typing a target leaves the design untouched. The suggestion updates
-with each accepted preview. **Set height** sends the proposed height
-through the usual form and compiler checks as one edit. If the preview
-fails, **Restore last valid** recovers the previous design. The target
-stays in this editor only. It never locks the height or enters a saved
-configuration.
+Enter at least 10 mL, with up to three decimal places. If a target is too
+large, the hint shows the maximum for the selected dimension. The tool
+finds the smallest allowed height or width in 0.001 mm steps that meets
+the target. Rounding up or reaching the minimum dimension can give extra
+capacity.
+
+Typing a target or switching dimensions leaves the design untouched.
+The suggestion updates with each accepted preview. Applying it sends
+one edit through the usual form and compiler checks. If the preview
+fails, **Restore last valid** recovers the previous design. The target and
+dimension choice stay in this editor through undo and redo. Saved files
+contain the resulting dimensions only.
 
 ## Undo and redo
 
@@ -363,11 +368,12 @@ Keep the operand order, parentheses and unit literals as shown. The
 builder checks all three conversions. Only a volume can use an area,
 and volumes cannot feed another calculation.
 
-The [height sizing tool](../crates/customizer/examples/model-forms-m5/capacity.rs)
-applies only to the reviewed square bin revision 1. Its capacity increases
-with height at fixed width and wall thickness, so a binary search can
-evaluate the unrounded calculation locally. Recheck that assumption and
-the 10 mL minimum before enabling sizing on another revision.
+The [capacity sizing tool](../crates/customizer/examples/model-forms-m5/capacity.rs)
+applies only to the reviewed square bin revision 1. Its inside width and
+height stay positive across the allowed ranges. Capacity increases with
+either dimension when the other inputs stay fixed, so a binary search
+can evaluate the unrounded calculation locally. Recheck that assumption
+and the 10 mL minimum before enabling sizing on another revision.
 
 Each length operand must be an always-visible length input or an earlier
 listed length. The builder rejects mismatched units, duplicate names,
@@ -457,11 +463,11 @@ is a build input, separate from the portable native template format.
 - The [bin checks](../scripts/mucad-bin.mjs) measure the cavity from the
   floor and rim vertices. Capacity plus material volume must equal the
   volume of the outer box. They check the 10,000 mm³ minimum, rounding,
-  comparisons and recovery. They also check that typing a target submits
-  no jobs, applying it submits just one, and a delayed response cannot
-  overwrite a newer height. The offline check sizes a bin to 147.015 mL,
-  recovers from a failed resize and restores a saved variation with the
-  worker stopped.
+  comparisons and recovery. They check that typing a target and switching
+  dimensions submit no jobs, applying a suggestion submits just one, and
+  a delayed response cannot overwrite a newer height. The offline check
+  sizes a bin to 147.015 mL by height, widens it to 150 mL, recovers from
+  a failed resize and restores a saved variation with the worker stopped.
 - At 0.1 mm resolution, `renderMeshes()` returns 280 triangles for this
   plate, including eight with repeated vertices. `exportStl()` gives those
   faces non-finite normals. The display adapter drops only exact repeats,
