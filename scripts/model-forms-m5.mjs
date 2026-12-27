@@ -9,7 +9,7 @@ import {checkSocket} from './mucad-socket.mjs';
 import {checkGuide} from './mucad-guide.mjs';
 import {checkSlot} from './mucad-slot.mjs';
 import {displayedMesh,restore} from './mucad-frame.mjs';
-import {pin,clearPin,paused,comparison,plateComparison} from './mucad-compare.mjs';
+import {pin,restorePin,clearPin,paused,comparison,plateComparison} from './mucad-compare.mjs';
 import {availability,step,plateHistory,historyLimit} from './mucad-history.mjs';
 
 const interactive=process.env.HEADED==='1';
@@ -116,8 +116,16 @@ async function check() {
   assert.deepEqual(compact.measures.map(row=>row[2]),['-40.00','-10.00','-2.00','-20211.81']);
   assert.equal(compact.changes.length,4);
   await page.screenshot({path:`${dir}/comparison.png`});
+  const restored=await restorePin(page);
+  assert.equal(restored,report.previews[1].revision);
+  assert.deepEqual(await page.locator('.parameter-form input').evaluateAll(nodes=>nodes.map(n=>n.value)),
+    ['100','50','6','8']);
+  await step(page,'Undo',report.previews.at(-1).revision);
+  assert.deepEqual(await comparison(page),compact);
+  if(!wasm)assert.deepEqual(report.jobs.map(v=>v.width),[80,100,12,60]);
   await preset.selectOption({label:'Wide'});
   await sample(100);
+  await availability(page,true,false);
   assert.deepEqual((await comparison(page)).changes,[]);
   await clearPin(page);
   await page.locator('.parameter-form').getByRole('button',{name:'Reset',exact:true}).click();

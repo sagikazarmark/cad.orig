@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {displayedMesh,restore} from './mucad-frame.mjs';
-import {comparison,plateComparison} from './mucad-compare.mjs';
+import {comparison,pin,plateComparison,restorePin} from './mucad-compare.mjs';
 
 const button=(page,name)=>page.getByRole('group',{name:'Preview history'})
   .getByRole('button',{name,exact:true});
@@ -54,8 +54,6 @@ export async function plateHistory(page,dir,[base,wide]){
   await plateComparison(page);
   assert(await canvas.evaluate(el=>el===document.querySelector('canvas')));
   assert.equal(await orientation.inputValue(),'Top');
-  await orientation.selectOption({label:'Isometric'});
-  await orientation.blur();
   await step(page,'Undo',base.revision,'Control+z');
   await step(page,'Redo',wide.revision,'Control+y');
   await step(page,'Undo',base.revision,'Meta+z');
@@ -66,6 +64,17 @@ export async function plateHistory(page,dir,[base,wide]){
   await restore(page);
   await availability(page,false,true);
   await step(page,'Redo',wide.revision,'Meta+Shift+z');
+  assert.equal(await restorePin(page),base.revision);
+  assert.equal(await width.inputValue(),'80');
+  assert.equal(await orientation.inputValue(),'Top');
+  assert(await canvas.evaluate(el=>el===document.querySelector('canvas')));
+  await orientation.selectOption({label:'Isometric'});
+  await orientation.blur();
+  await availability(page,true,false);
+  await step(page,'Undo',wide.revision);
+  await plateComparison(page);
+  await step(page,'Redo',base.revision);
+  await step(page,'Undo',wide.revision);
   return {undo:base.revision,redo:wide.revision,orientation:'Top'};
 }
 
@@ -73,6 +82,7 @@ export async function historyLimit(page){
   const width=page.locator('input[name="/width"]');
   const revisions=[];
   const start=Number(await page.locator('main').getAttribute('data-revision'));
+  await pin(page);
   for(let w=81;w<=102;w++){
     await width.fill(String(w));
     const {revision}=await displayedMesh(page,'mount',revisions.at(-1) ?? start);
@@ -88,11 +98,11 @@ export async function historyLimit(page){
   await page.locator('[data-path="/width"] [data-finding="microcad.clearance"]').waitFor();
   await availability(page,false,false);
   await width.fill('82.0');
-  const retry=await displayedMesh(page,'mount',revisions.at(-1));
+  await displayedMesh(page,'mount',revisions.at(-1));
   await availability(page,false,true);
-  // A new accepted edit forks history.
-  await width.fill('80');
-  await displayedMesh(page,'mount',retry.revision);
+  // The pin survives eviction. Applying it branches from the current design.
+  assert.equal(await restorePin(page),start);
+  assert.equal(await width.inputValue(),'80');
   await availability(page,true,false);
-  return {steps:20,oldest:82,newest:102};
+  return {steps:20,oldest:82,newest:102,restoredPin:80};
 }

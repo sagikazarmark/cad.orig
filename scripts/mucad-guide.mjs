@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {downloadConfig} from './mucad-config.mjs';
 import {displayedMesh,restore} from './mucad-frame.mjs';
-import {pin,comparison,compareFile} from './mucad-compare.mjs';
+import {pin,comparison,compareFile,restorePin} from './mucad-compare.mjs';
 import {step} from './mucad-history.mjs';
 
 export async function guide(page,{length,height,diameter,paired,pitch},after){
@@ -85,6 +85,10 @@ export async function checkGuide(page,dir){
   await guide(page,{...defaults,pitch:37.5});
   await step(page,'Redo',samples.at(-1).revision);
   await guide(page,{...single,pitch:80});
+  await restorePin(page);
+  assert.equal(await spacing.count(),0);
+  await downloadConfig(page,dir,'guide',single);
+  await step(page,'Undo',samples.at(-1).revision);
   await paired.check();
   await clearance.filter({hasText:'at both ends'}).waitFor();
   assert.equal(await spacing.inputValue(),'80');

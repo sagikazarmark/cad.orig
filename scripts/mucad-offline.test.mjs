@@ -11,7 +11,7 @@ import {socket} from './mucad-socket.mjs';
 import {guide} from './mucad-guide.mjs';
 import {slot} from './mucad-slot.mjs';
 import {restore} from './mucad-frame.mjs';
-import {pin,paused,plateComparison,compareFile,comparison} from './mucad-compare.mjs';
+import {pin,paused,plateComparison,compareFile,comparison,restorePin} from './mucad-compare.mjs';
 import {availability,step} from './mucad-history.mjs';
 
 const run=process.argv[2];
@@ -106,6 +106,12 @@ try {
     await plate(page,100);
     assert.equal(page.workers().length,0);
     report.historyWithoutWorker=true;
+    assert.equal(await restorePin(page),1);
+    await plate(page,80);
+    await step(page,'Undo',report.restoredWithoutWorker.revision);
+    await plate(page,100);
+    assert.equal(page.workers().length,0);
+    report.pinWithoutWorker=true;
     await downloadConfig(page,dir,'mount',{width:100,height:50,thickness:6,diameter:8});
     const next=page.waitForEvent('worker');
     await width.fill('90');
@@ -145,6 +151,16 @@ try {
     const diff=await comparison(page);
     assert.deepEqual(diff.changes,[['Slot angle','-45° → -44.5°']]);
     assert(diff.measures.every(row=>row[2]==='0.00'));
+    await failWorker(page.workers()[0]);
+    await compareFile(page,`${run}/runtime/slot.mucad-config.json`,/preview failed/);
+    const restored=await restorePin(page);
+    assert.notEqual(restored,report.reloadedSlot.revision);
+    report.restoredFilePin=await slot(page,clockwise);
+    assert.equal(await page.getByRole('slider',{name:'Slot angle slider'}).getAttribute('aria-valuenow'),'-45');
+    await downloadConfig(page,dir,'slot',clockwise);
+    await step(page,'Undo',report.adjustedSlot.revision);
+    await slot(page,{...clockwise,angle:-44.5});
+    assert.equal(page.workers().length,0);
   });
   await launch(async page=>{
     await compareFile(page,`${dir}/mount.mucad-config.json`);
@@ -153,6 +169,13 @@ try {
     assert.deepEqual(report.comparedFile.measures.at(-1),['Volume (mm³)','29698.89','-6000.00']);
     await plate(page,80);
     await availability(page,false,false);
+    const imported=await restorePin(page);
+    await plate(page,100);
+    await step(page,'Undo',1);
+    await plate(page,80);
+    await step(page,'Redo',imported);
+    await plate(page,100);
+    await step(page,'Undo',1);
     await page.setInputFiles('#open-config',`${dir}/mount.mucad-config.json`);
     await plate(page,100);
     assert.equal(await page.locator('#pinned-file').count(),0);

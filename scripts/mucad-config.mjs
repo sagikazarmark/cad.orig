@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {restore} from './mucad-frame.mjs';
-import {pin,paused,clearPin,comparison,compareFile} from './mucad-compare.mjs';
+import {pin,paused,clearPin,comparison,compareFile,restorePin} from './mucad-compare.mjs';
 import {availability,step} from './mucad-history.mjs';
 
 const filename=id=>`${id}.mucad-config.json`;
@@ -199,6 +199,25 @@ export async function checkConfigs(page,dir,sample){
   assert.equal(await width.inputValue(),'-');
   await restore(page);
   assert.deepEqual(await comparison(page),saved);
+  // Restore the last checked file even while another comparison is in flight.
+  await holdComparison();
+  const pinned=await restorePin(page);
+  await release();
+  assert.equal(await width.inputValue(),'100.125');
+  assert.equal(await page.locator('#pinned-file').textContent(),filename('mount'));
+  await step(page,'Undo',reset);
+  assert.deepEqual(await comparison(page),saved);
+  await held();
+  assert.equal(await restorePin(page),pinned);
+  await release();
+  assert.equal(await width.inputValue(),'100.125');
+  await step(page,'Undo',reset);
+  // Undoing the restoration returns to unsaved edits. Declining a file
+  // replacement preserves both the pin and the redo step.
+  await decide(false);
+  await page.locator('#config-message').waitFor({state:'detached'});
+  await availability(page,true,true);
+  assert.deepEqual(await comparison(page),saved);
   await holdComparison();
   await pin(page,true);
   await release();
@@ -210,7 +229,7 @@ export async function checkConfigs(page,dir,sample){
   assert.equal(await page.locator('#pinned-file,#compare-message,table').count(),0);
   report.compared=saved;
   report.restored=['spacer','mount'];
-  report.supersededBy=['file','edit','undo','restore','comparison'];
+  report.supersededBy=['file','edit','undo','restore','comparison','restore pin'];
   return report;
 }
 

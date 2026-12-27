@@ -1,34 +1,21 @@
-//! One local reference per editor. Keep the measurements, not a second scene.
-use super::{Entry, ModelDescriptor, Preview, configuration};
+//! One checked preview per pin, sharing its scene with history when restored.
+use super::{Entry, ModelDescriptor, Preview, configuration, history};
 use dioxus::prelude::*;
 use serde_json::Value;
 
-#[derive(Clone, PartialEq)]
-pub(super) struct Reference {
+struct Pin {
     filename: Option<String>,
-    size: [f32; 3],
-    volume: f64,
-    values: Value,
+    preview: Preview,
 }
 
-impl From<&Preview> for Reference {
-    fn from(preview: &Preview) -> Self {
-        Self {
-            filename: None,
-            size: preview.size(),
-            volume: preview.volume,
-            values: preview.values.clone(),
-        }
-    }
-}
-
-impl Reference {
+impl Preview {
     fn measures(&self, current: &Self) -> [(&'static str, f64, f64); 4] {
-        let [x, y, z] = current.size;
+        let size = self.size();
+        let [x, y, z] = current.size();
         [
-            ("X (mm)", self.size[0].into(), x.into()),
-            ("Y (mm)", self.size[1].into(), y.into()),
-            ("Z (mm)", self.size[2].into(), z.into()),
+            ("X (mm)", size[0].into(), x.into()),
+            ("Y (mm)", size[1].into(), y.into()),
+            ("Z (mm)", size[2].into(), z.into()),
             ("Volume (mm³)", self.volume, current.volume),
         ]
     }
@@ -61,7 +48,7 @@ fn display(value: &Value, schema: &Value) -> String {
     }
 }
 
-fn differences(descriptor: &ModelDescriptor, base: &Reference, current: &Reference) -> Element {
+fn differences(descriptor: &ModelDescriptor, base: &Preview, current: &Preview) -> Element {
     let changes = descriptor
         .field_order
         .iter()
@@ -108,11 +95,13 @@ fn differences(descriptor: &ModelDescriptor, base: &Reference, current: &Referen
 #[component]
 pub(super) fn Comparison(
     entry: Entry,
-    current: Option<Reference>,
+    current: Option<Preview>,
+    onrestore: EventHandler<Preview>,
+    mut frames: Signal<u32>,
     mut ticket: Signal<u64>,
     mut open_feedback: Signal<String>,
 ) -> Element {
-    let mut reference = use_signal(|| None::<Reference>);
+    let mut reference = use_signal(|| None::<Pin>);
     // Both file pickers use the editor's ticket. A later selection, edit or
     // history step supersedes the read and its message, but keeps the old pin.
     let mut notice = use_signal(|| None::<(u64, String)>);
@@ -130,12 +119,16 @@ pub(super) fn Comparison(
     };
     let pinned = reference.read();
     let comparison = match (&*pinned, &current) {
-        (Some(base), Some(now)) => differences(entry.model.descriptor(), base, now),
+        (Some(base), Some(now)) => differences(entry.model.descriptor(), &base.preview, now),
         (Some(_), None) => rsx! {
             p { class:"mt-3 text-xs", "Comparison paused until the preview is current." }
         },
         (None, _) => rsx! {},
     };
+    let can_restore = pinned
+        .as_ref()
+        .zip(current.as_ref())
+        .is_some_and(|(pin, now)| !history::same_values(&pin.preview.values, &now.values));
     let files = entry.definition.is_some();
     let disabled = current.is_none();
     let compare = move |e: FormEvent| {
@@ -147,21 +140,23 @@ pub(super) fn Comparison(
         }
         ticket += 1;
         let request = *ticket.peek();
+        frames += 1;
+        let revision = *frames.peek();
         open_feedback.set(String::new());
         notice.set(Some((request, "Checking comparison…".into())));
         let entry = entry.clone();
         let filename = file.name();
         spawn(async move {
             // Restrict resolution to this definition before invoking µcad.
-            let result = configuration::open(file, &[entry], ticket, request).await;
+            let result = configuration::open(file, &[entry], ticket, request, revision).await;
             if request != *ticket.peek() {
                 return;
             }
             match result {
                 Ok((_, preview)) => {
-                    reference.set(Some(Reference {
+                    reference.set(Some(Pin {
                         filename: Some(filename),
-                        ..Reference::from(&preview)
+                        preview,
                     }));
                     notice.set(None);
                 }
@@ -171,17 +166,28 @@ pub(super) fn Comparison(
     };
     rsx! {
         section { class:"mt-4", aria_label:"Compare previews",
-            div { class:"flex flex-wrap gap-2", class:if files {"[&_.btn]:px-2"},
-                button { class:"btn btn-sm", disabled,
-                    onclick:move |_| if current.is_some() { set_pin(current.clone()); },
-                    if pinned.is_some() {"Update pin"} else {"Pin for comparison"}
-                }
+            div { class:"flex flex-wrap gap-2 [&_.btn]:px-2",
                 if pinned.is_some() {
-                    button { class:"btn btn-sm btn-ghost", onclick:move |_|set_pin(None), "Clear pin" }
+                    button { class:"btn btn-sm", disabled:!can_restore,
+                        title:"Apply the pinned parameters as one undoable edit",
+                        onclick:move |_| if can_restore && let Some(pin)=reference.peek().as_ref() {
+                            onrestore.call(pin.preview.clone());
+                        },
+                        "Restore pin"
+                    }
+                }
+                button { class:"btn btn-sm", disabled,
+                    onclick:move |_| if let Some(preview)=current.clone() {
+                        set_pin(Some(Pin { filename:None, preview }));
+                    },
+                    if pinned.is_some() {"Update pin"} else {"Pin for comparison"}
                 }
                 if files {
                     configuration::Picker { id:"compare-config", label:"Compare JSON",
                         description:"Compare JSON with the current preview", ticket:ticket(), disabled, onchange:compare }
+                }
+                if pinned.is_some() {
+                    button { class:"btn btn-sm btn-ghost", onclick:move |_|set_pin(None), "Clear pin" }
                 }
             }
             if files {

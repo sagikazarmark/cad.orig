@@ -80,7 +80,7 @@ To compare a saved design, download the 100 mm plate, reset to 80 mm,
 then select the downloaded file with **Compare JSON**. The filename appears
 above the table. The saved design is the reference, so X now shows −20 mm
 and volume shows −6,000 mm³. Your inputs, displayed mesh, camera and undo
-history stay in place. Use **Open JSON** to replace the design instead.
+history stay in place.
 
 The file must match the current model and its catalog fingerprint.
 The browser checks the parameters and compiles the saved design locally
@@ -88,12 +88,20 @@ before replacing the pin. A failed check keeps the previous pin. Another
 file selection, an edit, undo, redo or a manual change to the pin supersedes
 a pending comparison.
 
-**Update pin** replaces the reference with the current preview. **Clear pin**
-removes it. Comparison pauses while an edit is pending or invalid and
-resumes after a valid edit or **Restore last valid**. The pin keeps the
-measurements, parameter values and optional filename in memory. Opening a configuration,
-switching models or reloading clears it. Downloads contain only the current
-configuration.
+Choose **Restore pin** to apply the pinned parameters and checked mesh as
+one undoable edit. In the example above the width returns to 100 mm.
+**Undo** brings back the 80 mm plate. Restoring keeps the camera and pin,
+clears any redo steps and works with the compiler stopped. It is available
+when the current preview is valid and any parameter differs, including a
+hidden value. **Update pin** does the reverse: it replaces the reference
+with the current preview. **Clear pin** removes the reference.
+
+The pin retains one checked scene, its parameters and an optional filename
+in memory, even after the design leaves the 20-step history. Comparison
+pauses while an edit is pending or invalid and resumes after a valid edit
+or **Restore last valid**. Opening a configuration with **Open JSON**,
+switching models or reloading clears the pin and history. Downloads contain
+only the current configuration.
 
 ## Recover from an invalid edit
 
@@ -252,6 +260,10 @@ is a build input, separate from the portable native template format.
   File comparisons exercise the same strict reader as opening, including
   mismatched definitions, invalid inputs, clearance failures and malformed
   meshes. The offline test compares a saved plate and a rotated slot.
+  Restoring either kind of pin reuses its frame without another compiler
+  job. The editor assigns distinct frame revisions to compared files and
+  form builds, so the viewport can distinguish a restored file from the
+  opening design even when their measurements match.
 - The [history checks](../scripts/mucad-history.mjs) verify that navigation
   advances the edit counter while reusing the selected frame revision.
   They cover shortcuts, the 20-step limit, redo after recovery, branching

@@ -100,6 +100,7 @@ pub(super) async fn open(
     models: &[Entry],
     ticket: Signal<u64>,
     request: u64,
+    revision: u32,
 ) -> Result<(usize, Preview), String> {
     let mut doc = files::read_json(file, LIMIT).await?;
     let index = resolve(models, &mut doc)?;
@@ -107,7 +108,7 @@ pub(super) async fn open(
         return Err("Opening cancelled.".into());
     }
     let model = models[index].model.descriptor();
-    let preview = render(&model.identity.id, doc["values"].take(), 1)
+    let preview = render(&model.identity.id, doc["values"].take(), revision)
         .await
         .map_err(|d| d.message)?;
     Ok((index, preview))

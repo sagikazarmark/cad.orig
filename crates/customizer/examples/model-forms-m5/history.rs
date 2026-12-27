@@ -6,11 +6,11 @@ use std::collections::VecDeque;
 
 const STEPS: usize = 20;
 
-#[derive(Clone, Copy)]
 pub(super) enum Action {
     Undo,
     Redo,
     Restore,
+    RestorePin(Preview),
 }
 
 #[derive(Default)]
@@ -22,7 +22,7 @@ pub(super) struct History {
 
 // Published values are scalars. Numeric spellings like 80 and 80.0
 // represent the same argument at the compiler boundary.
-fn same_values(a: &Value, b: &Value) -> bool {
+pub(super) fn same_values(a: &Value, b: &Value) -> bool {
     a.as_object().is_some_and(|fields| {
         fields.iter().all(|(key, value)| {
             value == &b[key] || (value.is_number() && value.as_f64() == b[key].as_f64())
@@ -55,6 +55,12 @@ impl History {
             Action::Undo if self.can_undo() => self.cursor -= 1,
             Action::Redo if self.can_redo() => self.cursor += 1,
             Action::Restore => (),
+            Action::RestorePin(preview) => {
+                if same_values(&self.current()?.values, &preview.values) {
+                    return None;
+                }
+                self.accept(preview, None);
+            }
             _ => return None,
         }
         self.drag = None;

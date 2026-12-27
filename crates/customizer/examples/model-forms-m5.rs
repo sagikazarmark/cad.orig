@@ -162,6 +162,9 @@ fn Editor(
     let debug = use_hook(|| cad_workspace::query().has("debug"));
     let mut last = use_signal(|| None::<DraftId>);
     let mut sequence = use_signal(|| 0u32);
+    // Imported pins can enter this editor's history. Give their packets
+    // distinct revisions without counting a comparison as a form edit.
+    let mut frames = use_signal(|| u32::from(opening.is_some()));
     let mut history = use_signal(|| History::new(opening.clone()));
     let mut ticket = use_signal(|| 0u64);
     let mut feedback = use_signal(String::new);
@@ -189,7 +192,6 @@ fn Editor(
         ticket += 1;
         feedback.set(String::new());
         dirty.set(draft.values != initial || !draft.blocked.is_empty());
-        let revision = *sequence.peek();
         external.set(None);
         selection.set(None);
         if draft.validity != Validity::Valid {
@@ -208,6 +210,8 @@ fn Editor(
             return;
         }
         state.set(PreviewState::Updating);
+        frames += 1;
+        let revision = *frames.peek();
         let model_id = model_id.clone();
         // Capture at submission: the final result may arrive after pointerup.
         let gesture = *drag.peek();
@@ -234,7 +238,9 @@ fn Editor(
     let mut navigate = move |action| {
         let allowed = match action {
             Action::Restore => state.peek().can_restore(),
-            Action::Undo | Action::Redo => *state.peek() == PreviewState::Current,
+            Action::Undo | Action::Redo | Action::RestorePin(_) => {
+                *state.peek() == PreviewState::Current
+            }
         };
         if !allowed {
             return;
@@ -260,7 +266,8 @@ fn Editor(
         feedback.set("Checking configuration…".into());
         let models = catalog.clone();
         spawn(async move {
-            let result = configuration::open(file, &models, ticket, request).await;
+            // Opening installs a new editor whose first frame is revision 1.
+            let result = configuration::open(file, &models, ticket, request, 1).await;
             if request != *ticket.peek() {
                 return;
             }
@@ -377,8 +384,9 @@ fn Editor(
                     }
                 }
                 div{class:"min-w-0",
-                    comparison::Comparison{entry:models[index].clone(),ticket,open_feedback:feedback,
-                        current:preview.as_ref().filter(|_|current).map(comparison::Reference::from)}
+                    comparison::Comparison{entry:models[index].clone(),ticket,frames,open_feedback:feedback,
+                        current:preview.filter(|_|current),
+                        onrestore:move |p|navigate(Action::RestorePin(p))}
                     p{class:"mt-5 border-t border-base-300 pt-4 text-xs leading-relaxed",
                         "Measurements come from the preview mesh. Exact solid export and print preparation are unavailable."}
                 }
