@@ -10,6 +10,7 @@ import {checkGuide} from './mucad-guide.mjs';
 import {checkSlot} from './mucad-slot.mjs';
 import {displayedMesh,restore} from './mucad-frame.mjs';
 import {pin,clearPin,paused,comparison,plateComparison} from './mucad-compare.mjs';
+import {availability,step,plateHistory,historyLimit} from './mucad-history.mjs';
 
 const interactive=process.env.HEADED==='1';
 const wasm=process.env.MUCAD_WASM==='1';
@@ -60,6 +61,7 @@ async function check() {
     return volume;
   }
   const base=await sample(80);
+  await availability(page,false,false);
   const download=page.getByRole('button',{name:'Download JSON'});
   assert.equal(await download.count(),wasm?1:0);
   if(wasm){
@@ -84,6 +86,7 @@ async function check() {
     if(code)await page.locator(`[data-path="/width"] [data-finding="${code}"]`).waitFor();
     await page.locator('#stale-preview').waitFor();
     await paused(page);
+    await availability(page,false,false);
     assert.equal(await frame(),last);
     assert.equal(await width.inputValue(),text);
     if(wasm)assert(await download.isDisabled());
@@ -100,6 +103,7 @@ async function check() {
   report.restores.push(await restore(page));
   assert.equal(await width.inputValue(),'100');
   assert.equal(await page.locator('input[name="/height"]').inputValue(),'50');
+  report.history=await plateHistory(page,dir,report.previews);
   if(!wasm)assert.deepEqual(report.jobs.map(v=>v.width),[80,100,12]);
   await pin(page,true);
   await preset.selectOption({label:'Compact'});
@@ -114,6 +118,10 @@ async function check() {
   await clearPin(page);
   await page.locator('.parameter-form').getByRole('button',{name:'Reset',exact:true}).click();
   await sample(80);
+  await step(page,'Undo',report.previews.at(-2).revision);
+  assert.equal(await width.inputValue(),'100');
+  await step(page,'Redo',report.previews.at(-1).revision);
+  assert.equal(await width.inputValue(),'80');
   await pin(page);
   // Hold real replies after evaluation to exercise out-of-order delivery.
   await page.evaluate(()=>{
@@ -130,6 +138,7 @@ async function check() {
     await width.fill(String(held));
     await page.waitForFunction(()=>window.release);
     await paused(page);
+    await availability(page,false,false);
     assert.equal(await page.getByRole('button',{name:'Restore last valid'}).count(),0);
     if(wasm)assert(await download.isDisabled());
     await width.fill(String(next));
@@ -189,6 +198,7 @@ async function check() {
     await page.waitForFunction(()=>window.release);
     await models.selectOption({label:'Tubular spacer'});
     await spacer(20,8,12);
+    await availability(page,false,false);
     assert.equal(await page.getByRole('button',{name:'Clear pin'}).count(),0);
     await page.evaluate(()=>{window.release();delete window.release;});
     assert.deepEqual(await page.locator('.parameter-form input').evaluateAll(nodes=>nodes.map(n=>n.name)),
@@ -218,6 +228,7 @@ async function check() {
     assert.equal(await width.inputValue(),'80');
     assert.equal(await bore.count(),0);
     report.configurations=await checkConfigs(page,dir,sample);
+    report.history.limit=await historyLimit(page);
     assert.equal(page.workers().length,1);
   }
   await page.setViewportSize({width:375,height:812});

@@ -12,6 +12,7 @@ import {guide} from './mucad-guide.mjs';
 import {slot} from './mucad-slot.mjs';
 import {restore} from './mucad-frame.mjs';
 import {pin,paused,plateComparison} from './mucad-compare.mjs';
+import {availability,step} from './mucad-history.mjs';
 
 const run=process.argv[2];
 assert(run,'Supply the M5 WASM results directory');
@@ -95,6 +96,13 @@ try {
     assert.equal(await width.inputValue(),'100');
     assert.equal(page.workers().length,0);
     await plate(page,100);
+    await step(page,'Undo',1);
+    await plate(page,80);
+    await downloadConfig(page,dir,'mount',{width:80,height:50,thickness:6,diameter:8});
+    await step(page,'Redo',report.restoredWithoutWorker.revision);
+    await plate(page,100);
+    assert.equal(page.workers().length,0);
+    report.historyWithoutWorker=true;
     await downloadConfig(page,dir,'mount',{width:100,height:50,thickness:6,diameter:8});
     const next=page.waitForEvent('worker');
     await width.fill('90');
@@ -104,6 +112,7 @@ try {
     report.workerRecovered=true;
     await page.reload();
     await plate(page,80);
+    await availability(page,false,false);
     assert.equal(await page.getByRole('button',{name:'Clear pin'}).count(),0);
     await page.setInputFiles('#open-config',`${run}/runtime/spacer.mucad-config.json`);
     await page.locator('main[data-current="true"] [data-model="spacer"]').waitFor();

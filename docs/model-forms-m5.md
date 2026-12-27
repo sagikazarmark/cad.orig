@@ -29,6 +29,9 @@ The first run installs the pinned CLI with its published lockfile under
 The second command opens a private Chromium window. Choose **Pin for
 comparison** and change **Plate width** from 80 to 100 mm. Check for
 +20 mm in X and +6,000 mm³ in volume. The pin lasts only for this session.
+Use **Undo** and **Redo** beside **Parameters** to revisit the last 20
+accepted changes without running the CLI. The [keyboard shortcuts and
+history rules](model-forms-m5-wasm.md#undo-and-redo) match the browser preview.
 Then try `-`, `0` and `12`. The last valid preview stays
 visible. **Restore last valid** returns all inputs to the displayed
 preview without running the native compiler again. Try **Compact**,

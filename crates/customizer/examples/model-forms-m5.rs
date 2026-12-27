@@ -4,6 +4,7 @@ use cad_workspace::{Icon, icon, views};
 use dioxus::prelude::*;
 use dioxus_parameters::{DescriptorForm, Draft, DraftId, Findings, FormModel, Validity};
 use dioxus_viewport::Geometry;
+use history::{Action, History};
 use parameters::{Diagnostic, descriptor::ModelDescriptor};
 use preview::{Packet, Scene};
 use serde_json::Value;
@@ -13,6 +14,8 @@ use std::rc::Rc;
 mod comparison;
 #[path = "model-forms-m5/configuration.rs"]
 mod configuration;
+#[path = "model-forms-m5/history.rs"]
+mod history;
 
 #[derive(Clone, PartialEq)]
 struct Entry {
@@ -25,6 +28,7 @@ fn main() {
 }
 
 fn app() -> Element {
+    let drag = history::use_history_input();
     let mut selected = use_signal(|| (0u64, 0usize, None::<Preview>));
     let loaded = use_resource(move || async {
         let descriptors: Vec<(ModelDescriptor, Option<String>)> =
@@ -53,7 +57,7 @@ fn app() -> Element {
             // and selection. No mesh can migrate to a different form installation.
             rsx! {
                 for (generation,index,opening) in [selected()] {
-                    Editor{key:"{generation}",models:models.clone(),index,opening,
+                    Editor{key:"{generation}",models:models.clone(),index,opening,drag,
                         switch:move |(next,checked):(usize,Option<Preview>)| if next<count {
                             selected.set((generation+1,next,checked))
                         }}
@@ -146,6 +150,7 @@ fn Editor(
     models: Rc<Vec<Entry>>,
     index: usize,
     opening: Option<Preview>,
+    drag: Signal<Option<u32>>,
     switch: EventHandler<(usize, Option<Preview>)>,
 ) -> Element {
     // Stage shares display controls with the apps. Its CAD engine remains
@@ -157,7 +162,7 @@ fn Editor(
     let debug = use_hook(|| cad_workspace::query().has("debug"));
     let mut last = use_signal(|| None::<DraftId>);
     let mut sequence = use_signal(|| 0u32);
-    let mut accepted = use_signal(|| opening.clone());
+    let mut history = use_signal(|| History::new(opening.clone()));
     let mut ticket = use_signal(|| 0u64);
     let mut feedback = use_signal(String::new);
     let mut dirty = use_signal(|| false);
@@ -191,12 +196,12 @@ fn Editor(
             state.set(PreviewState::Invalid);
             return;
         }
-        // A file opening or explicit restore can reuse the checked scene.
+        // Opening, restoring and navigating can reuse a checked scene.
         // Ordinary edits, including manual retries, still go to the provider.
         if previous.is_none()
-            && accepted
+            && history
                 .peek()
-                .as_ref()
+                .current()
                 .is_some_and(|p| p.values == draft.values)
         {
             state.set(PreviewState::Current);
@@ -204,6 +209,8 @@ fn Editor(
         }
         state.set(PreviewState::Updating);
         let model_id = model_id.clone();
+        // Capture at submission: the final result may arrive after pointerup.
+        let gesture = *drag.peek();
         spawn(async move {
             let reply = render(&model_id, draft.values, revision).await;
             if *last.peek() != Some(id) {
@@ -211,7 +218,7 @@ fn Editor(
             }
             match reply {
                 Ok(preview) => {
-                    accepted.set(Some(preview));
+                    history.write().accept(preview, gesture);
                     state.set(PreviewState::Current);
                 }
                 Err(issue) => {
@@ -224,11 +231,15 @@ fn Editor(
             }
         });
     };
-    let restore = move |_| {
-        if !state.peek().can_restore() {
+    let mut navigate = move |action| {
+        let allowed = match action {
+            Action::Restore => state.peek().can_restore(),
+            Action::Undo | Action::Redo => *state.peek() == PreviewState::Current,
+        };
+        if !allowed {
             return;
         }
-        let Some(values) = accepted.peek().as_ref().map(|p| p.values.clone()) else {
+        let Some(values) = history.write().navigate(action) else {
             return;
         };
         // Supersede file reads and delayed replies before remounting. Wait
@@ -271,9 +282,9 @@ fn Editor(
     };
     let entry = models[index].clone();
     let download = move |_| {
-        let saved = accepted.peek();
+        let saved = history.peek();
         if *state.peek() == PreviewState::Current
-            && let Some(p) = saved.as_ref()
+            && let Some(p) = saved.current()
             && let Err(message) = configuration::download(&entry, &p.values)
         {
             feedback.set(message);
@@ -283,12 +294,12 @@ fn Editor(
         "mucad-wasm-0.7.1" => "µcad 0.7.1 · Browser preview",
         _ => "µcad 0.5.1 · Local preview",
     };
-    let preview = accepted();
+    let preview = history.read().current().cloned();
     let mesh = preview.as_ref().map(|p| p.mesh.clone());
     let status = state().message();
     let current = state() == PreviewState::Current;
     let pending = matches!(state(), PreviewState::Preparing | PreviewState::Updating);
-    // Restoring is a new edit, but the frame and camera stay in place.
+    // History navigation advances the edit counter and reuses a frame revision.
     let revision = mesh.as_ref().map_or(0, |g| g.0.bodies()[0].mesh.revision);
     rsx! {
         main{class:"studio bg-base-100 text-base-content text-sm","data-theme":"light",
@@ -328,7 +339,19 @@ fn Editor(
                 if !feedback.read().is_empty(){
                     p{id:"config-message",role:"status",class:"mb-3 text-sm break-words","{feedback}"}
                 }
-                h2{class:"panel-title",{icon(Icon::Sliders)}"Parameters"}
+                div{class:"flex flex-wrap items-center justify-between gap-2",
+                    h2{class:"panel-title",{icon(Icon::Sliders)}"Parameters"}
+                    div{class:"join",role:"group",aria_label:"Preview history",
+                        button{id:"preview-undo",class:"btn btn-sm join-item",
+                            title:"Undo (Ctrl or ⌘ + Z)",aria_keyshortcuts:"Control+Z Meta+Z",
+                            disabled:!current || !history.read().can_undo(),
+                            onclick:move |_|navigate(Action::Undo),"Undo"}
+                        button{id:"preview-redo",class:"btn btn-sm join-item",
+                            title:"Redo (Ctrl or ⌘ + Shift + Z)",aria_keyshortcuts:"Control+Shift+Z Meta+Shift+Z Control+Y",
+                            disabled:!current || !history.read().can_redo(),
+                            onclick:move |_|navigate(Action::Redo),"Redo"}
+                    }
+                }
                 p{class:"mt-1 mb-4 text-sm text-base-content/80","{descriptor.description}"}
                 DescriptorForm{model:model.clone(),value:seed,reset_id,external:external(),
                     onchange:move |_|{},onstate:submit}
@@ -369,7 +392,7 @@ fn Editor(
                 if !current && mesh.is_some(){
                     span{id:"stale-preview",class:"max-sm:sr-only","Showing the last valid preview."}
                     if state().can_restore(){
-                        button{class:"btn btn-sm",onclick:restore,
+                        button{class:"btn btn-sm",onclick:move |_|navigate(Action::Restore),
                             title:"Restore all parameters from the displayed preview",
                             {icon(Icon::History)} "Restore last valid"}
                     }

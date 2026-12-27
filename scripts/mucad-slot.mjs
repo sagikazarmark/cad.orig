@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {downloadConfig} from './mucad-config.mjs';
 import {displayedMesh} from './mucad-frame.mjs';
 import {pin,comparison} from './mucad-compare.mjs';
+import {step} from './mucad-history.mjs';
 
 // Undo the requested rotation on both rims. Mirrored angles remove the
 // same volume, so compare every corner in the slot's own coordinates.
@@ -54,11 +55,23 @@ export async function checkSlot(page,dir){
   const y=thumb.y+thumb.height/2;
   await page.mouse.move(thumb.x+thumb.width/2,y);
   await page.mouse.down();
-  await page.mouse.move(track.x+track.width/3,y,{steps:10});
+  // Force an accepted intermediate frame inside this drag.
+  await page.mouse.move(track.x+track.width/2,y,{steps:5});
+  const midway=await displayedMesh(page,'slot',samples.at(-1).revision);
+  await page.mouse.move(track.x+track.width/3,y,{steps:5});
   await page.mouse.up();
   const dragged=Number(await slider.getAttribute('aria-valuenow'));
   assert(dragged<0 && Number.isInteger(dragged*2));
   await sample({...defaults,angle:dragged});
+  assert(samples.at(-1).revision>midway.revision);
+  await step(page,'Undo',samples[1].revision);
+  await slot(page,{...defaults,angle:29.5});
+  assert.equal(await slider.getAttribute('aria-valuenow'),'29.5');
+  await step(page,'Undo',samples[0].revision);
+  await slot(page,defaults);
+  await step(page,'Redo',samples[1].revision);
+  await step(page,'Redo',samples[2].revision);
+  await slot(page,{...defaults,angle:dragged});
   const before=await page.evaluate(()=>window.jobs.length);
   await angle.fill('-91');
   await page.locator('[data-path="/angle"] [data-finding="minimum"]').waitFor();

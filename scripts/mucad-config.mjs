@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {restore} from './mucad-frame.mjs';
 import {pin,paused} from './mucad-compare.mjs';
+import {availability,step} from './mucad-history.mjs';
 
 const filename=id=>`${id}.mucad-config.json`;
 const file=(dir,id)=>`${dir}/${filename(id)}`;
@@ -104,6 +105,7 @@ export async function checkConfigs(page,dir,sample){
   await open(plate);
   await width.waitFor();
   await sample(100.125,50,6,8,0);
+  await availability(page,false,false);
   const held=async ()=>{
     await open(bytes(edit(110)));
     await page.waitForFunction(()=>window.release);
@@ -125,6 +127,13 @@ export async function checkConfigs(page,dir,sample){
   await sample(90);
   await release();
   assert.equal(await width.inputValue(),'90');
+  const edited=Number(await page.locator('main').getAttribute('data-revision'));
+  await held();
+  await step(page,'Undo',1);
+  await release();
+  assert.equal(await width.inputValue(),'100.125');
+  await step(page,'Redo',edited);
+  assert.equal(await width.inputValue(),'90');
   // Restoring while a candidate file is in flight also supersedes it.
   // The recovered width still differs from the opening configuration.
   await width.fill('-');
@@ -141,7 +150,7 @@ export async function checkConfigs(page,dir,sample){
   assert.equal(await width.inputValue(),'80');
   assert.equal(await page.locator('#config-message').count(),0);
   report.restored=['spacer','mount'];
-  report.supersededBy=['file','edit','restore'];
+  report.supersededBy=['file','edit','undo','restore'];
   return report;
 }
 

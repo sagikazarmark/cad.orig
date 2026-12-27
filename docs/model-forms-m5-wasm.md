@@ -50,6 +50,22 @@ in 0.5° steps and the text field accepts finer values. At the default
 slot dimensions, `80` leaves too little material along the long edges.
 Choose **Clockwise** for a valid −45° slot.
 
+## Undo and redo
+
+Use **Undo** and **Redo** beside **Parameters** to move through up to 20
+accepted changes. Outside text fields and selects, press **Ctrl+Z** to
+undo and **Ctrl+Shift+Z** or **Ctrl+Y** to redo. On a Mac use **⌘Z**
+and **⇧⌘Z**. A slider drag counts as one change, even if several previews
+finish during the drag. Presets and **Reset** also participate.
+
+History pauses while an edit is pending or invalid. Correct the input
+or use **Restore last valid** to resume. A different accepted design
+clears the redo steps. Each step retains the checked scene and its complete
+parameters in memory. Navigation keeps the camera and comparison pin,
+works with the compiler stopped, and updates the configuration available
+for download. Opening a configuration, switching models or reloading
+starts a fresh history.
+
 ## Compare two previews
 
 On the default mounting plate, choose **Pin for comparison** under
@@ -221,6 +237,11 @@ is a build input, separate from the portable native template format.
 - The [comparison checks](../scripts/mucad-compare.mjs) verify signed
   measurement changes, parameter labels and units, and that pinning,
   updating and clearing the reference submit no new edits or worker jobs.
+- The [history checks](../scripts/mucad-history.mjs) verify that navigation
+  advances the edit counter while reusing the selected frame revision.
+  They cover shortcuts, the 20-step limit, redo after recovery, branching
+  and cancellation of pending file openings. The offline check downloads
+  both designs after undo and redo with no worker running.
 - The [restore checks](../scripts/mucad-frame.mjs) verify that the edit
   counter advances while the frame revision, vertices, volume and worker
   job count stay unchanged. Delayed edits and file openings cannot replace
