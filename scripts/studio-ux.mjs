@@ -13,6 +13,27 @@ async function download(control) {
   const [file] = await Promise.all([page.waitForEvent('download'),control.click()]);
   return JSON.parse(await readFile(await file.path(),'utf8'));
 }
+async function checkDownloads() {
+  const design = await download(loc('#save'));
+  assert.equal(await loc('#workspace-feedback').innerText(), `Download started: ${design.model}.json`);
+  await loc('#format').selectOption('stl');
+  await loc('.manufacture').getByText(/in your slicer/).waitFor();
+  const [mesh] = await Promise.all([page.waitForEvent('download'),loc('#export').click()]);
+  assert.match(mesh.suggestedFilename(), /\.stl$/);
+  assert.equal(await loc('#workspace-feedback').innerText(), `Download started: ${mesh.suggestedFilename()}`);
+  await loc('#format').selectOption('step');
+  return design;
+}
+async function checkProjectFocus() {
+  await loc('#projects').click();
+  await loc('#close-projects').press('Escape');
+  await loc('#projects:focus').waitFor();
+  assert.equal(await loc('#library').count(),0);
+  await loc('#projects').press('Enter');
+  await loc('#library input[aria-label="Open in session"]').press('Tab');
+  await loc('#library').waitFor({state:'detached'});
+  assert(await page.evaluate(()=>document.activeElement.closest('.actions') !== null));
+}
 const open = async path => {
   await page.goto(server.root + path);
   await loc('#projects').waitFor({state:'attached'});
@@ -55,16 +76,47 @@ async function contrast(selector,pseudo) {
   assert(ratio>=4.5,`${selector}: ${ratio.toFixed(2)}:1`);
 }
 try {
+  await open('/cad-studio/');
+  await ready();
+  assert.equal(await loc('#new-part').count(),0);
+  const original = await checkDownloads();
+  const [editor] = await Promise.all([page.waitForEvent('popup'),loc('#open-editor').click()]);
+  await editor.locator('#export:enabled').waitFor();
+  await editor.setInputFiles('#import', {
+    name:'solid-part.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(original)),
+  });
+  await editor.locator('footer output').filter({hasText:'Ready · r2'}).waitFor();
+  // The example cube uses one shared size. Detach just its width.
+  await editor.check('#detach-width');
+  await editor.fill('#dim-width','25mm');
+  await editor.click('#part-apply');
+  await editor.locator('#export:enabled').waitFor();
+  assert.equal(parseFloat(await editor.inputValue('#dim-width')),25);
+  assert.equal(parseFloat(await editor.inputValue('#dim-depth')),10);
+  assert.equal(await loc('#find-operation').count(),0);
+  assert.deepEqual(await download(loc('#save')),original);
+  await editor.close();
   await open('/customizer/?model=washer');
   await ready();
   assert(await loc('#create').isEnabled());
   assert.equal(await loc('#new-part').count(),0);
   const bore = page.getByLabel('Bore (mm)',{exact:true});
+  await checkProjectFocus();
+  await checkDownloads();
+  assert.match(await loc('#target option:checked').innerText(),/Washer/);
+  await bore.fill('11');
+  await loc('#export:disabled').waitFor();
+  const issue = loc('[data-finding-summary] button');
+  assert.match(await issue.innerText(), /^Bore \(mm\): Wall: 0\.5 mm .*10 mm or less.*at least 13 mm/);
+  await issue.click();
+  await loc('[name="/bore"]:focus').waitFor();
+  await check('washer-repair');
   await bore.fill('6.6');
   await bore.press('Tab');
   await ready();
+  assert.equal(await loc('#workspace-feedback').count(),0);
   assert.equal(await loc('#save-status').innerText(),'Session only');
-  await page.locator('.parameter-form').getByText('Reset',{exact:true}).click();
+  await button('Reset dimensions').click();
   await button('Undo reset').click();
   assert.equal(await bore.inputValue(),'6.6');
   await generator('enclosure');
@@ -119,14 +171,22 @@ try {
   await generator('enclosure');
   assert.equal(Number(await width.inputValue()),105);
   await page.setViewportSize({width:390,height:844});
+  await checkProjectFocus();
+  assert(await loc('.brand span').isVisible());
+  assert.equal(await loc('#save .compact-file-label').innerText(),'JSON');
   await check('phone-enclosure');
   const links = page.getByRole('navigation', {name:'Jump to panel'});
   for (const [name,id] of [['Assembly','assembly-heading'],['Export','export-heading'],['Parameters','parameters']]) {
     await links.getByRole('button',{name}).click();
     await loc(`#${id}:focus`).waitFor();
     const box = await loc(`#${id}`).boundingBox();
-    assert(box.y >= (await loc('footer').boundingBox()).height && box.y+box.height <= 844, name);
+    const footer = await loc('footer').boundingBox();
+    assert(box.y >= footer.y + footer.height && box.y+box.height <= 844, name);
+    assert((await links.boundingBox()).y >= 0);
   }
+  await links.getByRole('button',{name:'Preview'}).click();
+  await loc('#model-preview:focus').waitFor();
+  assert(await loc('#model-preview').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
   await generator('gridfinity-layout');
   await page.getByText(/Plate full/).waitFor();
   await confirm(()=>loc('#grid-fork').click());
@@ -170,8 +230,10 @@ try {
   assert.equal(await loc('#model').inputValue(),'solid-part');
   assert.equal(await loc('#create').count(),0);
   await check('phone-new');
+  assert.doesNotMatch(await loc('.inputs').innerText(), /replaces the solid/);
   await contrast('#find-operation','::placeholder');
   await button('Box').click();
+  assert.doesNotMatch(await loc('.inspector').innerText(), /90deg|Counts/);
   await loc('#dim-width').fill('55');
   await loc('#part-apply').click();
   await loc('#dim-width:focus').waitFor();
@@ -180,6 +242,20 @@ try {
   await loc('#dim-width').fill('55mm');
   await loc('#part-apply').click();
   await ready();
+  assert(await button('Delete').isDisabled());
+  for (const name of ['Move up','Move down','Rewire and delete…']) assert.equal(await button(name).count(),0);
+  for (const key of ['width','depth','height']) {
+    const detach = page.getByRole('checkbox',{name:`Local copy of ${key}`,exact:true});
+    await detach.check();
+    await page.waitForFunction(key=>{
+      const el=document.querySelector(`#detach-${key}`), box=el.getBoundingClientRect();
+      return el.checked && document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)===el;
+    },key);
+    assert.match(await loc('.draft-impact').innerText(),new RegExp(`own formula .*sharing ${key}`));
+    await check(`phone-detach-${key}`);
+    await loc('#part-cancel').click();
+    await ready();
+  }
   await loc('#dim-width').fill('65mm');
   assert.match(await loc('.draft-impact').innerText(),/Affects: Box/);
   const draftBox = await loc('.draft-impact').boundingBox();
@@ -223,6 +299,11 @@ try {
   await page.keyboard.press('/');
   await loc('#find-operation:focus').waitFor();
   await page.keyboard.type('cyl');
+  await loc('#projects').click();
+  await loc('#close-projects').press('Escape');
+  await loc('#projects:focus').waitFor();
+  assert.equal(await loc('#find-operation').inputValue(),'cyl');
+  await loc('#find-operation').focus();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await loc('#dim-diameter').waitFor();
@@ -237,6 +318,7 @@ try {
   page.on('dialog',answer);
   await button('New local project').click();
   await loc('#save-status:text-is("Saved locally")').waitFor();
+  assert(await page.getByText('Add design to project',{exact:true}).isVisible());
   page.off('dialog',answer);
   const backup = await download(loc('#backup'));
   assert.deepEqual(backup.documents.map(d=>d.design.model),['washer']);

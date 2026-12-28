@@ -45,7 +45,8 @@ pub fn use_desk(
 ) -> projects::Desk {
     let model = use_hook(|| crate::query().get("model"));
     let restore = model.is_none() && !blank;
-    let engine = use_cad_engine();
+    let feedback = use_signal(String::new);
+    let engine = use_cad_engine().with_download_feedback(feedback);
     let view = views::use_view();
     let design = use_signal(move || {
         let catalog = cad_documents::catalog();
@@ -62,7 +63,6 @@ pub fn use_desk(
         initial
     });
     let message = use_signal(String::new);
-    let feedback = use_signal(String::new);
     let import_id = use_signal(|| 0u64);
     let exploded = use_signal(|| false);
     let selection = use_signal(|| None);
@@ -72,7 +72,7 @@ pub fn use_desk(
     let revision_key = use_signal(|| 0usize);
     use_context_provider(|| crate::focus::Mount(revision_key));
     let original = use_signal(|| None::<Design>);
-    let library = projects::Library(use_signal(projects::State::default));
+    let library = projects::Library(use_signal(projects::State::default), feedback);
     let prepare = prepare::use_prepare(import_id, library, engine, design);
     let desk = projects::Desk {
         application,
@@ -303,7 +303,6 @@ impl Desk {
     }
 
     pub(crate) fn build(mut self, next: Design, committed: bool) {
-        self.feedback.set(String::new());
         self.message.set(String::new());
         self.selection.set(None);
         // Layout definitions can be renumbered when recipes split or disappear.

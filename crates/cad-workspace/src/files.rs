@@ -112,12 +112,6 @@ pub async fn load(file: File) -> Result<Design, String> {
     }
 }
 
-pub fn save(design: &Design) -> Result<(), JsValue> {
-    save_text(
-        &format!("{}.json", design.model),
-        &serde_json::to_string_pretty(design).unwrap(),
-    )
-}
 pub fn save_text(name: &str, json: &str) -> Result<(), JsValue> {
     let a: HtmlAnchorElement = web_sys::window()
         .unwrap()
@@ -135,6 +129,20 @@ pub fn save_text(name: &str, json: &str) -> Result<(), JsValue> {
 }
 
 use dioxus::prelude::*;
+
+pub const DOWNLOAD_DESIGN: &str = "Download design JSON";
+
+pub fn download_design(mut desk: crate::projects::Desk, design: &Design) {
+    let filename = format!("{}.json", design.model);
+    if save_text(&filename, &serde_json::to_string_pretty(design).unwrap()).is_err() {
+        desk.feedback.set(String::new());
+        desk.message
+            .set("Could not download the design JSON.".into());
+    } else {
+        desk.feedback.set(format!("Download started: {filename}"));
+    }
+}
+
 #[component]
 pub fn Actions(
     desk: crate::projects::Desk,
@@ -142,7 +150,6 @@ pub fn Actions(
     embedded: bool,
     onimport: dioxus::prelude::EventHandler<Design>,
 ) -> dioxus::prelude::Element {
-    use crate::files;
     use daisy::components::{
         button::{Button, ButtonSize},
         file_input::FileInput,
@@ -156,14 +163,13 @@ pub fn Actions(
         mut message,
         ..
     } = desk;
-    let mut feedback = desk.feedback;
     let mut checking = use_signal(|| None::<(u64, Installed)>);
     let customizer = desk.application() == crate::services::Application::Customizer;
     let template = desk.in_template();
     let label = if template {
         "Download variant"
     } else {
-        "Download design JSON"
+        DOWNLOAD_DESIGN
     };
     rsx! {
                     if template || checking.read().as_ref().is_some_and(|(id,_)|*id==import_id()) {
@@ -211,17 +217,14 @@ pub fn Actions(
                         onclick: move |_| {
                             if template {desk.save_variant();return;}
                             library.save();
-                            if files::save(&design()).is_err() {
-                                message.set("Could not save this configuration".into());
-                            } else {
-                                feedback.set("Design JSON download started".into());
-                            }
+                            download_design(desk,&design.peek());
                         },
                         svg {class:"file-icon", width:"18", height:"18", view_box:"0 0 24 24", fill:"none",
                             "aria-hidden":"true", stroke:"currentColor",stroke_width:2,stroke_linecap:"round",stroke_linejoin:"round",
                             path{d:"M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"}
                         }
                         span{class:"file-label","{label}"}
+                        span{class:"compact-file-label","aria-hidden":"true",if template {"Variant"} else {"JSON"}}
                     }
 
     }

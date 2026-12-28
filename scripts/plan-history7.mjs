@@ -154,7 +154,7 @@ async function prepare(p, result, design, count) {
 }
 
 async function readOnly(p) {
-  await p.getByText('Read-only preview. Use cad solid to edit and reopen the saved Design.',
+  await p.getByText('Read-only preview. You can inspect, prepare and export this solid.',
     {exact:true}).waitFor();
   assert.equal(await p.locator('main.modeling, #new-part, .part-row, #part-apply, #part-undo, #part-redo, #find-operation, .inputs .parameter-form').count(), 0);
 }

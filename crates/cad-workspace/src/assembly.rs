@@ -678,7 +678,13 @@ pub fn Inspector(desk: crate::projects::Desk) -> Element {
                     }}
                     {let part=def.component.clone();rsx!{
                         button{class:"btn btn-sm",onclick:move |_|{
-                            if crate::files::save_text("part.json",&serde_json::to_string_pretty(&part).unwrap()).is_err(){editor.message.set("Download failed".into())}
+                            let mut feedback=desk.feedback;
+                            if crate::files::save_text("part.json",&serde_json::to_string_pretty(&part).unwrap()).is_err(){
+                                feedback.set(String::new());
+                                editor.message.set("Download failed".into());
+                            } else {
+                                feedback.set("Download started: part.json".into());
+                            }
                         },"Download snapshot"}
                     }}
                     for (i,(name,part)) in editor.library.snapshots(&["solid-part"]).into_iter().enumerate(){

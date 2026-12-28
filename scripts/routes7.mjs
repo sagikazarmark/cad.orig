@@ -25,7 +25,7 @@ assert(['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname), 'Use a loopb
 const routeFor = path => query => new URL(path + (query ? '?' + query : ''), base).href;
 const customizer = routeFor('/customizer/'), cad = routeFor('/cad-studio/');
 const session = 'Session only', saved = 'Saved locally';
-const readOnly = 'Read-only preview. Use cad solid to edit and reopen the saved Design.';
+const readOnly = 'Read-only preview. You can inspect, prepare and export this solid.';
 const layoutPrintRow = 'Full assembly STL and 3MF place parts in one row. The full row can exceed A1. Select a part for one bed-flat STL or 3MF. World STEP is for assembly review.';
 const layoutPrivacy = 'Private: Design JSON, Manifest and All files ZIP contain source. ZIP includes BOM text + JSON. Assembly STEP uses world coordinates; part prints use local bed poses.';
 
@@ -144,6 +144,7 @@ async function ready(p, model, status = session) {
   ].join(',')).count(), 0);
   if (model === solid || (!custom && model !== 'assembly')) {
     await p.getByText(model === solid ? readOnly : /^Read-only preview\./, {exact:true}).waitFor();
+    assert.equal(await p.locator('#open-editor').count(), Number(model === solid && !custom));
     assert.equal(await p.locator('#measure, .parameter-form').count(), 0);
   } else if (model === 'assembly') {
     await p.locator('input[name="name"]').waitFor();
@@ -420,6 +421,7 @@ try {
     // Rust's JsValue diagnostic may include a newline before the retry hint.
     await p.locator('footer output').filter({hasText:/Download failed:.*synthetic URL fault.*Restart CAD to retry r2\b/s}).waitFor();
     assert.deepEqual(files, []);
+    assert.equal(await p.locator('#workspace-feedback').count(),0);
     for (const id of ['#prepare', '#export', '#bundle']) assert(await p.isDisabled(id), id);
     assert.deepEqual(await download(p, () => p.click('#save')), design);
     await button(p, 'Restart CAD').click();
@@ -429,6 +431,7 @@ try {
     assert.equal(manifest.revision, 3);
     assert.deepEqual(manifest.configuration, design);
     assert.equal(files.length, 2);
+    assert.equal(await p.innerText('#workspace-feedback'), `Download started: ${files.at(-1)}`);
   });
 
   await both('session import: backup shortcut, assembly snapshot and extraction without parts', async (p, route) => {

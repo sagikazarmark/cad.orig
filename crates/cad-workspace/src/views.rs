@@ -201,7 +201,7 @@ pub fn Controls(
                         camera.set(Pose::oriented(Orientation::Isometric));
                         generation += 1;
                     },
-                    {icon(Icon::Reset)} span{"Reset"}
+                    {icon(Icon::Reset)} span{"Reset view"}
                 }
             }
             Join {
@@ -583,11 +583,29 @@ pub fn ExportPanel(
     let target_binding = dioxus_parameters::use_select_binding(None);
     let format_binding = dioxus_parameters::use_select_binding(Some(ExportFormat::Step));
     // NativeSelect reserves "" for its placeholder. "*" cannot be a part ID.
-    let mut targets = vec![NativeSelectOption::new(String::new(), "Full assembly").form_value("*")];
+    let single = parts.len() == 1
+        && parts[0]["reference"] == false
+        && engine
+            .preview()
+            .is_some_and(|scene| scene.bodies().len() == 1);
+    let whole = if single {
+        format!(
+            "{} · whole design",
+            parts[0]["name"].as_str().unwrap_or("Part")
+        )
+    } else {
+        "Full assembly".to_owned()
+    };
+    let mut targets = vec![NativeSelectOption::new(String::new(), whole).form_value("*")];
     for p in parts.iter().filter(|p| p["reference"] == false) {
         let id = p["id"].as_str().unwrap_or_default();
         let name = p["name"].as_str().unwrap_or_default();
-        targets.push(NativeSelectOption::new(id.to_owned(), name).form_value(id));
+        let label = if single {
+            format!("{name} · part only")
+        } else {
+            name.to_owned()
+        };
+        targets.push(NativeSelectOption::new(id.to_owned(), label).form_value(id));
     }
     let formats = [
         (ExportFormat::Step, "STEP · exact"),
@@ -617,6 +635,15 @@ pub fn ExportPanel(
                     on_change: move |next| {
                         if let Some(ext) = next { format.set(ext); }
                     },
+                }
+            }
+            if format()==ExportFormat::Step {
+                p {class:"text-xs text-base-content/75",
+                    "Whole-design STEP keeps assembly positions. Part STEP uses local coordinates."
+                }
+            } else if matches!(format(), ExportFormat::Stl | ExportFormat::ThreeMf) {
+                p {class:"text-xs text-base-content/75",
+                    "Check scale and bed placement in your slicer. Test the fit of critical dimensions before a full print."
                 }
             }
             if embedded {
@@ -735,7 +762,7 @@ pub fn Stage(
         multi,
     } = view;
     rsx! {
-            article { class: "flex min-h-0 min-w-0 flex-col", aria_label: "Model preview",
+            article { id:"model-preview", tabindex:"-1", class: "flex min-h-0 min-w-0 flex-col", aria_label: "Model preview",
                 div {inert:busy.then_some(""),Controls { camera, generation, edges, perspective, multi }}
                 if let Some(g) = mesh {
                     // Dioxus diffs keys in fragments. Reset must replace every

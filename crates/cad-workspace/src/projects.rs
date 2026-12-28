@@ -43,6 +43,8 @@ fn project_route() -> Result<(), JsValue> {
         .replace_state_with_url(&JsValue::NULL, "", Some(&url.href()))
 }
 use crate::focus::element;
+const BACKUP_NAME: &str = "private.cadproject.json";
+
 fn download_project(body: &str) -> Result<(), JsValue> {
     let a: web_sys::HtmlAnchorElement = web_sys::window()
         .unwrap()
@@ -58,7 +60,7 @@ fn download_project(body: &str) -> Result<(), JsValue> {
     )?;
     let url = web_sys::Url::create_object_url_with_blob(&blob)?;
     a.set_href(&url);
-    a.set_download("private.cadproject.json");
+    a.set_download(BACKUP_NAME);
     a.click();
     spawn_forever(async move {
         let _ = JsFuture::from(delay(10_000)).await;
@@ -170,7 +172,7 @@ impl State {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-pub struct Library(pub Signal<State>);
+pub struct Library(pub Signal<State>, pub(crate) Signal<String>);
 
 #[derive(Clone, PartialEq)]
 pub struct PlanTarget {
@@ -442,7 +444,8 @@ impl Library {
         });
         Ok(Some(body))
     }
-    pub fn backup(self) {
+    pub fn backup(mut self) {
+        self.1.set(String::new());
         let body = self.start_save().and_then(|submitted| {
             if let Some(body) = submitted {
                 return Ok(body);
@@ -454,6 +457,8 @@ impl Library {
         });
         if let Err(error) = result {
             let _ = web_sys::window().unwrap().alert_with_message(&error);
+        } else {
+            self.1.set(format!("Download started: {BACKUP_NAME}"));
         }
     }
     pub fn status(self, draft: bool) -> String {
@@ -968,6 +973,31 @@ impl Desk {
     }
 }
 
+impl Library {
+    // Focus can leave a file input or a removed document row via the page
+    // body. Check the next destination, including when relatedTarget was null.
+    pub(crate) fn dismiss_outside(mut self, event: FocusEvent) {
+        if self.0.peek().open
+            && let Some(target) = event.data().as_web_event().target()
+            && let Ok(target) = target.dyn_into::<web_sys::Element>()
+            && target.closest(".project-switcher").ok().flatten().is_none()
+        {
+            self.0.write().open = false;
+        }
+    }
+
+    pub(crate) fn dismiss_on_escape(mut self, event: &KeyboardEvent) -> bool {
+        if self.0.peek().open && event.key() == Key::Escape && !event.is_composing() {
+            event.prevent_default();
+            event.stop_propagation();
+            self.0.write().open = false;
+            crate::focus::focus("projects".into());
+            return true;
+        }
+        false
+    }
+}
+
 #[component]
 pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bool) -> Element {
     let library = desk.library;
@@ -1025,8 +1055,8 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
                         strong{"Designs kept in this tab"}
                         for spec in cad_documents::catalog().into_iter().filter(|spec|tabs.contains_key(spec.id)){
                             button{class:"btn btn-sm",onclick:move |_|{
-                                if let Some(d)=desk.tabs.peek().get(spec.id) && crate::files::save(d).is_err(){
-                                    desk.notice("Could not download the design");
+                                if let Some(d)=desk.tabs.peek().get(spec.id) {
+                                    crate::files::download_design(desk,d);
                                 }
                             },"Download {spec.name} JSON"}
                         }

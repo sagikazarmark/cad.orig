@@ -51,7 +51,7 @@ async function accepted(model) {
   assert.deepEqual(page.workers().map(w => w.url()),[new URL('engine-worker.js',page.url()).href]);
   assert.equal(await page.locator('#new-part, main.modeling, #find-operation').count(),0);
   if (model === 'solid-part') {
-    await page.getByText('Read-only preview. Use cad solid to edit and reopen the saved Design.',
+    await page.getByText('Read-only preview. You can inspect, prepare and export this solid.',
       {exact:true}).waitFor();
     const design = await page.locator('main').evaluate(el => JSON.parse(el.dataset.engine).manifest.configuration);
     assert.deepEqual(design,load('solid/plate'));

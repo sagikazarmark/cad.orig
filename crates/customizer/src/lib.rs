@@ -132,7 +132,6 @@ pub fn Inputs(
         revision_key,
         design,
         original,
-        mut message,
         ..
     } = desk;
     let form_session = revision_key();
@@ -178,7 +177,7 @@ pub fn Inputs(
                         div {class:"mb-3 grid gap-1 text-xs",
                             "Independent assembly. Return to the source design and keep this assembly in the tab."
                             button {id:"source",class:"btn btn-sm",onclick:move |_|{
-                                if files::save(&source).is_err(){message.set("Could not save source".into());}
+                                files::download_design(desk,&source);
                             },"Download source JSON"}
                             button {id:"return-rack",class:"btn btn-sm",onclick:move |_|{
                                 if let Some(d)=original(){desk.open(Intent::Resume(d));}
@@ -236,7 +235,11 @@ fn Configuration(
     let restore = (!accepted && (fallback != value || desk.pending())).then(|| fallback.clone());
     rsx! {
         ParameterForm {
-            reset_id:generation, spec:spec.clone(), value,
+            reset_id:generation, spec:spec.clone(), value, reset_label:"Reset dimensions",
+            explain:move |(code,data):(String,Value)| {
+                if code!="washer.wall" {return None;}
+                Some(parameters::decode::<generators::washer::Washer>(&data).ok()?.wall_guidance())
+            },
             onchange: move |next: Design| {
                 if !current(){return;}
                 let choice = discrete_edit(&desk.design.peek(), &next, &spec.schema);

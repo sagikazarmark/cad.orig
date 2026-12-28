@@ -304,7 +304,7 @@ fn Preview(
             let result=metadata.peek().clone().compile(&source).map_err(explain)
                 .and_then(|p|templates::download(&p,p.initial(),"part.cad-template.json"));
             match result{
-                Ok(())=>{let mut feedback=desk.feedback;feedback.set("Template download started".into());onclose.call(());}
+                Ok(())=>{let mut feedback=desk.feedback;feedback.set("Download started: part.cad-template.json".into());onclose.call(());}
                 Err(e)=>error.set(e),
             }
         },"Download template"}

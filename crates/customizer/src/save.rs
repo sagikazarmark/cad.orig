@@ -8,8 +8,6 @@ pub(super) fn ConfigurationSave(desk: Desk, mount: usize, ready: bool, project: 
     let layout = cad_documents::supports_materialize(&design.model);
     let downloadable = ready && !desk.library.deleting();
     let waiting = !downloadable || desk.library.saving();
-    let mut message = desk.message;
-    let mut feedback = desk.feedback;
     rsx! {
         details { id:"configuration-save", class:"mb-3 text-xs",
             summary {class:"cursor-pointer font-semibold text-sm", "Save configuration"}
@@ -30,12 +28,8 @@ pub(super) fn ConfigurationSave(desk: Desk, mount: usize, ready: bool, project: 
                             || desk.library.deleting() || desk.engine.accepted_job(&desk.design.peek()).is_none() {
                             return;
                         }
-                        if files::save(&desk.design.peek()).is_err() {
-                            message.set("Could not save this configuration".into());
-                        } else {
-                            feedback.set("Configuration JSON download started".into());
-                        }
-                    }, "Download configuration JSON"
+                        files::download_design(desk,&desk.design.peek());
+                    }, {files::DOWNLOAD_DESIGN}
                 }
                 if !local {
                     p { "Local projects stay in this browser profile. Keep a private backup in case storage is cleared." }

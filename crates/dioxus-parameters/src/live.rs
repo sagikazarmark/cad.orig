@@ -215,6 +215,12 @@ impl ShellRenderer for Live {
 }
 impl Localizer for Live {
     fn localize(&self, message: &MessageDescriptor) -> String {
+        if message.key.as_deref() == Some("schemaform.finding.summary-entry")
+            && let Some(label) = message.parameters["label"].as_str()
+            && let Some(text) = message.parameters["message"].as_str()
+        {
+            return format!("{label}: {text}");
+        }
         message.parameters["cad_message"]
             .as_str()
             .unwrap_or(&message.fallback)
@@ -322,6 +328,8 @@ pub fn ParameterForm(
     value: Design,
     onchange: EventHandler<Design>,
     #[props(default)] external: Vec<Diagnostic>,
+    #[props(default)] explain: Option<ExplainFinding>,
+    #[props(default = "Reset")] reset_label: &'static str,
     #[props(default)] reset_id: usize,
 ) -> Element {
     let prepared = use_memo(use_reactive((&spec,), |(s,)| FormModel::new((&s).into())));
@@ -333,7 +341,7 @@ pub fn ParameterForm(
     rsx! {
         for id in [reset_id] {
             BoundParameters {key:"{generation}-{id}",model:model.clone(),value:value.parameters.clone(),
-                typed:spec.clone(),legacy:external.clone(),onstate:move |_|{},
+                typed:spec.clone(),legacy:external.clone(),explain,reset_label,onstate:move |_|{},
                 onchange:{let template=value.clone();move |draft:Draft| {
                     onchange.call(Design {parameters:draft.projected(),..template.clone()});
                 }}
@@ -376,6 +384,10 @@ fn replace(form: &FormHandle, value: Value, mut failure: Signal<Option<Diagnosti
     failure.set(result.err());
 }
 
+/// Customize the message for a typed validation code without changing
+/// the diagnostic path, blocking state, or headless validation contract.
+pub type ExplainFinding = Callback<(String, Value), Option<String>>;
+
 #[component]
 fn BoundParameters(
     model: FormModel,
@@ -383,6 +395,8 @@ fn BoundParameters(
     onchange: EventHandler<Draft>,
     onstate: EventHandler<Draft>,
     #[props(default)] typed: Option<Spec>,
+    #[props(default)] explain: Option<ExplainFinding>,
+    #[props(default = "Reset")] reset_label: &'static str,
     #[props(default)] legacy: Vec<Diagnostic>,
     #[props(default)] external: Option<Findings>,
 ) -> Element {
@@ -469,6 +483,13 @@ fn BoundParameters(
                         dft.blocked.iter().any(|(path, _)| path == &d.path)
                     }))
         });
+        if let Some(explain) = explain {
+            for issue in &mut issues {
+                if let Some(message) = explain.call((issue.code.clone(), current())) {
+                    issue.message = message;
+                }
+            }
+        }
         if current() == value {
             issues.extend(legacy);
         }
@@ -575,7 +596,7 @@ fn BoundParameters(
                 Button { r#type:"button", onclick:move |_| {
                     if !at_defaults {before_reset.set(Some(current.peek().clone()));}
                     replace(&form, reset.descriptor().defaults.clone(),failure);
-                }, "Reset" }
+                }, "{reset_label}" }
             }
             if model.0.advanced {
                 details { ontoggle:move |_| advanced.toggle(), summary {class:"cursor-pointer text-sm", "Advanced"} }

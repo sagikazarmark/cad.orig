@@ -471,7 +471,7 @@ async function gates(doc) {
     const status = await p.locator('footer output').innerText();
     await byId('import').setInputFiles(file('pointer-xy.json'));
     await p.waitForFunction(old => document.querySelector('footer output')?.innerText !== old, status);
-    await p.getByText(/^Read-only preview\. Use cad solid/).waitFor();
+    await p.getByText(/^Read-only preview\. You can inspect/).waitFor();
     await p.locator('#export:enabled').waitFor();
     assert.equal(await controls.count(),0);
     assert.deepEqual(await save(app,false),doc);

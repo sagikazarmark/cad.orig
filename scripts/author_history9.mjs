@@ -60,7 +60,7 @@ export async function inspectHistory({page:p,task,doc,ready,shot}) {
     const m=await ready(before);
     assert.deepEqual(m.configuration,{...doc,parameters:{...doc.parameters,root:{...root,id}}});
     const feedback=await p.innerText('#regeneration-status');
-    assert(feedback.startsWith('Output:') && feedback.includes(`(${id}) · Model revision`),feedback);
+    assert(feedback.startsWith('Output:') && feedback.endsWith(`(${id})`),feedback);
   }
   for (const id of [fillet,pocket,byKind('extrude')]) {
     await travel('rollback-output',id);

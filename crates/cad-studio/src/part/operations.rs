@@ -117,6 +117,36 @@ pub fn operands(doc: &Document) -> impl Iterator<Item = (usize, &Feature)> {
         .filter(|(_, f)| matches!(f.op.role(), Role::Solid | Role::Pattern))
 }
 
+/// A replacement must work for every consumer and cannot depend on the
+/// feature being removed. Geometry is still checked when applying the edit.
+pub fn replacements<'a>(
+    doc: &'a Document,
+    plan: &Explanation,
+    id: &str,
+) -> Vec<(usize, &'a Feature)> {
+    let mut excluded = BTreeSet::from([id.to_owned()]);
+    plan.include_consumers(&mut excluded);
+    let mut allow_pattern = doc.root.id != id;
+    for feature in &doc.history {
+        for (i, input) in feature.op.links().iter().enumerate() {
+            if input.id != id {
+                continue;
+            }
+            if feature.op.finish_binding().is_some()
+                || matches!(feature.op, Operation::Selection { .. })
+            {
+                return vec![];
+            }
+            allow_pattern &= port(kind(&feature.op), i).2;
+        }
+    }
+    operands(doc)
+        .filter(|(_, item)| {
+            !excluded.contains(&item.id) && (allow_pattern || item.op.role() == Role::Solid)
+        })
+        .collect()
+}
+
 pub fn link(doc: &Document, id: &str) -> Result<Link, String> {
     let (_, producer) = operands(doc)
         .find(|(_, f)| f.id == id)

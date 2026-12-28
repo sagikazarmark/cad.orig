@@ -111,7 +111,7 @@ try{
   await p.getByRole('combobox',{name:'Preset'}).selectOption({label:'Pocket'});
   await ready('enclosure');
   assert.equal((await engine()).manifest.configuration.parameters.width,56);
-  await p.locator('.parameter-form').getByRole('button',{name:'Reset',exact:true}).click();
+  await p.locator('.parameter-form').getByRole('button',{name:'Reset dimensions',exact:true}).click();
   await ready('enclosure');
   assert.equal(await vents.inputValue(),'9');
   passed('invalid hidden repair, retained geometry, preset over interrupted draft and reset');

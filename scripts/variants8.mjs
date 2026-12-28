@@ -369,7 +369,7 @@ async function variants(p, row) {
     await p.getByRole('combobox', {name:'Preset', exact:true}).selectOption({label});
     await accepted(p, row, label, design(enclosure, patch));
   }
-  await p.locator('.parameter-form').getByRole('button', {name:'Reset', exact:true}).click();
+  await p.locator('.parameter-form').getByRole('button', {name:'Reset dimensions', exact:true}).click();
   await accepted(p, row, 'Reset to shipped defaults', standard);
 }
 

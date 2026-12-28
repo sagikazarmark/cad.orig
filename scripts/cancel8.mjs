@@ -181,7 +181,7 @@ async function exercise(p, row) {
     let base = await ready('nondefault', washer(6.6));
     const direct = row.name === 'reset-switch';
     const warns = () => p.evaluate(() => !window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
-    const reset = p.locator('.parameter-form').getByRole('button',{name:'Reset',exact:true});
+    const reset = p.locator('.parameter-form').getByRole('button',{name:'Reset dimensions',exact:true});
     for (const [label, value] of [['defaults',5.4], ['pending',7.2]]) {
       const index = await arm();
       if (value === 5.4) await reset.click();

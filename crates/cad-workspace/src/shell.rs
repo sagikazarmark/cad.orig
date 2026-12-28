@@ -42,17 +42,22 @@ fn Menu(desk: Desk, project: bool) -> Element {
         .map(|s| NativeSelectOption::new(s.id.to_owned(), s.name).form_value(s.id))
         .collect::<Vec<_>>();
     rsx! {
-        NativeSelect {
-            id:"model",aria_label:"Design",aria_describedby:"generator-action",class:"min-w-0 flex-1 font-semibold md:max-w-64",
-            options:models,value:model_value,binding:model_binding,
-            on_change:move |next:Option<String>| {
-                if let Some(s)=catalog.iter().find(|s|Some(s.id)==next.as_deref()){
-                    desk.open(Intent::Resume(s.defaults.clone()));
+        div {class:"design-picker min-w-0 flex-1 md:max-w-64",
+            if project {
+                label {r#for:"model",class:"block text-xs font-medium","Add design to project"}
+            }
+            NativeSelect {
+                id:"model",aria_label:if project {"Add design to project"} else {"Design"},aria_describedby:"generator-action",class:"min-w-0 w-full font-semibold",
+                options:models,value:model_value,binding:model_binding,
+                on_change:move |next:Option<String>| {
+                    if let Some(s)=catalog.iter().find(|s|Some(s.id)==next.as_deref()){
+                        desk.open(Intent::Resume(s.defaults.clone()));
+                    }
                 }
             }
-        }
-        span{id:"generator-action",class:"sr-only",
-            if project{"Choosing a design adds a new document."}else{"Choosing a design resumes it in this tab."}
+            span{id:"generator-action",class:"sr-only",
+                if project{"Choosing a design adds a new document."}else{"Choosing a design resumes it in this tab."}
+            }
         }
     }
 }
@@ -65,7 +70,7 @@ pub fn Inputs(desk: Desk, before: Element, children: Element) -> Element {
     let message = desk.message;
     rsx! {
         nav { class:"panel-links", aria_label:"Jump to panel",
-            for (id, name) in [("parameters","Parameters"),("assembly-heading","Assembly"),("export-heading","Export")] {
+            for (id, name) in [("model-preview","Preview"),("parameters","Parameters"),("assembly-heading","Assembly"),("export-heading","Export")] {
                 button {class:"btn btn-ghost btn-sm",onclick:move |_|focus::reveal(id.into()),"{name}"}
             }
         }
@@ -73,7 +78,9 @@ pub fn Inputs(desk: Desk, before: Element, children: Element) -> Element {
             {before}
             if !desk.in_template(){
                 h1{id:"parameters",tabindex:"-1",class:"panel-title",{icon(Icon::Sliders)}"Parameters"}
-                p{class:"description mt-1 mb-4 text-xs leading-relaxed text-base-content/75","{spec.description}"}
+                if spec.id!="solid-part" {
+                    p{class:"description mt-1 mb-4 text-xs leading-relaxed text-base-content/75","{spec.description}"}
+                }
             }
             if !message().is_empty(){
                 Alert{role:"alert",color:AlertColor::Error,class:"mb-3 text-xs wrap-anywhere","{message}"}
@@ -84,7 +91,19 @@ pub fn Inputs(desk: Desk, before: Element, children: Element) -> Element {
                 }
             } else if desk.application().editor(spec.id)==services::Editor::Inspect {
                 if spec.id=="solid-part" {
-                    p{"Read-only preview. Use cad solid to edit and reopen the saved Design."}
+                    p{class:"mt-2","Read-only preview. You can inspect, prepare and export this solid."}
+                    if matches!(desk.application(), services::Application::Studio { .. }) {
+                        div{class:"grid gap-2 mt-4",
+                            strong{"Edit in the browser"}
+                            p{"The editor is available for private evaluation. Download design JSON first, then use Open JSON in the editor to edit a copy."}
+                            a{id:"open-editor",class:"btn btn-sm btn-primary",href:"?parts&model=solid-part",target:"_blank",rel:"noopener",
+                                "Open editor in a new tab"
+                            }
+                            a{class:"btn btn-sm",href:"?parts&new",target:"_blank",rel:"noopener","Start a new part"}
+                        }
+                    } else {
+                        p{class:"mt-2","Download design JSON to open a copy in CAD Studio with editing enabled."}
+                    }
                 } else {
                     p{"Read-only preview. Edit this configuration in Customizer. Save the design or download a project backup first."}
                 }
@@ -257,8 +276,9 @@ pub fn Frame(
             class: "studio bg-base-100 text-base-content text-sm",
             class:if modeling{"modeling"},
             "data-theme": theme, "data-engine": info,
+            onfocusin:move |event| library.dismiss_outside(event),
             onkeydown:move |event| {
-                if !current(){return;}
+                if !current() || library.dismiss_on_escape(&event){return;}
                 if assembling && !event.is_composing() && event.key()==Key::Escape {editor.cancel();}
                 onkey.call(event);
             },
@@ -272,7 +292,7 @@ pub fn Frame(
                         view_box: "0 0 36 36", fill: "none", stroke: "currentColor", stroke_width: 2.5,
                         path { d: "M18 2 33 10.5V26L18 34 3 26V10.5ZM3 10.5 18 19 33 10.5M18 19V34M10.5 15 25.5 6.25M10.5 15V23L18 27" }
                     }
-                    span { class: "max-[375px]:sr-only", "{title}" }
+                    span { "{title}" }
                 }
                 if blank {strong{"New solid part"}}
                 if desk.in_template() {strong{"Template"}} else { Menu{desk,project} }
@@ -363,7 +383,7 @@ pub fn Frame(
                                 appearance.write().clip_z=None;
                             },"Clear clip at {z} mm"}
                         } else {
-                            small {class:"measure","Use Display to clip the preview by height."}
+                            small {class:"measure text-xs","Use Display to clip the preview by height."}
                         }
                     }
                     if let Some(h) = selection() {
@@ -396,8 +416,8 @@ pub fn Frame(
                     span { class:"shrink-0", "Build:" }
                 }
                 output { role: "status", class: "wrap-anywhere", "{status}" }
-                if !feedback.read().is_empty() && !pending && !project && valid {
-                    span{role:"status","{feedback}"}
+                if !feedback.read().is_empty() && !pending && valid {
+                    span{id:"workspace-feedback",role:"status",class:"min-w-0 wrap-anywhere","{feedback}"}
                 }
                 if !blank && (retryable || debug) {
                     Button { id: "restart", disabled:busy, size: ButtonSize::Xs, class: "shrink-0", onclick: move |_| engine.restart(), "Restart CAD" }

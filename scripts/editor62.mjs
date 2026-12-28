@@ -559,6 +559,8 @@ async function faults(){
   await operation('Intersection');await choose('port-1','f1');await apply();
   assert(Math.abs((await engine()).manifest.parts[0].volume_mm3-500)<.001);
   await press('row-f2');await click(button('Rewire and delete…'));
+  assert(await loc('#part-apply').isDisabled());
+  assert.deepEqual(await loc('#replacement option').evaluateAll(options=>options.map(o=>o.value)),['','f1']);
   await choose('replacement','f1');await press('part-apply');
   await p.waitForFunction(()=>JSON.parse(document.querySelector('main').dataset.engine).diagnostics?.[0]?.code==='build.kernel');
   assert(await loc('#export').isDisabled());
@@ -603,14 +605,18 @@ async function faults(){
   assert.equal(rescue.documents[0].design.parameters.parameters[2].expr.literal.value,6);
   await click(button('Duplicate document'));await saved();await press('close-projects');await ready();
   assert.equal(await loc('.inputs').getAttribute('data-revision'),'0');
+  await download('save','before-export.json');
+  assert.match(await loc('#workspace-feedback').innerText(),/solid-part\.json$/);
   let downloads=0;
   p.on('download',()=>downloads++);
   await p.evaluate(()=>{window.hold='artifact';});
   await press('export');await p.waitForFunction(()=>!!window.deliver);
+  assert.equal(await loc('#workspace-feedback').count(),0);
   await press('row-shift');await fill('part-text','width /');
   assert(await loc('header').evaluate(el=>el.inert));
   await p.evaluate(()=>window.deliver());await press('part-cancel');await ready();
   assert.equal(downloads,0);
+  assert.equal(await loc('#workspace-feedback').count(),0);
   await p.evaluate(()=>{window.hold='preview';});
   await press('projects');await loc('[data-document]').first().click();
   await p.waitForFunction(()=>!!window.deliver);

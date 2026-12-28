@@ -120,7 +120,7 @@ impl Desk {
         match result {
             Ok(()) => self
                 .feedback
-                .set("Template variant download started".into()),
+                .set("Download started: variant.cad-template.json".into()),
             Err(message) => self.message.set(message),
         }
     }

@@ -16,6 +16,7 @@ const RELOAD: &str = "Reload the page or update the UI and CAD worker together."
 pub struct CadEngine {
     driver: Signal<Driver>,
     geometry: Signal<Option<Rc<Scene>>>,
+    download_feedback: Option<Signal<String>>,
 }
 
 /// One discrete, display-only submission. The scheduler checks the request
@@ -91,10 +92,17 @@ pub fn use_cad_engine() -> CadEngine {
     CadEngine {
         driver: use_signal(Driver::default),
         geometry: use_signal(|| None),
+        download_feedback: None,
     }
 }
 
 impl CadEngine {
+    /// Attach the workspace's shared download status before starting the worker.
+    pub fn with_download_feedback(mut self, feedback: Signal<String>) -> Self {
+        self.download_feedback = Some(feedback);
+        self
+    }
+
     /// Dedicated validator. No typing debounce, retained export job or
     /// shared slot with the optional draft/inspection previews.
     pub fn validate_display(self, design: Design) -> Validation {
@@ -166,10 +174,12 @@ impl CadEngine {
     }
 
     pub fn generate(&self, design: Option<Design>) {
+        self.clear_feedback();
         self.update(|d| d.scheduler.generate(design, now()));
     }
 
     pub fn commit(&self, design: Design) {
+        self.clear_feedback();
         self.update(|d| d.scheduler.commit(design, now()));
     }
 
@@ -187,10 +197,16 @@ impl CadEngine {
         });
     }
 
+    fn clear_feedback(&self) {
+        if let Some(mut feedback) = self.download_feedback {
+            feedback.set(String::new());
+        }
+    }
+
     pub fn export(&self, ext: ExportFormat, part: Option<String>) {
         self.update(|d| {
-            if d.display.is_none() {
-                d.scheduler.export(ext, part);
+            if d.display.is_none() && d.scheduler.export(ext, part) {
+                self.clear_feedback();
             }
         });
     }
@@ -384,7 +400,7 @@ impl Driver {
         Ok(())
     }
 
-    fn message(&mut self, data: JsValue) {
+    fn message(&mut self, data: JsValue, feedback: Option<Signal<String>>) {
         let p = clock();
         let received = p.now();
         // Uncorrelated replies cannot clear the watchdog or abort a new job.
@@ -484,8 +500,13 @@ impl Driver {
                 }
                 return;
             }
-            match Download::new(a) {
-                Ok(url) => self.urls.push(url),
+            match Download::new(&a) {
+                Ok(url) => {
+                    self.urls.push(url);
+                    if let Some(mut feedback) = feedback {
+                        feedback.set(format!("Download started: {}", a.filename));
+                    }
+                }
                 Err(e) => self.fail(FailureKind::Download, format!("Download failed: {e:?}")),
             }
         }
@@ -567,7 +588,7 @@ impl Session {
         let message = Closure::new(move |e: MessageEvent| {
             handle.update(|d| {
                 if d.scheduler.epoch() == epoch {
-                    d.message(e.data());
+                    d.message(e.data(), handle.download_feedback);
                 }
             });
         });
@@ -647,7 +668,7 @@ struct Download {
 }
 
 impl Download {
-    fn new(artifact: Artifact<Uint8Array>) -> Result<Self, JsValue> {
+    fn new(artifact: &Artifact<Uint8Array>) -> Result<Self, JsValue> {
         let document = web_sys::window().unwrap().document().ok_or("No document")?;
         let link: HtmlAnchorElement = document.create_element("a")?.dyn_into()?;
         let parts = Array::of1(&artifact.bytes);
