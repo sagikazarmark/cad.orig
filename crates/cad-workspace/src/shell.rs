@@ -31,7 +31,7 @@ pub struct Document {
 }
 
 #[component]
-fn Menu(desk: Desk, project: bool) -> Element {
+fn Menu(desk: Desk) -> Element {
     let catalog = use_hook(cad_documents::catalog);
     let design = desk.design;
     let model = use_memo(move || Some(design.read().model.clone()));
@@ -39,15 +39,19 @@ fn Menu(desk: Desk, project: bool) -> Element {
     let model_binding = dioxus_parameters::use_select_binding(None);
     let models = catalog
         .iter()
-        .map(|s| NativeSelectOption::new(s.id.to_owned(), s.name).form_value(s.id))
+        .map(|s| {
+            let name = if s.id == design.read().model {
+                desk.title()
+            } else {
+                s.name.to_owned()
+            };
+            NativeSelectOption::new(s.id.to_owned(), name).form_value(s.id)
+        })
         .collect::<Vec<_>>();
     rsx! {
         div {class:"design-picker min-w-0 flex-1 md:max-w-64",
-            if project {
-                label {r#for:"model",class:"block text-xs font-medium","Add design to project"}
-            }
             NativeSelect {
-                id:"model",aria_label:if project {"Add design to project"} else {"Design"},aria_describedby:"generator-action",class:"min-w-0 w-full font-semibold",
+                id:"model",aria_label:"Switch design",aria_describedby:"generator-action",class:"min-w-0 w-full font-semibold",
                 options:models,value:model_value,binding:model_binding,
                 on_change:move |next:Option<String>| {
                     if let Some(s)=catalog.iter().find(|s|Some(s.id)==next.as_deref()){
@@ -56,7 +60,7 @@ fn Menu(desk: Desk, project: bool) -> Element {
                 }
             }
             span{id:"generator-action",class:"sr-only",
-                if project{"Choosing a design adds a new document."}else{"Choosing a design resumes it in this tab."}
+                "Choosing a design resumes it in this tab."
             }
         }
     }
@@ -67,23 +71,26 @@ pub fn Inputs(desk: Desk, before: Element, children: Element) -> Element {
     let catalog = use_hook(cad_documents::catalog);
     let design = desk.design.read();
     let spec = catalog.iter().find(|s| s.id == design.model).unwrap();
-    let message = desk.message;
+    let mut panel = use_signal(|| "parameters");
+    use_effect(move || {
+        (desk.revision_key)();
+        panel.set("parameters");
+    });
     rsx! {
         nav { class:"panel-links", aria_label:"Jump to panel",
-            for (id, name) in [("model-preview","Preview"),("parameters","Parameters"),("assembly-heading","Assembly"),("export-heading","Export")] {
-                button {class:"btn btn-ghost btn-sm",onclick:move |_|focus::reveal(id.into()),"{name}"}
+            for (id, name) in [("parameters","Design"),("assembly-heading","Inspect"),("export-heading","Export")] {
+                button {class:"btn btn-ghost btn-sm",aria_pressed:panel()==id,"data-panel":id,onclick:move |_|{panel.set(id);focus::focus(id.into());},"{name}"}
             }
         }
         aside {class:"inputs border-r border-base-300 p-4",aria_labelledby:"parameters",
             {before}
             if !desk.in_template(){
-                h1{id:"parameters",tabindex:"-1",class:"panel-title",{icon(Icon::Sliders)}"Parameters"}
+                h1{id:"parameters",tabindex:"-1",class:"panel-title",{icon(Icon::Sliders)}
+                    if spec.id=="assembly"{"Assembly editor"}else if desk.application().editor(spec.id)==services::Editor::Inspect{"Design details"}else{"Dimensions"}
+                }
                 if spec.id!="solid-part" {
                     p{class:"description mt-1 mb-4 text-xs leading-relaxed text-base-content/75","{spec.description}"}
                 }
-            }
-            if !message().is_empty(){
-                Alert{role:"alert",color:AlertColor::Error,class:"mb-3 text-xs wrap-anywhere","{message}"}
             }
             if desk.in_template(){
                 for mount in [(desk.revision_key)()]{
@@ -95,9 +102,15 @@ pub fn Inputs(desk: Desk, before: Element, children: Element) -> Element {
                     if matches!(desk.application(), services::Application::Studio { .. }) {
                         div{class:"grid gap-2 mt-4",
                             strong{"Edit in the browser"}
-                            p{"The editor is available for private evaluation. Download design JSON first, then use Open JSON in the editor to edit a copy."}
-                            a{id:"open-editor",class:"btn btn-sm btn-primary",href:"?parts&model=solid-part",target:"_blank",rel:"noopener",
-                                "Open editor in a new tab"
+                            p{"Private evaluation. Open an independent copy in a new tab. Download design JSON for a permanent backup."}
+                            button{id:"open-editor",class:"btn btn-sm btn-primary",onclick:move |_|{
+                                let copy=serde_json::to_string(&(desk.title(),&*desk.design.peek())).unwrap();
+                                if !services::edit_copy(&copy) {
+                                    let mut message=desk.message;
+                                    message.set("New tab blocked. Download design JSON, then use Open JSON in the editor.".into());
+                                }
+                            },
+                                "Edit a copy of "{desk.title()}
                             }
                             a{class:"btn btn-sm",href:"?parts&new",target:"_blank",rel:"noopener","Start a new part"}
                         }
@@ -195,12 +208,19 @@ pub fn Frame(
     let settings: views::Settings = use_context();
     let preparing = prepare.active();
     let mut dark = use_signal(|| query().get("theme").as_deref() == Some("dark"));
+    let mut size = use_signal(|| 35_i32);
+    let mut left = use_signal(|| true);
+    let mut right = use_signal(|| true);
     let dark_value = use_memo(move || Some(dark()));
     let exploded_value = use_memo(move || Some(exploded()));
     let enabled = use_signal(|| false);
     let removing = use_memo(move || library.deleting());
 
     let mount = (desk.revision_key)();
+    use_effect(use_reactive(&(mount, blank, pending), move |_| {
+        left.set(true);
+        right.set(true);
+    }));
     let assembling = design.read().model == "assembly";
     let configuring = desk.in_template()
         || desk.application().editor(&design.read().model) == services::Editor::Configure;
@@ -272,6 +292,7 @@ pub fn Frame(
         move || mount == *desk.revision_key.peek() && !prepare.active() && !library.deleting();
     rsx! {
         main {
+            "data-left":left(),"data-right":right(),style:"--preview-height:{size}dvh",
             inert:(removing()||preparing).then_some(""),
             class: "studio bg-base-100 text-base-content text-sm",
             class:if modeling{"modeling"},
@@ -279,6 +300,12 @@ pub fn Frame(
             onfocusin:move |event| library.dismiss_outside(event),
             onkeydown:move |event| {
                 if !current() || library.dismiss_on_escape(&event){return;}
+                if event.key()==Key::F6 && !event.is_composing(){
+                    event.prevent_default();
+                    focus::focus("model-preview".into());
+                    return;
+                }
+                if event.key().to_string()=="/" && !crate::field_focused(){left.set(true);}
                 if assembling && !event.is_composing() && event.key()==Key::Escape {editor.cancel();}
                 onkey.call(event);
             },
@@ -295,11 +322,19 @@ pub fn Frame(
                     span { "{title}" }
                 }
                 if blank {strong{"New solid part"}}
-                if desk.in_template() {strong{"Template"}} else { Menu{desk,project} }
+                if !blank{
+                    div{class:"document-strip",
+                        if desk.in_template() {strong{"Template"}}
+                        else if project{projects::Documents{desk}}
+                        else {
+                            Menu{desk}
+                        }
+                    }
+                }
                 projects::Switcher{desk,valid,part_draft:pending,standalone_edited}
                 div { class: "actions ml-auto flex w-full items-center gap-2 md:w-auto",
                     {primary}
-                    button{id:"prepare",class:"btn btn-sm",disabled:!ready||busy,onclick:move |_|{
+                    button{id:"prepare",class:"btn btn-sm btn-primary",disabled:!ready||busy,onclick:move |_|{
                         if current() && ready && !busy { onprepare.call(()); }
                     },{icon(Icon::Printer)}"Prepare"}
                     if !desk.in_template() { {create} }
@@ -325,9 +360,18 @@ pub fn Frame(
                     }
                 }
             }
+            if !(desk.message)().is_empty(){
+                div{class:"workspace-error",
+                    Alert{role:"alert",color:AlertColor::Error,class:"text-sm wrap-anywhere",
+                        {(desk.message)()}
+                        button{class:"btn btn-sm",onclick:move |_|{let mut msg=desk.message;msg.set(String::new())},"Dismiss"}
+                    }
+                }
+            }
             {children}
             if !blank {
                 views::Stage {view, reserved_views, engine, mesh:awaiting.or(mesh()), overlay, trial:editor.trial, selection, whole:whole(), busy,debug,valid,
+                    measurement:if assembling{editor.measurement}else{desk.measurement},
                     stale,
                     onpick:move |event:views::PickEvent|{
                         let h=event.hit;
@@ -347,12 +391,14 @@ pub fn Frame(
                     onmanipulate:move |(event,base)|if current() && assembling {editor.manipulate(event,&base)},
                     ondimension:move |id|if current() && ready {ondimension.call(id)},
                 }
+                input{class:"panel-splitter",r#type:"range",aria_label:"Preview height",min:22,max:55,value:"{size}",
+                    oninput:move |e|if let Ok(v)=e.value().parse(){size.set(v)}}
             }
             if !modeling{
             aside { class: "output border-l border-base-300 p-4", aria_label: "Assembly and export",
                 div { inert:busy.then_some(""),class: "grid min-w-0 content-start gap-2",
                     div { class: "flex flex-wrap items-center justify-between gap-2",
-                        h2 { id:"assembly-heading", tabindex:"-1", class:"panel-title", {icon(Icon::Layers)} "Assembly" }
+                        h2 { id:"assembly-heading", tabindex:"-1", class:"panel-title", {icon(Icon::Layers)} if assembling{"Assembly"}else{"Inspect"} }
                         if parts.len() > 1 || exploded() {
                             Toggle {
                                 id: "explode", size: ToggleSize::Sm, pressed: exploded_value, disabled:enabled,
@@ -394,12 +440,10 @@ pub fn Frame(
                     }
                 }
                 views::ExportPanel {engine,ready,parts,target,embedded,
+                    onarrange:move |_|if current() && ready && !busy{onprepare.call(())},
                     if cad_documents::supports_materialize(&design.read().model) {
                         p {id:"layout-privacy",class:"text-xs",
                             "Private: Design JSON, Manifest and All files ZIP contain source. ZIP includes BOM text + JSON. Assembly STEP uses world coordinates; part prints use local bed poses."
-                        }
-                        p {id:"layout-print-row",class:"text-xs",
-                            "Full assembly STL and 3MF place parts in one row. The full row can exceed A1. Select a part for one bed-flat STL or 3MF. World STEP is for assembly review."
                         }
                     }
                     {options}
@@ -422,7 +466,14 @@ pub fn Frame(
                 if !blank && (retryable || debug) {
                     Button { id: "restart", disabled:busy, size: ButtonSize::Xs, class: "shrink-0", onclick: move |_| engine.restart(), "Restart CAD" }
                 }
-                span { class: "units ml-auto hidden text-base-content/75 sm:flex items-center gap-2", {icon(Icon::Ruler)} "Millimetres" }
+                if !blank {
+                    div{class:"pane-controls ml-auto",
+                        button{class:"btn btn-ghost btn-xs",aria_pressed:left(),onclick:move |_|left.toggle(),if modeling{"History"}else{"Design"}}
+                        button{class:"btn btn-ghost btn-xs",aria_pressed:right(),onclick:move |_|right.toggle(),"Inspector"}
+                        button{class:"btn btn-ghost btn-xs",onclick:move |_|focus::focus("model-preview".into()),"View · F6"}
+                    }
+                }
+                span { class: "units hidden text-base-content/75 sm:flex items-center gap-2", {icon(Icon::Ruler)} "mm" }
                 if debug {
                     details { class: "debug ml-auto shrink-0 sm:ml-3",
                         summary { class: "cursor-pointer", "Diagnostics" }

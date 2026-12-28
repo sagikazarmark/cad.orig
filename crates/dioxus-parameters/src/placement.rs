@@ -262,9 +262,18 @@ impl AttachmentChoice {
 
 /// The version and producer digest remain in the bound value.
 pub fn anchor_label(key: &str) -> &str {
-    key.strip_prefix("part:v2:")
+    match key
+        .strip_prefix("part:v2:")
         .and_then(|s| s.split(':').next())
         .unwrap_or(key)
+    {
+        "bottom_center" => "Bottom center",
+        "top_center" => "Top center",
+        "left_hole" => "Left hole",
+        "right_hole" => "Right hole",
+        "center" => "Center",
+        other => other,
+    }
 }
 
 fn anchor_options(anchors: &[String]) -> Vec<NativeSelectOption<String>> {

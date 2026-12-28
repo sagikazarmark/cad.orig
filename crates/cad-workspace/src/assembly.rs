@@ -454,7 +454,17 @@ impl Editor {
                 doc.instances[index].definition = copy.id.clone();
                 doc.definitions.push(copy);
             }
-            Change::Reference => doc.definitions[def].reference = !doc.definitions[def].reference,
+            Change::Reference { single } => {
+                if single {
+                    let mut copy = doc.definitions[def].clone();
+                    copy.id = self.session.write().fresh(&doc);
+                    copy.reference = !copy.reference;
+                    doc.instances[index].definition = copy.id.clone();
+                    doc.definitions.push(copy);
+                } else {
+                    doc.definitions[def].reference = !doc.definitions[def].reference;
+                }
+            }
             Change::Remove => {
                 if doc.instances.iter().any(|o| {
                     o.attachment
@@ -521,7 +531,7 @@ enum Change {
     Add(Design, String),
     Duplicate,
     Independent,
-    Reference,
+    Reference { single: bool },
     Remove,
 }
 
@@ -657,7 +667,16 @@ pub fn Inspector(desk: crate::projects::Desk) -> Element {
                 if count>1 {
                     Button {size:ButtonSize::Sm, onclick:move |_|editor.change(Change::Independent),"Make independent"}
                 }
-                Button {size:ButtonSize::Sm,disabled:cad_documents::assembly::reference_only(&def.component), aria_pressed:"{def.reference}",onclick:move |_|editor.change(Change::Reference),"Reference only"}
+                if count>1 && !imported {
+                    div{class:"scope-choice grid w-full gap-2",
+                        strong{if def.reference{"Include in manufacturing"}else{"Make reference only"}}
+                        p{"Reference parts are excluded from print exports."}
+                        button{class:"btn btn-sm",onclick:move |_|editor.change(Change::Reference{single:true}),"This copy only · unlink"}
+                        button{class:"btn btn-sm",onclick:move |_|editor.change(Change::Reference{single:false}),"All {count} linked copies"}
+                    }
+                } else {
+                    Button {size:ButtonSize::Sm,disabled:cad_documents::assembly::reference_only(&def.component), aria_pressed:"{def.reference}",onclick:move |_|editor.change(Change::Reference{single:false}),"Reference only"}
+                }
             }
             if referenced {p {class:"text-xs", "Detach children before removing this parent."}}
             if def.component.model=="solid-part"{

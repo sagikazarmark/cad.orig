@@ -4,6 +4,14 @@ use cad_runtime::use_cad_engine;
 use dioxus::prelude::*;
 use parameters::Design;
 
+#[wasm_bindgen::prelude::wasm_bindgen(module = "/src/editor.js")]
+extern "C" {
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name=editCopy)]
+    pub(crate) fn edit_copy(json: &str) -> bool;
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name=receiveCopy)]
+    fn receive_copy() -> Option<String>;
+}
+
 /// Fixed at boot. Query flags cannot grant an editor the app doesn't own.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Application {
@@ -44,25 +52,43 @@ pub fn use_desk(
     onreset: Callback<()>,
 ) -> projects::Desk {
     let model = use_hook(|| crate::query().get("model"));
-    let restore = model.is_none() && !blank;
+    let copying = application.solid_editing() && !blank && crate::query().has("copy");
+    let restore = model.is_none() && !blank && !copying;
+    let copy = use_hook(move || {
+        copying
+            .then(receive_copy)
+            .flatten()
+            .and_then(|v| serde_json::from_str::<(String, Design)>(&v).ok())
+            .filter(|(_, d)| d.model == "solid-part")
+            .and_then(|(name, d)| cad_documents::project::checked(d).ok().map(|d| (name, d)))
+    });
+    let filename = use_signal(|| copy.as_ref().map(|(name, _)| name.clone()));
+    let message = use_signal(|| {
+        if copying && copy.is_none() {
+            "The editor copy was unavailable. This is the default solid. Use Open JSON to load a downloaded design.".to_string()
+        } else {
+            String::new()
+        }
+    });
     let feedback = use_signal(String::new);
     let engine = use_cad_engine().with_download_feedback(feedback);
     let view = views::use_view();
     let design = use_signal(move || {
         let catalog = cad_documents::catalog();
-        let initial = catalog
-            .iter()
-            .find(|s| Some(s.id) == model.as_deref())
-            .or_else(|| catalog.iter().find(|s| s.id == default_model))
-            .expect("registered application default")
-            .defaults
-            .clone();
+        let initial = copy.map(|(_, d)| d).unwrap_or_else(|| {
+            catalog
+                .iter()
+                .find(|s| Some(s.id) == model.as_deref())
+                .or_else(|| catalog.iter().find(|s| s.id == default_model))
+                .expect("registered application default")
+                .defaults
+                .clone()
+        });
         if !blank {
             engine.generate(Some(initial.clone()));
         }
         initial
     });
-    let message = use_signal(String::new);
     let import_id = use_signal(|| 0u64);
     let exploded = use_signal(|| false);
     let selection = use_signal(|| None);
@@ -95,6 +121,7 @@ pub fn use_desk(
         hidden,
         revision_key,
         original,
+        filename,
         template: use_signal(|| None),
         tabs: use_signal(Default::default),
     };
@@ -196,6 +223,7 @@ impl Desk {
     }
 
     pub(crate) fn activate(mut self, next: Design) {
+        self.filename.set(None);
         self.import_id += 1;
         self.revision_key += 1;
         self.reset();
@@ -238,7 +266,7 @@ impl Desk {
             self.tabs
                 .peek()
                 .get(&next.model)
-                .is_some_and(|d| d != &next)
+                .is_some_and(|d| d.design != next)
         } else {
             edited && current != next
         };
@@ -258,18 +286,17 @@ impl Desk {
         }
         let retained = self.tabs.peek().contains_key(&current.model);
         let previous = self.tabs.write().remove(&next.model);
-        let restored = resume && previous.is_some();
-        self.activate(if resume {
-            previous.unwrap_or(next)
-        } else {
-            next
-        });
+        if let Some(tab) = previous.filter(|_| resume) {
+            self.activate(tab.design);
+            self.filename.set(tab.filename);
+            self.feedback.set("Reopened from this tab".into());
+            return;
+        }
+        self.activate(next);
         if fork {
             self.original.set(Some(current));
         }
-        if restored {
-            self.feedback.set("Reopened from this tab".into());
-        } else if switching && retained {
+        if switching && retained {
             self.feedback.set("Previous design kept in this tab".into());
         }
     }

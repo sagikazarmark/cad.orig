@@ -166,6 +166,10 @@ export class DrawingView {
         this.box = box;
         if (interrupt || resized) this.reset();
         if (resized) {
+            // A switch to a smaller sheet can leave every edge outside
+            // the canvas. Preserve a manual view on ordinary resizes.
+            if (this.width && (box.width < this.width * .7 || box.height < this.height * .7)
+                && this.points.size) this.camera = 'fit';
             this.width = box.width;
             this.height = box.height;
             this.dpr = dpr;
@@ -382,7 +386,8 @@ export class DrawingView {
         }
         if (this.readout) {
             const [u, v] = hover?.uv || [this.u, this.v];
-            const location = `${axes[0]} ${u.toFixed(3)}  ${axes[1]} ${v.toFixed(3)} mm`;
+            const coord = n => (Math.abs(n) < .0005 ? 0 : n).toFixed(3);
+            const location = `${axes[0]} ${coord(u)}  ${axes[1]} ${coord(v)} mm`;
             const text = hover && !drag?.pan ? location : `Center: ${location}`;
             if (this.readout.textContent !== text) this.readout.textContent = text;
         }
@@ -546,6 +551,27 @@ export class DrawingView {
             ctx.lineWidth = 1.8;
             ctx.fill();
             ctx.stroke();
+        }
+        if (!drag && state.selected) {
+            const {selected, rules} = state;
+            const edge = lines.find(l => l.id === selected);
+            const ring = circles.find(item => item.id === selected);
+            const at = edge ? points.get(edge.start).map((v,i)=>(v+points.get(edge.end)[i])/2)
+                : points.get(ring?.center ?? selected);
+            const labels = rules.filter(([a,b])=>a===selected||b===selected).map(r=>r[2]);
+            if (at && labels.length && this.width > 100) {
+                ctx.font = '600 12px system-ui, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                const text = labels.join(' · ');
+                const width = Math.min(this.width - 64, ctx.measureText(text).width + 16);
+                const x = clamp(at[0] + 9, 48, this.width - width - 6);
+                const y = clamp(at[1] - 34, 4, this.height - 54);
+                ctx.fillStyle = c.ruler;
+                ctx.fillRect(x,y,width,24);
+                ctx.fillStyle = c.ink;
+                ctx.fillText(text,x+8,y+12,width-16);
+            }
         }
         ctx.restore();
     }

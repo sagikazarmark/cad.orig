@@ -266,11 +266,16 @@ pub(crate) fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>
             if let Some(p)=chosen {
                 strong{"Selected: Bin {p.id} · {p.bin.width} × {p.bin.depth} · {p.bin.height} U · {p.bin.columns} × {p.bin.rows} pockets"}
                 div{class:"flex flex-wrap gap-1",
-                    for (label,dx,dy) in [("←",-1,0),("→",1,0),("↑",0,1),("↓",0,-1),("Rotate",0,0)]{
-                        button{class:"btn btn-sm",aria_label:"Move {label}",onclick:move |_|editor.motion(|p|{
-                            p.x+=dx;p.y+=dy;if dx==0&&dy==0{p.turns=(p.turns+1)%4;}
-                        }),"{label}"}
+                    for (label,dx,dy,angle) in [("Move left",-1,0,180),("Move right",1,0,0),("Move up",0,1,-90),("Move down",0,-1,90)]{
+                        button{class:"btn btn-sm btn-square",aria_label:label,title:label,onclick:move |_|editor.motion(|p|{
+                            p.x+=dx;p.y+=dy;
+                        }),
+                            svg{class:"size-4",view_box:"0 0 24 24",fill:"none",stroke:"currentColor",stroke_width:2,stroke_linecap:"round",stroke_linejoin:"round","aria-hidden":"true",
+                                path{d:"M4 12h16m-7-7 7 7-7 7",transform:"rotate({angle} 12 12)"}
+                            }
+                        }
                     }
+                    button{class:"btn btn-sm",onclick:move |_|editor.motion(|p|p.turns=(p.turns+1)%4),"Rotate"}
                 }
                 label{class:"flex items-center gap-2",input{r#type:"checkbox",class:"checkbox checkbox-sm",checked:shared(),onchange:move |e|shared.set(e.checked())}
                     "Edit all identical bins (off: selected only)"}

@@ -24,6 +24,98 @@ fn focus_properties() {
     });
 }
 
+fn navigate_tree(event: KeyboardEvent) {
+    let key = event.key();
+    if !matches!(key, Key::ArrowDown | Key::ArrowUp | Key::Home | Key::End)
+        || !event.modifiers().is_empty()
+    {
+        return;
+    }
+    let Some(doc) = web_sys::window().and_then(|w| w.document()) else {
+        return;
+    };
+    let Some(active) = doc
+        .active_element()
+        .filter(|e| e.matches(".part-row").unwrap_or(false))
+    else {
+        return;
+    };
+    let Ok(rows) = doc.query_selector_all(".feature-tree details[open] .part-row") else {
+        return;
+    };
+    let Some(index) = (0..rows.length()).find(|&n| {
+        rows.get(n)
+            .is_some_and(|node| node.is_same_node(Some(&active)))
+    }) else {
+        return;
+    };
+    let next = match key {
+        Key::ArrowUp => index.saturating_sub(1),
+        Key::ArrowDown => (index + 1).min(rows.length() - 1),
+        Key::Home => 0,
+        _ => rows.length() - 1,
+    };
+    if let Some(row) = rows
+        .get(next)
+        .and_then(|node| node.dyn_into::<web_sys::HtmlElement>().ok())
+    {
+        event.prevent_default();
+        let _ = row.focus();
+    }
+}
+
+fn staged_sketch(sketch: &Sketch) -> Element {
+    let point = |id: &str| sketch.points.iter().find(|p| p.id == id);
+    let mut bounds = [
+        f64::INFINITY,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NEG_INFINITY,
+    ];
+    for p in &sketch.points {
+        let r = sketch
+            .circles
+            .iter()
+            .filter(|c| c.center == p.id)
+            .map(|c| c.radius)
+            .fold(0., f64::max);
+        bounds = [
+            bounds[0].min(p.u - r),
+            bounds[1].min(-p.v - r),
+            bounds[2].max(p.u + r),
+            bounds[3].max(-p.v + r),
+        ];
+    }
+    if sketch.points.is_empty() {
+        return rsx! {};
+    }
+    let [x, y, right, bottom] = bounds;
+    let margin = (right - x).max(bottom - y).max(1.) / 10.;
+    let frame = format!(
+        "{} {} {} {}",
+        x - margin,
+        y - margin,
+        right - x + 2. * margin,
+        bottom - y + 2. * margin
+    );
+    rsx! {
+        svg{class:"stock-diagram","aria-label":"Staged sketch",view_box:frame,fill:"none",stroke:"currentColor",stroke_width:margin*0.12,
+            g{transform:"scale(1 -1)",
+                for line in &sketch.lines{
+                    if let (Some(a),Some(b))=(point(&line.start),point(&line.end)){
+                        line{x1:a.u,y1:a.v,x2:b.u,y2:b.v,opacity:if line.construction{"0.45"}else{"1"}}
+                    }
+                }
+                for c in &sketch.circles{
+                    if let Some(center)=point(&c.center){
+                        circle{cx:center.u,cy:center.v,r:c.radius,opacity:if c.construction{"0.45"}else{"1"}}
+                    }
+                }
+            }
+        }
+    }
+}
+
 const PRIMITIVES: [&str; 6] = [
     "Box",
     "Rounded box",
@@ -138,6 +230,7 @@ fn changes(doc: &Document, plan: &Explanation, id: &str, form: &Form) -> Vec<Str
 
 #[derive(Default, Clone)]
 struct Form {
+    shared: std::collections::BTreeSet<usize>,
     invalid_cell: Option<String>,
     kind: String,
     label: String,
@@ -440,13 +533,17 @@ impl State {
                             ids.push(id);
                             continue;
                         }
-                        if consumers(original.as_ref().unwrap(), id).len() > 1
-                            || bindings.iter().filter(|b| b.0 == id).count() > 1
+                        if !f.shared.contains(&i)
+                            && (consumers(original.as_ref().unwrap(), id).len() > 1
+                                || bindings.iter().filter(|b| b.0 == id).count() > 1)
                         {
                             return Err(format!(
-                                "{key} uses shared {}. Select Local copy or edit the parameter in the list.",
+                                "{key} uses shared {}. Choose which features to change below the dimension.",
                                 p.symbol
                             ));
+                        }
+                        if edits.iter().any(|e|matches!(e,Edit::Formula{id:other,text} if other==id && text!=value)){
+                            return Err(format!("Conflicting values for {}. Make one dimension local.",p.symbol));
                         }
                         edits.push(Edit::Formula {
                             id: id.into(),
@@ -786,6 +883,16 @@ impl Ui {
         }
     }
     fn cancel(mut self) {
+        if *self.blank.peek()
+            && !*self.draft.peek()
+            && (self.state.peek().staged.is_some()
+                || !self.state.peek().first_dimensions.parameters().is_empty())
+            && !projects::confirm(
+                "Discard the staged sketch and dimensions? This cannot be undone.",
+            )
+        {
+            return;
+        }
         if self.checking.peek().is_some() {
             self.stop_check();
             return;
@@ -893,6 +1000,18 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
         .as_ref()
         .filter(|_| !blank())
         .map(Session::document);
+    let active_row = s.selected.clone();
+    use_effect(use_reactive(&active_row, move |id| {
+        if let (Some(row), Some(tree)) = (element(&format!("row-{id}")), element("feature-tree")) {
+            let row = row.get_bounding_client_rect();
+            let bounds = tree.get_bounding_client_rect();
+            if row.bottom() > bounds.bottom() || row.top() < bounds.top() {
+                tree.set_scroll_top(
+                    tree.scroll_top() + (row.top() - bounds.top() - bounds.height() / 2.) as i32,
+                );
+            }
+        }
+    }));
     let (undo, redo) = s
         .session
         .as_ref()
@@ -912,6 +1031,23 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
         .filter(|_| f.options.existing)
         .map(|feature| feature.op.properties())
         .unwrap_or_default();
+    let shared = |i: usize| {
+        bindings.get(i).is_some_and(|&(pid, _)| {
+            uses(pid).len() > 1 || bindings.iter().filter(|b| b.0 == pid).count() > 1
+        })
+    };
+    let needs_scope = |i: usize| {
+        shared(i)
+            && !f.options.detached.contains(&i)
+            && !f.shared.contains(&i)
+            && doc.is_some_and(|d| {
+                let p = d.parameters.iter().find(|p| p.id == bindings[i].0).unwrap();
+                let text = &f.fields[i].1;
+                d.display_expression(&p.expr).as_ref().ok() != Some(text)
+                    && !matches!(d.parse_expression(text), Ok(Expr::Ref { .. }))
+            })
+    };
+    let unresolved = (0..f.fields.len()).any(needs_scope);
     let diagnostics = desk.engine.failure() == Some(cad_runtime::FailureKind::Modeling);
     let id = s.selected.clone();
     let is_output = doc.is_some_and(|d| d.root.id == id);
@@ -1124,6 +1260,9 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                             p{"Set dimensions in the Inspector, then choose Apply."}
                         }
                     } else {
+                        if let Some(Feature{op:Operation::Sketch(sketch),..})=&s.staged{
+                            {staged_sketch(sketch)}
+                        }else{
                         svg { class:"stock-diagram", "aria-hidden":"true", view_box:"0 0 180 140", fill:"none",
                             stroke:"currentColor", stroke_width:"1.6", stroke_linejoin:"round",
                             path { d:"M24 89 90 55l66 34-66 35zM90 55V10", stroke_dasharray:"4 4", opacity:".55" }
@@ -1131,6 +1270,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                             path { d:"M36 42v46l54 28V70z",fill:"#83a8e8" }
                             path { d:"M144 42v46l-54 28V70z",fill:"#6283cb" }
                             path { d:"M36 99v12m54 14v12m54-38v12M36 105l54 26 54-26M152 42h12m-12 46h12m-6-46v46",opacity:".8" }
+                        }
                         }
                         h1{class:"text-2xl font-bold","New part"}
                         if !s.first_dimensions.parameters().is_empty(){
@@ -1167,7 +1307,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
             }else if blank() && desk.edited_slot("solid-part"){
                 p{role:"status","Apply replaces the solid part in this tab. Cancel to download it first."}
             }
-            fieldset{class:"grid gap-1 my-3",disabled:draft(),aria_label:"Add operation",
+            fieldset{class:"operation-palette grid gap-1 my-3",disabled:draft(),aria_label:"Add operation",
                 input{id:"find-operation",class:"input input-sm w-full",placeholder:"Find operation  /",aria_label:"Find operation",r#type:"search",value:"{search}",
                     oninput:move |e|search.set(e.value().to_lowercase())}
                 if "new sketch".contains(search.read().as_str()){
@@ -1213,11 +1353,6 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                 }
                 if !blank() && search.read().is_empty(){
                     div{class:"flex flex-wrap gap-1",
-                        if !more(){
-                            for kind in ["Subtract","Add parameter","Parameter table"]{
-                                button{class:"btn btn-sm",onclick:move |_|ui.start(kind),"{kind}"}
-                            }
-                        }
                         button{id:"all-operations",class:"btn btn-sm btn-outline",aria_expanded:more(),onclick:move |_|more.toggle(),
                             if more(){"Fewer operations"}else{"All operations"}}
                     }
@@ -1242,8 +1377,8 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                     button{id:"part-redo",class:"btn btn-sm",disabled:draft()||redo==0,onclick:move |_|ui.submit(Some(Action::Redo)),"Redo"}
                     button{class:"btn btn-sm",aria_expanded:"{!collapsed()}",onclick:move |_|collapsed.toggle(),if collapsed(){"Show tree"}else{"Hide tree"}}
                 }
-                fieldset{disabled:draft(),hidden:collapsed(),
-                    input{class:"input input-xs w-full",r#type:"search",aria_label:"Filter history",placeholder:"Filter features, parameters or ID",value:"{filter}",oninput:move |e|filter.set(e.value().to_lowercase())}
+                fieldset{id:"feature-tree",class:"feature-tree",disabled:draft(),hidden:collapsed(),onkeydown:navigate_tree,
+                    input{class:"input input-xs w-full",r#type:"search",aria_label:"Filter history",placeholder:"Filter by name or ID",value:"{filter}",oninput:move |e|filter.set(e.value().to_lowercase())}
                     details{open:true,
                     summary{class:"text-xs font-semibold cursor-pointer py-1","Features · {doc.history.len()}"}
                     for feature in doc.history.iter().filter(|f|format!("{} {} {}",f.id,f.label,kind(&f.op)).to_lowercase().contains(filter.read().as_str())){
@@ -1303,7 +1438,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
             section{class:"inspector grid min-w-0 gap-2 wrap-anywhere",oncompositionstart:move |_|composing.set(true),oncompositionend:move |_|composing.set(false),onkeydown:move |e|{
                 if e.key()==Key::Enter && !e.is_composing() && !composing() && draft() && !needs_profile && web_sys::window().unwrap().document().unwrap().active_element().is_some_and(|e|e.tag_name()=="INPUT" && e.get_attribute("type").as_deref()!=Some("checkbox")){
                     e.prevent_default();
-                    if !e.is_auto_repeating() && pick_ready {ui.submit(None);}
+                    if !e.is_auto_repeating() && pick_ready && !unresolved {ui.submit(None);}
                 }
             },
                 div{class:"inspector-head flex items-center justify-between",
@@ -1513,15 +1648,27 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                                     if let Some(d)=doc{
                                         if let Some(&(pid,_))=bindings.get(i){
                                             small{"Uses "{d.parameters.iter().find(|p|p.id==pid).unwrap().symbol.clone()}" → "{names(d,uses(pid))}}
+                                            if shared(i) && (needs_scope(i)||f.shared.contains(&i)||f.options.detached.contains(&i)) {
+                                                if needs_scope(i){strong{role:"status","Choose which features to change"}}
+                                                button{class:"btn btn-sm",aria_pressed:f.shared.contains(&i),
+                                                    onclick:move |_|ui.change(|f|{f.options.detached.remove(&i); f.shared.insert(i);}),
+                                                    "Change shared "{d.parameters.iter().find(|p|p.id==pid).unwrap().symbol.clone()}
+                                                }
+                                            }
                                             label{class:"text-xs",input{r#type:"checkbox",id:"detach-{key}",aria_label:"Local copy of {key}",class:"checkbox checkbox-xs",checked:f.options.detached.contains(&i),onchange:{
                                                 let control=format!("detach-{key}");
                                                 move |e|{
                                                     ui.change(|f|{
+                                                        f.shared.remove(&i);
                                                         if e.checked(){f.options.detached.insert(i);}else{f.options.detached.remove(&i);}
                                                     });
                                                     reveal(control.clone());
                                                 }
-                                            }}" Local copy"}
+                                            }}" Local copy"
+                                                if shared(i) && bindings.iter().filter(|b|b.0==pid).count()>1 {
+                                                    small{" · shared by "{bindings.iter().filter(|b|b.0==pid).count().to_string()}" dimensions"}
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -1590,19 +1737,19 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                     }
                 }else if f.invalid_cell.is_none() && !s.error.is_empty(){p{id:"part-error",tabindex:"-1",role:"alert",class:"bg-error text-error-content rounded-field p-2 scroll-mt-16 scroll-mb-36","{s.error}"}}
                 if draft()||blank(){
-                    div{class:"sticky bottom-0 flex flex-wrap items-center gap-2 bg-base-100 py-1 z-1",
-                        if draft(){button{id:"part-apply",class:"btn btn-primary btn-sm",disabled:needs_profile||!pick_ready,onclick:move |_|ui.submit(None),
+                    div{class:"draft-actions sticky bottom-0 flex flex-wrap items-center gap-2 bg-base-100 py-1 z-1",
+                        if draft(){button{id:"part-apply",class:"btn btn-primary btn-sm",disabled:unresolved||needs_profile||!pick_ready,onclick:move |_|ui.submit(None),
                             if blank() && f.kind=="Parameter table"{"Stage dimensions"}else{"Apply"}
                         }}
                         button{id:"part-cancel",class:"btn btn-sm",onclick:move |_|ui.cancel(),"Cancel"}
-                        if !edits.is_empty(){
-                            div{class:"draft-impact text-xs",aria_live:"polite",
-                                for line in edits { p{"{line}"} }
-                            }
+                        if unresolved{small{"Select shared or local above."}}
+                    }
+                    if !edits.is_empty(){
+                        div{class:"draft-impact text-xs",aria_live:"polite",
+                            for line in edits { p{"{line}"} }
                         }
                     }
                 }
-                if !(desk.message)().is_empty(){p{role:"alert","{desk.message}"}}
                 if !blank(){
                     div{class:"inspection-tools grid gap-2",
                         if desk.library.active(){

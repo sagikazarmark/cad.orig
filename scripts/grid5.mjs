@@ -98,7 +98,10 @@ async function download(id,file){
   if(id!=='backup')await ready();
 }
 async function create(){
-  await open();names.push('Drawer','Original');await click('New local project');
+  await open();await click('New local project');
+  await p.fill('#project-name','Drawer');
+  await p.getByLabel('First document').fill('Original');
+  await click('Save locally');
   await saved();await ready();await close();
 }
 async function sample(){
@@ -342,7 +345,7 @@ async function bench(){
     assert.equal(preview.uploads+preview.builds,0);
     samples.push(preview);
     await accept('move',()=>p.dispatchEvent('#cell-0-1','drop'),true);
-    await accept('rotate',()=>click('Move Rotate'),true);
+    await accept('rotate',()=>click('Rotate'),true);
     await accept('undo',()=>click('Undo'),true);
     await accept('height',()=>click('Height +'));
     await accept('divider',()=>click('Column +'));
@@ -376,8 +379,8 @@ async function soak(){
           document.querySelector('#cell-1-1').click();
           await wait(()=>document.querySelector('#grid-editor').textContent.includes('Selected: Bin d'));
         }
-        const target=['','←','Rotate','Undo','→'][key];
-        [...document.querySelectorAll('#grid-editor button')].find(el=>el.textContent===target).click();
+        const target=['','Move left','Rotate','Undo','Move right'][key];
+        [...document.querySelectorAll('#grid-editor button')].find(el=>(el.getAttribute('aria-label')||el.textContent)===target).click();
       }
       await wait(()=>probe.engine().revision>prev);
       document.querySelector('#save-now').click();

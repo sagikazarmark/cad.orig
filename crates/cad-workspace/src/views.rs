@@ -77,7 +77,10 @@ fn Quality() -> Element {
         details{class:"relative",
             summary{class:"btn btn-sm",title:"Display settings",{icon(Icon::Display)} span{"Display"}}
             div{class:"display-settings absolute left-0 top-full z-10 bg-base-100 shadow-lg rounded-box p-3 grid gap-2 text-sm max-h-[50dvh] overflow-auto w-64",
-                label{input{id:"meter",r#type:"checkbox",checked:meter(),onchange:move |e|meter.set(e.checked())}" FPS · CPU submissions"}
+                label{"Clip above world Z (mm)" input{id:"clip-height",class:"input input-sm w-full",r#type:"number",placeholder:"Off",value:a.clip_z.map(|z|z.to_string()).unwrap_or_default(),
+                    oninput:move |e|appearance.write().clip_z=e.value().parse::<f32>().ok().filter(|z|z.is_finite())
+                }}
+                small{"Visual only · no cap, shadow or picking while clipped. Clear to reset."}
                 div{class:"flex flex-wrap gap-1",
                     for (preset,scale,msaa,lights) in [("Fast",0.65,false,None),("Balanced",1.,false,Some(studio)),("High",1.25,true,Some(studio)),("Legacy reset",1.,false,None)]{
                         button{class:"btn btn-xs",onclick:move |_|{
@@ -90,6 +93,9 @@ fn Quality() -> Element {
                         },"{preset}"}
                     }
                 }
+                details{class:"render-details",
+                summary{class:"cursor-pointer","Advanced rendering"}
+                label{input{id:"meter",r#type:"checkbox",checked:meter(),onchange:move |e|meter.set(e.checked())}" FPS · CPU submissions"}
                 label{"Resolution ×{a.scale} DPR"
                     input{id:"resolution",r#type:"range",min:"0.5",max:"1.5",step:"0.05",value:"{a.scale}",oninput:move |e|if let Ok(v)=e.value().parse(){appearance.write().scale=v}}
                 }
@@ -97,6 +103,7 @@ fn Quality() -> Element {
                 small{"Fast 65% · Balanced native · High 125% with AA priority. Check FPS for effective targets."}
                 label{"All views · {a.budget_mib} MiB including resize"
                     input{id:"target-budget",class:"w-full",r#type:"range",min:"128",max:"512",step:"32",value:"{a.budget_mib}",oninput:move |e|if let Ok(v)=e.value().parse(){appearance.write().budget_mib=v}}
+                }
                 }
                 div{class:"flex flex-wrap gap-1",
                     for (name,lights,spec) in [("Classic",None,0.),("Studio",Some(studio),0.09),("Matte",Some([0.48,0.4,0.22,0.]),0.),("Technical",Some([0.44,0.48,0.17,0.04]),0.04),("Satin metal",Some([0.23,0.58,0.21,0.26]),0.64)]{
@@ -121,10 +128,6 @@ fn Quality() -> Element {
                     message.set(if storage().is_some_and(|s|s.set_item(PREF,&text).is_ok()){"Display saved on this device"}else{"Storage unavailable · session only"}.into());
                 },"Remember display on device"}
                 small{role:"status","{message}"}
-                label{"Clip above world Z (mm)" input{id:"clip-height",class:"input input-sm w-full",r#type:"number",placeholder:"Off",value:a.clip_z.map(|z|z.to_string()).unwrap_or_default(),
-                    oninput:move |e|appearance.write().clip_z=e.value().parse::<f32>().ok().filter(|z|z.is_finite())
-                }}
-                small{"Visual only · no cap, shadow or picking while clipped. Clear to reset."}
             }
         }
     }
@@ -150,6 +153,7 @@ pub fn Controls(
     // Keep a pick through consecutive arrow presses on classic native selects.
     // Once orbit/pan/zoom changes the pose, the same preset can be picked again.
     let mut standard = use_signal(|| Some(Orientation::Isometric));
+    let mut views_open = use_signal(|| false);
     let standard_value = use_hook(|| ReadSignal::from(standard));
     let standard_binding = dioxus_parameters::use_select_binding(Some(Orientation::Isometric));
     use_effect(move || {
@@ -177,6 +181,12 @@ pub fn Controls(
         nav {
             aria_label: "Viewport",
             class: "view-tools flex flex-wrap items-center justify-center",
+            "data-expanded":views_open(),
+            onkeydown:move |e|if e.key()==Key::Escape && views_open(){
+                e.stop_propagation();
+                views_open.set(false);
+                crate::focus::focus("more-views".into());
+            },
             Quality{}
             Join {
                 NativeSelect {
@@ -204,6 +214,8 @@ pub fn Controls(
                     {icon(Icon::Reset)} span{"Reset view"}
                 }
             }
+            button{id:"more-views",class:"btn btn-sm",aria_expanded:views_open(),
+                onclick:move |_|views_open.toggle(),"Views"}
             Join {
                 Toggle {
                     id: "projection", title:"Perspective", size: ToggleSize::Sm,
@@ -569,6 +581,36 @@ pub fn Parts(
     }
 }
 
+// The direct exporter uses local print poses and 5 mm gaps. Rotating
+// bounding boxes gives an estimate; Prepare checks actual production meshes.
+fn row_size(parts: &[Value], manifest: &Value) -> Option<[f64; 2]> {
+    let mut width = 0.;
+    let mut depth = 0_f64;
+    let mut count = 0;
+    for instance in manifest["instances"].as_array()? {
+        let part = parts.get(instance["part"].as_u64()? as usize)?;
+        if part["reference"] == true {
+            continue;
+        }
+        let [lo, hi]: [[f64; 3]; 2] = serde_json::from_value(part["bounds"].clone()).ok()?;
+        let angles: [f64; 3] = serde_json::from_value(part["print"]["rotation"].clone()).ok()?;
+        let [(sx, cx), (sy, cy), (sz, cz)] = angles.map(|a| a.to_radians().sin_cos());
+        let span = |weights: [f64; 3]| {
+            (0..3)
+                .map(|i| (hi[i] - lo[i]) * weights[i].abs())
+                .sum::<f64>()
+        };
+        width += span([cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx]);
+        depth = depth.max(span([
+            sz * cy,
+            sz * sy * sx + cz * cx,
+            sz * sy * cx - cz * sx,
+        ]));
+        count += 1;
+    }
+    (count > 1).then_some([width + 5. * f64::from(count - 1), depth])
+}
+
 #[component]
 pub fn ExportPanel(
     engine: CadEngine,
@@ -577,6 +619,7 @@ pub fn ExportPanel(
     children: Element,
     parts: Vec<Value>,
     mut target: Signal<Option<String>>,
+    onarrange: Option<EventHandler<()>>,
 ) -> Element {
     let mut format = use_signal(|| ExportFormat::Step);
     let target_value = use_hook(|| ReadSignal::from(target));
@@ -607,10 +650,23 @@ pub fn ExportPanel(
         };
         targets.push(NativeSelectOption::new(id.to_owned(), label).form_value(id));
     }
+    let full = target.read().as_deref().is_none_or(str::is_empty);
+    let row = if full && !single {
+        row_size(&parts, &engine.manifest())
+    } else {
+        None
+    };
     let formats = [
-        (ExportFormat::Step, "STEP · exact"),
+        (ExportFormat::Step, "STEP · edit in CAD"),
         (ExportFormat::Stl, "STL · print mesh"),
-        (ExportFormat::ThreeMf, "3MF · print layout"),
+        (
+            ExportFormat::ThreeMf,
+            if row.is_some() {
+                "3MF · unarranged row"
+            } else {
+                "3MF · print mesh"
+            },
+        ),
         (ExportFormat::Glb, "GLB · display"),
         (ExportFormat::Manifest, "Manifest · JSON"),
     ]
@@ -618,6 +674,9 @@ pub fn ExportPanel(
     rsx! {
         div { class: "manufacture mt-5 grid min-w-0 content-start gap-2.5 border-t border-base-300 pt-4",
             h2 { id:"export-heading", tabindex:"-1", class: "panel-title", {icon(Icon::Export)} "Export" }
+            if let Some(arrange)=onarrange && !single{
+                button{class:"btn btn-sm btn-primary",disabled:!ready,onclick:move |_|arrange.call(()),"Arrange on printer bed"}
+            }
             {children}
             div { class: "grid min-w-0 gap-1",
                 Label { html_for: "target", appearance: LabelAppearance::None, class: "text-xs font-medium", "Geometry" }
@@ -642,6 +701,14 @@ pub fn ExportPanel(
                     "Whole-design STEP keeps assembly positions. Part STEP uses local coordinates."
                 }
             } else if matches!(format(), ExportFormat::Stl | ExportFormat::ThreeMf) {
+                if let Some([w,h])=row{
+                    div{id:"layout-print-row",class:"scope-choice",role:"status",
+                        strong{{format!("Unarranged row · about {w:.1} × {h:.1} mm")}}
+                        if w.max(h)>256.{
+                            div{{format!("Estimated overrun on a 256 mm A1 bed: {:.1} mm. Use Prepare to arrange the copies.",w.max(h)-256.)}}
+                        }
+                    }
+                }
                 p {class:"text-xs text-base-content/75",
                     "Check scale and bed placement in your slicer. Test the fit of critical dimensions before a full print."
                 }
@@ -734,6 +801,7 @@ pub fn visible_geometry(
 
 #[component]
 pub fn Stage(
+    mut measurement: Signal<crate::measure::Measurement>,
     view: View,
     reserved_views: u32,
     engine: CadEngine,
@@ -802,6 +870,9 @@ pub fn Stage(
                 div { class: "hint px-2 py-[13px] text-center text-xs",
                     if stale {
                         strong { id:"stale-preview", role:"status", "Preview out of date · export paused" }
+                    } else if measurement.read().active {
+                        strong{id:"measure-hint",role:"status",{measurement.read().instruction()}}
+                        button{class:"btn btn-sm",onclick:move |_|measurement.set(Default::default()),"Done"}
                     } else {
                         {icon(Icon::Mouse)}
                         span { class: "pointer-coarse:hidden", "Drag to orbit · Shift + drag to pan · Scroll to zoom" }

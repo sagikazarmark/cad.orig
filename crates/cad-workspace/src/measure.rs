@@ -29,8 +29,11 @@ impl Measurement {
     }
 
     fn summary(&self) -> String {
+        // Normalize only the displayed digits. Distances use the original picks.
+        let coord = |n: f64| if n.abs() < 0.0005 { 0. } else { n };
         let mut lines = String::new();
-        for (i, ([x, y, z], analytic)) in self.points.iter().enumerate() {
+        for (i, (point, analytic)) in self.points.iter().enumerate() {
+            let [x, y, z] = point.map(coord);
             let label = ["A", "B"][i];
             let source = if *analytic { "anchor" } else { "mesh" };
             lines.push_str(&format!("{label} ({source}) {x:.3}, {y:.3}, {z:.3}\n"));
@@ -38,6 +41,7 @@ impl Measurement {
         if let [(a, ana), (b, anb)] = self.points.as_slice() {
             let [x, y, z] = [0, 1, 2].map(|i| b[i] - a[i]);
             let distance = x.hypot(y).hypot(z);
+            let [x, y, z] = [x, y, z].map(coord);
             let source = if *ana && *anb {
                 "Analytic"
             } else {
@@ -48,6 +52,14 @@ impl Measurement {
             ));
         }
         lines
+    }
+
+    pub(crate) fn instruction(&self) -> String {
+        match self.points.len() {
+            0 => "Pick the first point".into(),
+            1 => "Pick the second point".into(),
+            _ => self.summary().lines().last().unwrap_or_default().into(),
+        }
     }
 }
 

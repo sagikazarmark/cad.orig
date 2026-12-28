@@ -15,6 +15,7 @@ use serde_json::Value;
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct Customizer {
+    first_visit: Signal<bool>,
     creating: Signal<bool>,
     missing: Signal<Option<String>>,
     session: Signal<layout::Session>,
@@ -28,7 +29,8 @@ pub fn use_customizer() -> Customizer {
             .map(|id| id.chars().take(100).collect())
     });
     Customizer {
-        creating: use_signal(|| missing.peek().is_some()),
+        first_visit: use_signal(|| !cad_workspace::query().has("model")),
+        creating: use_signal(|| !cad_workspace::query().has("model") || missing.peek().is_some()),
         missing,
         session: use_signal(Default::default),
     }
@@ -48,6 +50,7 @@ impl Customizer {
     }
 
     pub fn close_menu(mut self) {
+        self.first_visit.set(false);
         self.creating.set(false);
         self.missing.set(None);
     }
@@ -112,7 +115,7 @@ pub fn Create(app: Customizer, project: bool) -> Element {
                 }
             },
             {icon(Icon::Plus)}
-            if project{"Add design"}else{"Create"}
+            if project{"Add design"}else{"Library"}
         }
     }
 }
@@ -160,11 +163,9 @@ pub fn Inputs(
     rsx! {
             shell::Inputs {desk,before:rsx!{
                 if creating(){
-                    div { onmounted:move |_|focus::focus_then("component-search".into(), |_| {
-                        if let Some(panel) = focus::element("component-library") {
-                            panel.scroll_into_view();
-                        }
-                    }),
+                    div { class:"catalog-surface", onmounted:move |_|{
+                        if cad_workspace::query().has("model"){focus::focus("component-search".into())}
+                    },
                         library::Library {app,desk,project}
                     }
                 }
@@ -192,6 +193,15 @@ pub fn Inputs(
                 } else if rack {
                     layout::Configurator {editor, ready, onfork:fork}
                 } else if desk.application().editor(spec.id)==cad_workspace::services::Editor::Configure {
+                    if valid && current.model=="washer" {
+                        if let (Some(od),Some(bore))=(current.parameters["outside_diameter"].as_f64(),current.parameters["bore"].as_f64()){
+                            p{class:"fit-reading","Radial wall " strong{{format!("{:.3} mm",(od-bore)/2.)}}}
+                        }
+                    } else if valid && current.model=="enclosure" {
+                        if let Ok(p)=parameters::decode::<generators::enclosure::Enclosure>(&current.parameters){
+                            p{class:"fit-reading","Lid gap per side " strong{"{p.clearance} mm"}}
+                        }
+                    }
                     if let Some([x,y,z])=dimensions{
                         p{class:"mb-3 text-xs font-semibold","{x} × {y} × {z} mm · fits A1 envelope"}
                     }

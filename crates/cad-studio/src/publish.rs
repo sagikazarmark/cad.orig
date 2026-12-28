@@ -81,7 +81,7 @@ pub(super) fn Publish(desk: Desk, ready: bool) -> Element {
                 if ready && !desk.prepare.active() {
                     ticket.set(desk.engine.retained_build(&desk.design.peek(),false));
                 }
-            },"Publish template"}
+            },"Export Customizer template"}
         if let Some(accepted)=ticket(){
             Publisher{desk,accepted,initial:rows,onclose:move |_|{
                 ticket.set(None);
@@ -148,7 +148,7 @@ fn Publisher(
         &m.notice,
     ];
     rsx! {
-        dialog {id:"template-publisher",aria_label:"Publish template",
+        dialog {id:"template-publisher",aria_label:"Export Customizer template",
             class:"m-auto max-h-[90dvh] w-[min(42rem,94vw)] overflow-auto rounded-box bg-base-100 p-5 text-base-content shadow-xl backdrop:bg-black/50",
             onmounted:move |_|{
                 let shown=focus::element("template-publisher")
@@ -161,7 +161,7 @@ fn Publisher(
                 if event.modifiers().intersects(Modifiers::CONTROL|Modifiers::META) && event.key().to_string().eq_ignore_ascii_case("s"){event.prevent_default();}
             },
             div{class:"flex items-center justify-between",
-                h2{class:"text-lg font-bold","Publish template"}
+                h2{class:"text-lg font-bold","Export Customizer template"}
                 button{class:"btn btn-sm",onclick:move |_|onclose.call(()),"Cancel"}
             }
             p{class:"my-3 text-sm","Download a local copy for Customizer. It includes the full part history and private parameters. Your original stays unchanged."}

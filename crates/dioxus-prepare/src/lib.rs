@@ -70,7 +70,7 @@ impl Source {
             .part(item)
             .and_then(|part| self.labels.get(&part.occurrence))
             .cloned()
-            .unwrap_or_else(|| format!("{} / {}", item.definition, item.occurrence))
+            .unwrap_or_else(|| item.occurrence.replace('_', " "))
     }
 }
 
@@ -185,15 +185,30 @@ impl Session {
             self.undo.push(old);
             self.redo.clear();
         }
-        self.refresh()
+        self.follow_copy()
+    }
+    fn follow_copy(&mut self) {
+        self.refresh();
+        if let Some(plate) = self.plan.copies[self.index].plate {
+            self.plate = plate;
+        }
+    }
+    fn show_plate(&mut self, plate: u32) {
+        self.plate = plate;
+        if let Some(i) = self.plan.copies.iter().position(|c| c.plate == Some(plate)) {
+            self.index = i;
+        }
+        self.refresh();
     }
     fn edit(&mut self, f: impl FnOnce(&mut Self) -> Result<(), String>) {
         if self.drag.is_some() {
             return;
         }
         let before = self.plan.clone();
+        let selection = (self.index, self.plate);
         if let Err(e) = f(self).and_then(|_| self.plan.check()) {
             self.plan = before;
+            (self.index, self.plate) = selection;
             self.notice = e;
         } else {
             self.record(before)
@@ -213,7 +228,7 @@ impl Session {
             } else {
                 self.redo.push(old)
             }
-            self.refresh()
+            self.follow_copy()
         }
     }
     fn cancel(&mut self) {
@@ -450,6 +465,9 @@ fn PlanEditor(
     let mut state = use_signal(|| Session::new(&source));
     use_plan_warning(state);
     let mut perspective = use_signal(|| false);
+    let mut pane = use_signal(|| "Placement");
+    let mut zoom = use_signal(|| false);
+    let mut tools = use_signal(|| false);
     let mut attempted = use_signal(|| false);
     let copy_label = |item: &cad_prepare::Copy| source.label(item);
     let s = state.read();
@@ -476,11 +494,10 @@ fn PlanEditor(
     let waiting = !attempted()
         && current
         && missing > 0
-        && missing == qty
-        // One issue per unplaced copy and one for the empty bed. Retain
+        // One issue per unplaced copy and one if all beds are empty. Retain
         // additional issues, such as a changed set of coupon specimens.
-        && errors.len() == missing + 1
-        && p.copies.iter().filter(|c| c.included).all(|c| {
+        && errors.len() == missing + usize::from(missing==qty)
+        && p.copies.iter().filter(|c| c.included && c.plate.is_none()).all(|c| {
             s.stock
                 .part(c)
                 .is_some_and(|part| part.placement_blocker(c, profile).is_none())
@@ -492,7 +509,7 @@ fn PlanEditor(
         .find(|r| r.plate == plate)
         .map_or([0.; 2], |r| r.shift_mm);
     let preview = s.preview;
-    let partial = placed != qty;
+    let off_plate = c.plate.is_some_and(|id| id != plate);
     // A transfer failure still leaves the measured plan available for recovery.
     let can_export = availability == Availability::Ready;
     let free = !matches!(availability, Availability::Busy(_));
@@ -527,7 +544,7 @@ fn PlanEditor(
         actions.export.call((s.plan.clone(), only));
     };
     rsx! {
-        section {id:"workspace", aria_label:"Prepare", tabindex:"-1",
+        section {id:"workspace", aria_label:"Prepare", tabindex:"-1","data-pane":pane(),
             onmounted:move |e|async move{let _=e.set_focus(true).await;},
             onkeydown:move |e|{
                 if e.is_composing(){return}
@@ -543,12 +560,13 @@ fn PlanEditor(
                     }
                 }
             },
-            div {class:"prepare-tools flex flex-wrap items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3",
+            div {class:"prepare-tools flex flex-wrap items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-3","data-expanded":tools()||s.draft,
                 button{class:"btn btn-ghost",disabled:!free,onclick:back,"← Design"}
                 h1{class:"mr-3 text-xl font-bold","Prepare"}
+                button{class:"btn btn-sm prep-more",aria_expanded:tools(),onclick:move |_|tools.toggle(),if tools(){"Less"}else{"Plan tools"}}
                 div{class:"printer-summary",
                     div{strong{"{profile.name}"} p{class:"text-xs","{width} × {depth} mm · Gap "{mm(profile.gap).to_string()}" mm"}}
-                    button{class:"btn btn-sm",disabled,onclick:move |_|focus_printer(),"Change printer"}
+                    button{class:"btn btn-sm",disabled,onclick:move |_|{pane.set("Printer");focus_printer();},"Change printer"}
                 }
                 div{class:"arrangement-actions flex flex-wrap gap-2",
                 button{id:"arrange",class:"btn btn-primary",disabled,onclick:move |_|{attempted.set(true);state.write().edit(|s|s.plan.arrange(&s.stock,None));},"Arrange all"}
@@ -557,7 +575,7 @@ fn PlanEditor(
                 div{class:"plan-actions flex flex-wrap gap-2",
                 button{id:"plan-undo",class:"btn",disabled:busy||s.undo.is_empty(),onclick:move |_|state.write().history(false),"Undo"}
                 button{class:"btn",disabled:busy||s.redo.is_empty(),onclick:move |_|state.write().history(true),"Redo"}
-                button{class:"btn",disabled:!free,onclick:move |_|state.write().cancel(),"Cancel draft"}
+                button{class:"btn",disabled:!free||(!s.draft&&s.drag.is_none()),onclick:move |_|state.write().cancel(),"Cancel draft"}
                 }
                 span {class:"ml-auto text-xs",role:"status","{status}" if dirty{" · Plan edited"}}
                 if !download_only {
@@ -566,7 +584,7 @@ fn PlanEditor(
                 if download_only {
                     span{class:"text-xs","Download plates before leaving. Layouts are temporary."}
                 }else if project_status.is_none(){
-                    button{class:"btn",disabled,onclick:move |_|state.write().save(actions,false),"Keep in session"}
+                    button{class:"btn",disabled,onclick:move |_|state.write().save(actions,false),"Create session project"}
                 }else{
                     button{class:"btn",disabled:dirty||busy,onclick:move |_|actions.backup.call(()),"Private backup"}
                 }
@@ -583,6 +601,7 @@ fn PlanEditor(
             }
             div{class:"prep-grid",
                 div{class:"space-y-3 rounded-box bg-base-100 p-4",
+                    div{class:"printer-fields grid gap-2",
                     h2{class:"font-bold","Printer · mm"}
                     select{id:"printer",class:"select w-full",aria_label:"Printer",disabled,value:"{profile.name}",
                         onchange:move |e|state.write().edit(|s|{
@@ -623,14 +642,16 @@ fn PlanEditor(
                             }),"Add exclusion"}
                         }
                     }
+                    }
+                    div{class:"copy-list",
                     h2{class:"border-t border-base-300 pt-3 font-bold",if !current {"Previous plan · "}"Copies · {qty} included / {p.copies.len()}"}
                     if s.stock.parts.iter().any(|part|part.restricted) {
                         p {id:"restricted-stock",class:"text-sm font-semibold","Restricted parts cannot be exported on any plate. Changing printers will not remove this restriction."}
                     }
                     div{class:"space-y-1",
                         for (k,item) in p.copies.iter().enumerate(){
-                            button{key:"list-{item.id}",class:"prep-row",aria_pressed:"{i==k}",disabled:busy,
-                                onclick:move |_|state.write().select(k),
+                            button{key:"list-{item.id}",class:"prep-row",aria_pressed:"{!off_plate && i==k}",disabled:busy,
+                                onclick:move |_|{state.write().select(k);pane.set("Placement");},
                                 span{"#{item.id} · "{copy_label(item)}}
                                 if item.locked{" ⚿"}
                                 span{class:"ml-auto text-xs",if let Some(id)=item.plate{"P{id} · {u16::from(item.turn)*90}°"}else if item.included{"Unplaced"}else{"Excluded"}}
@@ -638,20 +659,27 @@ fn PlanEditor(
                         }
                     }
                     if missing>0 && !waiting{h3{class:"font-semibold","Unplaced · {missing}"}}
+                    }
                 }
                 div{class:"min-w-0",
                     if !current {
                         p {class:"mb-2 text-sm","Counts show the previous plan. The bed shows copies with matching part IDs and geometry."}
                     }
-                    div{class:"mb-3 flex flex-wrap items-center gap-1",
+                    div{class:"plate-tools mb-3 flex flex-wrap items-center gap-1",
                         for &id in &p.plates{
-                            button{class:"btn btn-sm",aria_pressed:"{id==plate}",disabled:busy,onclick:move |_|{let mut s=state.write();s.plate=id;s.refresh()},
+                            button{class:"btn btn-sm",aria_pressed:"{id==plate}",disabled:busy,onclick:move |_|state.write().show_plate(id),
                                 "Plate {id} · " {p.copies.iter().filter(|c|c.plate==Some(id)).count().to_string()}}
                         }
-                        button{class:"btn btn-sm",disabled,onclick:move |_|state.write().edit(|s|{s.plate=s.plan.add_plate()?;Ok(())}),"+ Plate"}
-                        button{class:"btn btn-sm",disabled:disabled||placed!=0||p.plates.len()==1,onclick:move |_|state.write().edit(|s|{
+                        button{class:"btn btn-sm",disabled,onclick:move |_|{
+                            let mut s=state.write();
+                            let mut added=None;
+                            s.edit(|s|{added=Some(s.plan.add_plate()?);Ok(())});
+                            if let Some(id)=added && s.plan.plates.contains(&id){s.show_plate(id);}
+                        },"+ Plate"}
+                        button{class:"btn btn-sm remove-empty",disabled:disabled||placed!=0||p.plates.len()==1,onclick:move |_|state.write().edit(|s|{
                             s.plan.plates.retain(|&id|id!=plate);Ok(())
                         }),"Remove empty"}
+                        if !perspective(){button{class:"btn btn-sm",title:"Zoom bed",aria_pressed:zoom(),disabled:busy,onclick:move |_|zoom.toggle(),if zoom(){"Fit bed"}else{"2×"}}}
                         button{class:"btn btn-sm ml-auto",disabled:busy||preview,onclick:move |_|perspective.toggle(),if perspective(){"Bed view"}else{"Perspective"}}
                     }
                     if perspective(){
@@ -675,7 +703,8 @@ fn PlanEditor(
                             p {class:"p-4","No copies available to preview on this plate."}
                         }
                     }else{
-                        div{id:"bed",class:"prep-bed",style:"aspect-ratio:{width}/{depth};width:min(100%,{width/depth*61.}dvh)",
+                        div{class:"bed-window","data-zoom":zoom(),
+                        div{id:"bed",class:"prep-bed",style:"aspect-ratio:{width}/{depth};width:min(100%,{width/depth*57.}dvh);--mobile-bed:{width/depth*31.}dvh",
                             onpointermove:move |e|{if state.peek().drag.is_some(){state.write().motion(e,false)}},
                             onpointerup:move |e|state.write().motion(e,true),
                             onpointercancel:move |e|state.write().cancel_pointer(e),
@@ -708,22 +737,23 @@ fn PlanEditor(
                                 }
                             }
                         }
-                        div{class:"mt-2 text-center text-xs","(0,0) front left · X → {width} · Y ↑ {depth} mm · dashed usable area"}
+                        }
+                        div{class:"bed-guide mt-2 text-center text-xs","(0,0) front left · X → {width} · Y ↑ {depth} mm · dashed usable area"}
                         if preview{
                             p{class:"mt-2 text-center font-bold","Predicted import · fields and downloads retain original positions"}
                         }else if current{
-                            p{class:"mt-2 text-center text-xs","Drag or use arrows for 1 mm · R turns · Esc cancels"}
+                            p{class:"bed-guide mt-2 text-center text-xs","Drag or use arrows for 1 mm · R turns · Esc cancels"}
                         }
                     }
                     div{role:"status",class:"placement-status mt-3 rounded-box bg-base-100 p-3",
                         if dirty && current {
-                            p {id:"keep-plan",class:"text-xs",if download_only {"Download plates before returning to Design. Layout changes will be lost."} else if project_status.is_none() {"Save the plan or keep it in this session before returning to Design."} else {"Save the plan before returning to Design to keep these changes."}}
+                            p {id:"keep-plan",class:"text-xs",if download_only {"Download plates before returning to Design. Layout changes will be lost."} else if project_status.is_none() {"Save locally or create a session project with this design and plan. Session projects last until reload."} else {"Save the plan before returning to Design to keep these changes."}}
                         }
                         if !s.notice.is_empty(){p{class:"font-semibold","{s.notice}"}}
                         if s.draft{"Finish or cancel the numeric draft."}
                         if errors.is_empty()&&current&&!s.draft{p{class:"font-semibold text-success","Valid · {placed} on this plate"}}
                         if waiting{
-                            p{if missing==1{"1 copy awaiting placement."}else{"{missing} copies awaiting placement."}" Choose Arrange all to start."}
+                            p{if missing==1{"1 copy awaiting placement."}else{"{missing} copies awaiting placement."}" Choose Arrange all."}
                         }else{
                             for error in errors{p{class:"text-error","{error}"}}
                             if attempted() && p.copies.iter().any(|c|c.included && c.plate.is_none() && s.stock.part(c).is_some_and(|part|!part.restricted)){
@@ -731,9 +761,20 @@ fn PlanEditor(
                             }
                         }
                     }
+                    nav{class:"prep-nav",aria_label:"Preparation panels",
+                        for name in ["Copies","Placement","Printer","Export"] {
+                            button{class:"btn btn-sm",aria_pressed:pane()==name,onclick:move |_|pane.set(name),"{name}"}
+                        }
+                    }
                 }
                 div{class:"space-y-3 rounded-box bg-base-100 p-4",
-                    h2{class:"font-bold","Copy #{c.id} · "{copy_label(c)}}
+                    div{class:"placement-fields grid gap-3",
+                    if off_plate {
+                        p{"Plate {plate} is empty. Select a copy from Copies to move it here."}
+                    } else {
+                    h2{class:"font-bold","Copy #{c.id} · "{copy_label(c)}
+                        if let Some(n)=c.plate{" · Plate {n}"}else if c.included{" · Unplaced"}else{" · Excluded"}
+                    }
                     if let Some(part)=s.stock.part(c){
                         {let [a,b]=part.extent(c.turn).map(mm);
                         rsx!{p{"Print mesh bounds: {a} × {b} × " {mm(part.size[2]).to_string()} " mm · {u16::from(c.turn)*90}°"}}}
@@ -765,15 +806,20 @@ fn PlanEditor(
                         for &id in &p.plates{option{value:"{id}",selected:c.plate==Some(id),"Plate {id}"}}
                     }
                     div{class:"flex flex-wrap gap-2",
-                        button{class:"btn btn-sm",disabled:disabled||s.stock.coupon,onclick:move |_|state.write().edit(|s|{
-                            s.plan.duplicate(i)?;s.index=s.plan.copies.len()-1;Ok(())
-                        }),"Duplicate"}
+                        button{class:"btn btn-sm",disabled:disabled||s.stock.coupon,onclick:move |_|{
+                            attempted.set(false);
+                            state.write().edit(|s|{
+                                s.plan.duplicate(i)?;s.index=s.plan.copies.len()-1;Ok(())
+                            })
+                        },"Duplicate"}
                         button{class:"btn btn-sm",disabled:disabled||c.locked||s.stock.coupon,onclick:move |_|state.write().edit(|s|{
                             if s.plan.copies[i].extra{s.plan.copies.remove(i);}
                             else{let c=&mut s.plan.copies[i];c.included= !c.included;c.plate=None;}Ok(())
                         }),if c.included{"Remove"}else{"Include"}}
                     }
-                    div{class:"grid gap-2 border-t border-base-300 pt-4",
+                    }
+                    }
+                    div{class:"plate-export grid gap-2 border-t border-base-300 pt-4",
                         button{class:"btn",disabled,onclick:move |_|{attempted.set(true);state.write().notice="Rechecked production bounds".into();},"Validate"}
                         if current && !check.plates.is_empty(){
                             div{id:"import-check",class:if risk{"rounded-box bg-warning p-3 text-warning-content text-sm"}else{"text-sm"},
@@ -802,7 +848,8 @@ fn PlanEditor(
                         }
                         p{class:"text-xs font-semibold","{profile.name} · {width} × {depth} mm · Gap "{mm(profile.gap).to_string()}" mm"}
                         button{id:"export-plate",class:"btn btn-primary",disabled:!can_export||disabled||!p.errors(&s.stock,Some(plate)).is_empty()||check.hazardous(Some(plate))&&!s.acknowledged,
-                            onclick:move |_|export(Some(plate)),if partial{"Partial · "} "Plate {plate} · 3MF"}
+                            onclick:move |_|export(Some(plate)),"Download plate {plate} · 3MF"}
+                        if placed!=qty {small{"{placed} of {qty} included copies on this plate · {p.plates.len()} plates total"}}
                         button{id:"export-plates",class:"btn",disabled:!can_export||disabled||!errors.is_empty()||risk&&!s.acknowledged,onclick:move |_|export(None),"All plates · ZIP"}
                         if let Availability::Busy(text) | Availability::Failed(text) = &availability {p{"{text}"}}
                         p{class:"text-xs","Conservative rectangles only. Check slicer placement, brims, purge and tool clearance. No sequential-print guarantee."}

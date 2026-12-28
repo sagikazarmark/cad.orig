@@ -253,7 +253,15 @@ impl Draft {
         let sketch = solved
             .as_ref()
             .map_or_else(|| self.data.sketch(), |s| &s.sketch);
-        json!({"stamp":self.stamp,"fit":self.fit,"tool":self.tool,"selected":self.selected,
+        let rules = sketch
+            .constraints
+            .iter()
+            .map(|c| {
+                let (a, b) = entities(&c.rule);
+                (a, b, description(&c.rule, &self.drivers))
+            })
+            .collect::<Vec<_>>();
+        json!({"stamp":self.stamp,"fit":self.fit,"tool":self.tool,"selected":self.selected,"rules":rules,
             "groups":solved.as_ref().map(Solution::groups),"highlight":self.highlight,
             "sketch":sketch,"construction":self.construction,"closed":solved.is_some_and(|s|s.contour().is_ok())})
         .to_string()
@@ -312,11 +320,16 @@ impl Draft {
             return Ok(self.selected.clone());
         }
         let a = [number(0)?, number(1)?];
-        if self.tool == "circle" {
+        let first = self.data.sketch().points.is_empty();
+        let id = if self.tool == "circle" {
             self.data.circle(a, number(4)?, self.construction)
         } else {
             self.add(a, [number(2)?, number(3)?])
+        }?;
+        if first {
+            self.fit += 1;
         }
+        Ok(id)
     }
 
     fn pointer(&mut self, event: &Value) -> Result<String, String> {
@@ -581,6 +594,26 @@ fn constraints(mut draft: Signal<Draft>, solved: Option<&Solution>, axes: [&str;
     }
 }
 
+fn leave_sketch(ui: Ui, mut draft: Signal<Draft>, escape: bool) {
+    if ui.checking.peek().is_some() {
+        return;
+    }
+    if escape && draft.peek().tool != "select" {
+        draft.write().change(|d| {
+            d.tool = "select";
+            Ok(String::new())
+        });
+        return;
+    }
+    if draft.peek().data.history_lengths().0 == 0
+        || web_sys::window().is_some_and(|w| w.confirm_with_message(
+            "Discard these sketch changes? You won’t be able to undo this. Choose Cancel to keep drawing."
+        ).unwrap_or(false))
+    {
+        ui.cancel();
+    }
+}
+
 fn use_canvas(ui: Ui, mut draft: Signal<Draft>) {
     let mut attached = use_signal(|| None::<Attached>);
     let send = use_callback(move |text: String| {
@@ -592,7 +625,7 @@ fn use_canvas(ui: Ui, mut draft: Signal<Draft>) {
             draft.write().change(|d| d.pointer(&event));
         }
     });
-    let dismiss = use_callback(move |()| ui.cancel());
+    let dismiss = use_callback(move |()| leave_sketch(ui, draft, true));
     use_effect(move || {
         if attached.peek().is_none() {
             let Some(dialog) =
@@ -658,7 +691,9 @@ pub(super) fn Editor(ui: Ui) -> Element {
     let sketch = solved
         .as_ref()
         .map_or_else(|_| d.data.sketch(), |s| &s.sketch);
+    let empty = sketch.points.is_empty();
     let (status, summary) = match &solved {
+        Ok(_) if empty => ("empty", "Empty sketch · draw a shape to begin".to_owned()),
         Ok(s) => {
             let n = s.redundant.len();
             let free = match s.freedom {
@@ -745,7 +780,7 @@ pub(super) fn Editor(ui: Ui) -> Element {
                     e.prevent_default();
                 }else if e.key()==Key::Escape {
                     e.prevent_default();
-                    if !e.is_auto_repeating(){ui.cancel();}
+                    if !e.is_auto_repeating(){leave_sketch(ui,draft,true);}
                 }else if !cad_workspace::field_focused() || element("draw-selection").is_some_and(|el|el.matches(":focus").unwrap_or(false)){
                     if command && (key=="z"||key=="y"){
                         e.prevent_default();
@@ -768,8 +803,8 @@ pub(super) fn Editor(ui: Ui) -> Element {
                     for p in ["xy","xz","yz"]{option{value:p,selected:p==plane,{p.to_ascii_uppercase()}}}
                 }
                 span{class:"drawing-normal","Normal {axes[2]}"}
-                button{id:"draw-cancel",class:"btn btn-sm ml-auto",onclick:move |_|ui.cancel(),"Cancel"}
-                button{id:"draw-finish",disabled:solved.is_err(),class:"btn btn-sm btn-primary",onclick:move |_|finish(false),"Finish sketch"}
+                button{id:"draw-cancel",class:"btn btn-sm ml-auto",onclick:move |_|leave_sketch(ui,draft,false),"Cancel"}
+                button{id:"draw-finish",disabled:empty||solved.is_err(),class:"btn btn-sm btn-primary",onclick:move |_|finish(false),"Finish sketch"}
             }
             div{class:"drawing-tools",role:"group",aria_label:"Sketch tools",
                 for (id,label,path) in TOOLS {
@@ -801,6 +836,14 @@ pub(super) fn Editor(ui: Ui) -> Element {
                 p{"{tip}"}
                 if (point && !free.iter().all(|v|*v)) || (radius && !free[0]) {
                     p{"Locked values follow constraints. Change the driving parameter or remove the constraint."}
+                    for rule in &sketch.constraints {
+                        {let (a,b)=entities(&rule.rule);let id=format!("rule-pick-{}",rule.id);
+                        rsx!{if a==d.selected || b==d.selected {
+                            button{class:"btn btn-sm h-auto py-2",onclick:move |_|cad_workspace::focus::reveal(id.clone()),
+                                "Show " {description(&rule.rule,&d.drivers)}
+                            }
+                        }}}
+                    }
                 }
                 if adding {
                     label{class:"flex items-center gap-2",

@@ -172,11 +172,12 @@ try {
   assert.equal(Number(await width.inputValue()),105);
   await page.setViewportSize({width:390,height:844});
   await checkProjectFocus();
-  assert(await loc('.brand span').isVisible());
+  assert(await loc('.brand svg').isVisible());
+  assert(await loc('#model').isVisible());
   assert.equal(await loc('#save .compact-file-label').innerText(),'JSON');
   await check('phone-enclosure');
   const links = page.getByRole('navigation', {name:'Jump to panel'});
-  for (const [name,id] of [['Assembly','assembly-heading'],['Export','export-heading'],['Parameters','parameters']]) {
+  for (const [name,id] of [['Inspect','assembly-heading'],['Export','export-heading'],['Design','parameters']]) {
     await links.getByRole('button',{name}).click();
     await loc(`#${id}:focus`).waitFor();
     const box = await loc(`#${id}`).boundingBox();
@@ -184,7 +185,7 @@ try {
     assert(box.y >= footer.y + footer.height && box.y+box.height <= 844, name);
     assert((await links.boundingBox()).y >= 0);
   }
-  await links.getByRole('button',{name:'Preview'}).click();
+  await page.keyboard.press('F6');
   await loc('#model-preview:focus').waitFor();
   assert(await loc('#model-preview').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
   await generator('gridfinity-layout');
@@ -203,9 +204,9 @@ try {
   await page.getByText(/5 copies awaiting placement/).waitFor();
   assert.equal(await loc('.placement-status .text-error').count(),0);
   assert(await loc('#export-plate').isDisabled());
-  assert((await loc('.printer-summary').boundingBox()).y < (await loc('#arrange').boundingBox()).y);
-  await button('Change printer').click();
-  await loc('#printer:focus').waitFor();
+  assert((await loc('.printer-summary').boundingBox()).y < (await loc('#bed').boundingBox()).y);
+  await loc('.prep-nav').getByRole('button',{name:'Printer'}).click();
+  await loc('#printer').waitFor();
   await loc('#printer').selectOption('Custom');
   const bedHeight = loc('#workspace').getByLabel('Height',{exact:true});
   await bedHeight.fill('10');
@@ -215,10 +216,14 @@ try {
   assert(await loc('#export-plate').isDisabled());
   await loc('#printer').selectOption('Bambu Lab A1');
   await loc('#arrange').click();
+  await loc('.prep-nav').getByRole('button',{name:'Export'}).click();
   await loc('#export-plate:enabled').waitFor();
   await contrast('.placement-status .text-success');
   await loc('#bed').scrollIntoViewIfNeeded();
+  await loc('#bed [aria-label*="Bin a"]').first().waitFor();
+  await button('2×').click();
   assert.match(await loc('#bed').innerText(),/Bin a/);
+  await button('Fit bed').click();
   await check('phone-prepare');
   // Leaving the changed plan and parked standalone designs must still warn.
   const [dialog] = await Promise.all([
@@ -227,7 +232,7 @@ try {
   ]);
   assert.equal(dialog,'beforeunload');
   await loc('.new-solid').waitFor();
-  assert.equal(await loc('#model').inputValue(),'solid-part');
+  assert.equal(await loc('header strong').innerText(),'New solid part');
   assert.equal(await loc('#create').count(),0);
   await check('phone-new');
   assert.doesNotMatch(await loc('.inputs').innerText(), /replaces the solid/);
@@ -258,6 +263,7 @@ try {
   }
   await loc('#dim-width').fill('65mm');
   assert.match(await loc('.draft-impact').innerText(),/Affects: Box/);
+  await loc('.draft-impact').scrollIntoViewIfNeeded();
   const draftBox = await loc('.draft-impact').boundingBox();
   assert(draftBox.y + draftBox.height <= 844);
   await check('phone-draft');
@@ -314,12 +320,11 @@ try {
   await page.getByText(/^Read-only preview\./).waitFor();
   assert(await loc('#new-part').isEnabled());
   await loc('#projects').click();
-  const answer = dialog=>dialog.accept(dialog.defaultValue());
-  page.on('dialog',answer);
   await button('New local project').click();
+  await button('Save locally').click();
   await loc('#save-status:text-is("Saved locally")').waitFor();
-  assert(await page.getByText('Add design to project',{exact:true}).isVisible());
-  page.off('dialog',answer);
+  assert.match(await loc('#switch-document option:checked').innerText(),/Flat washer/);
+  await loc('#projects').click();
   const backup = await download(loc('#backup'));
   assert.deepEqual(backup.documents.map(d=>d.design.model),['washer']);
   const solid = await download(button('Download Solid part JSON'));

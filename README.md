@@ -133,9 +133,10 @@ before hosting.
 
 |Open on localhost|Try|
 |---|---|
+|[Component library](http://127.0.0.1:8785/customizer/)|Search for “case” or “spacer”, choose a preset and start a design. The last saved local project resumes automatically when available. Model links skip the library.|
 |[New Part · opt-in](http://127.0.0.1:8785/cad-studio/?parts&new)|Choose **Box** and apply the dimensions. Open **Prepare → Arrange all** to inspect the plate.|
 |[Prepare · experimental](http://127.0.0.1:8785/customizer/?model=gridfinity-layout)|**Prepare → Arrange all** puts the five PS1 objects on one nominal A1 bed. [Two-plate project](examples/prepare-small.cadproject.json). **Save plan** upgrades a private project to v2. Back up v1 first. **Preview import** estimates [slicer recentering](docs/m5-followups/compatibility.md).|
-|[Gridfinity layout · experimental](http://127.0.0.1:8785/customizer/?model=gridfinity-layout)|Remove c, move d left, undo twice. Try **Create** for a standalone bin or plate. [Example project](examples/gridfinity.cadproject.json) · [Quantities](examples/gridfinity-bom.json).|
+|[Gridfinity layout · experimental](http://127.0.0.1:8785/customizer/?model=gridfinity-layout)|Remove c, move d left, undo twice. Try **Library** for a standalone bin or plate. [Example project](examples/gridfinity.cadproject.json) · [Quantities](examples/gridfinity-bom.json).|
 |[Modular subrack · experimental](http://127.0.0.1:8785/customizer/?model=modular-subrack)|Move B by 5 mm, swap and repack, change the fit, then select **Fit coupon** for the short test plate. Full-width parts exceed A1.|
 |[Assembly · experimental](http://127.0.0.1:8785/cad-studio/?model=assembly&multi)|Select the left spacer, change its thickness and watch both copies update. Choose **Make independent** to change one.|
 |[Forms](http://127.0.0.1:8785/forms/)|Edit a nested practice plan without loading OCCT or the renderer.|
@@ -147,7 +148,11 @@ before hosting.
 |[Calibration gauge](http://127.0.0.1:8785/customizer/?model=nuc-gauge)|Compare NUC7 and NUC8 clearance. This is the v2 gauge.|
 |[Customizer diagnostics](http://127.0.0.1:8785/customizer/?model=enclosure&debug) · [render lab](http://127.0.0.1:8785/auto/?bench)|Inspect worker phases and viewport behaviour separately.|
 
-Use **Save JSON** and **Open JSON** for the editable design. Select a part
+Use **Download design JSON** and **Open JSON** for the editable design.
+In CAD Studio, **Edit a copy** opens a private evaluation tab with the
+selected solid. Allow the new tab and leave the source tab open until it
+loads. The copy is independent. If the handoff fails, open the design JSON
+in the editor. Select a part
 in **Export** for one bed-flat mesh. Check its size against your bed.
 Full layout STL and 3MF exports can exceed the bed in a single row.
 Use **Prepare** to arrange the copies. **All files · ZIP** includes the
@@ -167,13 +172,27 @@ STEP headers. To avoid persistence use **New session**. See the
 [project replay](docs/m4.5/testing.md) and
 [sample](examples/rack.cadproject.json).
 
+On phones, use the slider beneath the model to change preview height.
+Open **Views** for perspective, edges or three views. In Customizer,
+switch between **Design**, **Inspect** and **Export**. In Prepare, use
+**Plan tools** for undo, local saving and session projects. In CAD Studio
+use `/` for the operation search, arrow keys in history, and F6 for the
+viewport. For linked dimensions choose the shared parameter or a local
+copy before applying. Escape leaves the drawing tool first. Confirming
+discard loses the sketch changes.
+
+After building both apps and their worker, run `node scripts/workspace-ui.mjs`
+to check the redesigned flows in Chromium. Set `CHROME` to the browser
+executable and `SOFTWARE=1` for software rendering when necessary.
+An optional directory argument writes screenshots.
+
 For the [modular subrack](docs/m4/demo.md), the field export includes
 oversize study solids. Keep the compact configuration, materialized
 assembly, BOMs and All files ZIP private. **Coupon ZIP** is a separate
 geometry-only package for the four [fit specimens](docs/m4/mechanics.md).
 The designs have no physical validation.
 
-**STEP privacy:** Save JSON, Manifest (including per-part downloads) and
+**STEP privacy:** Design JSON, Manifest (including per-part downloads) and
 ZIP contain the original STEP text and headers even when the reference is
 hidden. For printing share only a reviewed, authorised loose 3MF or STL.
 See [safe sharing and CLI output](docs/m3.5/references.md).
@@ -182,18 +201,18 @@ See [safe sharing and CLI output](docs/m3.5/references.md).
 
 1. In [Assembly](http://127.0.0.1:8785/cad-studio/?model=assembly&multi), use
    **Open JSON** with `examples/mount.json`. Select **Left spacer**, then
-   **Attach**. Choose `bottom_center`, **Mounting plate** and `left_hole`.
+   **Attach**. Choose **Bottom center**, **Mounting plate** and **Left hole**.
    **Preview alignment** shows the coincident frame. Confirm and repeat
-   with **Right spacer** and `right_hole`. Or open `examples/attached.json`.
+   with **Right spacer** and **Right hole**. Or open `examples/attached.json`.
 2. Select the plate. Change **Spacing** from 48 to 52 and **Thickness**
    from 4 to 6. The spacers follow the holes from X = ±24 to ±26 mm,
-   Z = 6. Use **Measure**, `left_hole`, `right_hole` to check the distance.
+   Z = 6. Use **Measure**, **Left hole**, **Right hole** to check the distance.
    End measurement before dragging.
 3. Choose **Move / rotate**. Drag an arrow, then a ring. Try **Local axes**
    and **Snap**. All three views follow the assembly. Escape cancels a
    gesture. For keyboard placement enter world XYZ and angles and **Apply**.
 4. Select a spacer. **Detach in place** keeps its current pose. **Undo**
-   restores the attachment. Hide a copy, **Save JSON**, then reopen it.
+   restores the attachment. Hide a copy, **Download design JSON**, then reopen it.
    Visibility resets. Choose **Full assembly** and **All files · ZIP**.
    The amber ring stays out of manufacturing geometry. Editable JSON and
    bundles include any [embedded reference](docs/m3/references.md).

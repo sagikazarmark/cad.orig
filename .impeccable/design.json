@@ -1,0 +1,732 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-28T06:40:19Z",
+  "title": "Design System: Part Studio",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Action blue",
+        "canonical": "#1255bc",
+        "tonalRamp": [
+          "oklch(15% 0.0385 259.8)",
+          "oklch(26% 0.0839 259.8)",
+          "oklch(38% 0.1311 259.8)",
+          "oklch(49% 0.1713 259.8)",
+          "oklch(61% 0.1748 259.8)",
+          "oklch(72% 0.1398 259.8)",
+          "oklch(84% 0.0857 259.8)",
+          "oklch(95% 0.0315 259.8)"
+        ]
+      },
+      "secondary": {
+        "role": "secondary",
+        "displayName": "Teal",
+        "canonical": "#076f69",
+        "tonalRamp": [
+          "oklch(15% 0.0183 188.2)",
+          "oklch(26% 0.0400 188.2)",
+          "oklch(38% 0.0625 188.2)",
+          "oklch(49% 0.0817 188.2)",
+          "oklch(61% 0.0833 188.2)",
+          "oklch(72% 0.0667 188.2)",
+          "oklch(84% 0.0408 188.2)",
+          "oklch(95% 0.0150 188.2)"
+        ]
+      },
+      "success": {
+        "role": "success",
+        "displayName": "Ready green",
+        "canonical": "#08714b",
+        "tonalRamp": [
+          "oklch(15% 0.0233 160.9)",
+          "oklch(26% 0.0508 160.9)",
+          "oklch(38% 0.0793 160.9)",
+          "oklch(49% 0.1037 160.9)",
+          "oklch(61% 0.1058 160.9)",
+          "oklch(72% 0.0846 160.9)",
+          "oklch(84% 0.0518 160.9)",
+          "oklch(95% 0.0190 160.9)"
+        ]
+      },
+      "warning": {
+        "role": "warning",
+        "displayName": "Amber",
+        "canonical": "#ffe6ab",
+        "tonalRamp": [
+          "oklch(15% 0.0176 87.7)",
+          "oklch(26% 0.0384 87.7)",
+          "oklch(38% 0.0600 87.7)",
+          "oklch(49% 0.0784 87.7)",
+          "oklch(61% 0.0800 87.7)",
+          "oklch(72% 0.0640 87.7)",
+          "oklch(84% 0.0392 87.7)",
+          "oklch(95% 0.0144 87.7)"
+        ]
+      },
+      "warning-content": {
+        "role": "warning",
+        "displayName": "Warning brown",
+        "canonical": "#643904",
+        "tonalRamp": [
+          "oklch(15% 0.0189 63.6)",
+          "oklch(26% 0.0411 63.6)",
+          "oklch(38% 0.0643 63.6)",
+          "oklch(49% 0.0840 63.6)",
+          "oklch(61% 0.0857 63.6)",
+          "oklch(72% 0.0686 63.6)",
+          "oklch(84% 0.0420 63.6)",
+          "oklch(95% 0.0154 63.6)"
+        ]
+      },
+      "error": {
+        "role": "error",
+        "displayName": "Error red",
+        "canonical": "#b42640",
+        "tonalRamp": [
+          "oklch(15% 0.0388 16.7)",
+          "oklch(26% 0.0848 16.7)",
+          "oklch(38% 0.1324 16.7)",
+          "oklch(49% 0.1730 16.7)",
+          "oklch(61% 0.1766 16.7)",
+          "oklch(72% 0.1413 16.7)",
+          "oklch(84% 0.0865 16.7)",
+          "oklch(95% 0.0318 16.7)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.0)",
+          "oklch(26% 0.0000 0.0)",
+          "oklch(38% 0.0000 0.0)",
+          "oklch(49% 0.0000 0.0)",
+          "oklch(61% 0.0000 0.0)",
+          "oklch(72% 0.0000 0.0)",
+          "oklch(84% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      },
+      "workspace": {
+        "role": "neutral",
+        "displayName": "Workspace",
+        "canonical": "#eff3f7",
+        "tonalRamp": [
+          "oklch(15% 0.0015 247.9)",
+          "oklch(26% 0.0033 247.9)",
+          "oklch(38% 0.0051 247.9)",
+          "oklch(49% 0.0067 247.9)",
+          "oklch(61% 0.0069 247.9)",
+          "oklch(72% 0.0055 247.9)",
+          "oklch(84% 0.0034 247.9)",
+          "oklch(95% 0.0012 247.9)"
+        ]
+      },
+      "divider": {
+        "role": "neutral",
+        "displayName": "Divider",
+        "canonical": "#d7e0e8",
+        "tonalRamp": [
+          "oklch(15% 0.0032 244.7)",
+          "oklch(26% 0.0070 244.7)",
+          "oklch(38% 0.0110 244.7)",
+          "oklch(49% 0.0144 244.7)",
+          "oklch(61% 0.0146 244.7)",
+          "oklch(72% 0.0117 244.7)",
+          "oklch(84% 0.0072 244.7)",
+          "oklch(95% 0.0026 244.7)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#142638",
+        "tonalRamp": [
+          "oklch(15% 0.0091 249.7)",
+          "oklch(26% 0.0200 249.7)",
+          "oklch(38% 0.0312 249.7)",
+          "oklch(49% 0.0407 249.7)",
+          "oklch(61% 0.0416 249.7)",
+          "oklch(72% 0.0333 249.7)",
+          "oklch(84% 0.0204 249.7)",
+          "oklch(95% 0.0075 249.7)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted text",
+        "canonical": "#506177",
+        "tonalRamp": [
+          "oklch(15% 0.0091 255.0)",
+          "oklch(26% 0.0198 255.0)",
+          "oklch(38% 0.0309 255.0)",
+          "oklch(49% 0.0404 255.0)",
+          "oklch(61% 0.0412 255.0)",
+          "oklch(72% 0.0330 255.0)",
+          "oklch(84% 0.0202 255.0)",
+          "oklch(95% 0.0074 255.0)"
+        ]
+      },
+      "outline": {
+        "role": "neutral",
+        "displayName": "Field outline",
+        "canonical": "#bbc8d5",
+        "tonalRamp": [
+          "oklch(15% 0.0051 248.1)",
+          "oklch(26% 0.0111 248.1)",
+          "oklch(38% 0.0174 248.1)",
+          "oklch(49% 0.0227 248.1)",
+          "oklch(61% 0.0232 248.1)",
+          "oklch(72% 0.0185 248.1)",
+          "oklch(84% 0.0113 248.1)",
+          "oklch(95% 0.0042 248.1)"
+        ]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Graphite rail",
+        "canonical": "#152638",
+        "tonalRamp": [
+          "oklch(15% 0.0090 250.9)",
+          "oklch(26% 0.0196 250.9)",
+          "oklch(38% 0.0307 250.9)",
+          "oklch(49% 0.0401 250.9)",
+          "oklch(61% 0.0409 250.9)",
+          "oklch(72% 0.0327 250.9)",
+          "oklch(84% 0.0201 250.9)",
+          "oklch(95% 0.0074 250.9)"
+        ]
+      },
+      "rail-ink": {
+        "role": "neutral",
+        "displayName": "Rail text",
+        "canonical": "#edf5ff",
+        "tonalRamp": [
+          "oklch(15% 0.0035 253.9)",
+          "oklch(26% 0.0076 253.9)",
+          "oklch(38% 0.0119 253.9)",
+          "oklch(49% 0.0156 253.9)",
+          "oklch(61% 0.0159 253.9)",
+          "oklch(72% 0.0127 253.9)",
+          "oklch(84% 0.0078 253.9)",
+          "oklch(95% 0.0029 253.9)"
+        ]
+      },
+      "rail-line": {
+        "role": "neutral",
+        "displayName": "Rail divider",
+        "canonical": "#405569",
+        "tonalRamp": [
+          "oklch(15% 0.0092 247.6)",
+          "oklch(26% 0.0202 247.6)",
+          "oklch(38% 0.0315 247.6)",
+          "oklch(49% 0.0412 247.6)",
+          "oklch(61% 0.0420 247.6)",
+          "oklch(72% 0.0336 247.6)",
+          "oklch(84% 0.0206 247.6)",
+          "oklch(95% 0.0076 247.6)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Slate canvas",
+        "canonical": "#425569",
+        "tonalRamp": [
+          "oklch(15% 0.0089 250.1)",
+          "oklch(26% 0.0195 250.1)",
+          "oklch(38% 0.0305 250.1)",
+          "oklch(49% 0.0398 250.1)",
+          "oklch(61% 0.0406 250.1)",
+          "oklch(72% 0.0325 250.1)",
+          "oklch(84% 0.0199 250.1)",
+          "oklch(95% 0.0073 250.1)"
+        ]
+      },
+      "view-tools": {
+        "role": "neutral",
+        "displayName": "View tools",
+        "canonical": "#243345",
+        "tonalRamp": [
+          "oklch(15% 0.0084 253.4)",
+          "oklch(26% 0.0183 253.4)",
+          "oklch(38% 0.0286 253.4)",
+          "oklch(49% 0.0374 253.4)",
+          "oklch(61% 0.0381 253.4)",
+          "oklch(72% 0.0305 253.4)",
+          "oklch(84% 0.0187 253.4)",
+          "oklch(95% 0.0069 253.4)"
+        ]
+      },
+      "bed-usable": {
+        "role": "neutral",
+        "displayName": "Usable bed",
+        "canonical": "#203140",
+        "tonalRamp": [
+          "oklch(15% 0.0078 245.9)",
+          "oklch(26% 0.0169 245.9)",
+          "oklch(38% 0.0265 245.9)",
+          "oklch(49% 0.0346 245.9)",
+          "oklch(61% 0.0353 245.9)",
+          "oklch(72% 0.0282 245.9)",
+          "oklch(84% 0.0173 245.9)",
+          "oklch(95% 0.0064 245.9)"
+        ]
+      },
+      "copy": {
+        "role": "neutral",
+        "displayName": "Copy footprint",
+        "canonical": "#455f76",
+        "tonalRamp": [
+          "oklch(15% 0.0107 245.8)",
+          "oklch(26% 0.0234 245.8)",
+          "oklch(38% 0.0365 245.8)",
+          "oklch(49% 0.0477 245.8)",
+          "oklch(61% 0.0487 245.8)",
+          "oklch(72% 0.0389 245.8)",
+          "oklch(84% 0.0238 245.8)",
+          "oklch(95% 0.0088 245.8)"
+        ]
+      },
+      "copy-selected": {
+        "role": "neutral",
+        "displayName": "Selected copy",
+        "canonical": "#10766e",
+        "tonalRamp": [
+          "oklch(15% 0.0189 186.4)",
+          "oklch(26% 0.0412 186.4)",
+          "oklch(38% 0.0644 186.4)",
+          "oklch(49% 0.0841 186.4)",
+          "oklch(61% 0.0858 186.4)",
+          "oklch(72% 0.0686 186.4)",
+          "oklch(84% 0.0420 186.4)",
+          "oklch(95% 0.0154 186.4)"
+        ]
+      },
+      "dark-primary": {
+        "role": "primary",
+        "displayName": "Action blue (dark)",
+        "canonical": "#93c4ff",
+        "tonalRamp": [
+          "oklch(15% 0.0217 253.5)",
+          "oklch(26% 0.0474 253.5)",
+          "oklch(38% 0.0741 253.5)",
+          "oklch(49% 0.0968 253.5)",
+          "oklch(61% 0.0988 253.5)",
+          "oklch(72% 0.0790 253.5)",
+          "oklch(84% 0.0484 253.5)",
+          "oklch(95% 0.0178 253.5)"
+        ]
+      },
+      "dark-primary-content": {
+        "role": "primary",
+        "displayName": "Primary label (dark)",
+        "canonical": "#10243d",
+        "tonalRamp": [
+          "oklch(15% 0.0119 255.0)",
+          "oklch(26% 0.0260 255.0)",
+          "oklch(38% 0.0406 255.0)",
+          "oklch(49% 0.0530 255.0)",
+          "oklch(61% 0.0541 255.0)",
+          "oklch(72% 0.0433 255.0)",
+          "oklch(84% 0.0265 255.0)",
+          "oklch(95% 0.0097 255.0)"
+        ]
+      },
+      "dark-secondary": {
+        "role": "secondary",
+        "displayName": "Teal (dark)",
+        "canonical": "#65cfcb",
+        "tonalRamp": [
+          "oklch(15% 0.0216 192.1)",
+          "oklch(26% 0.0472 192.1)",
+          "oklch(38% 0.0737 192.1)",
+          "oklch(49% 0.0964 192.1)",
+          "oklch(61% 0.0983 192.1)",
+          "oklch(72% 0.0787 192.1)",
+          "oklch(84% 0.0482 192.1)",
+          "oklch(95% 0.0177 192.1)"
+        ]
+      },
+      "dark-success": {
+        "role": "success",
+        "displayName": "Ready green (dark)",
+        "canonical": "#62ddac",
+        "tonalRamp": [
+          "oklch(15% 0.0290 164.4)",
+          "oklch(26% 0.0633 164.4)",
+          "oklch(38% 0.0989 164.4)",
+          "oklch(49% 0.1292 164.4)",
+          "oklch(61% 0.1318 164.4)",
+          "oklch(72% 0.1055 164.4)",
+          "oklch(84% 0.0646 164.4)",
+          "oklch(95% 0.0237 164.4)"
+        ]
+      },
+      "dark-error": {
+        "role": "error",
+        "displayName": "Error red (dark)",
+        "canonical": "#ffa4b4",
+        "tonalRamp": [
+          "oklch(15% 0.0240 8.3)",
+          "oklch(26% 0.0524 8.3)",
+          "oklch(38% 0.0818 8.3)",
+          "oklch(49% 0.1069 8.3)",
+          "oklch(61% 0.1091 8.3)",
+          "oklch(72% 0.0873 8.3)",
+          "oklch(84% 0.0535 8.3)",
+          "oklch(95% 0.0196 8.3)"
+        ]
+      },
+      "dark-error-content": {
+        "role": "error",
+        "displayName": "Error label (dark)",
+        "canonical": "#430e19",
+        "tonalRamp": [
+          "oklch(15% 0.0178 12.7)",
+          "oklch(26% 0.0389 12.7)",
+          "oklch(38% 0.0607 12.7)",
+          "oklch(49% 0.0793 12.7)",
+          "oklch(61% 0.0809 12.7)",
+          "oklch(72% 0.0648 12.7)",
+          "oklch(84% 0.0397 12.7)",
+          "oklch(95% 0.0146 12.7)"
+        ]
+      },
+      "dark-panel": {
+        "role": "neutral",
+        "displayName": "Panel (dark)",
+        "canonical": "#18212f",
+        "tonalRamp": [
+          "oklch(15% 0.0066 259.1)",
+          "oklch(26% 0.0143 259.1)",
+          "oklch(38% 0.0224 259.1)",
+          "oklch(49% 0.0293 259.1)",
+          "oklch(61% 0.0299 259.1)",
+          "oklch(72% 0.0239 259.1)",
+          "oklch(84% 0.0146 259.1)",
+          "oklch(95% 0.0054 259.1)"
+        ]
+      },
+      "dark-workspace": {
+        "role": "neutral",
+        "displayName": "Workspace (dark)",
+        "canonical": "#222e40",
+        "tonalRamp": [
+          "oklch(15% 0.0081 258.3)",
+          "oklch(26% 0.0177 258.3)",
+          "oklch(38% 0.0276 258.3)",
+          "oklch(49% 0.0361 258.3)",
+          "oklch(61% 0.0368 258.3)",
+          "oklch(72% 0.0295 258.3)",
+          "oklch(84% 0.0180 258.3)",
+          "oklch(95% 0.0066 258.3)"
+        ]
+      },
+      "dark-divider": {
+        "role": "neutral",
+        "displayName": "Divider (dark)",
+        "canonical": "#344156",
+        "tonalRamp": [
+          "oklch(15% 0.0088 259.9)",
+          "oklch(26% 0.0193 259.9)",
+          "oklch(38% 0.0301 259.9)",
+          "oklch(49% 0.0393 259.9)",
+          "oklch(61% 0.0401 259.9)",
+          "oklch(72% 0.0321 259.9)",
+          "oklch(84% 0.0197 259.9)",
+          "oklch(95% 0.0072 259.9)"
+        ]
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Ink (dark)",
+        "canonical": "#edf2fb",
+        "tonalRamp": [
+          "oklch(15% 0.0029 262.4)",
+          "oklch(26% 0.0063 262.4)",
+          "oklch(38% 0.0099 262.4)",
+          "oklch(49% 0.0129 262.4)",
+          "oklch(61% 0.0132 262.4)",
+          "oklch(72% 0.0106 262.4)",
+          "oklch(84% 0.0065 262.4)",
+          "oklch(95% 0.0024 262.4)"
+        ]
+      },
+      "dark-muted": {
+        "role": "neutral",
+        "displayName": "Muted text (dark)",
+        "canonical": "#b2bfd2",
+        "tonalRamp": [
+          "oklch(15% 0.0067 257.8)",
+          "oklch(26% 0.0146 257.8)",
+          "oklch(38% 0.0229 257.8)",
+          "oklch(49% 0.0299 257.8)",
+          "oklch(61% 0.0305 257.8)",
+          "oklch(72% 0.0244 257.8)",
+          "oklch(84% 0.0149 257.8)",
+          "oklch(95% 0.0055 257.8)"
+        ]
+      },
+      "dark-outline": {
+        "role": "neutral",
+        "displayName": "Field outline (dark)",
+        "canonical": "#48566c",
+        "tonalRamp": [
+          "oklch(15% 0.0089 259.3)",
+          "oklch(26% 0.0193 259.3)",
+          "oklch(38% 0.0302 259.3)",
+          "oklch(49% 0.0395 259.3)",
+          "oklch(61% 0.0403 259.3)",
+          "oklch(72% 0.0322 259.3)",
+          "oklch(84% 0.0198 259.3)",
+          "oklch(95% 0.0073 259.3)"
+        ]
+      },
+      "dark-rail": {
+        "role": "neutral",
+        "displayName": "Graphite rail (dark)",
+        "canonical": "#0d1826",
+        "tonalRamp": [
+          "oklch(15% 0.0071 254.9)",
+          "oklch(26% 0.0155 254.9)",
+          "oklch(38% 0.0243 254.9)",
+          "oklch(49% 0.0317 254.9)",
+          "oklch(61% 0.0323 254.9)",
+          "oklch(72% 0.0259 254.9)",
+          "oklch(84% 0.0158 254.9)",
+          "oklch(95% 0.0058 254.9)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "library-heading": {
+        "displayName": "Library heading",
+        "purpose": "Identify the full-page component chooser."
+      },
+      "panel-title": {
+        "displayName": "Panel title",
+        "purpose": "Name an editor panel alongside its tool icon."
+      },
+      "component-name": {
+        "displayName": "Component name",
+        "purpose": "Identify the illustrated part above its description."
+      },
+      "body": {
+        "displayName": "Workspace body",
+        "purpose": "Show values, measurements and instructions."
+      },
+      "description": {
+        "displayName": "Description",
+        "purpose": "Explain a panel or control in muted text."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Label document actions, library filters and camera commands."
+      },
+      "field-note": {
+        "displayName": "Field note",
+        "purpose": "Explain dependencies or flag a dimension error."
+      }
+    },
+    "shadows": [
+      {
+        "name": "view-tools",
+        "value": "0 4px 12px #11213538",
+        "purpose": "Separate the camera controls from the model canvas."
+      },
+      {
+        "name": "workspace-error",
+        "value": "0 8px 24px #0e233638",
+        "purpose": "Raise fixed workspace errors above editor panels. The save recovery disclosure stays flat in the header."
+      },
+      {
+        "name": "display-settings",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Anchor the Display popover and diagnostics."
+      }
+    ],
+    "motion": [
+      {
+        "name": "button",
+        "value": "background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out",
+        "purpose": "Transition button state colors."
+      },
+      {
+        "name": "prepare-selection",
+        "value": "none",
+        "purpose": "Switch plate and panel button states immediately, including while hovered."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "none",
+        "purpose": "Remove transitions from buttons, inputs, selects, checkboxes and ranges when reduced motion is requested."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-phone-max",
+        "value": "374px"
+      },
+      {
+        "name": "view-tools-display-label-container-max",
+        "value": "510px"
+      },
+      {
+        "name": "three-view-triad-container-max",
+        "value": "550px"
+      },
+      {
+        "name": "view-tools-icons-container-max",
+        "value": "629px"
+      },
+      {
+        "name": "view-tools-compact-container-max",
+        "value": "720px"
+      },
+      {
+        "name": "views-disclosure-max",
+        "value": "740px"
+      },
+      {
+        "name": "single-panel-max",
+        "value": "740px"
+      },
+      {
+        "name": "prepare-stacked-max",
+        "value": "980px"
+      },
+      {
+        "name": "two-column-editor-max",
+        "value": "1050px"
+      },
+      {
+        "name": "compact-file-controls-max",
+        "value": "1350px"
+      },
+      {
+        "name": "scrolling-editor-max-height",
+        "value": "550px"
+      },
+      {
+        "name": "static-bed-max-height",
+        "value": "650px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Start a placement operation in Prepare.",
+      "html": "<button type=\"button\" class=\"ds-primary\">Arrange all</button>",
+      "css": ".ds-primary{height:2.5rem;padding:0 .75rem;border:1px solid #1255bc;border-radius:.375rem;background:#1255bc;color:#fff;font:550 .8125rem system-ui,sans-serif;cursor:pointer;transition:background-color 140ms ease-out,border-color 140ms ease-out,color 140ms ease-out}.ds-primary:enabled:hover{background:color-mix(in oklab,#1255bc,#000 7%);border-color:color-mix(in oklab,#1255bc,#000 7%)}.ds-primary:focus-visible{outline:2px solid #1255bc;outline-offset:2px}.ds-primary:enabled:active{background:color-mix(in oklab,#1255bc,#000 5%);translate:0 .5px}.ds-primary:disabled{background:#eff3f7;border-color:#d7e0e8;color:color-mix(in srgb,#142638 58%,#fff);cursor:default}@media(prefers-reduced-motion:reduce){.ds-primary{transition:none}}"
+    },
+    {
+      "name": "Default action",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Offer a narrower action or show an unavailable history command.",
+      "html": "<div class=\"ds-plan\"><button type=\"button\" class=\"ds-default\">Arrange current</button><button type=\"button\" class=\"ds-default\" disabled>Undo</button></div>",
+      "css": ".ds-plan{display:flex;flex-wrap:wrap;gap:.5rem}.ds-default{height:2.5rem;padding:0 .75rem;border:1px solid #d7e0e8;border-radius:.375rem;color:#142638;background:#fff;font:550 .8125rem system-ui,sans-serif;cursor:pointer;transition:background-color 140ms ease-out,border-color 140ms ease-out,color 140ms ease-out}.ds-default:enabled:hover{background:#eff3f7;border-color:#bbc8d5}.ds-default:focus-visible{outline:2px solid #1255bc;outline-offset:2px}.ds-default:enabled:active{translate:0 .5px}.ds-default:disabled{background:#eff3f7;color:color-mix(in srgb,#142638 58%,#fff);cursor:default}@media(prefers-reduced-motion:reduce){.ds-default{transition:none}}"
+    },
+    {
+      "name": "Outline action",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Reveal the full operation palette in the history panel.",
+      "html": "<button type=\"button\" class=\"ds-outline\" aria-expanded=\"false\">All operations</button>",
+      "css": ".ds-outline{height:2rem;padding:0 .5rem;border:1px solid #bbc8d5;border-radius:.375rem;background:transparent;color:#1255bc;font:550 .75rem system-ui,sans-serif;cursor:pointer;transition:background-color 140ms ease-out,border-color 140ms ease-out,color 140ms ease-out}.ds-outline:hover{background:#eff3f7}.ds-outline:focus-visible{outline:2px solid #1255bc;outline-offset:2px}.ds-outline:active{translate:0 .5px}.ds-outline[aria-expanded=true]{background:color-mix(in srgb,#1255bc 10%,#fff)}@media(prefers-reduced-motion:reduce){.ds-outline{transition:none}}"
+    },
+    {
+      "name": "Document bar action",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Keep project access and a collapsible save warning in the document bar.",
+      "html": "<div class=\"ds-rail\"><button class=\"ds-ghost\" type=\"button\" aria-expanded=\"false\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z\"/></svg>Projects</button><details class=\"ds-recovery\" open><summary><span role=\"alert\">Another tab changed this project.</span></summary><div><p>Your edits remain in this tab. Reloading replaces them with the saved version.</p><button type=\"button\">Download private backup</button><button type=\"button\">Save as separate project</button></div></details></div>",
+      "css": ".ds-rail{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;min-height:3.75rem;background:#152638;padding:.625rem 1rem;box-sizing:border-box}.ds-ghost{display:inline-flex;align-items:center;gap:.375rem;height:2.2rem;padding:0 .75rem;border:1px solid transparent;border-radius:.375rem;background:transparent;color:#edf5ff;font:550 .8125rem system-ui,sans-serif;cursor:pointer;transition:background-color 140ms ease-out,border-color 140ms ease-out,color 140ms ease-out}.ds-ghost:hover{background:#354b61;border-color:#405569;color:#edf5ff}.ds-ghost:focus-visible{outline:2px solid #a1cdff;outline-offset:2px}.ds-ghost:active{translate:0 .5px}.ds-ghost[aria-expanded=true]{color:#1255bc;background:color-mix(in srgb,#1255bc 10%,#fff)}@media(prefers-reduced-motion:reduce){.ds-ghost{transition:none}}.ds-recovery{flex:1 0 100%;box-sizing:border-box;max-height:30dvh;overflow:auto;background:#ffe6ab;color:#643904;border-radius:.375rem;padding:.5rem .75rem;font:.875rem/1.42857 system-ui,sans-serif}.ds-recovery summary{cursor:pointer;font-weight:600}.ds-recovery div{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-top:.375rem}.ds-recovery p{margin:0}.ds-recovery button{min-height:2.25rem;padding:0 .75rem;white-space:normal;border:1px solid #d7e0e8;border-radius:.375rem;background:#fff;color:#142638;font:550 .75rem system-ui,sans-serif;cursor:pointer;transition:background-color 140ms ease-out,border-color 140ms ease-out,color 140ms ease-out}.ds-recovery button:hover{background:#eff3f7;border-color:#bbc8d5}.ds-recovery :focus-visible{outline:2px solid currentColor;outline-offset:2px}.ds-recovery button:active{translate:0 .5px}@media(prefers-reduced-motion:reduce){.ds-recovery button{transition:none}}"
+    },
+    {
+      "name": "Category filter",
+      "kind": "chip",
+      "refersTo": "filter-pressed",
+      "description": "Show the current family of components next to search.",
+      "html": "<div class=\"ds-categories\" role=\"group\" aria-label=\"Filter components\"><button type=\"button\" aria-pressed=\"true\">All</button><button type=\"button\" aria-pressed=\"false\">Parts</button><button type=\"button\" aria-pressed=\"false\">Gridfinity</button><button type=\"button\" aria-pressed=\"false\">Rack</button><button type=\"button\" aria-pressed=\"false\">Assembly</button></div>",
+      "css": ".ds-categories{display:flex;gap:.25rem;overflow:auto;background:#eff3f7;padding:.5rem}.ds-categories button{min-height:2.375rem;padding:0 .8rem;background:transparent;border:1px solid transparent;border-radius:.375rem;font:550 .8125rem system-ui,sans-serif;color:#506177;cursor:pointer;transition:background-color 140ms ease-out,border-color 140ms ease-out,color 140ms ease-out}.ds-categories button:hover{background:#eff3f7}.ds-categories button:focus-visible{outline:2px solid #1255bc;outline-offset:2px}.ds-categories button:active{translate:0 .5px}.ds-categories button[aria-pressed=true]{color:#edf5ff;background:#152638}@media(max-width:740px),(pointer:coarse){.ds-categories button{min-height:44px;padding-inline:.5rem}}@media(prefers-reduced-motion:reduce){.ds-categories button{transition:none}}"
+    },
+    {
+      "name": "Library component",
+      "kind": "card",
+      "refersTo": "component-option",
+      "description": "Recognize a washer by its bore and start a new configuration.",
+      "html": "<article class=\"ds-option\"><svg class=\"ds-print\" viewBox=\"-124 -76 248 152\" aria-hidden=\"true\" stroke=\"#213c69\" stroke-width=\"1\" stroke-linejoin=\"round\"><path d=\"M-70 -9v17a70 35 0 0 0 140 0V-9\" fill=\"#648fdd\"/><ellipse cy=\"-9\" rx=\"70\" ry=\"35\" fill=\"#afcdff\"/><ellipse cy=\"-9\" rx=\"31\" ry=\"15.5\" fill=\"#3658a2\"/><path d=\"M-27 -1Q0 -17 27 -1Q0 14 -27 -1\" fill=\"var(--ds-paper)\"/><path d=\"M-70 10V53m140-43V53M-70 48H70m-144 4 8-8m132 8 8-8\" stroke-width=\".8\" fill=\"none\"/></svg><h2>Flat washer</h2><p id=\"ds-washer-description\">A simple spacing ring. Enter diameters, not radii.</p><button type=\"button\" aria-label=\"Start new · Flat washer\" aria-describedby=\"ds-washer-description\">Start new</button></article>",
+      "css": ".ds-option{display:grid;grid-template-rows:auto auto 1fr;gap:.5rem;box-sizing:border-box;max-width:32rem;padding:0 1.125rem 1.125rem;border:1px solid #d7e0e8;border-radius:.625rem;background:#fff;color:#142638;font:.875rem/1.55 system-ui,sans-serif;overflow-wrap:anywhere}.ds-option:focus-within{outline:1px solid #1255bc}.ds-print{--ds-paper:color-mix(in srgb,#fff 44%,#eff3f7);height:9.5rem;width:calc(100% + 2.25rem);margin:0 -1.125rem .625rem;border-radius:.625rem .625rem 0 0;background:radial-gradient(#d7e0e8 .8px,transparent 1px) 0 0/14px 14px var(--ds-paper)}.ds-option h2{margin:0;font:600 1.125rem/1.42857 system-ui,sans-serif;letter-spacing:-.02em}.ds-option p{color:#506177;margin:0 0 .625rem}.ds-option button{min-height:2.375rem;padding:0 .75rem;border:1px solid transparent;border-radius:.375rem;color:#1255bc;background:color-mix(in srgb,#1255bc 10%,#fff);font:550 .8125rem system-ui,sans-serif;cursor:pointer;transition:background-color 140ms ease-out,border-color 140ms ease-out,color 140ms ease-out}.ds-option button:hover{color:#fff;background:#1255bc}.ds-option button:focus-visible{outline:2px solid #1255bc;outline-offset:2px}.ds-option button:active{translate:0 .5px}@media(max-width:740px){.ds-print{height:8rem}}@media(max-width:740px),(pointer:coarse){.ds-option button{min-height:44px}}@media(prefers-reduced-motion:reduce){.ds-option button{transition:none}}"
+    },
+    {
+      "name": "Dimension field",
+      "kind": "input",
+      "refersTo": "dimension-input",
+      "description": "Keep the units in the label while the maker edits a numeric value.",
+      "html": "<label class=\"ds-dimension\">Bore (mm)<input type=\"number\" step=\"any\" value=\"5.4\" aria-invalid=\"false\"></label>",
+      "css": ".ds-dimension{display:grid;gap:.25rem;max-width:19rem;color:#142638;font:.875rem/1.25rem system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-dimension input{width:100%;min-width:0;box-sizing:border-box;height:2.125rem;padding:0 .75rem;background:#fff;border:1px solid #bbc8d5;border-radius:.375rem;color:#142638;caret-color:#1255bc;font:.8125rem system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-dimension input:enabled:hover{border-color:#506177}.ds-dimension input:enabled:active,.ds-dimension input:enabled:focus{border-color:#1255bc}.ds-dimension input:focus-visible{outline:2px solid #1255bc;outline-offset:2px}.ds-dimension input[aria-invalid=true]{border-color:#b42640}.ds-dimension input:disabled{background:#eff3f7;cursor:not-allowed}@media(max-width:740px),(pointer:coarse){.ds-dimension input{min-height:44px}}"
+    },
+    {
+      "name": "Feature and parameter",
+      "kind": "custom",
+      "refersTo": "feature-row",
+      "description": "Distinguish a selected output from a related parameter in CAD Studio.",
+      "html": "<div class=\"ds-history\"><button type=\"button\" aria-pressed=\"true\">Block · Output<small>Box</small></button><button type=\"button\" class=\"ds-related\" aria-pressed=\"false\">Side · size = 10.0mm<small>Used by Block</small></button></div>",
+      "css": ".ds-history{max-width:19rem;background:#fff;padding:4px}.ds-history button{display:block;width:100%;text-align:left;padding:.375rem .625rem;font:.84rem/1.42857 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#142638;background:transparent;border:0;border-radius:.4rem;overflow-wrap:anywhere;cursor:pointer}.ds-history small{display:block;font-size:.75rem;line-height:1.4}.ds-history button:hover{background:#eff3f7}.ds-history button.ds-related{background:color-mix(in srgb,#076f69 14%,#fff)}.ds-history button:active,.ds-history button[aria-pressed=true]{background:color-mix(in srgb,#1255bc 10%,#fff);color:#1255bc;font-weight:600;outline:1px solid currentColor;outline-offset:-1px}.ds-history button:focus-visible{outline:3px solid #1255bc;outline-offset:2px}.ds-history button[aria-pressed=true]:focus-visible{outline-offset:1px}@media(max-width:740px),(pointer:coarse){.ds-history button{min-height:44px}}"
+    },
+    {
+      "name": "Viewport commands",
+      "kind": "nav",
+      "refersTo": "view-tools",
+      "description": "Phone toolbar with Views expanded. Display, orientation, Fit and Reset view stay on the main row.",
+      "html": "<div class=\"ds-canvas\"><nav class=\"ds-tools\" aria-label=\"Viewport\"><button type=\"button\" aria-expanded=\"false\">Display</button><select aria-label=\"Orientation\"><option>Isometric</option><option>Front</option><option>Side</option><option>Top</option></select><button type=\"button\" title=\"Fit model to view\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M8 8h8v8H8z\"/></svg>Fit</button><button type=\"button\">Reset view</button><button class=\"ds-more\" type=\"button\" aria-expanded=\"true\" aria-controls=\"ds-extra-views\">Views</button><div class=\"ds-extra\" id=\"ds-extra-views\"><button type=\"button\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 6l18-4v20L3 18zM12 4v16M3 12h18\"/></svg>Perspective</button><button type=\"button\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10\"/></svg>Edges</button><button type=\"button\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 3h18v18H3zM3 12h18m-9 0v9\"/></svg>3 views</button></div></nav></div>",
+      "css": ".ds-canvas{padding:.25rem .25rem 4rem;background:#425569;container-type:inline-size}.ds-tools{position:relative;margin:auto;display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;width:fit-content;padding:.1875rem;border-radius:.75rem;background:#243345;box-shadow:0 4px 12px #11213538}.ds-tools :is(button,select){display:inline-flex;align-items:center;justify-content:center;gap:.25rem;min-width:2.5rem;padding:0 .25rem;min-height:44px;border:0;background:transparent;border-radius:.425rem;color:#f0f5ff;font:550 .8rem system-ui,sans-serif;cursor:pointer;white-space:nowrap;transition:background-color 140ms ease-out,color 140ms ease-out}.ds-tools svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ds-tools select{width:5.8rem;background:#35475e;color-scheme:dark;font:400 .75rem system-ui,sans-serif}.ds-tools .ds-more{background:#35475e;color:white;padding-inline:.625rem;font-size:.75rem;border-radius:.375rem}.ds-more[aria-expanded=false]+.ds-extra{display:none}.ds-extra{display:flex;position:absolute;top:100%;right:0;gap:.25rem;padding:.25rem;width:max-content;background:#243345;border-radius:.375rem}.ds-tools :is(button,select):hover{color:#fff;background:#465971}.ds-tools :is(button,select):focus-visible{outline:2px solid #b9c9ff;outline-offset:2px}.ds-tools button:active{translate:0 .5px}.ds-tools button[aria-pressed=true]{color:#1e306d;background:#dbe4ff}@container (max-width:374px){.ds-tools button{min-width:2.25rem;font-size:.75rem}.ds-tools select{width:5.25rem}.ds-tools .ds-more{padding-inline:.375rem}.ds-tools button[title] svg{display:none}}@media(prefers-reduced-motion:reduce){.ds-tools :is(button,select){transition:none}}"
+    },
+    {
+      "name": "Print bed copies",
+      "kind": "custom",
+      "refersTo": "bed-copy",
+      "description": "Wrap plate actions above the bed. The active plate is solid blue and the selected footprint is teal.",
+      "html": "<div class=\"ds-plates\" role=\"group\" aria-label=\"Plate tools\"><button type=\"button\" aria-pressed=\"true\">Plate 1 · 2</button><button type=\"button\" aria-pressed=\"false\">Plate 2 · 0</button><button type=\"button\">+ Plate</button><button type=\"button\" class=\"ds-remove\" disabled>Remove empty</button><button type=\"button\" title=\"Zoom bed\" aria-pressed=\"false\">2×</button><button type=\"button\">Perspective</button></div><div class=\"ds-bed\" role=\"group\" aria-label=\"Printer bed\"><div class=\"ds-usable\"></div><button type=\"button\" class=\"ds-copy\" aria-pressed=\"true\" aria-label=\"Copy 1 plate\"><strong>#1 <svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" stroke=\"currentColor\" fill=\"none\" aria-hidden=\"true\"><path d=\"M6 11V1M2 5l4-4 4 4\"/></svg></strong><span>plate</span></button><button type=\"button\" class=\"ds-copy\" aria-pressed=\"false\" aria-label=\"Copy 2 Bin a\"><strong>#2 <svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" stroke=\"currentColor\" fill=\"none\" aria-hidden=\"true\"><path d=\"M6 11V1M2 5l4-4 4 4\"/></svg></strong><span>Bin a</span></button></div>",
+      "css": ".ds-plates{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem;margin-bottom:.75rem}.ds-plates button{height:2rem;padding:0 .75rem;border:1px solid #d7e0e8;border-radius:.375rem;background:#fff;color:#142638;font:550 .75rem system-ui,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;transition:none}.ds-plates button:last-child{margin-left:auto}.ds-plates button:enabled:not([aria-pressed=true]):hover{background:#eff3f7;border-color:#bbc8d5}.ds-plates button:focus-visible{outline:2px solid #1255bc;outline-offset:2px}.ds-plates button:enabled:not([aria-pressed=true]):active{translate:0 .5px}.ds-plates button:disabled{background:#eff3f7;color:color-mix(in srgb,#142638 58%,#fff);cursor:default}.ds-plates button[aria-pressed=true]{background:#1255bc;border-color:#1255bc;color:white;font-weight:600}@media(max-width:980px){.ds-plates{margin-bottom:.4rem;max-height:7rem;overflow:auto;padding:3px}.ds-plates button{flex:none;padding-inline:.55rem;font-size:.8rem}.ds-plates .ds-remove:disabled{display:none}}@media(max-width:740px),(pointer:coarse){.ds-plates button{min-height:44px}}.ds-bed{position:relative;max-width:16rem;aspect-ratio:1;margin:3px auto;border-radius:.4rem;background:#344553;outline:2px solid #718999;overflow:hidden}.ds-usable{position:absolute;inset:2%;border:1px dashed #9cb4bf;background-color:#203140;background-image:linear-gradient(#63809840 1px,transparent 1px),linear-gradient(90deg,#63809840 1px,transparent 1px);background-size:10% 10%}.ds-copy{position:absolute;display:grid;align-content:center;grid-template-columns:minmax(0,1fr);left:16%;bottom:25%;width:32%;height:32%;padding:0;overflow:hidden;border-radius:5px;border:1px solid #bad5ec;background:#455f76;color:#fff;font:clamp(.65rem,1vw,.92rem)/1.42857 system-ui,sans-serif;font-variant-numeric:tabular-nums;container-type:size}.ds-copy+.ds-copy{left:50%}.ds-copy[aria-pressed=true]{background:#10766e;border:2px solid #97ffeb;z-index:1}.ds-copy:hover,.ds-copy:active{cursor:grab}.ds-copy:focus-visible{outline:3px solid #facc15;outline-offset:2px}@container (width < 3rem) or (height < 2.5rem){.ds-copy span{display:none}.ds-copy strong{font-size:min(.625rem,31cqw);line-height:1;white-space:nowrap}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Maker’s Workbench",
+    "overview": "A maker can look up from a pair of calipers and find the corresponding dimension on screen. The graphite document bar stays above the work. Light panels hold measurements and commands, while a darker drawing surface keeps the edges of the part visible. The evening theme changes the panels and preserves the drawing surface.\n\nThe part takes a different form at each step. Customizer opens with illustrated components. CAD Studio puts the solid between its history and the inspector. Prepare shows the space each copy occupies on a printer bed. In each view, the controls sit close to the geometry they affect.",
+    "keyCharacteristics": [
+      "A graphite document bar and a slate viewport shared by both editors.",
+      "Tabular numerals for dimensions, revisions and plate positions.",
+      "Blue for actions and selection, teal for related features.",
+      "Scaled part drawings, solid previews and placement footprints."
+    ],
+    "rules": [
+      {
+        "name": "The Selection Rule",
+        "body": "In the history tree, mix 10% primary into the panel for the selected row and 14% secondary for related rows. Keep the selected name blue and semibold when the two states coincide.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do keep the slate canvas (#425569) consistent across light and dark themes.",
+      "Do place the measured result near its input, such as radial wall thickness beside the washer dimensions.",
+      "Do preserve a visible focus outline and numeric alternatives to dragging."
+    ],
+    "donts": [
+      "Don't give related features the same blue treatment as the selected feature.",
+      "Don't cover the model’s picking area with the persistent camera toolbar.",
+      "Don't let a valid placement message imply that a part will fit or print successfully."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "9cff045d7501753b9c056c9217f452dd2d07a4702371e62c7a72279902709136"
+  }
+}

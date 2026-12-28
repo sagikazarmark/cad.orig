@@ -160,6 +160,7 @@ pub struct State {
     read_epoch: u64,
     transition: Option<(u64, u64)>,
     open: bool,
+    creating: Option<bool>,
     comparison: Vec<String>,
 }
 
@@ -271,7 +272,7 @@ impl Library {
                     new_id(),
                     "Manufacturing",
                     plan.document.clone(),
-                    "Design",
+                    design_name(&design.model),
                     design,
                 )?;
                 p.save_plan(plan)?;
@@ -479,7 +480,7 @@ impl Library {
             "Saved locally".into()
         };
         if draft {
-            format!("Invalid or unfinished draft · {text}")
+            format!("Draft pending · {text}")
         } else {
             text
         }
@@ -508,10 +509,16 @@ pub struct Desk {
     pub hidden: Signal<Vec<String>>,
     pub revision_key: Signal<usize>,
     pub original: Signal<Option<Design>>,
+    pub(crate) filename: Signal<Option<String>>,
     pub(crate) template: Signal<Option<crate::templates::Session>>,
     // At most one standalone design per generator. Never serialize this map
     // into a project (it can contain unrelated private reference files).
-    pub(crate) tabs: Signal<std::collections::BTreeMap<String, Design>>,
+    pub(crate) tabs: Signal<std::collections::BTreeMap<String, ParkedDesign>>,
+}
+
+pub(crate) struct ParkedDesign {
+    pub design: Design,
+    pub filename: Option<String>,
 }
 
 impl Desk {
@@ -533,15 +540,21 @@ impl Desk {
         if cad_documents::validate(current).iter().any(|d| !d.warning) {
             return;
         }
-        if cad_documents::catalog()
-            .iter()
-            .any(|s| s.defaults == *current)
+        let filename = self.filename.peek().clone();
+        if filename.is_none()
+            && cad_documents::catalog()
+                .iter()
+                .any(|s| s.defaults == *current)
         {
             self.tabs.write().remove(&current.model);
         } else {
-            self.tabs
-                .write()
-                .insert(current.model.clone(), current.clone());
+            self.tabs.write().insert(
+                current.model.clone(),
+                ParkedDesign {
+                    design: current.clone(),
+                    filename,
+                },
+            );
         }
     }
 
@@ -671,6 +684,7 @@ impl Desk {
             s.read_epoch += 1;
             s.serial += 1;
             s.project = Some(p);
+            s.creating = None;
             s.writer = Default::default();
             s.head = head;
             s.local = local;
@@ -688,20 +702,24 @@ impl Desk {
         }
     }
     fn create(self, local: bool) {
+        let mut state = self.library.0;
+        let mut s = state.write();
+        s.creating = Some(local);
+        s.open = true;
+        s.notice.clear();
+        crate::focus::focus("project-name".into());
+    }
+    fn create_named(self, local: bool, name: String, title: String) {
         if !self.can_leave() || self.draft() {
             return;
         }
-        let Some(name) = prompt("Project name", "New project") else {
-            return;
-        };
-        let Some(title) = prompt("First document", "Nominal") else {
-            return;
-        };
-        if local && !consent() {
-            return;
-        }
         match Project::new(new_id(), &name, new_id(), &title, (self.design)()) {
-            Ok(p) => self.install(p, local, None),
+            Ok(p) => {
+                let mut state = self.library.0;
+                state.write().creating = None;
+                state.write().open = false;
+                self.install(p, local, None);
+            }
             Err(e) => self.notice(e),
         }
     }
@@ -829,7 +847,7 @@ impl Desk {
             }
         });
     }
-    fn import(self, file: web_sys::File, local: bool) {
+    pub(crate) fn import(self, file: web_sys::File, local: bool) {
         if !self.can_leave() {
             return;
         }
@@ -930,7 +948,8 @@ impl Desk {
         self.library.changed(true);
     }
     pub fn add(self, d: Design) {
-        self.edit(|p| p.add(new_id(), "New document", d));
+        let name = design_name(&d.model);
+        self.edit(|p| p.add(new_id(), name, d));
     }
     fn duplicate(self) {
         if self.draft() {
@@ -974,27 +993,107 @@ impl Desk {
 }
 
 impl Library {
+    fn close_drawer(mut self) {
+        let mut state = self.0.write();
+        state.open = false;
+        state.creating = None;
+    }
+
     // Focus can leave a file input or a removed document row via the page
     // body. Check the next destination, including when relatedTarget was null.
-    pub(crate) fn dismiss_outside(mut self, event: FocusEvent) {
+    pub(crate) fn dismiss_outside(self, event: FocusEvent) {
         if self.0.peek().open
             && let Some(target) = event.data().as_web_event().target()
             && let Ok(target) = target.dyn_into::<web_sys::Element>()
             && target.closest(".project-switcher").ok().flatten().is_none()
         {
-            self.0.write().open = false;
+            self.close_drawer();
         }
     }
 
-    pub(crate) fn dismiss_on_escape(mut self, event: &KeyboardEvent) -> bool {
+    pub(crate) fn dismiss_on_escape(self, event: &KeyboardEvent) -> bool {
         if self.0.peek().open && event.key() == Key::Escape && !event.is_composing() {
             event.prevent_default();
             event.stop_propagation();
-            self.0.write().open = false;
+            self.close_drawer();
             crate::focus::focus("projects".into());
             return true;
         }
         false
+    }
+}
+
+pub(crate) fn design_name(model: &str) -> &'static str {
+    cad_documents::catalog()
+        .iter()
+        .find(|spec| spec.id == model)
+        .map_or("Design", |spec| spec.name)
+}
+
+impl Desk {
+    pub fn title(self) -> String {
+        if let Some(project) = &self.library.0.read().project {
+            return format!(
+                "{} · r{}",
+                project.current().name,
+                project.current().revision
+            );
+        }
+        (self.filename)().unwrap_or_else(|| design_name(&self.design.read().model).to_owned())
+    }
+}
+
+#[component]
+pub(crate) fn Documents(desk: Desk) -> Element {
+    let state = desk.library.0.read();
+    let Some(p) = state.project.as_ref() else {
+        return rsx! {};
+    };
+    rsx! {
+        select{id:"switch-document",class:"select select-sm w-full",aria_label:"Switch document",
+            value:"{p.active}",onchange:move |e|desk.edit(|p|p.activate(&e.value())),
+            for d in p.documents.iter().filter(|d|!d.trashed){
+                option{value:"{d.id}",selected:d.id==p.active,"{d.name} · r{d.revision}"}
+            }
+        }
+    }
+}
+
+fn difference(line: &str) -> String {
+    let Some((path, values)) = line.split_once(": ") else {
+        return line.into();
+    };
+    let label = path
+        .trim_start_matches('/')
+        .trim_end_matches("_dmm")
+        .replace('/', " › ")
+        .replace('_', " ");
+    format!("{label}: {values}")
+}
+
+#[component]
+fn NewProject(desk: Desk, local: bool, valid: bool) -> Element {
+    let mut name = use_signal(|| "New project".to_string());
+    let mut title = use_signal(move || desk.title());
+    let mut state = desk.library.0;
+    rsx! {
+        form{class:"grid gap-3 text-sm",onsubmit:move |e| {
+            e.prevent_default();
+            if valid {desk.create_named(local,name(),title());}
+        },
+            label{"Project name" input{id:"project-name",class:"input w-full",required:true,maxlength:128,value:"{name}",oninput:move |e|name.set(e.value())}}
+            label{"First document" input{class:"input w-full",required:true,maxlength:128,value:"{title}",oninput:move |e|title.set(e.value())}}
+            label{"Location"
+                select{class:"select w-full",value:if local{"local"}else{"session"},onchange:move |e|state.write().creating=Some(e.value()=="local"),
+                    option{value:"local",selected:local,"This browser · autosave"}
+                    option{value:"session",selected:!local,"This tab · until reload"}
+                }
+            }
+            if local{p{"Saves private names, embedded STEP files, original headers, trash and one previous save in this browser profile and origin. Browser data can be cleared. Keep a private backup."}}
+            else{p{"Download a backup before leaving. Reloading clears the session."}}
+            button{class:"btn btn-primary",r#type:"submit",disabled:!valid,if local{"Save locally"}else{"Create session"}}
+            button{class:"btn",r#type:"button",onclick:move |_|state.write().creating=None,"Cancel"}
+        }
     }
 }
 
@@ -1014,10 +1113,7 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
         return rsx! {button {id:"close-template",class:"btn btn-sm",onclick:move |_|desk.close_template(),"Back to design"}};
     }
     let waiting = s.writing || s.deleting;
-    let current = s
-        .project
-        .as_ref()
-        .map(|p| format!("{} · {}", p.name, p.current().name));
+    let current = s.project.as_ref().map(|p| p.name.clone());
     rsx! {
         div {class:"project-switcher min-w-0 text-xs",
             if s.project.is_some(){
@@ -1028,21 +1124,23 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
             button{id:"projects",class:"btn btn-sm max-w-full",aria_expanded:"{s.open}",aria_controls:"library",
                 onclick:move |_|{
                     let open=!state.peek().open;
-                    state.write().open=open;
-                    if open{desk.list(false);}
+                    if open{state.write().open=true;desk.list(false);}else{library.close_drawer();}
                 },
                 {crate::icon(crate::Icon::Projects)} "Projects"
-                if let Some(title)=current {span {class:"hidden max-w-40 truncate sm:inline","{title}"}}
+                if let Some(title)=current {span {class:"hidden max-w-32 truncate lg:inline","{title}"}}
             }
             div{id:"save-status",role:"status",class:"wrap-anywhere","{status}"}
             if s.open {
                 div{id:"library",role:"region",aria_label:"Projects",class:"fixed top-16 left-2 z-50 grid max-h-[78dvh] w-[min(26rem,94vw)] gap-3 overflow-auto rounded-box border border-base-300 bg-base-100 p-4 shadow-xl wrap-anywhere",
                     div{class:"flex items-center justify-between",
-                        strong{class:"text-base","Projects"}
-                        button{class:"btn btn-sm",id:"close-projects",onclick:move |_|{state.write().open=false;crate::focus::focus("projects".into());},"Close"}
+                        strong{class:"text-base",if s.creating.is_some(){"Create project"}else{"Projects"}}
+                        button{class:"btn btn-sm",id:"close-projects",onclick:move |_|{library.close_drawer();crate::focus::focus("projects".into());},"Close"}
                     }
-                    p{"Local to this browser profile and origin. Can be cleared. Keep private backups: names, trash and original STEP headers included. Switching resets undo and selection."}
                     if !s.notice.is_empty(){p{role:"status",class:"font-bold","{s.notice}"}}
+                    if let Some(local)=s.creating {
+                        NewProject{desk,local,valid}
+                    }else{
+                    p{"Local to this browser profile and origin. Can be cleared. Keep private backups: names, trash and original STEP headers included. Switching resets undo and selection."}
                     if s.notice.contains(": model.unknown") || s.notice.contains(": model.version") {
                         p {id:"project-recovery",
                             "A required model or version is unavailable. Keep the original project and reopen it in a build that supports that model and version."
@@ -1056,7 +1154,7 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
                         for spec in cad_documents::catalog().into_iter().filter(|spec|tabs.contains_key(spec.id)){
                             button{class:"btn btn-sm",onclick:move |_|{
                                 if let Some(d)=desk.tabs.peek().get(spec.id) {
-                                    crate::files::download_design(desk,d);
+                                    crate::files::download_named(desk,&d.design,d.filename.as_deref());
                                 }
                             },"Download {spec.name} JSON"}
                         }
@@ -1136,7 +1234,7 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
                             }
                             if !s.comparison.is_empty(){
                                 div{id:"comparison",tabindex:"-1",role:"region",aria_label:"Parameter comparison",
-                                    class:"rounded-box bg-base-200 p-2",for line in &s.comparison {p{"{line}"}}}
+                                    class:"rounded-box bg-base-200 p-2",for line in &s.comparison {p{{difference(line)}}}}
                             }
                             div{class:"flex flex-wrap gap-1",
                                 button{class:"btn btn-sm",onclick:move |_|desk.edit(|p|{
@@ -1151,7 +1249,7 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
                                     desk.edit(|p|p.trash(&p.active.clone(),true))
                                 },"Trash document"}
                             }
-                            p{"Open JSON or choose a design to add another document."}
+                            p{"Open design JSON to add another document."}
                         }
                     }
                     if !s.names.is_empty(){strong{"On this device"}}
@@ -1165,9 +1263,27 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
                             }}
                         }
                     }
-                    if s.local{
-                        button{class:"btn btn-sm btn-outline",disabled:waiting||s.dirty,onclick:move |_|desk.delete(),"Remove local project and recovery"}
                     }
+                    if s.local && s.creating.is_none(){
+                        details{summary{class:"cursor-pointer","Manage local storage"}
+                            button{class:"btn btn-sm btn-outline",disabled:waiting||s.dirty,onclick:move |_|desk.delete(),"Remove local project and recovery"}
+                        }
+                    }
+                }
+            }
+        }
+        if s.error.is_some() {
+            details{class:"save-recovery",open:true,
+                summary{class:"cursor-pointer font-semibold",
+                    span{role:"alert",
+                        if s.error.as_deref()==Some("Conflict") {"Another tab changed this project."}
+                        else{"Local save failed."}
+                    }
+                }
+                div{class:"flex flex-wrap gap-2 items-center",
+                    p{"Your edits remain in this tab. Reloading replaces them with the saved version."}
+                    button{class:"btn btn-sm",disabled:waiting,onclick:move |_|library.backup(),"Download private backup"}
+                    button{class:"btn btn-sm",disabled:waiting||!valid,onclick:move |_|desk.copy(true),"Save as separate project"}
                 }
             }
         }

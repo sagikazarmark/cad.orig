@@ -52,13 +52,24 @@ pub async fn reference(file: File) -> Result<Design, String> {
 use crate::templates::{Installed, Opening};
 
 enum Document {
+    Project,
     Design(Design),
     Template(Installed),
 }
 
 async fn load_document(file: File, templates: bool) -> Result<Document, String> {
+    if file
+        .name()
+        .to_ascii_lowercase()
+        .ends_with(".cadproject.json")
+    {
+        return Ok(Document::Project);
+    }
     if file.size() > cad_input::DESIGN_BYTES as f64 {
-        return Err("Use a design JSON file smaller than 1 MiB.".into());
+        return Err(
+            "Designs are limited to 1 MiB. For a project backup, use Projects → Open in session."
+                .into(),
+        );
     }
     let bytes = read_bytes(file)
         .await
@@ -69,10 +80,14 @@ async fn load_document(file: File, templates: bool) -> Result<Document, String> 
     let mut design: Design = match serde_json::from_str(text) {
         Ok(d) => d,
         Err(e) => {
-            if templates
-                && serde_json::from_str::<serde_json::Value>(text)
-                    .is_ok_and(|v| v.get("kind").is_some())
-            {
+            let value = serde_json::from_str::<serde_json::Value>(text).unwrap_or_default();
+            if value.get("project_version").is_some() {
+                return Ok(Document::Project);
+            }
+            if value.get("kind").is_some() {
+                if !templates {
+                    return Err("Open this template in Customizer.".into());
+                }
                 return cad_documents::solid_inputs::package::Template::read(&bytes)
                     .and_then(Installed::new)
                     .map(Document::Template)
@@ -107,6 +122,7 @@ async fn load_document(file: File, templates: bool) -> Result<Document, String> 
 
 pub async fn load(file: File) -> Result<Design, String> {
     match load_document(file, false).await? {
+        Document::Project => Err("Use Projects → Open in session for this backup.".into()),
         Document::Design(d) => Ok(d),
         Document::Template(_) => Err("Open templates in Customizer.".into()),
     }
@@ -132,8 +148,33 @@ use dioxus::prelude::*;
 
 pub const DOWNLOAD_DESIGN: &str = "Download design JSON";
 
-pub fn download_design(mut desk: crate::projects::Desk, design: &Design) {
-    let filename = format!("{}.json", design.model);
+pub fn download_design(desk: crate::projects::Desk, design: &Design) {
+    let title = (&*desk.design.peek() == design
+        && (desk.library.active() || desk.filename.peek().is_some()))
+    .then(|| desk.title());
+    download_named(desk, design, title.as_deref());
+}
+
+pub(crate) fn download_named(
+    mut desk: crate::projects::Desk,
+    design: &Design,
+    title: Option<&str>,
+) {
+    let name = if let Some(title) = title {
+        title
+            .chars()
+            .map(|c| {
+                if c.is_alphanumeric() || matches!(c, '-' | '_') {
+                    c
+                } else {
+                    '-'
+                }
+            })
+            .collect::<String>()
+    } else {
+        design.model.clone()
+    };
+    let filename = format!("{name}.json");
     if save_text(&filename, &serde_json::to_string_pretty(design).unwrap()).is_err() {
         desk.feedback.set(String::new());
         desk.message
@@ -195,11 +236,26 @@ pub fn Actions(
                                 checking.set(None);
                                 let id = import_id();
                                 spawn(async move {
-                                    let result = load_document(file,customizer).await;
+                                    let result = load_document(file.clone(),customizer).await;
                                     if import_id() != id { return; }
                                     match result {
                                         Ok(Document::Design(_)) if desk.in_template()=>message.set("Go back to your design before opening a native file.".into()),
-                                        Ok(Document::Design(d)) => { onimport.call(d); }
+                                        Ok(Document::Project) if desk.in_template()=>message.set("Return to your design before opening a project.".into()),
+                                        Ok(Document::Project)=>{
+                                            if crate::projects::confirm("Open this project backup in this tab? Choose Save as copy in Projects to keep it locally."){
+                                                desk.import(file,false);
+                                            }
+                                        }
+                                        Ok(Document::Design(d)) => {
+                                            let before=*desk.revision_key.peek();
+                                            onimport.call(d);
+                                            if before!=*desk.revision_key.peek() && !library.active(){
+                                                let mut filename=desk.filename;
+                                                let name=file.name();
+                                                let stem=name.rsplit_once('.').filter(|(_,ext)|ext.eq_ignore_ascii_case("json")).map_or(name.as_str(),|(stem,_)|stem).trim();
+                                                filename.set((!stem.is_empty()).then(||stem.chars().take(80).collect()));
+                                            }
+                                        }
                                         Ok(Document::Template(_)) if library.active()=>message.set("Templates open outside projects. Open Customizer in a new tab with ?model=washer to keep this project open.".into()),
                                         Ok(Document::Template(model))=>{
                                             message.set(String::new());
@@ -216,7 +272,6 @@ pub fn Actions(
                         aria_describedby: embedded.then_some("source-save"),
                         onclick: move |_| {
                             if template {desk.save_variant();return;}
-                            library.save();
                             download_design(desk,&design.peek());
                         },
                         svg {class:"file-icon", width:"18", height:"18", view_box:"0 0 24 24", fill:"none",
