@@ -474,7 +474,7 @@ fn last_good_survives_malformed_and_failed_builds_and_retry() {
         assert!(s.failed());
         assert!(Rc::ptr_eq(&good, &s.preview().unwrap()));
         assert_eq!(s.manifest(), &manifest);
-        assert!(s.status().contains("last valid r1"));
+        assert!(s.status().contains("last valid build 1"));
         s.restart(151);
         run(&mut s, &mut mock, 151);
         assert!(!s.can_export());

@@ -113,6 +113,7 @@ fn Editor(
     });
     let debug = use_hook(|| cad_workspace::query().has("debug"));
     let view = views::use_view();
+    let measurement = use_signal(Default::default);
     let mut selection = use_signal(|| None);
     let trial = use_signal(|| None);
     let mut submitted = use_signal(|| None::<Submission>);
@@ -211,7 +212,7 @@ fn Editor(
                 DescriptorForm {model:model.clone(),value:initial,
                     external, onchange:move |_|{},onstate:submit}
             }
-            views::Stage {view,reserved_views:if (view.multi)(){3}else{1},engine,
+            views::Stage {view,measurement,reserved_views:if (view.multi)(){3}else{1},engine,
                 mesh:mesh.clone(),overlay:Default::default(),trial,selection,whole:false,
                 busy:false,debug,valid:!invalid,stale:false,
                 onpick:move |event:views::PickEvent|selection.set(event.hit),

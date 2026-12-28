@@ -2,6 +2,7 @@
 // All designs and manufacturing files come from Studio downloads. The native
 // CLI checks the saved sketches; independent readers can use profiles9.json.
 import assert from 'node:assert/strict';
+import {backupName,directName,checkName} from './download-names.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -95,14 +96,16 @@ async function accepted(name,design,expectedVolume,action=null,job=current.job+1
 async function download(id,name,suggested) {
   assert(!Object.hasOwn(report.downloads,name),name);
   const [dl] = await Promise.all([p.waitForEvent('download'),click(id)]);
-  assert.equal(dl.suggestedFilename(),suggested);
+  suggested=checkName(dl,suggested);
   await dl.saveAs(file(name));
   report.downloads[name] = suggested;
   return file(name);
 }
 async function save(name) {
   await ready();
-  const path = await download('save',name+'.json','solid-part.json');
+  const expected=project ? `mount---r${project.documents[0].revision}.json` :
+    name==='reopened' ? 'through-100.json' : 'solid-part.json';
+  const path = await download('save',name+'.json',expected);
   assert.deepEqual(read(path),current.design);
   assert.equal(cli('validate',path).valid,true);
   const {plan,kernel_calls} = cli('solid','explain',path);
@@ -115,7 +118,7 @@ async function backup(name) {
   await saved();
   await click('projects');
   const target = name+'.cadproject.json';
-  const copy = read(await download('backup',target,'private.cadproject.json'));
+  const copy = read(await download('backup',target,backupName));
   await click('close-projects');
   if (!project) {
     assert.equal(copy.documents.length,1);
@@ -175,15 +178,15 @@ const batch = (...edits) => ({batch:{edits}});
 const formula = (id,text) => batch({formula:{id,text}});
 async function blank() {
   await p.goto(url+'&new');
-  await draw('rectangle',{u:0,v:0,u2:80,v2:50},8);
+  await draw('rectangle',{u:0,v:0,u2:80,v2:50},4);
   await byId('add-extrude').waitFor();
   assert.equal((await engine()).revision,0);
   assert.equal(await byId('export').count(),0);
   await enter('add-extrude');
   assert(await byId('port-0').isDisabled());
   assert.equal(await byId('port-0').inputValue(),'s1');
-  assert(await byId('part-apply').isDisabled());
-  await choose('profile','sr1');
+  assert.equal(await byId('profile').inputValue(),'sr1');
+  assert(await byId('part-apply').isEnabled());
   await type('dim-depth','6mm');
   await p.locator('.new-solid [role=status]').filter({hasText:'6 mm along +Z'}).waitFor();
   await shot('staged');
@@ -191,7 +194,8 @@ async function blank() {
   const outline = feature('s1','Sketch 1',{sketch:{
     plane:'xy',points:rectangle(80).map(([u,v],i) => ({id:'sp'+(i+1),u,v})),
     lines:[1,2,3,4].map(i => ({id:'sl'+i,start:'sp'+i,end:'sp'+(i%4+1),construction:false})),
-    circles:[],constraints:[],profiles:[{id:'sr1',edges:['sl1','sl2','sl3','sl4']}],
+    circles:[],constraints:[1,2,3,4].map(i=>({id:`sk${i}`,rule:{[i%2?'horizontal':'vertical']:{line:`sl${i}`}}})),
+    profiles:[{id:'sr1',edges:['sl1','sl2','sl3','sl4']}],
   }});
   const plate = feature('f1','Extrude 1',{extrude:{
     sketch:sketch('s1'),profile:'sr1',direction:'positive',depth:'p1',
@@ -253,12 +257,11 @@ async function artifact(name,format,target) {
   const suffix = format==='manifest' ? 'manifest.json' : format;
   const filename = `${name}.${suffix}`;
   await ready();
-  await byId('target').selectOption(target);
+  assert(await byId('target').isHidden());
   await byId('format').selectOption(format);
   assert.equal(await byId('target').inputValue(),target);
   assert.equal(await byId('format').inputValue(),format);
-  const prefix = target==='root' ? 'solid-part-root' : 'solid-part';
-  const path = await download('export',filename,`${prefix}-r${current.job}.${suffix}`);
+  const path = await download('export',filename,directName('solid-part',current.job,format,target==='root'?'-root':''));
   await ready();
   const bytes = readFileSync(path);
   if (format==='step') {
@@ -295,7 +298,7 @@ async function output(kind,width) {
   assert.deepEqual(extrusion.tool,range ? {boundary:{circle:{center,radius:4}},range} : null);
   assert(Math.abs(extrusion.volume_mm3-volume(kind,width))<=0.001);
   const row = {kind,width,root,job:current.job,design:name+'.json',volume_mm3:volume(kind,width)};
-  row.step = await artifact(name,'step','root');
+  row.step = await artifact(name,'step','*');
   if (kind==='plate' || kind==='through') {
     row.print = await artifact(name,'3mf','*');
     row.repeat = await artifact(name+'-repeat','3mf','*');
@@ -372,8 +375,8 @@ async function constrained() {
   await accepted('import mount',mount,volume('through',80));
   await click('projects');
   await button('New local project').click();
+  await button('Save locally').click();
   await saved();
-  await click('close-projects');
   await accepted('local mount',mount,volume('through',80));
   await backup('mount-80');
   await output('through',80);
@@ -453,8 +456,8 @@ async function constrained() {
   });
   await byId('import').setInputFiles(file('through-100.json'));
   await accepted('reopened JSON',wide,volume('through',100),null,2);
-  await save('reopened');
   project = null;
+  await save('reopened');
   const samples = [];
   await resize(80,'through',samples);
   const warmup = samples.shift();

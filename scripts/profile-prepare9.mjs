@@ -1,6 +1,7 @@
 // DIST=site CAD=/path/to/cad node scripts/profile-prepare9.mjs FRESH_DIR
 // Keep the original Studio downloads. Each repeat follows a full project restore.
 import assert from 'node:assert/strict';
+import {backupName,plateName,checkName} from './download-names.mjs';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -63,14 +64,14 @@ async function leave() {
 async function download(control,name,suggested) {
   assert(!existsSync(file(name)),name);
   const [dl] = await Promise.all([p.waitForEvent('download'),control.click()]);
-  assert.equal(dl.suggestedFilename(),suggested);
+  suggested=checkName(dl,suggested);
   await dl.saveAs(file(name));
   report.downloads[name] = suggested;
 }
 
 async function backup(name) {
   await saved();
-  await download(button('Private backup'),name,'private.cadproject.json');
+  await download(button('Private backup'),name,backupName);
   const project = read(file(name));
   assert.equal(project.project_version,2);
   assert.equal(project.documents.length,1);
@@ -83,8 +84,8 @@ async function plate(name,job,copy) {
   await workspace().getByText('Valid · 1 on this plate',{exact:true}).waitFor();
   assert.equal(await p.inputValue('#printer'),'Bambu Lab A1');
   assert.equal(await p.locator('#bed .prep-copy').getAttribute('id'),`copy-${copy.id}`);
-  assert.equal(await p.innerText('#export-plate'),'Plate 1 · 3MF');
-  await download(p.locator('#export-plate'),name,'plate.3mf');
+  assert.equal(await p.innerText('#export-plate'),'Download plate 1 · 3MF');
+  await download(p.locator('#export-plate'),name,plateName);
   const bytes = readFileSync(file(name));
   assert.equal(bytes.readUInt32LE(0),0x04034b50);
   await p.locator('#export-plate:enabled').waitFor();
@@ -103,7 +104,7 @@ async function prepare(w,design,job,revision) {
   await p.click('#arrange');
   await workspace().getByText('Valid · 1 on this plate',{exact:true}).waitFor();
   await p.click('#save-plan');
-  await workspace().getByText('Plan committed to project',{exact:true}).waitFor();
+  await workspace().getByText(/Plan saved locally/).waitFor();
   const project = await backup(row.project);
   const doc = project.documents[0], plan = doc.plan;
   assert.deepEqual(doc.design,design);
@@ -141,7 +142,7 @@ async function review(previous) {
   await workspace().getByText('Source changed. Review before export.',{exact:true}).waitFor();
   const stale = report.stale = {project:'stale.cadproject.json',message:await p.innerText('#workspace .alert')};
   assert.match(stale.message,/Previous plan r1 · design r2/);
-  assert.equal(await p.innerText('#copy-review'),'Copies to keep: 0 · remove: 1 · add unplaced: 1');
+  assert.equal(await p.innerText('#copy-review'),'Keep 1 copy · reset 1 placement · remove 0 · add 0 unplaced');
   for (const id of ['arrange','save-plan','export-plate','export-plates'])
     assert(await p.isDisabled('#'+id),`Stale plan: ${id}`);
   const expected = structuredClone(previous);
@@ -184,7 +185,7 @@ async function run() {
   assert.deepEqual([updated.id,updated.active],[original.id,original.active]);
   const before = original.documents[0].plan, after = updated.documents[0].plan;
   assert.notEqual(after.source,before.source);
-  assert.equal(after.copies[0].id,before.next_copy);
+  assert.equal(after.copies[0].id,before.copies[0].id);
   assert.notEqual(after.copies[0].geometry,before.copies[0].geometry);
   assert(!readFileSync(file('prepared-80.3mf')).equals(readFileSync(file('prepared-100.3mf'))));
   assert.equal(downloads,Object.keys(report.downloads).length);

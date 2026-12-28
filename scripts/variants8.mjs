@@ -2,6 +2,7 @@
 // M8.2: carry a real configuration download between profiles. Keep the final
 // design files and private backup as downloaded for independent CLI replay.
 import assert from 'node:assert/strict';
+import {backupName} from './download-names.mjs';
 import {mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {chromium} from 'playwright';
@@ -102,7 +103,8 @@ async function accepted(p, row, label, expected, local = false) {
   const {revision, configuration, parts} = await p.evaluate(() => probe.engine().manifest);
   row.jobs.push({label, revision, configuration});
   assert.deepEqual(configuration, expected, label);
-  assert.equal(await p.inputValue('#model'), expected.model);
+  if (await p.locator('#model').count()) assert.equal(await p.inputValue('#model'), expected.model);
+  else assert(await p.isVisible('#switch-document'));
   assert.equal(await p.locator('main.modeling, #new-part, #find-operation, #edit-component, #part-apply').count(), 0);
   assert.deepEqual(await p.locator('[role=alert]').allTextContents(), []);
   if (expected.model !== 'enclosure') return;
@@ -135,7 +137,8 @@ async function finishVisit(p, row) {
 async function download(p, row, selector, name) {
   const [file] = await Promise.all([p.waitForEvent('download'), p.click(selector)]);
   const suggested = file.suggestedFilename();
-  assert.equal(suggested, selector === '#backup' ? 'private.cadproject.json' : 'enclosure.json');
+  if(selector==='#backup') assert.match(suggested,backupName);
+  else assert.equal(suggested,{'session.json':'enclosure.json','standard.json':'Standard---r1.json','wide.json':'Wide---r3.json'}[name]);
   const path = join(dir, name);
   await file.saveAs(path);
   row.files.push({name, suggested});
@@ -223,8 +226,8 @@ async function compare(p, row, name) {
   row.comparisons.push(lines);
   assert.equal(lines.length, 3);
   assert.equal(lines[0], 'Standard → Wide · 2 parameter differences. Geometry unchecked.');
-  assert.equal(lines[1], '/vent_count: 9 → 12');
-  assert.match(lines[2], /^\/width: 96(?:\.0)? → 112(?:\.0)? mm$/);
+  assert.equal(lines[1], 'vent count: 9 → 12');
+  assert.match(lines[2], /^width: 96(?:\.0)? → 112(?:\.0)? mm$/);
   assert.match(await p.innerText('#library'), /Historical Variant · source r1 at creation\. Independent\./);
   await shot(p, row, name);
   assert(await p.locator('#comparison').evaluate(el => {
@@ -256,16 +259,17 @@ async function sessionCopy(p, row) {
       return await Promise.all(['projects','index'].map(name => read(tx.objectStore(name).count())));
     } finally { db.close(); }
   });
-  const prompts = () => row.answers.push(['prompt','Project name',projectName], ['prompt','First document','Standard']);
-  prompts();
-  row.answers.push(['confirm','Save locally',null]);
   await p.click('#configuration-local');
+  await p.waitForSelector('#project-name:focus');
+  await p.locator('#library').getByRole('button',{name:'Cancel',exact:true}).click();
   assert.deepEqual(row.answers, []);
-  assert.equal(await p.locator('#project-shortcut').count(), 0);
+  assert.equal(await p.locator('#switch-document').count(), 0);
   assert.deepEqual(await empty(), [0,0]);
   await projects(p, true);
-  prompts();
   await p.getByRole('button', {name:'New session', exact:true}).click();
+  await p.fill('#project-name',projectName);
+  await p.getByLabel('First document').fill('Standard');
+  await p.getByRole('button',{name:'Create session',exact:true}).click();
   await accepted(p, row, 'Session project', standard);
   await projects(p, false);
   await configuration(p);
@@ -299,9 +303,10 @@ async function variants(p, row) {
   await p.setInputFiles('#import', join(dir, 'session.json'));
   await accepted(p, row, 'Reopened session.json', standard);
   await configuration(p);
-  row.answers.push(['prompt', 'Project name', projectName], ['prompt', 'First document', 'Standard'],
-    ['confirm', 'Save locally in this profile and origin?']);
-  await write(p, row, 'New local project', () => p.click('#configuration-local'));
+  await p.click('#configuration-local');
+  await p.fill('#project-name',projectName);
+  await p.getByLabel('First document').fill('Standard');
+  await write(p, row, 'New local project', () => p.getByRole('button',{name:'Save locally',exact:true}).click());
   await accepted(p, row, 'Standard', standard, true);
   await documents(p, row, [['Standard', 1]], 'Standard');
   await projects(p, false);

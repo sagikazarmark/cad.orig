@@ -4,7 +4,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 const LIP_WALL: f64 = 1.6;
-const BOSS_RADIUS: f64 = 4.;
+pub const BOSS_RADIUS: f64 = 4.;
 const WEB: f64 = 1.;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -90,19 +90,60 @@ impl Default for Enclosure {
 }
 
 impl Enclosure {
-    fn lip_inside(&self) -> f64 {
+    pub fn lip_inside(&self) -> f64 {
         self.wall + self.clearance + LIP_WALL
     }
 
     // At or beyond the arc centres, the circular posts clear both straight
     // sides and the curved corners of the lip by at least WEB.
-    fn boss_inset(&self) -> f64 {
+    pub fn boss_inset(&self) -> f64 {
         self.corner_radius
             .max(self.lip_inside() + WEB + BOSS_RADIUS)
     }
 
-    fn free_height(&self) -> f64 {
+    pub fn free_height(&self) -> f64 {
         self.height - 2. * self.wall - self.lip_depth
+    }
+
+    pub fn posts(&self) -> Vec<(f64, f64)> {
+        let a = self.boss_inset();
+        let (b, c) = (self.width - a, self.depth - a);
+        match self.boss_pattern {
+            BossPattern::None => vec![],
+            BossPattern::Diagonal => vec![(a, a), (b, c)],
+            BossPattern::FourCorners => vec![(a, a), (b, c), (a, c), (b, a)],
+        }
+    }
+
+    /// Axis-aligned rectangular envelope centred on the floor, no allowances.
+    pub fn obstruction(&self, [w, d, h]: [f64; 3]) -> Option<&'static str> {
+        let x = (self.width - w) / 2.;
+        let y = (self.depth - d) / 2.;
+        let radius = self.corner_radius;
+        if h >= self.height - 2. * self.wall {
+            return Some("lid");
+        }
+        if x <= self.wall || y <= self.wall {
+            return Some("side wall");
+        }
+        let corner = (radius - x).max(0.).hypot((radius - y).max(0.));
+        if corner >= radius - self.wall {
+            return Some("rounded corner");
+        }
+        if h >= self.free_height()
+            && (x <= self.lip_inside()
+                || y <= self.lip_inside()
+                || corner >= radius - self.lip_inside())
+        {
+            return Some("lid lip");
+        }
+        let a = self.boss_inset();
+        if self.boss_pattern != BossPattern::None
+            && (x - a).max(0.).hypot((y - a).max(0.)) <= BOSS_RADIUS
+        {
+            return Some("screw posts");
+        }
+        None
     }
 }
 
@@ -297,16 +338,7 @@ mod kernel {
             let mut posts = Vec::new();
             let mut base_cuts = Vec::new();
             let mut lid_cuts = Vec::new();
-            let a = self.boss_inset();
-            let b = self.width - a;
-            let c = self.depth - a;
-            let locations = [(a, a), (b, c), (a, c), (b, a)];
-            let count = match self.boss_pattern {
-                BossPattern::None => 0,
-                BossPattern::Diagonal => 2,
-                BossPattern::FourCorners => 4,
-            };
-            for &(x, y) in &locations[..count] {
+            for (x, y) in self.posts() {
                 let column =
                     |r, z, end| Solid::cylinder(r, V::Z * (end - z)).translate(V::new(x, y, z));
                 posts.push(column(BOSS_RADIUS, t - 0.5, rim));
@@ -369,6 +401,19 @@ mod tests {
     use super::*;
     use parameters::{Design, Spec};
     use serde_json::json;
+
+    #[test]
+    fn centred_envelope_checks_real_obstructions() {
+        let mut p = Enclosure::default();
+        assert_eq!(p.obstruction([60., 40., 18.]), None);
+        assert_eq!(p.obstruction([80., 48., 18.]), Some("screw posts"));
+        p.boss_pattern = BossPattern::None;
+        assert_eq!(p.obstruction([91., 59., 18.]), Some("rounded corner"));
+        assert_eq!(p.obstruction([90., 30., 26.]), Some("lid lip"));
+        assert_eq!(p.obstruction([90., 30., 18.]), None);
+        p.wall = 3.4;
+        assert_eq!(p.obstruction([90., 30., 18.]), Some("side wall"));
+    }
 
     #[test]
     fn configurations_and_field_diagnostics() {

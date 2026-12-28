@@ -36,14 +36,14 @@ async function ready(p, model) {
   assert.equal(await p.textContent('#save-status'), 'Session only');
   for (const id of ['save','bundle','prepare']) assert(await p.isEnabled('#'+id), id);
   const status = await p.textContent('footer output');
-  assert.match(status, /^Ready · r\d+$/);
+  assert.match(status, /^Ready · build \d+$/);
   return status;
 }
 
 async function pending(p, model) {
   await p.locator('#export:disabled').waitFor();
   assert.equal(await p.inputValue('#model'), model);
-  assert.equal(await p.textContent('#save-status'), 'Invalid or unfinished draft · Session only');
+  assert.equal(await p.textContent('#save-status'), 'Draft pending · Session only');
   for (const id of ['save','bundle','prepare']) assert(await p.isDisabled('#'+id), id);
 }
 
@@ -92,7 +92,9 @@ async function check(name, run) {
     const design = JSON.parse(readFileSync(join(dir, file), 'utf8'));
     row.downloads.push({file, status, filename:dl.suggestedFilename()});
     assert.equal(design.model, id === 'source' ? expected.model : model);
-    assert.equal(dl.suggestedFilename(), design.model+'.json');
+    const title = await p.locator('#model option:checked').innerText();
+    const stem = id === 'save' && ['held','synthetic'].includes(title) ? title : design.model;
+    assert.equal(dl.suggestedFilename(),stem+'.json');
     if (expected) assert.deepEqual(design, expected, file);
     return design;
   }
@@ -134,7 +136,7 @@ async function slots(p, save, confirm) {
   await save('resumed', 'washer', source);
 
   await load(p, {...destination, model_version:99});
-  await p.getByText('/model_version: Gridfinity bin requires version 1', {exact:true}).waitFor();
+  await p.locator('.workspace-error [role=alert]').filter({hasText:'/model_version: Gridfinity bin requires version 1'}).waitFor();
   await save('rejected', 'washer', source);
   await bore.fill('11');
   async function stillEditing() {

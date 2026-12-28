@@ -2,6 +2,7 @@
 // M8.3: one design occurrence, six print copies. Keep the actual downloads
 // for the geometry readers. The package checks here only inspect structure.
 import assert from 'node:assert/strict';
+import {backupName,plateName,platesName,directName,checkName} from './download-names.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
@@ -78,7 +79,8 @@ async function accepted(bore, local = false) {
   const {revision, configuration, instances, parts} = await p.evaluate(() => probe.engine().manifest);
   visit.jobs.push({revision, configuration, instances, volume:parts[0]?.volume_mm3});
   assert.deepEqual(configuration, design(bore));
-  assert.equal(await p.inputValue('#model'), 'washer');
+  if (await p.locator('#switch-document').count()) assert(await p.isVisible('#switch-document'));
+  else assert.equal(await p.inputValue('#model'), 'washer');
   assert.equal(Number(await p.inputValue(boreField)), bore);
   assert.equal(await p.innerText('#nominal-fit'),
     `Design: 12 mm outside · ${bore} mm bore · 2 mm thick · radial wall ${((12-bore)/2).toFixed(3)} mm`);
@@ -107,7 +109,7 @@ async function finishVisit() {
 
 async function download(control, name, suggested, ext) {
   const [file] = await Promise.all([p.waitForEvent('download'), control.click()]);
-  assert.equal(file.suggestedFilename(), suggested);
+  suggested=checkName(file,suggested);
   await file.saveAs(join(dir, name));
   const data = read(name);
   assert(data.length > 0);
@@ -141,7 +143,7 @@ async function review(previous) {
   report.stale = {warning:await warning.innerText(), copies:await p.locator('.prep-row').allInnerTexts()};
   assert.equal(report.stale.copies.length, 6);
   assert.match(report.stale.warning, /Previous plan r1 · design r2/);
-  assert.equal(await p.innerText('#copy-review'), 'Copies to keep: 0 · remove: 6 · add unplaced: 1');
+  assert.equal(await p.innerText('#copy-review'), 'Keep 6 copies · reset 6 placements · remove 0 · add 0 unplaced');
   assert(await p.isDisabled('#printer'));
   assert(await p.locator('#workspace').getByLabel('Gap',{exact:true}).isDisabled());
   await blocked();
@@ -151,10 +153,11 @@ async function review(previous) {
   await button('Review and reconcile').click();
   await warning.waitFor({state:'detached'});
   await blocked();
-  assert.equal(await p.locator('.prep-row').count(), 1);
-  assert.match(await p.innerText('.prep-row'), new RegExp(`^#${previous.next_copy} · `));
+  const rows=await p.locator('.prep-row').allInnerTexts();
+  assert.deepEqual(rows.map(row=>Number(row.match(/^#(\d+)/)[1])),previous.copies.map(c=>c.id));
+  assert(rows.every(row=>row.includes('Unplaced')));
   assert.equal(await p.locator('#bed .prep-copy').count(), 0);
-  report.stale.replacement = await p.innerText('.prep-row');
+  report.stale.replacement = rows;
   await shot('reconciled');
 }
 
@@ -170,11 +173,12 @@ async function poses() {
 }
 
 async function arrange(name, first) {
-  await p.locator('.placement-status').getByText(/1 copy awaiting placement/).waitFor();
+  await p.locator('.placement-status').getByText(first?/1 copy awaiting placement/:/6 copies awaiting placement/).waitFor();
   await blocked();
-  for (let n = 2; n <= 6; n++) {
-    await button('Duplicate').click();
-    await p.locator('#workspace').getByText(`Copies · ${n} included / ${n}`, {exact:true}).waitFor();
+  if(first) {
+    await p.fill('#quantity','6');
+    await button('Set quantity').click();
+    await p.locator('#workspace').getByText('Copies · 6 included / 6', {exact:true}).waitFor();
   }
   await blocked();
   await p.click('#arrange');
@@ -191,8 +195,8 @@ async function arrange(name, first) {
   await p.getByText('Rechecked production bounds', {exact:true}).waitFor();
   const placed = await poses();
   const validation = await p.innerText('.placement-status');
-  assert.match(await p.innerText('#fit-check'), /test a sample.*STEP unchanged/);
-  assert.match(await p.innerText('#keep-plan'), /before returning to Design/);
+  assert.match(await p.innerText('#fit-check'), /Test close fits.*STEP excludes plate edits/);
+  assert.match(await p.innerText('#keep-plan'), /Save locally|before returning to Design/);
   assert.match(await p.locator('.prep-row').first().innerText(),/P1 · 90°/);
   const arrows = '↑←↓→';
   assert.equal(placed[0].arrow, arrows[(arrows.indexOf(before[0].arrow) + 1) % 4]);
@@ -202,7 +206,7 @@ async function arrange(name, first) {
   await shot(`${name}-arranged`);
   profile.consent = first;
   await p.click('#save-plan');
-  await p.getByText('Plan committed to project', {exact:true}).waitFor();
+  await p.getByText(/Plan saved locally|Plan in memory/).waitFor();
   await saved();
   assert(!profile.consent, 'Expected explicit local project consent');
   assert.equal(profile.dialogs.length, 1);
@@ -210,7 +214,7 @@ async function arrange(name, first) {
   await enter();
   assert.deepEqual(await poses(), placed);
   assert.equal(await p.innerText('#import-check'), check);
-  const project = JSON.parse(await download(button('Private backup'), `${name}.json`, 'private.cadproject.json'));
+  const project = JSON.parse(await download(button('Private backup'), `${name}.json`, backupName));
   assert.equal(project.project_version, 2);
   assert.equal(project.documents.length, 1);
   const [{design:configuration, id, revision, plan}] = project.documents;
@@ -240,9 +244,9 @@ async function plate(name) {
     assert(await ack.isChecked());
     report.acknowledgments.push({name, warning:await p.innerText('#import-check')});
   }
-  assert.equal(await p.innerText('#export-plate'), 'Plate 1 · 3MF');
+  assert.equal(await p.innerText('#export-plate'), 'Download plate 1 · 3MF');
   assert(await p.isEnabled('#export-plates'));
-  return download(p.locator('#export-plate'), `${name}.3mf`, 'plate.3mf', 'plate');
+  return download(p.locator('#export-plate'), `${name}.3mf`, plateName, 'plate');
 }
 
 async function retry(name, label) {
@@ -289,15 +293,15 @@ async function manufacture(name, bore, prior) {
     assert.equal(result.plan.document, prior.plan.document);
     assert.notEqual(result.plan.source, prior.plan.source);
     assert.notEqual(result.plan.copies[0].geometry, prior.plan.copies[0].geometry);
-    assert(result.plan.copies.every(c => c.id >= prior.plan.next_copy));
+    assert.deepEqual(result.plan.copies.map(c=>c.id),prior.plan.copies.map(c=>c.id));
   }
   await plate(name);
-  await download(p.locator('#export-plates'), `${name}.zip`, 'plates.zip', 'plates');
+  await download(p.locator('#export-plates'), `${name}.zip`, platesName, 'plates');
   await leave();
-  await p.selectOption('#target', '*');
+  assert(await p.isHidden('#target'));
   await p.selectOption('#format', 'step');
   assert.equal(await p.inputValue('#target'), '*');
-  await download(p.locator('#export'), `${name}.step`, `washer-r${visit.jobs.at(-1).revision}.step`, 'step');
+  await download(p.locator('#export'), `${name}.step`, directName('washer',visit.jobs.at(-1).revision,'step'), 'step');
   result.counts = packageCounts(name);
 
   const draws = await p.evaluate(() => probe.frames()[0].draws);
@@ -316,7 +320,7 @@ async function manufacture(name, bore, prior) {
 async function restored(name, label) {
   await enter();
   assert.deepEqual(await poses(), report[name].placed);
-  const backup = JSON.parse(await download(button('Private backup'), `${name}-${label}.json`, 'private.cadproject.json'));
+  const backup = JSON.parse(await download(button('Private backup'), `${name}-${label}.json`, backupName));
   const expected = JSON.parse(read(`${name}.json`));
   if (label === 'session') {
     assert.notEqual(backup.id, expected.id);

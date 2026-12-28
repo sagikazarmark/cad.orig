@@ -20,8 +20,14 @@ pub struct Drawing {
     draft: Draft,
     profile: Option<String>,
     values: Values,
-    undo: VecDeque<Sketch>,
-    redo: Vec<Sketch>,
+    undo: VecDeque<Checkpoint>,
+    redo: Vec<Checkpoint>,
+}
+
+#[derive(Clone, Debug)]
+enum Checkpoint {
+    Geometry(Sketch),
+    Drivers(Values),
 }
 
 // An edit stages the sketch and allocation cursors together. History restores
@@ -101,6 +107,22 @@ impl Drawing {
         self.sketch().solve(&self.values)
     }
 
+    /// Add one dimension without changing prior drivers or sketch seeds.
+    /// History crosses this checkpoint only after undoing rules that use it.
+    pub fn add_driver(&mut self, id: String, value: f64) -> Result<(), String> {
+        if self.values.contains_key(&id) || !value.is_finite() {
+            return Err("Choose a new dimension with a finite length.".into());
+        }
+        self.solution().map_err(explain)?;
+        self.record_history(Checkpoint::Drivers(self.values.clone()));
+        self.values.insert(id, (crate::Unit::Mm, value));
+        Ok(())
+    }
+
+    pub fn driver_count(&self) -> usize {
+        self.values.len()
+    }
+
     /// Conflicts remain local and undoable. While unresolved, the only
     /// permitted edits are removing a rule or navigating draft history.
     pub fn constrain(&mut self, rule: Rule) -> Result<String, String> {
@@ -131,7 +153,7 @@ impl Drawing {
             .ok_or_else(|| format!("Unknown constraint {id}"))?;
         if let Ok(solved) = self.solution() {
             next.sketch = solved.edit_seeds();
-        } else if let Some(before) = self.undo.back()
+        } else if let Some(Checkpoint::Geometry(before)) = self.undo.back()
             && index == before.constraints.len()
             && next.sketch.constraints.len() == index + 1
             && next.sketch.constraints[..index] == before.constraints
@@ -193,11 +215,26 @@ impl Drawing {
     fn commit(&mut self, next: Draft) {
         if next.sketch != self.draft.sketch {
             let old = std::mem::replace(&mut self.draft, next);
-            self.undo.push_back(old.sketch);
-            if self.undo.len() > 64 {
-                self.undo.pop_front();
+            self.record_history(Checkpoint::Geometry(old.sketch));
+        }
+    }
+
+    fn record_history(&mut self, before: Checkpoint) {
+        self.undo.push_back(before);
+        if self.undo.len() > 64 {
+            self.undo.pop_front();
+        }
+        self.redo.clear();
+    }
+
+    fn restore(&mut self, checkpoint: Checkpoint) -> Checkpoint {
+        match checkpoint {
+            Checkpoint::Geometry(sketch) => {
+                Checkpoint::Geometry(std::mem::replace(&mut self.draft.sketch, sketch))
             }
-            self.redo.clear();
+            Checkpoint::Drivers(values) => {
+                Checkpoint::Drivers(std::mem::replace(&mut self.values, values))
+            }
         }
     }
 
@@ -235,9 +272,22 @@ impl Drawing {
                 let r = d.point(b)?;
                 let s = d.point([a[0], b[1]])?;
                 let first = d.line(&p, &q, construction)?;
-                d.line(&q, &r, construction)?;
-                d.line(&r, &s, construction)?;
-                d.line(&s, &p, construction)?;
+                let right = d.line(&q, &r, construction)?;
+                let opposite = d.line(&r, &s, construction)?;
+                let left = d.line(&s, &p, construction)?;
+                for rule in [
+                    Rule::Horizontal {
+                        line: first.clone(),
+                    },
+                    Rule::Vertical { line: right },
+                    Rule::Horizontal { line: opposite },
+                    Rule::Vertical { line: left },
+                ] {
+                    d.sketch.constraints.push(Constraint {
+                        id: d.rules.take()?,
+                        rule,
+                    });
+                }
                 Ok(first)
             }),
             DrawTool::Circle => self.circle(a, (b[0] - a[0]).hypot(b[1] - a[1]), construction),
@@ -314,8 +364,8 @@ impl Drawing {
         let Some(previous) = self.undo.pop_back() else {
             return false;
         };
-        self.redo
-            .push(std::mem::replace(&mut self.draft.sketch, previous));
+        let current = self.restore(previous);
+        self.redo.push(current);
         true
     }
 
@@ -323,8 +373,8 @@ impl Drawing {
         let Some(next) = self.redo.pop() else {
             return false;
         };
-        self.undo
-            .push_back(std::mem::replace(&mut self.draft.sketch, next));
+        let current = self.restore(next);
+        self.undo.push_back(current);
         true
     }
 
@@ -430,6 +480,37 @@ mod tests {
     }
 
     #[test]
+    fn inline_length_and_rule_restore_the_solved_rectangle() {
+        let mut d = Drawing::new(empty(), |_| false);
+        d.add(DrawTool::Rectangle, [0., 0.], [20., 10.], false)
+            .unwrap();
+        d.add_driver("width".into(), 30.).unwrap();
+        d.constrain(Rule::Distance {
+            start: "sp1".into(),
+            end: "sp2".into(),
+            axis: crate::Direction::U,
+            value: "width".into(),
+        })
+        .unwrap();
+        let size = |d: &Drawing| {
+            d.finished()
+                .solve(&d.values)
+                .unwrap()
+                .extrusion_size("sr1")
+                .unwrap()
+        };
+        assert_eq!(size(&d), [30., 10.]);
+        assert!(d.undo() && d.undo());
+        assert_eq!(d.driver_count(), 0);
+        assert_eq!(size(&d), [20., 10.]);
+        assert!(d.redo() && d.redo());
+        assert_eq!(size(&d), [30., 10.]);
+        assert!(d.undo() && d.undo());
+        d.add_driver("width".into(), 42.).unwrap();
+        assert!(!d.redo());
+    }
+
+    #[test]
     fn rectangle_is_one_edit_and_finishing_is_repeatable() {
         let mut d = Drawing::new(empty(), |id| id == "sr1");
         let a = [7., 2.];
@@ -444,6 +525,7 @@ mod tests {
         }
         assert!(s.profiles.is_empty());
         let closed = d.finished();
+        assert_eq!(d.solution().unwrap().freedom, 4);
         assert_eq!(closed.profiles[0].id, "sr2");
         assert_eq!(closed.profiles[0].edges, s.contour().unwrap());
         assert_eq!(closed, d.finished());
@@ -454,6 +536,9 @@ mod tests {
         let mut reopened = Drawing::new(closed.clone(), |_| false);
         reopened.move_point("sp1", [8., 2.]).unwrap();
         assert_eq!(reopened.finished().profiles, closed.profiles);
+        reopened
+            .remove_constraint(&closed.constraints[0].id)
+            .unwrap();
         reopened.delete(&first).unwrap();
         assert!(reopened.finished().profiles.is_empty());
         assert_eq!(reopened.sketch().points.len(), 4);

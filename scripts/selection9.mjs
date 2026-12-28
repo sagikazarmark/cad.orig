@@ -1,6 +1,7 @@
 // DIST=site CAD=/path/to/cad node scripts/selection9.mjs FRESH_DIR
 // Studio downloads and command receipts are kept for independent readers.
 import assert from 'node:assert/strict';
+import {backupName,directName,checkName} from './download-names.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -162,7 +163,7 @@ async function accepted(name,doc,action=null,job=current.job+1) {
 async function download(control,name,suggested) {
   assert(!Object.hasOwn(report.downloads,name),name);
   const [dl] = await Promise.all([p.waitForEvent('download'),click(control)]);
-  assert.equal(dl.suggestedFilename(),suggested);
+  suggested=checkName(dl,suggested);
   await dl.saveAs(file(name));
   report.downloads[name] = suggested;
   return file(name);
@@ -172,7 +173,7 @@ async function backup(name,reopened=false) {
   await saved();
   await click('projects');
   const path = name+'.cadproject.json';
-  const copy = read(await download('backup',path,'private.cadproject.json'));
+  const copy = read(await download('backup',path,backupName));
   await click('close-projects');
   if (!project) {
     assert.equal(copy.documents.length,1);
@@ -192,7 +193,7 @@ async function backup(name,reopened=false) {
 async function output(name) {
   await ready();
   const {job,doc,manifest} = current, width = widthOf(doc);
-  const path = await download('save',name+'.json','solid-part.json');
+  const path = await download('save',name+'.json',`mount---r${project.documents[0].revision}.json`);
   assert.deepEqual(read(path),doc);
   assert.equal(cli('validate',path).valid,true);
   const {plan,kernel_calls} = cli('solid','explain',path);
@@ -206,12 +207,12 @@ async function output(name) {
   for (const prior of Object.values(report.outputs))
     if (prior.width===width) assert.equal(plan.signature,prior.signature);
   const row = {job,width,signature:plan.signature,design:name+'.json',step:name+'.step',print:name+'.3mf'};
-  for (const [format,part,prefix,dest] of [
-    ['step','root','solid-part-root',row.step],['3mf','*','solid-part',row.print],
+  for (const [format,dest] of [
+    ['step',row.step],['3mf',row.print],
   ]) {
-    await id('target').selectOption(part);
+    assert.equal(await id('target').inputValue(),'*');
     await id('format').selectOption(format);
-    const bytes = readFileSync(await download('export',dest,`${prefix}-r${job}.${format}`));
+    const bytes = readFileSync(await download('export',dest,directName('solid-part',job,format)));
     if (format==='step') {
       assert(bytes.toString('ascii',0,32).includes('ISO-10303-21;'));
       assert(bytes.subarray(-64).toString('ascii').includes('END-ISO-10303-21;'));
@@ -421,8 +422,8 @@ async function exercise() {
   await accepted('import mount',mount,null,2);
   await click('projects');
   await p.getByRole('button',{name:'New local project',exact:true}).click();
+  await p.getByRole('button',{name:'Save locally',exact:true}).click();
   await saved();
-  await click('close-projects');
   await accepted('local mount',mount);
   await backup('initial');
   await output('mount-80');

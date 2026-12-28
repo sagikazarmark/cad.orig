@@ -487,7 +487,7 @@ pub fn Parts(
 ) -> Element {
     let [a, b] = mesh.0.bounds();
     let size = format!(
-        "{:.1} × {:.1} × {:.1} mm",
+        "≈ {:.2} × {:.2} × {:.2} mm",
         b[0] - a[0],
         b[1] - a[1],
         b[2] - a[2]
@@ -537,7 +537,7 @@ pub fn Parts(
                     face: preview::FaceId(body.mesh.faces[0]), triangle: 0, distance: 0., position: [0.; 3],
                 };
                 let dimensions = (0..3)
-                    .map(|j| format!("{:.1}", p["bounds"][1][j].as_f64().unwrap() - p["bounds"][0][j].as_f64().unwrap()))
+                    .map(|j| format!("{:.2}", p["bounds"][1][j].as_f64().unwrap() - p["bounds"][0][j].as_f64().unwrap()))
                     .collect::<Vec<_>>().join(" × ");
                 rsx! {
                     div { class: "part flex min-w-0 items-center gap-2", inert:(!ready).then_some(""),
@@ -613,6 +613,7 @@ fn row_size(parts: &[Value], manifest: &Value) -> Option<[f64; 2]> {
 
 #[component]
 pub fn ExportPanel(
+    desk: crate::projects::Desk,
     engine: CadEngine,
     ready: bool,
     embedded: bool,
@@ -626,11 +627,19 @@ pub fn ExportPanel(
     let target_binding = dioxus_parameters::use_select_binding(None);
     let format_binding = dioxus_parameters::use_select_binding(Some(ExportFormat::Step));
     // NativeSelect reserves "" for its placeholder. "*" cannot be a part ID.
+    // Even a single placed occurrence can have distinct world and local
+    // STEP/GLB exports. Only collapse the choice for an identity pose.
+    let manifest = engine.manifest();
     let single = parts.len() == 1
         && parts[0]["reference"] == false
-        && engine
-            .preview()
-            .is_some_and(|scene| scene.bodies().len() == 1);
+        && manifest["instances"].as_array().is_some_and(|instances| {
+            instances.len() == 1
+                && ["translation", "rotation"].iter().all(|key| {
+                    instances[0]["pose"][*key]
+                        .as_array()
+                        .is_some_and(|v| v.len() == 3 && v.iter().all(|n| n.as_f64() == Some(0.)))
+                })
+        });
     let whole = if single {
         format!(
             "{} · whole design",
@@ -652,7 +661,7 @@ pub fn ExportPanel(
     }
     let full = target.read().as_deref().is_none_or(str::is_empty);
     let row = if full && !single {
-        row_size(&parts, &engine.manifest())
+        row_size(&parts, &manifest)
     } else {
         None
     };
@@ -671,14 +680,33 @@ pub fn ExportPanel(
         (ExportFormat::Manifest, "Manifest · JSON"),
     ]
     .map(|(ext, label)| NativeSelectOption::new(ext, label).form_value(ext.extension()));
+    let download = move |ext: ExportFormat, part: Option<String>| {
+        let mut name = desk.library.output_name(&desk.design.peek());
+        if !desk.library.active() {
+            name.push_str(&format!("-build-{}", engine.manifest()["revision"]));
+        }
+        if let Some(id) = &part {
+            name.push('-');
+            name.extend(
+                id.chars()
+                    .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
+                    .take(32),
+            );
+        }
+        if ext == ExportFormat::Manifest {
+            name.push_str("-manifest");
+        }
+        engine.export_named(ext, part, Some(name));
+    };
     rsx! {
         div { class: "manufacture mt-5 grid min-w-0 content-start gap-2.5 border-t border-base-300 pt-4",
             h2 { id:"export-heading", tabindex:"-1", class: "panel-title", {icon(Icon::Export)} "Export" }
-            if let Some(arrange)=onarrange && !single{
+            if let Some(arrange)=onarrange{
                 button{class:"btn btn-sm btn-primary",disabled:!ready,onclick:move |_|arrange.call(()),"Arrange on printer bed"}
             }
+            if single{small{"Use Design JSON to keep editing. Choose STEP for CAD or GLB for viewing."}}
             {children}
-            div { class: "grid min-w-0 gap-1",
+            div { class: "grid min-w-0 gap-1",hidden:single && full,
                 Label { html_for: "target", appearance: LabelAppearance::None, class: "text-xs font-medium", "Geometry" }
                 NativeSelect {
                     id: "target", class: "w-full min-w-0", size: NativeSelectSize::Sm,
@@ -696,7 +724,7 @@ pub fn ExportPanel(
                     },
                 }
             }
-            if format()==ExportFormat::Step {
+            if format()==ExportFormat::Step && !single {
                 p {class:"text-xs text-base-content/75",
                     "Whole-design STEP keeps assembly positions. Part STEP uses local coordinates."
                 }
@@ -721,7 +749,7 @@ pub fn ExportPanel(
             Button {
                 id: "export", class: "primary", color: ButtonColor::Primary, disabled: !ready,
                 aria_describedby: (embedded && format()==ExportFormat::Manifest).then_some("source-export"),
-                onclick: move |_| engine.export(format(), target().filter(|id| !id.is_empty())),
+                onclick: move |_| download(format(), target().filter(|id| !id.is_empty())),
                 svg { class: "size-4", "aria-hidden": "true", view_box: "0 0 24 24", fill: "none",
                     stroke: "currentColor", stroke_width: 2, stroke_linecap: "round", stroke_linejoin: "round",
                     path { d: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" }
@@ -731,7 +759,7 @@ pub fn ExportPanel(
             Button {
                 id: "bundle", size: ButtonSize::Sm, disabled: !ready,
                 aria_describedby: embedded.then_some("source-export"),
-                onclick: move |_| engine.export(ExportFormat::Zip, None),
+                onclick: move |_| download(ExportFormat::Zip, None),
                 {icon(Icon::Package)} "All files · ZIP"
             }
             p { class: "text-xs leading-relaxed text-base-content/75",

@@ -74,6 +74,7 @@ fn app() -> Element {
     let active = move || *mount.peek() == id && !*closed.peek();
     let current = move |plan: &Plan| active() && plan.matches(&stock(id == 4), "job", 7);
     let actions = Actions {
+        rescue: use_callback(|()| Ok(())),
         preview: use_callback(|()| None),
         save: use_callback(move |(plan, local): (Plan, bool)| {
             if !local || !current(&plan) {

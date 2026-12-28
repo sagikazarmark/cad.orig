@@ -26,7 +26,6 @@ const routeFor = path => query => new URL(path + (query ? '?' + query : ''), bas
 const customizer = routeFor('/customizer/'), cad = routeFor('/cad-studio/');
 const session = 'Session only', saved = 'Saved locally';
 const readOnly = 'Read-only preview. You can inspect, prepare and export this solid.';
-const layoutPrintRow = 'Full assembly STL and 3MF place parts in one row. The full row can exceed A1. Select a part for one bed-flat STL or 3MF. World STEP is for assembly review.';
 const layoutPrivacy = 'Private: Design JSON, Manifest and All files ZIP contain source. ZIP includes BOM text + JSON. Assembly STEP uses world coordinates; part prints use local bed poses.';
 
 let browser;
@@ -92,7 +91,9 @@ async function controls(p) {
   const title = custom ? 'Customizer' : 'CAD Studio';
   assert.equal(await p.title(), title);
   assert.equal(await p.textContent('header .brand span'), title);
-  assert.deepEqual(await p.locator('#model option:enabled').evaluateAll(opts => opts.map(o => o.value)), models);
+  if (await p.locator('#model').count()) {
+    assert.deepEqual(await p.locator('#model option:enabled').evaluateAll(opts => opts.map(o => o.value)), models);
+  } else assert.equal(await p.locator('#switch-document, header.blank').count(),1);
   const parts = !custom && url.searchParams.has('parts');
   assert.equal(await p.locator('#new-part').count(), Number(parts));
   assert.equal(await p.locator('#create').count(), Number(custom));
@@ -104,11 +105,12 @@ async function controls(p) {
   return {custom, parts};
 }
 async function layoutGuidance(p) {
-  for (const [id, text] of [['#layout-print-row', layoutPrintRow], ['#layout-privacy', layoutPrivacy]]) {
-    const message = p.locator(`.manufacture ${id}`);
-    assert(await message.isVisible(), id);
-    assert.equal(await message.innerText(), text);
-  }
+  const message = p.locator('.manufacture #layout-privacy');
+  assert(await message.isVisible());
+  assert.equal(await message.innerText(), layoutPrivacy);
+  if (['stl','3mf'].includes(await p.inputValue('#format'))) {
+    assert.match(await p.innerText('#layout-print-row'),/Unarranged row · about \d+\.\d × \d+\.\d mm/);
+  } else assert.equal(await p.locator('#layout-print-row').count(),0);
   if (new URL(p.url()).pathname === '/customizer/') {
     assert.match(await p.textContent('#configuration-privacy'), /private.*source layout/);
     assert.equal(await p.getAttribute('#configuration-download', 'aria-describedby'),
@@ -117,7 +119,7 @@ async function layoutGuidance(p) {
 }
 async function ready(p, model, status = session) {
   await p.waitForFunction(([id, text]) =>
-    document.querySelector('#model')?.value === id &&
+    document.querySelector('main')?.dataset.model === id &&
     document.querySelector('#save-status')?.textContent === text &&
     document.querySelector('#export:enabled') && document.querySelector('.stage canvas'),
   [model, status]);
@@ -129,9 +131,10 @@ async function ready(p, model, status = session) {
   assert.equal(await p.locator('main.modeling').count(), Number(editing));
   if (custom) assert(await p.isEnabled('#create'));
   if (parts) assert(await p.isEnabled('#new-part'));
-  assert.match(await p.textContent('footer output'), editing ? /^Build: Ready · r\d+$/ : /^Ready · r\d+$/);
+  assert.match(await p.textContent('footer output'), editing ? /^Build: Ready · build \d+$/ : /^Ready · build \d+$/);
   for (const id of ['#prepare', '#save', '#bundle']) assert(await p.isEnabled(id), id);
-  assert.deepEqual(p.workers().map(w => w.url()), [new URL('engine-worker.js', p.url()).href]);
+  const workers = p.workers().map(w => w.url());
+  assert(workers.length && workers.every(w => w === new URL('engine-worker.js', p.url()).href));
   if (editing) {
     await p.locator('#find-operation').waitFor();
     if (status === saved) assert(await p.isEnabled('#assembly-snapshot'));
@@ -144,7 +147,7 @@ async function ready(p, model, status = session) {
   ].join(',')).count(), 0);
   if (model === solid || (!custom && model !== 'assembly')) {
     await p.getByText(model === solid ? readOnly : /^Read-only preview\./, {exact:true}).waitFor();
-    assert.equal(await p.locator('#open-editor').count(), Number(model === solid && !custom));
+    assert(await p.isEnabled('#open-editor'));
     assert.equal(await p.locator('#measure, .parameter-form').count(), 0);
   } else if (model === 'assembly') {
     await p.locator('input[name="name"]').waitFor();
@@ -157,10 +160,10 @@ async function ready(p, model, status = session) {
 async function blank(p, underlying) {
   await p.locator('.new-solid').waitFor();
   assert.deepEqual(await controls(p), {custom:false, parts:true});
-  assert.equal(await p.inputValue('#model'), underlying);
+  assert.equal(await p.getAttribute('main','data-model'), underlying);
   assert.equal(await p.textContent('footer output'), 'New part · nothing saved yet');
   assert.equal(await p.locator('header[inert]').count(), 1);
-  assert.equal(await p.locator('#export, .stage, #restart, #project-shortcut').count(), 0);
+  assert.equal(await p.locator('#export, .stage, #restart, #switch-document').count(), 0);
   assert(await p.isDisabled('#prepare'));
   assert.equal(p.workers().length, 0);
 }
@@ -196,6 +199,10 @@ try {
   ]) await both(query ? `?${query}` : 'default', async (p, route) => {
     const model = expected ?? (route === customizer ? rack : solid);
     await p.goto(route(query));
+    if (!expected && route === customizer) {
+      await p.locator('#component-search:focus').waitFor();
+      await p.click('#create-nuc-rackmount');
+    }
     await ready(p, model);
     assert.equal(p.url(), route(query));
     const flags = new URLSearchParams(query);
@@ -251,12 +258,11 @@ try {
     }
     if (!query && route === customizer) {
       await p.click('#create');
-      assert.deepEqual(await p.locator('.inputs details:has([id^=create-]) > summary').allTextContents(),
-        ['Assembly', 'Gridfinity', 'Parts', 'Rack']);
+      assert.deepEqual(await p.locator('.category-filter button').allTextContents(),
+        ['All','Parts','Gridfinity','Rack','Assembly']);
       // Creation is limited to editable designs. The full selector still
       // opens the default solid for inspection and export in Customizer.
       assert.equal(await p.locator('#create-solid-part').count(), 0);
-      await p.click('details:has(#create-washer) > summary');
       await p.click('#create-washer');
       await ready(p, 'washer');
       assert.deepEqual(await download(p, () => p.click('#save')), washer);
@@ -271,6 +277,7 @@ try {
   await check('Customizer ignores parts&new together', async p => {
     const url = customizer('parts&new');
     await p.goto(url);
+    await p.click('#create-nuc-rackmount');
     await ready(p, rack);
     assert.equal(p.url(), url);
     await p.selectOption('#model', solid);
@@ -312,10 +319,10 @@ try {
     await p.goto(route('model=washer'));
     await ready(p, 'washer');
     await p.setInputFiles('#import', file({...plate, model_version:1}));
-    await p.getByText('/model_version: Solid part requires version 2', {exact:true}).waitFor();
+    await p.locator('.workspace-error').filter({hasText:'/model_version: Solid part requires version 2'}).waitFor();
     assert.deepEqual(await download(p, () => p.click('#save')), washer);
     await p.setInputFiles('#import', file({...washer, model:'missing-ring', model_version:17}));
-    await p.getByText('/model: Unknown model: missing-ring (v17). Keep the original JSON and reopen it with this generator installed.', {exact:true}).waitFor();
+    await p.locator('.workspace-error').filter({hasText:'/model: Unknown model: missing-ring (v17). Keep the original JSON and reopen it with this generator installed.'}).waitFor();
     assert.deepEqual(await download(p, () => p.click('#save')), washer);
     await p.setInputFiles('#import', 'examples/mount.json');
     await ready(p, 'assembly');
@@ -337,11 +344,11 @@ try {
     const bore = p.getByLabel('Bore (mm)', {exact:true});
     const start = await depth(p);
     await p.setInputFiles('#import', file({...plate, model_version:99}));
-    await p.getByText('/model_version: Solid part requires version 2', {exact:true}).waitFor();
+    await p.locator('.workspace-error').filter({hasText:'/model_version: Solid part requires version 2'}).waitFor();
     assert.deepEqual(await download(p, () => p.click('#save')), washer);
     await bore.fill('11');
     await p.locator('#export:disabled').waitFor();
-    assert.equal(await p.textContent('#save-status'), 'Invalid or unfinished draft · Session only');
+    assert.equal(await p.textContent('#save-status'), 'Draft pending · Session only');
     assert.equal(await p.locator('#restart').count(), 0);
     await confirm(p, 'Discard the unfinished input?', false, () => p.setInputFiles('#import', 'examples/solid/plate.json'));
     assert.equal(await bore.inputValue(), '11');
@@ -387,7 +394,7 @@ try {
     const design = {...washer, parameters:{...washer.parameters, bore:6.6}};
     await p.evaluate(() => window.rejectPreview = true);
     await p.setInputFiles('#import', file(design));
-    await p.locator('footer output').filter({hasText:/Modeling error r2: Temporary rejection.*restart CAD/}).waitFor();
+    await p.locator('footer output').filter({hasText:/Modeling error in build 2: Temporary rejection.*restart CAD/}).waitFor();
     for (const id of ['#prepare', '#export', '#bundle']) assert(await p.isDisabled(id), id);
     assert.deepEqual(await download(p, () => p.click('#save')), design);
     await button(p, 'Restart CAD').click();
@@ -406,7 +413,7 @@ try {
     await ready(p, 'washer');
     const design = {...washer, parameters:{...washer.parameters, bore:6.6}};
     await p.setInputFiles('#import', file(design));
-    await p.getByText('Ready · r2', {exact:true}).waitFor();
+    await p.getByText('Ready · build 2', {exact:true}).waitFor();
     await ready(p, 'washer');
     assert.equal(await p.locator('#restart').count(), 0);
     await p.selectOption('#format', 'manifest');
@@ -419,7 +426,7 @@ try {
     });
     await p.click('#export');
     // Rust's JsValue diagnostic may include a newline before the retry hint.
-    await p.locator('footer output').filter({hasText:/Download failed:.*synthetic URL fault.*Restart CAD to retry r2\b/s}).waitFor();
+    await p.locator('footer output').filter({hasText:/Download failed:.*synthetic URL fault.*Restart CAD to retry build 2\b/s}).waitFor();
     assert.deepEqual(files, []);
     assert.equal(await p.locator('#workspace-feedback').count(),0);
     for (const id of ['#prepare', '#export', '#bundle']) assert(await p.isDisabled(id), id);
@@ -461,7 +468,7 @@ try {
     }), p.reload()]);
     assert.equal(kind, 'beforeunload');
     await ready(p, 'washer');
-    assert.equal(await p.locator('#project-shortcut').count(), 0);
+    assert.equal(await p.locator('#switch-document').count(), 0);
   });
 
   await both('parts: standalone solid and assembly imports respect the editing gate', async (p, route) => {
@@ -529,8 +536,9 @@ try {
     }
     for (const query of ['model=', 'parts&model=unknown']) {
       await p.goto(route(query));
-      await ready(p, route === cad ? solid : rack);
-      assert.equal(await p.locator('#project-shortcut').count(), 0);
+      if (route === customizer) await p.locator('#missing-model').waitFor();
+      else await ready(p, solid);
+      assert.equal(await p.locator('#switch-document').count(), 0);
       assert.equal(p.url(), route(query));
     }
     if (route === cad) {
@@ -539,7 +547,7 @@ try {
         await blank(p, underlying);
         await p.click('#part-cancel');
         await ready(p, underlying);
-        assert.equal(await p.locator('#project-shortcut').count(), 0);
+        assert.equal(await p.locator('#switch-document').count(), 0);
         assert.equal(p.url(), route(query));
       }
     } else {

@@ -8,12 +8,31 @@
   <link rel="stylesheet" href="./app.css">
 </head>
 <body>
+  <section id="startup" role="status" style="padding:12vh 8vw;font:1rem/1.6 system-ui;color:#edf5ff;background:#152638;min-height:100vh;box-sizing:border-box">
+    <h1>CAD Studio</h1>
+    <p>Loading the modeling workspace…</p>
+    <progress aria-label="Loading CAD Studio"></progress>
+    <a hidden href="" style="color:inherit">Try again</a>
+    <noscript>Enable JavaScript to open CAD Studio.</noscript>
+  </section>
   <div id="main"></div>
   <script type="module">
-    import init from './cad-studio.js';
-    init().catch(error => {
-      document.getElementById('main').textContent = 'CAD Studio failed to start: ' + error;
-    });
+    const start = document.querySelector('#startup');
+    const timer = setTimeout(() => start.querySelector('a').hidden = false, 15000);
+    new MutationObserver((_, observer) => {
+      if (document.querySelector('#main main')) {
+        observer.disconnect(); clearTimeout(timer); start.remove();
+      }
+    }).observe(document.querySelector('#main'), {childList:true, subtree:true});
+    try {
+      const {default:init} = await import('./cad-studio.js');
+      await init();
+    } catch (error) {
+      console.error(error);
+      start.querySelector('p').textContent = 'CAD Studio could not start. Check your connection or local installation.';
+      start.querySelector('progress').remove();
+      start.querySelector('a').hidden = false;
+    }
   </script>
 </body>
 </html>

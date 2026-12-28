@@ -38,8 +38,15 @@ pub fn accept(
     project: &mut Option<Project>,
     request: Request,
 ) -> Result<Accepted, String> {
-    accept_checked(expected, mount, project, request, |_| {
-        Err("Check profile geometry before applying".into())
+    // Compatibility entry point for non-graphical callers. Browser
+    // publication always supplies an exact candidate validator instead.
+    let protected =
+        matches!(&request, Request::Edit(current,_) if current.document().has_profiles());
+    accept_checked(expected, mount, project, request, |design| {
+        if protected || crate::open_solid(design).map_err(explain)?.has_profiles() {
+            return Err("Check profile geometry before applying".into());
+        }
+        Ok(())
     })
 }
 
@@ -51,12 +58,8 @@ pub fn preview(
     project: &Option<Project>,
     request: Request<'_>,
 ) -> Result<(Design, bool), String> {
-    let mut protected = false;
-    let proposal = accept_checked(expected, mount, &mut project.clone(), request, |_| {
-        protected = true;
-        Ok(())
-    })?;
-    Ok((proposal.design, protected))
+    let proposal = accept_checked(expected, mount, &mut project.clone(), request, |_| Ok(()))?;
+    Ok((proposal.design, true))
 }
 
 pub fn accept_checked(
@@ -66,8 +69,6 @@ pub fn accept_checked(
     request: Request<'_>,
     validate: impl FnOnce(&Design) -> Result<(), String>,
 ) -> Result<Accepted, String> {
-    let protected =
-        matches!(&request, Request::Edit(current,_) if current.document().has_profiles());
     let mut staged = project.clone();
     let (session, affected, new_id) = match request {
         Request::First(doc, id) => (
@@ -100,9 +101,7 @@ pub fn accept_checked(
     if *expected != Authority::capture(mount, project.as_ref()) {
         return Err("Document changed; reopen the part".into());
     }
-    if protected || session.document().has_profiles() {
-        validate(&design)?;
-    }
+    validate(&design)?;
     *project = staged;
     Ok(Accepted {
         session,
@@ -147,6 +146,20 @@ mod tests {
                 edits: vec![Edit::Add { parameter }],
             },
         )
+    }
+
+    #[test]
+    fn primitive_rejection_preserves_the_saved_revision() {
+        let mut p = project();
+        let s = Session::new(Document::default()).unwrap();
+        let before = p.clone();
+        let authority = Authority::capture(1, p.as_ref());
+        let result = accept_checked(&authority, 1, &mut p, change(&s), |_| {
+            Err("Build failed".into())
+        });
+        assert!(matches!(result,Err(error) if error=="Build failed"));
+        assert_eq!(p, before);
+        assert_eq!(s.history_lengths(), (0, 0));
     }
 
     #[test]

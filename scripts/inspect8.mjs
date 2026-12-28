@@ -28,6 +28,7 @@ async function accepted(p,model,after=0) {
 }
 
 async function bundle(p,name) {
+  if (await p.isVisible('[data-panel="export-heading"]')) await p.click('[data-panel="export-heading"]');
   assert.equal(await p.inputValue('#target'),'*');
   const [file]=await Promise.all([p.waitForEvent('download'),p.click('#bundle')]);
   await file.saveAs(join(root,name+'.zip'));
@@ -36,6 +37,7 @@ async function bundle(p,name) {
 }
 
 async function inspect(p,row,job) {
+  if (row.name==='narrow') await p.click('[data-panel="assembly-heading"]');
   const canvas=p.locator('.stage canvas');
   const original=await canvas.screenshot();
   await p.selectOption('#orientation','Top');
@@ -77,9 +79,11 @@ async function inspect(p,row,job) {
     assert.equal(await p.locator('#measure,.parameter-form,#nominal-fit').count(),0);
   }
   const before=await canvas.screenshot();
+  if (row.name==='narrow') await p.click('#more-views');
   await p.click('summary[title="Display settings"]');
   await p.fill('#clip-height','28');
   await p.click('summary[title="Display settings"]');
+  if (row.name==='narrow') await p.keyboard.press('Escape');
   await p.locator('#clear-clip').waitFor();
   if(custom) assert(await p.isDisabled('#measure'));
   await settle(p);
@@ -145,20 +149,21 @@ async function more(p,row,job) {
     });
     const grid=await accepted(p,'gridfinity-layout',job.revision);
     await p.click('#close-projects');
-    assert.match(await p.innerText('footer'),/Build:\s*Ready · r\d+/);
+    assert.match(await p.innerText('footer'),/Build:\s*Ready · build \d+/);
     assert.equal(await p.locator('#clear-clip,#distance,[data-marker],#restore-parts').count(),0);
     assert.equal(await p.inputValue('#clip-height'),'');
     await p.click('#prepare');
     await p.locator('#copy-review').waitFor();
     row.review=await p.innerText('#copy-review');
-    assert.equal(row.review,'Copies to keep: 4 · remove: 1 · add unplaced: 1');
+    assert.equal(row.review,'Keep 5 copies · reset 1 placement · remove 0 · add 0 unplaced');
     assert(await p.locator('.prepare').evaluate(el=>el.scrollWidth<=el.clientWidth));
     for (const id of ['printer','arrange','save-plan','export-plate','export-plates'])
       assert(await p.isDisabled('#'+id),id);
     await p.screenshot({path:join(root,'review.png')});
     await reviewControls(p,row,grid);
     await button(p,'Review and reconcile').click();
-    await p.getByText('Unplaced · 1',{exact:true}).waitFor();
+    await p.locator('.placement-status').filter({hasText:'1 copy awaiting placement'}).waitFor();
+    await button(p,'Plan tools').click();
     await p.click('#plan-undo');
     await p.locator('#copy-review').waitFor();
     assert(await p.isDisabled('#export-plates'));

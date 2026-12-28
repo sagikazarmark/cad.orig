@@ -8,12 +8,31 @@
   <link rel="stylesheet" href="./app.css">
 </head>
 <body>
+  <section id="startup" role="status" style="padding:12vh 8vw;font:1rem/1.6 system-ui;color:#edf5ff;background:#152638;min-height:100vh;box-sizing:border-box">
+    <h1>Customizer</h1>
+    <p>Loading the component library…</p>
+    <progress aria-label="Loading Customizer"></progress>
+    <a hidden href="" style="color:inherit">Try again</a>
+    <noscript>Enable JavaScript to open Customizer.</noscript>
+  </section>
   <div id="main"></div>
   <script type="module">
-    import init from './customizer.js';
-    init().catch(error => {
-      document.getElementById('main').textContent = 'Customizer failed to start: ' + error;
-    });
+    const start = document.querySelector('#startup');
+    const timer = setTimeout(() => start.querySelector('a').hidden = false, 15000);
+    new MutationObserver((_, observer) => {
+      if (document.querySelector('#main main')) {
+        observer.disconnect(); clearTimeout(timer); start.remove();
+      }
+    }).observe(document.querySelector('#main'), {childList:true, subtree:true});
+    try {
+      const {default:init} = await import('./customizer.js');
+      await init();
+    } catch (error) {
+      console.error(error);
+      start.querySelector('p').textContent = 'Customizer could not start. Check your connection or local installation.';
+      start.querySelector('progress').remove();
+      start.querySelector('a').hidden = false;
+    }
   </script>
 </body>
 </html>

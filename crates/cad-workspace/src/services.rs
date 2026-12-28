@@ -7,7 +7,7 @@ use parameters::Design;
 #[wasm_bindgen::prelude::wasm_bindgen(module = "/src/editor.js")]
 extern "C" {
     #[wasm_bindgen::prelude::wasm_bindgen(js_name=editCopy)]
-    pub(crate) fn edit_copy(json: &str) -> bool;
+    pub(crate) fn edit_copy(json: &str, destination: &str) -> bool;
     #[wasm_bindgen::prelude::wasm_bindgen(js_name=receiveCopy)]
     fn receive_copy() -> Option<String>;
 }
@@ -52,20 +52,38 @@ pub fn use_desk(
     onreset: Callback<()>,
 ) -> projects::Desk {
     let model = use_hook(|| crate::query().get("model"));
-    let copying = application.solid_editing() && !blank && crate::query().has("copy");
-    let restore = model.is_none() && !blank && !copying;
+    let copying = use_hook(|| {
+        !blank
+            && crate::query().has("copy")
+            && (application.solid_editing() || application == Application::Customizer)
+    });
+    let resuming = use_hook(|| !blank && !copying && crate::query().has("resume"));
+    let restore = model.is_none() && !blank && !copying && !resuming;
+    let requested = use_hook(|| {
+        resuming
+            .then(receive_copy)
+            .flatten()
+            .filter(|id| id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+    });
     let copy = use_hook(move || {
         copying
             .then(receive_copy)
             .flatten()
             .and_then(|v| serde_json::from_str::<(String, Design)>(&v).ok())
-            .filter(|(_, d)| d.model == "solid-part")
+            .filter(|(_, d)| {
+                matches!(
+                    application.editor(&d.model),
+                    Editor::Solid | Editor::Configure
+                )
+            })
             .and_then(|(name, d)| cad_documents::project::checked(d).ok().map(|d| (name, d)))
     });
     let filename = use_signal(|| copy.as_ref().map(|(name, _)| name.clone()));
     let message = use_signal(|| {
         if copying && copy.is_none() {
-            "The editor copy was unavailable. This is the default solid. Use Open JSON to load a downloaded design.".to_string()
+            "The editor copy was unavailable. This is the default design. Use Open JSON to load a downloaded design.".to_string()
+        } else if resuming && requested.is_none() {
+            "The project link expired. Open your saved project from Projects.".to_string()
         } else {
             String::new()
         }
@@ -126,7 +144,12 @@ pub fn use_desk(
         tabs: use_signal(Default::default),
     };
 
-    use_hook(move || desk.list(restore));
+    use_hook(move || {
+        desk.list(restore);
+        if let Some(id) = requested {
+            desk.load(id, false, true);
+        }
+    });
     // Keep an edited standalone configuration available during a rebuild,
     // even if the form has been reset to defaults. Retire the copy only
     // once the worker accepts this opening's replacement.

@@ -19,7 +19,7 @@ const labels = p => p.locator('#workspace .prep-row:visible > span:first-child:v
 const poses = p => p.locator('#bed .prep-copy').evaluateAll(nodes =>
   nodes.map(n => [n.id, n.getAttribute('style'), n.querySelector('strong').innerText]));
 const status = p => p.locator('#workspace .prepare-tools [role=status]').innerText();
-const standalone = 'Standalone · unsaved';
+const standalone = 'Design: Standalone · unsaved';
 
 async function accepted(p, after = 0) {
   await p.waitForFunction(after => {
@@ -44,16 +44,16 @@ async function grid(p, result, arranged) {
   const original = result.labels;
   const bins = result.app === 'customizer'
     ? ['Bin a', 'Bin b', 'Bin c', 'Bin d']
-    : ['bin-1 / a', 'bin-2 / b', 'bin-3 / c', 'bin-3 / d'];
+    : ['a', 'b', 'c', 'd'];
   assert.deepEqual(original.slice(1), bins.map((bin, i) => `#${i+2} · ${bin}`));
   const bedLabels = await p.locator('#bed .prep-copy span').allInnerTexts();
   assert.deepEqual(bedLabels.slice(1), bins);
   await p.locator('.prep-row').nth(3).click();
   await planButton(p, 'Duplicate').click();
-  await p.getByText('Unplaced · 1', {exact:true}).waitFor();
+  await p.locator('.placement-status').getByText(/1 copy awaiting placement/).waitFor();
   result.duplicate = await labels(p);
   assert.deepEqual(result.duplicate, [...original, `#6 · ${bins[2]}`]);
-  await p.locator('#workspace').getByText(`Copy #6 · ${bins[2]}`, {exact:true}).waitFor();
+  await p.locator('.placement-fields h2').filter({hasText:`Copy #6 · ${bins[2]}`}).waitFor();
   await shortcut(p);
   assert.deepEqual(await labels(p), original);
   await shortcut(p, true);
@@ -109,7 +109,7 @@ async function prepare(p, result, design, count) {
   await p.click('#prepare');
   await p.locator('#bed').waitFor();
   assert(await p.locator('main').evaluate(el => el.inert));
-  assert.equal(await status(p), standalone);
+  assert.equal(await status(p), `${standalone} · Temporary plan`);
   assert(await p.isDisabled('#plan-undo'));
   assert(await planButton(p, 'Redo').isDisabled());
   result.labels = await labels(p);
@@ -119,9 +119,9 @@ async function prepare(p, result, design, count) {
   await p.locator(`#copy-${count}`).waitFor();
   const arranged = await poses(p);
   assert.deepEqual(arranged.map(([id]) => id), result.labels.map((_, i) => `copy-${i+1}`));
-  assert.equal(await status(p), `${standalone} · Plan edited`);
-  assert.match(await p.innerText('#keep-plan'), /keep it in this session/);
-  assert.match(await p.innerText('#fit-check'), /test a sample.*STEP unchanged/);
+  assert.equal(await status(p), `${standalone} · Plan unsaved`);
+  assert.match(await p.innerText('#keep-plan'), /create a session project/);
+  assert.match(await p.innerText('#fit-check'), /Test close fits.*STEP excludes plate edits/);
   for (const row of await p.locator('#workspace .prep-row').allInnerTexts())
     assert.match(row, /P1 · (0|90|180|270)°$/);
   assert.deepEqual(await labels(p), result.labels);
@@ -130,13 +130,13 @@ async function prepare(p, result, design, count) {
   // One undo reaches the empty bed, even after the canceled Gridfinity drag.
   await shortcut(p);
   assert.deepEqual(await poses(p), []);
-  assert.equal(await status(p), standalone);
+  assert.equal(await status(p), `${standalone} · Temporary plan`);
   assert(await p.isDisabled('#plan-undo'));
   assert(await planButton(p, 'Redo').isEnabled());
   await shortcut(p, true);
   assert.deepEqual(await poses(p), arranged);
   assert.deepEqual(await labels(p), result.labels);
-  assert.equal(await status(p), `${standalone} · Plan edited`);
+  assert.equal(await status(p), `${standalone} · Plan unsaved`);
   assert(await p.isEnabled('#plan-undo'));
 
   await planButton(p, '← Design').click();
@@ -145,7 +145,7 @@ async function prepare(p, result, design, count) {
   await settle(p);
   result.focus = await p.evaluate(() => document.activeElement.id || document.activeElement.tagName);
   result.status = await p.textContent('footer output');
-  assert.equal(result.status, `${result.parts ? 'Build: ' : ''}Ready · r${design.revision}`);
+  assert.equal(result.status, `${result.parts ? 'Build: ' : ''}Ready · build ${design.revision}`);
   assert.equal(await p.textContent('#save-status'), 'Session only');
   assert.equal(result.discards, 1);
   assert.deepEqual(await accepted(p), design);
@@ -225,7 +225,7 @@ async function exercise(p, result) {
   if (parts) {
     assert.deepEqual(await history(p), result.history);
   } else {
-    assert.deepEqual(result.labels, ['#1 · plate / base', '#2 · spacer / spacer-left', '#3 · spacer / spacer-right']);
+    assert.deepEqual(result.labels, ['#1 · base', '#2 · spacer-left', '#3 · spacer-right']);
   }
   await button(p, 'Undo').click();
   const restored = await accepted(p, edited.revision);

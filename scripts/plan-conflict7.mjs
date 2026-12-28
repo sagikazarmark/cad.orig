@@ -4,6 +4,7 @@ import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {args, serve} from './browser05.mjs';
+import {backupName} from './download-names.mjs';
 
 const dir = process.argv[2];
 assert(dir, 'Usage: node scripts/plan-conflict7.mjs RESULTS_DIR');
@@ -13,7 +14,8 @@ const errors = [], focus = [];
 const session = 'Session only', saved = 'Saved locally', conflict = 'Conflict · unsaved';
 const workspace = p => p.locator('#workspace');
 const button = (p,name) => workspace(p).getByRole('button', {name,exact:true});
-const status = (p,text) => workspace(p).locator('.prepare-tools').getByText(text,{exact:true}).waitFor();
+const status = (p,text,plan=text===saved?'Plan saved locally':'Plan in memory') =>
+  workspace(p).locator('.prepare-tools').getByText(`Design: ${text} · ${plan}`,{exact:true}).waitFor();
 let browser, consent = 0;
 
 async function page(context) {
@@ -57,10 +59,10 @@ async function close(p,phase) {
 
 async function arrange(p) {
   await enter(p);
-  await status(p,'Standalone · unsaved');
+  await status(p,'Standalone · unsaved','Temporary plan');
   await p.click('#arrange');
   await p.locator('#copy-1').waitFor();
-  await status(p,'Standalone · unsaved · Plan edited');
+  await status(p,'Standalone · unsaved','Plan unsaved');
   // Let both the export and its URL cleanup rerender the host before promotion.
   await p.evaluate(() => {
     const revoke = URL.revokeObjectURL;
@@ -71,14 +73,14 @@ async function arrange(p) {
     };
   });
   const [file] = await Promise.all([p.waitForEvent('download'),p.click('#export-plate')]);
-  assert.equal(file.suggestedFilename(),'plate.3mf');
+  assert.match(file.suggestedFilename(),/^washer-standalone-[a-f0-9]{8}-plate-1\.3mf$/);
   assert.equal(await file.failure(),null);
   await p.waitForFunction(() => window.revoked === true);
   await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
 }
 
 async function save(p,from,to) {
-  await status(p,`${from} · Plan edited`);
+  await status(p,from,'Plan unsaved');
   assert(await button(p,'Private backup').isDisabled());
   await p.click('#save-plan');
   await status(p,to);
@@ -86,7 +88,7 @@ async function save(p,from,to) {
 
 async function backup(p,name) {
   const [file] = await Promise.all([p.waitForEvent('download'),button(p,'Private backup').click()]);
-  assert.equal(file.suggestedFilename(),'private.cadproject.json');
+  assert.match(file.suggestedFilename(),backupName);
   const path = join(dir,`${name}.cadproject.json`);
   await file.saveAs(path);
   return JSON.parse(readFileSync(path));
@@ -143,12 +145,14 @@ try {
   const studio = server.root+'/customizer/?debug';
   await a.goto(studio+'&model=washer');
   await arrange(a);
-  await button(a,'Keep in session').click();
+  await a.fill('#plan-name','Workshop session');
+  await button(a,'Create session project').click();
   await status(a,session);
   assert.deepEqual(await records(a),[]);
   await button(a,'Lock').click();
   await save(a,session,session);
   const kept = await backup(a,'session');
+  assert.equal(kept.name,'Workshop session');
   assert.equal(copy(kept).locked,true);
   assert.deepEqual(await records(a),[]);
 
@@ -195,7 +199,7 @@ try {
   copy(winner).xy[0] += 1000;
   await a.bringToFront();
   await a.locator('#copy-1').press('ArrowUp');
-  await status(a,`${saved} · Plan edited`);
+  await status(a,saved,'Plan unsaved');
   await b.bringToFront();
   await b.locator('#copy-1').press('ArrowRight');
   await save(b,saved,saved);
@@ -231,7 +235,7 @@ try {
   await c.click('#save-plan');
   await status(c,'Quota exceeded · unsaved');
   assert.equal(consent,2);
-  assert.equal(await button(c,'Keep in session').count(),0);
+  assert.equal(await button(c,'Create session project').count(),0);
   const recovery = await backup(c,'quota');
   assert.notEqual(recovery.id,winner.id);
   assert.deepEqual(copy(recovery),copy(original));

@@ -22,7 +22,7 @@ pub(super) fn matches_search(kind: &str, query: &str) -> bool {
 
 #[derive(Clone, Default)]
 pub(super) struct Settings {
-    name: String,
+    pub(super) name: String,
     axis: String,
     negative: bool,
     // Keep an uncommitted blind expression across mode switches. Through-all
@@ -150,6 +150,47 @@ fn target_plane(features: &[Feature], feature: &Feature) -> Option<Plane> {
         .then_some(s.plane)
 }
 
+// Build the operation menus from solved geometry, keeping the original
+// seeds and profile IDs untouched in the document.
+pub(super) fn solved(
+    features: &[Feature],
+    values: &std::collections::BTreeMap<String, (Unit, f64)>,
+) -> Vec<Feature> {
+    features
+        .iter()
+        .cloned()
+        .map(|mut f| {
+            if let Operation::Sketch(sketch) = &mut f.op {
+                match sketch.solve(values) {
+                    Ok(solution) => {
+                        *sketch = solution.sketch.clone();
+                        sketch.profiles.retain(|p| {
+                            p.edges.len() == 6 || solution.extrusion_size(&p.id).is_ok()
+                        });
+                    }
+                    Err(_) => sketch.profiles.clear(),
+                }
+            }
+            f
+        })
+        .collect()
+}
+
+pub(super) fn unique(kind: &str, features: &[Feature], id: &str) -> String {
+    let mut matches = features
+        .iter()
+        .filter(|f| f.id == id)
+        .filter_map(|f| match &f.op {
+            Operation::Sketch(s) => Some(s),
+            _ => None,
+        })
+        .flat_map(|s| s.profiles.iter().filter(move |p| compatible(kind, s, p)));
+    match (matches.next(), matches.next()) {
+        (Some(p), None) => p.id.clone(),
+        _ => String::new(),
+    }
+}
+
 fn compatible(kind: &str, s: &Sketch, p: &Profile) -> bool {
     if kind != "Revolve"
         && let [id] = p.edges.as_slice()
@@ -184,7 +225,10 @@ pub(super) fn enabled(kind: &str, features: &[Feature], selected: Option<&Featur
                     .any(|target| target_plane(features, target) == Some(s.plane)))
     };
     match selected {
-        Some(feature) => fits(feature),
+        Some(feature) => features
+            .iter()
+            .find(|f| f.id == feature.id)
+            .is_some_and(fits),
         None => features.iter().any(fits),
     }
 }
@@ -413,6 +457,11 @@ pub(super) fn controls(
         (pos, neg)
     };
     let through = f.profile.saved_depth.is_some();
+    let choices = features.to_vec();
+    let solved = current.and_then(|s| {
+        plan.and_then(|p| p.solutions.get(source).cloned())
+            .or_else(|| s.solve(ui.state.peek().first_dimensions.values()).ok())
+    });
     rsx! {
         if target {
             small{"Use a circle on the target plane. Leave at least 0.1 mm to every side of the rectangle."}
@@ -436,7 +485,7 @@ pub(super) fn controls(
             select{id:"port-{i}",class:"select select-sm w-full min-w-0",value:"{source}",disabled:(ui.blank)(),
                 onchange:move |e|ui.change(|f|{
                     f.options.ports[i]=e.value();
-                    f.profile.name.clear();
+                    f.profile.name=unique(&f.kind,&choices,&e.value());
                     f.profile.axis.clear();
                 }),
                 option{value:"",selected:source.is_empty(),"Choose sketch…"}
@@ -459,7 +508,8 @@ pub(super) fn controls(
                 if let Some(s)=current{
                     for p in &s.profiles{
                         option{value:"{p.id}",selected:p.id==f.profile.name,disabled:!compatible(&f.kind,s,p),
-                            "{p.id} · " if !compatible(&f.kind,s,p) {"Unavailable"} else if p.edges.len()==1 {"Circle"} else {"{p.edges.len()} edges"}
+                            "{p.id} · " if !compatible(&f.kind,s,p) {"Unavailable"} else if p.edges.len()==1 {"Circle"} else if p.edges.len()==4 {"Rectangle"} else {"{p.edges.len()} edges"}
+                            if let Some([w,h])=solved.as_ref().and_then(|v|v.extrusion_size(&p.id).ok()){" · {w:.2} × {h:.2} mm"}
                         }
                     }
                 }

@@ -213,7 +213,7 @@ pub(crate) fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>
         div{id:"grid-editor",class:"grid min-w-0 gap-3 text-xs","data-undo":"{undo}","data-redo":"{redo}",
             strong{"{w} × {h} · {filled}/{count} occupied · {size} mm"}
             p{"Origin (0,0) lower left · +Y up. Drag or use arrows; R turns about the bin centre then snaps its lower-left corner back to the cell."}
-            div{class:"grid gap-1",style:"grid-template-columns: repeat({w},minmax(0,1fr))",
+            div{class:"cell-map grid gap-1",style:"grid-template-columns: repeat({w},minmax(0,1fr))",
                 onmouseleave:move |_|{
                     cell.set(None);
                     if editor.session.peek().draft.is_some(){
@@ -264,6 +264,7 @@ pub(crate) fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>
                 else{"Choose a bin, then an empty cell."}
             }
             if let Some(p)=chosen {
+                section{class:"bin-controls",
                 strong{"Selected: Bin {p.id} · {p.bin.width} × {p.bin.depth} · {p.bin.height} U · {p.bin.columns} × {p.bin.rows} pockets"}
                 div{class:"flex flex-wrap gap-1",
                     for (label,dx,dy,angle) in [("Move left",-1,0,180),("Move right",1,0,0),("Move up",0,1,-90),("Move down",0,-1,90)]{
@@ -290,12 +291,16 @@ pub(crate) fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>
                         let mut l=editor.grid();if let Some(i)=editor.selected_bin(&l){l.bins.remove(i);editor.grid_change(l);}
                     },"Remove"}
                 }
+                }
             }
+            h3{"Add a bin"}
             div{class:"flex flex-wrap gap-1",
                 for (width,depth) in [(1,1),(2,1),(1,2)]{
                     button{class:"btn btn-sm",onclick:move |_|editor.add_bin(Bin{width,depth,..Bin::default()},0),"Add {width}×{depth}"}
                 }
             }
+            h3{"Baseplate · {w} × {h} cells"}
+            {crate::printer_fit(editor.desk,l.plate.dimensions())}
             div{class:"grid grid-cols-2 gap-1",role:"group",aria_label:"Plate dimensions",
                 for (label,n) in [("Width −",-1),("Width +",1)]{
                     button{class:"btn btn-sm",onclick:move |_|{let mut l=editor.grid();l.plate.width=l.plate.width.saturating_add_signed(n);editor.grid_change(l);},"{label}"}
@@ -314,6 +319,7 @@ pub(crate) fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>
                 button{class:"btn btn-sm join-item",disabled:state.pending()||undo==0,onclick:move |_|editor.history(false),"Undo"}
                 button{class:"btn btn-sm join-item",disabled:state.pending()||redo==0,onclick:move |_|editor.history(true),"Redo"}
             }
+            h3{"Inventory and assembly"}
             button{id:"grid-fork",class:"btn btn-sm",disabled:!ready,onclick:move |_|{
                 if let Ok(e)=cad_documents::materialize(&(editor.desk.design)()){onfork.call(Design::new(&e.document));}
             },"Open as editable assembly"}

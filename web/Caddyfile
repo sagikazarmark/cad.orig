@@ -1,0 +1,8 @@
+http://localhost:8080 {
+	root * ./dist
+	header Cache-Control "no-cache"
+	encode gzip
+	file_server {
+		precompressed gzip
+	}
+}

@@ -1,6 +1,7 @@
 // DIST=site CAD=/path/to/cad node scripts/revolve9.mjs FRESH_DIR
 // Keep Studio's actual Save and STEP downloads for the independent readers.
 import assert from 'node:assert/strict';
+import {backupName,directName,checkName} from './download-names.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -51,7 +52,7 @@ p.on('dialog',d => {
   const text = d.message();
   if (d.type()==='prompt' && ['Project name','First document'].includes(text))
     return d.accept(d.defaultValue());
-  if (d.type()==='confirm' && /^(Replace this generator|Save locally in this profile)/.test(text))
+  if (d.type()==='confirm' && /^(Replace this generator|Save locally in this profile|Discard these sketch changes)/.test(text))
     return d.accept();
   errors.push(`Unexpected ${d.type()}: ${text}`);
   return d.dismiss();
@@ -106,7 +107,7 @@ async function accepted(name,radius,angle,action=null,job=current.job+1,doc=desi
 async function download(id,name,suggested) {
   assert(!Object.hasOwn(report.downloads,name),name);
   const [dl] = await Promise.all([p.waitForEvent('download'),click(id)]);
-  assert.equal(dl.suggestedFilename(),suggested);
+  suggested=checkName(dl,suggested);
   await dl.saveAs(file(name));
   report.downloads[name] = suggested;
   return file(name);
@@ -116,7 +117,7 @@ async function backup(name) {
   await saved();
   await click('projects');
   const target = name+'.cadproject.json';
-  const copy = read(await download('backup',target,'private.cadproject.json'));
+  const copy = read(await download('backup',target,backupName));
   await click('close-projects');
   if (!project) {
     assert.equal(copy.documents.length,1);
@@ -132,7 +133,9 @@ async function backup(name) {
 async function save(name) {
   await ready();
   const {doc,radius,angle} = current;
-  const path = await download('save',name+'.json','solid-part.json');
+  const expected=project ? `bushing---r${project.documents[0].revision}.json` :
+    name==='final' ? '8-90.json' : 'solid-part.json';
+  const path = await download('save',name+'.json',expected);
   assert.deepEqual(read(path),doc);
   assert.equal(cli('validate',path).valid,true);
   const {plan,kernel_calls} = cli('solid','explain',path);
@@ -153,9 +156,9 @@ async function save(name) {
 }
 async function step(name) {
   await ready();
-  await byId('target').selectOption('root');
+  assert.equal(await byId('target').inputValue(),'*');
   await byId('format').selectOption('step');
-  const path = await download('export',name+'.step',`solid-part-root-r${current.job}.step`);
+  const path = await download('export',name+'.step',directName('solid-part',current.job,'step'));
   const bytes = readFileSync(path);
   assert(bytes.toString('ascii',0,32).includes('ISO-10303-21;'));
   assert(bytes.subarray(-64).toString('ascii').includes('END-ISO-10303-21;'));
@@ -171,9 +174,7 @@ async function chooseProfile(source,profile,axis) {
   assert.equal(await byId('port-0').inputValue(),source);
   assert.equal(await byId('direction').inputValue(),'positive');
   assert.equal(await byId('dim-angle').inputValue(),'360deg');
-  assert.equal(await byId('profile').inputValue(),'');
-  assert(await byId('part-apply').isDisabled());
-  await byId('profile').selectOption(profile);
+  assert.equal(await byId('profile').inputValue(),profile);
   assert.equal(await byId('revolve-axis').inputValue(),'');
   assert.deepEqual(await byId('revolve-axis').evaluate(el =>
     [...el.options].filter(o => o.value && !o.disabled).map(o => o.value)),[axis]);
@@ -395,8 +396,8 @@ async function constrained() {
   await accepted('import bushing',7,360);
   await click('projects');
   await p.getByRole('button',{name:'New local project',exact:true}).click();
+  await p.getByRole('button',{name:'Save locally',exact:true}).click();
   await saved();
-  await click('close-projects');
   await accepted('local bushing',7,360);
   await backup('initial');
   await click('row-section');

@@ -172,11 +172,20 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
     });
     let engine = host.engine;
     let library = host.library;
+    let project_name = use_signal(|| {
+        format!(
+            "{} · print plan",
+            crate::projects::design_name(&host.design.peek().model)
+        )
+    });
     let actions = Actions {
         preview: use_callback(move |()| host.check(id).ok().and_then(|_| engine.preview())),
+        rescue: use_callback(move |()| {
+            host.update(id, |target, design| library.rescue_plan(target, &design))
+        }),
         save: use_callback(move |(plan, local)| {
             host.update(id, |target, design| {
-                library.store_plan(target, design, plan, local)
+                library.store_plan(target, design, plan, local, &project_name.peek())
             })
         }),
         delete: use_callback(move |plan| {
@@ -200,7 +209,17 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
                 } else {
                     ExportFormat::Plates
                 };
-                engine.export(ext, Some(serde_json::to_string(&(plan, only)).unwrap()));
+                let scope = only.map_or_else(|| "plates".to_string(), |n| format!("plate-{n}"));
+                let name = format!(
+                    "{}-{}-{scope}",
+                    library.output_name(&host.design.peek()),
+                    &plan.source[..8]
+                );
+                engine.export_named(
+                    ext,
+                    Some(serde_json::to_string(&(plan, only)).unwrap()),
+                    Some(name),
+                );
             }
         }),
         close: use_callback(move |()| host.close(id)),
@@ -221,5 +240,7 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
     };
     let project_status = library.plan_status();
     let download_only = host.active.read().as_ref().is_some_and(|s| s.download_only);
-    rsx! { Workspace { source, actions, availability, project_status, reserved_views, budget_mib,download_only } }
+    let identity = library.source_title(&host.design.read());
+    let feedback = (library.1)();
+    rsx! { Workspace { source, actions, availability, project_status, project_name, reserved_views, budget_mib,download_only,identity,feedback } }
 }

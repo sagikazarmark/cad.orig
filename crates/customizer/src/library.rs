@@ -164,7 +164,7 @@ pub(super) fn Library(app: Customizer, desk: Desk, project: bool) -> Element {
             if !(app.first_visit)(){
             button { id:"back-to-design", class:"btn btn-sm", onclick:move |_| {
                 app.close_menu();
-                focus::reveal("parameters".into());
+                focus::focus("create".into());
             }, "Return to "{desk.title()} }
             }
             }

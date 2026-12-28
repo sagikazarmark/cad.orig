@@ -20,7 +20,7 @@ fn blank(parameters: Vec<Parameter>) -> Document {
 
 /// Local to the new-part editor. A row keeps its ID even across empty slots.
 /// The first real document is still checked in full by Session::new.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct FirstDimensions {
     rows: [(String, String); 8],
     parameters: Vec<Parameter>,

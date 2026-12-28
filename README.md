@@ -142,18 +142,19 @@ before hosting.
 |[Forms](http://127.0.0.1:8785/forms/)|Edit a nested practice plan without loading OCCT or the renderer.|
 |[Washer and placement](http://127.0.0.1:8785/forms/?washer)|Compare a live Schemaform editor with the typed Dioform placement editor. [Migration](docs/m2/migration.md).|
 |[Rack](http://127.0.0.1:8785/customizer/?model=nuc-rackmount)|Choose a fit tray, change the side clearance, then choose a pair.|
-|[Enclosure](http://127.0.0.1:8785/customizer/?model=enclosure)|Explode the assembly, hide the lid, change wall thickness, download the base.|
+|[Enclosure](http://127.0.0.1:8785/customizer/?model=enclosure)|Check an 80 × 48 × 18 mm hardware envelope against the screw posts. Reduce the width to 60 mm and check again.|
 |[Three live views](http://127.0.0.1:8785/customizer/?model=enclosure&multi)|Click a face, orbit just one camera, then change the width.|
 |[Washer](http://127.0.0.1:8785/customizer/?model=washer)|Try a bore of 11 mm with the default 12 mm outside diameter, then correct it.|
 |[Calibration gauge](http://127.0.0.1:8785/customizer/?model=nuc-gauge)|Compare NUC7 and NUC8 clearance. This is the v2 gauge.|
 |[Customizer diagnostics](http://127.0.0.1:8785/customizer/?model=enclosure&debug) · [render lab](http://127.0.0.1:8785/auto/?bench)|Inspect worker phases and viewport behaviour separately.|
 
 Use **Download design JSON** and **Open JSON** for the editable design.
-In CAD Studio, **Edit a copy** opens a private evaluation tab with the
-selected solid. Allow the new tab and leave the source tab open until it
-loads. The copy is independent. If the handoff fails, open the design JSON
-in the editor. Select a part
-in **Export** for one bed-flat mesh. Check its size against your bed.
+From a read-only preview, **Open saved project** continues work on the
+same local document in its editor. **Edit a copy** opens an independent
+design. Allow the new tab and leave the source tab open until it loads.
+Solid editing is a private evaluation. If the handoff fails, open the
+design JSON in the editor. For a multi-part design, select a part in
+**Export** for one bed-flat mesh. Check its size against your bed.
 Full layout STL and 3MF exports can exceed the bed in a single row.
 Use **Prepare** to arrange the copies. **All files · ZIP** includes the
 configuration, manifest, assembly and individual files. See [coordinates
@@ -174,15 +175,16 @@ STEP headers. To avoid persistence use **New session**. See the
 
 On phones, use the slider beneath the model to change preview height.
 Open **Views** for perspective, edges or three views. In Customizer,
-switch between **Design**, **Inspect** and **Export**. In Prepare, use
-**Plan tools** for undo, local saving and session projects. In CAD Studio
+switch between **Design**, **Inspect** and **Export**. In Prepare, **Save plan**
+keeps placements locally. Open **Plan tools** for undo and session projects. In CAD Studio
 use `/` for the operation search, arrow keys in history, and F6 for the
 viewport. For linked dimensions choose the shared parameter or a local
 copy before applying. Escape leaves the drawing tool first. Confirming
 discard loses the sketch changes.
 
 After building both apps and their worker, run `node scripts/workspace-ui.mjs`
-to check the redesigned flows in Chromium. Set `CHROME` to the browser
+and `node scripts/revision-ui.mjs` to check the [editing and manufacturing
+workflows](docs/roadmap/workspace-review.md) in Chromium. Set `CHROME` to the browser
 executable and `SOFTWARE=1` for software rendering when necessary.
 An optional directory argument writes screenshots.
 

@@ -33,6 +33,7 @@ for build in "$@"; do
       build_app
       python3 scripts/css.py "$build" --out "$dir"
       cp "web/$build.html" "$dir/index.html"
+      case "$build" in customizer|cad-studio) gzip -n -9 -c "$dir/${build}_bg.wasm" > "$dir/${build}_bg.wasm.gz";; esac
       if [ "$build" != forms ] && [ "$build" != model-forms-m5 ]; then cp web/engine-worker.js "$dir/"; fi
       continue;;
     webgpu|webgl|auto)

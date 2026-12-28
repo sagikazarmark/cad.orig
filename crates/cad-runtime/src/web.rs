@@ -204,8 +204,13 @@ impl CadEngine {
     }
 
     pub fn export(&self, ext: ExportFormat, part: Option<String>) {
+        self.export_named(ext, part, None)
+    }
+
+    pub fn export_named(&self, ext: ExportFormat, part: Option<String>, stem: Option<String>) {
         self.update(|d| {
             if d.display.is_none() && d.scheduler.export(ext, part) {
+                d.stem = stem;
                 self.clear_feedback();
             }
         });
@@ -332,6 +337,7 @@ struct Metrics {
 
 #[derive(Default)]
 struct Driver {
+    stem: Option<String>,
     display: Option<bool>,
     check_deadline: Option<u64>,
     stock: Option<(Ticket, Rc<str>)>,
@@ -489,7 +495,7 @@ impl Driver {
                 Body::Error { message } => Err(message),
             }
         });
-        if let Some(a) = artifact {
+        if let Some(mut a) = artifact {
             if a.filename == "stock.json" {
                 match String::from_utf8(a.bytes.to_vec()) {
                     Ok(text) => self.stock = Some((a.ticket, text.into())),
@@ -499,6 +505,10 @@ impl Driver {
                     ),
                 }
                 return;
+            }
+            if let Some(stem) = self.stem.take() {
+                let ext = a.filename.rsplit_once('.').map_or("bin", |(_, ext)| ext);
+                a.filename = format!("{stem}.{ext}");
             }
             match Download::new(&a) {
                 Ok(url) => {

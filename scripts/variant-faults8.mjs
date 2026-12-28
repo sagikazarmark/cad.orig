@@ -1,6 +1,7 @@
 // DIST=isolated/site node scripts/variant-faults8.mjs FRESH_DIR
 // M8.2 · Synthetic private projects only. Keep the three replayable backups.
 import assert from 'node:assert/strict';
+import {backupName,checkName} from './download-names.mjs';
 import {mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {chromium} from 'playwright';
@@ -80,7 +81,8 @@ async function accepted(p, expected, after = 0) {
   }, after);
   const job = await p.evaluate(() => probe.engine().manifest);
   assert.deepEqual(job.configuration, expected);
-  assert.equal(await p.inputValue('#model'), expected.model);
+  if(await p.locator('#model').count()) assert.equal(await p.inputValue('#model'), expected.model);
+  else assert(await p.isVisible('#switch-document'));
   if (expected.model === 'enclosure') {
     assert.deepEqual(job.parts.map(v => v.id), ['base', 'lid']);
     for (const key of ['width', 'vent_count'])
@@ -139,7 +141,7 @@ async function stored(p, expected, previous) {
 async function download(p, control, filename, keep) {
   const [file] = await Promise.all([p.waitForEvent('download'), p.click(control)]);
   assert(downloads.delete(file));
-  assert.equal(file.suggestedFilename(), filename);
+  checkName(file, filename);
   assert.equal(await file.failure(), null);
   if (keep) await file.saveAs(join(dir, keep));
   return read(keep ? join(dir, keep) : await file.path());
@@ -147,7 +149,7 @@ async function download(p, control, filename, keep) {
 
 async function backup(p, keep) {
   await open(p);
-  const project = await download(p, '#backup', 'private.cadproject.json', keep);
+  const project = await download(p, '#backup', backupName, keep);
   const buttons = p.locator('#library [data-document]');
   assert.deepEqual(await buttons.evaluateAll(nodes => nodes.map(n => n.dataset.document)),
     project.documents.map(d => d.id));
@@ -158,9 +160,10 @@ async function backup(p, keep) {
 async function create(p, design, name) {
   await open(p);
   const before = await revision(p);
-  dialogs.get(p).push(['prompt','Project name',name], ['prompt','First document','Original'],
-    ['confirm','Save locally']);
   await click(p, 'New local project');
+  await p.fill('#project-name',name);
+  await p.getByLabel('First document').fill('Original');
+  await click(p,'Save locally');
   await status(p, saved);
   await accepted(p, design, before);
   const project = await backup(p);
@@ -298,9 +301,10 @@ async function abortedFirstSave(ctx) {
     new MutationObserver(() => states.push(status.textContent))
       .observe(status, {childList:true, characterData:true, subtree:true});
   });
-  dialogs.get(p).push(['prompt','Project name','Interrupted'], ['prompt','First document','Original'],
-    ['confirm','Save locally']);
   await p.click('#configuration-local');
+  await p.fill('#project-name','Interrupted');
+  await p.getByLabel('First document').fill('Original');
+  await click(p,'Save locally');
   const failure = 'Storage unavailable · unsaved';
   await status(p, failure);
   await accepted(p, enclosure, before);
@@ -335,7 +339,7 @@ async function missing(ctx) {
     await input.evaluate(el => el.addEventListener('change', () => { window.original = el.files[0]; },
       {capture:true, once:true}));
     await input.setInputFiles(original);
-    const notice = isProject ? p.locator('#library [role=status]') : p.locator('.inputs [role=alert]');
+    const notice = isProject ? p.locator('#library [role=status]') : p.locator('.workspace-error [role=alert]');
     const message = isProject ? '/documents/2/design/model: model.unknown' : `/model: Unknown model: ${model}`;
     await notice.filter({hasText:message}).waitFor();
     if (isProject) assert.match(await p.innerText('#project-recovery'), /Keep the original project/);
@@ -348,7 +352,7 @@ async function missing(ctx) {
     assert.deepEqual(await p.evaluate(() => probe.traffic), traffic);
     assert.deepEqual(await backup(p), project);
     await close(p);
-    assert.deepEqual(await download(p, '#save', 'enclosure.json'), current);
+    assert.deepEqual(await download(p, '#save', 'Eight-vents---r2.json'), current);
     assert.deepEqual(await storage(p), snapshot);
   }
   await verifyReload(p, project, snapshot);
@@ -377,9 +381,9 @@ async function compareGrid(ctx) {
   const lines = await p.locator('#comparison p').allInnerTexts();
   report.comparison = lines;
   assert.deepEqual(lines.slice(1).map(s => s.trim()), [
-    '/bin_order/0: "a" → "d"',
-    '/bin_order/3: "d" → "a"',
-    '/bins/d/bin/height: 3 → 5 U',
+    'bin order › 0: "a" → "d"',
+    'bin order › 3: "d" → "a"',
+    'bins › d › bin › height: 3 → 5 U',
   ]);
   assert.deepEqual(await backup(p), project);
   assert.deepEqual(await storage(p), snapshot);

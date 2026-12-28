@@ -85,7 +85,7 @@ try {
   await editor.setInputFiles('#import', {
     name:'solid-part.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(original)),
   });
-  await editor.locator('footer output').filter({hasText:'Ready · r2'}).waitFor();
+  await editor.locator('footer output').filter({hasText:'Ready · build 2'}).waitFor();
   // The example cube uses one shared size. Detach just its width.
   await editor.check('#detach-width');
   await editor.fill('#dim-width','25mm');

@@ -294,6 +294,12 @@ impl Plan {
     }
     /// Called only on explicit source review. Rebind labels by occurrence AND recipe.
     pub fn reconcile(&mut self, s: &Stock, rev: u32) -> Result<(), String> {
+        self.review_source(s, rev, false)
+    }
+
+    /// Transfer demand only for an unambiguous occurrence of the same
+    /// definition. A changed recipe invalidates every placement and lock.
+    pub fn review_source(&mut self, s: &Stock, rev: u32, transfer: bool) -> Result<(), String> {
         let mut next = self.clone();
         next.copies.retain_mut(|c| {
             if let Some(p) = s
@@ -302,6 +308,39 @@ impl Plan {
                 .find(|p| p.occurrence == c.occurrence && p.geometry == c.geometry)
             {
                 c.definition = p.definition.clone();
+                true
+            } else if transfer
+                && !s.coupon
+                && let Some(part) = s
+                    .parts
+                    .iter()
+                    .find(|p| p.occurrence == c.occurrence && p.definition == c.definition)
+                && self.copies.iter().any(|root| {
+                    !root.extra
+                        && root.occurrence == c.occurrence
+                        && root.definition == c.definition
+                        && root.geometry == c.geometry
+                })
+                && (!c.occurrence.contains(':')
+                    || (s
+                        .parts
+                        .iter()
+                        .filter(|p| p.definition == c.definition)
+                        .count()
+                        == 1
+                        && self
+                            .copies
+                            .iter()
+                            .filter(|r| !r.extra && r.definition == c.definition)
+                            .count()
+                            == 1))
+            {
+                c.geometry.clone_from(&part.geometry);
+                c.plate = None;
+                c.xy = [0, 0];
+                c.turn = 0;
+                c.allowed = 15;
+                c.locked = false;
                 true
             } else {
                 false
@@ -318,6 +357,55 @@ impl Plan {
         }
         next.source = s.source.clone();
         next.revision = rev;
+        next.check()?;
+        if !next.matches(s, &self.document, rev) {
+            return Err("Ambiguous part identity. Check the source occurrences.".into());
+        }
+        *self = next;
+        Ok(())
+    }
+    pub fn quantity(&mut self, index: usize, requested: usize) -> Result<(), String> {
+        if !(1..=LIMIT).contains(&requested) {
+            return Err(format!("Enter 1–{LIMIT} copies."));
+        }
+        let occurrence = &self.copies.get(index).ok_or("Unknown copy")?.occurrence;
+        let mut next = self.clone();
+        let mut count = next
+            .copies
+            .iter()
+            .filter(|c| &c.occurrence == occurrence && c.included)
+            .count();
+        for c in next
+            .copies
+            .iter_mut()
+            .filter(|c| &c.occurrence == occurrence && !c.locked && !c.included)
+        {
+            if count >= requested {
+                break;
+            }
+            c.included = true;
+            count += 1;
+        }
+        while count < requested {
+            next.duplicate(index)?;
+            count += 1;
+        }
+        for c in next
+            .copies
+            .iter_mut()
+            .rev()
+            .filter(|c| &c.occurrence == occurrence && c.extra && c.included && !c.locked)
+        {
+            if count <= requested {
+                break;
+            }
+            c.included = false;
+            c.plate = None;
+            count -= 1;
+        }
+        if count != requested {
+            return Err("Unlock extra copies before reducing the quantity.".into());
+        }
         next.check()?;
         *self = next;
         Ok(())

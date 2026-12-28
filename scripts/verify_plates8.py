@@ -46,18 +46,20 @@ def reconciled(before, after, edited, dest):
     old, new = active(before)["plan"], active(after)["plan"]
     assert before["id"] == after["id"] and old["document"] == new["document"]
     assert old["revision"] < new["revision"] and old["source"] != new["source"]
-    roots = {c["occurrence"]: c for c in old["copies"] if not c["extra"]}
+    originals = {c["id"]: c for c in old["copies"]}
+    assert set(originals) == {c["id"] for c in new["copies"]}
     for c in new["copies"]:
-        prior = roots[c["occurrence"]]
+        prior = originals[c["id"]]
+        assert c["occurrence"] == prior["occurrence"] and c["extra"] == prior["extra"]
         if c["occurrence"] == edited:
-            assert c["geometry"] != prior["geometry"] and c["id"] >= old["next_copy"]
+            assert c["geometry"] != prior["geometry"]
         else:
             assert c["geometry"] == prior["geometry"] and c["id"] == prior["id"]
 
     # Even with current document, source and revision, the old stock cannot be approved.
     stale = deepcopy(after)
     copy = next(c for c in active(stale)["plan"]["copies"] if c["occurrence"] == edited)
-    copy["geometry"] = roots[edited]["geometry"]
+    copy["geometry"] = originals[copy["id"]]["geometry"]
     path, out = dest / "stale.json", dest / "blocked"
     path.write_text(json.dumps(stale, ensure_ascii=False, allow_nan=False))
     p = subprocess.run([os.environ["CAD"], "--json", "prepare", "export", path, "--all",

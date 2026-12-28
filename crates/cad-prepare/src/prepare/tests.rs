@@ -76,6 +76,62 @@ fn stock(dims: &[[i64; 3]]) -> Stock {
     }
 }
 #[test]
+fn reviewed_quantities_require_a_stable_occurrence() {
+    let mut s = stock(&[[12000, 12000, 2000]; 2]);
+    for (i, p) in s.parts.iter_mut().enumerate() {
+        p.occurrence = format!("washer:{}", i + 1);
+        p.definition = "washer".into();
+    }
+    let mut plan = Plan::seed(&s, "document".into(), 1);
+    plan.quantity(0, 6).unwrap();
+    for c in &mut plan.copies {
+        c.locked = true;
+    }
+    let before = plan.clone();
+    assert!(plan.quantity(0, 2).is_err());
+    assert_eq!(plan, before);
+    s.source = "d".repeat(64);
+    for p in &mut s.parts {
+        p.geometry = "e".repeat(64);
+    }
+    plan.review_source(&s, 2, true).unwrap();
+    assert_eq!(plan.copies.len(), 2);
+    assert!(
+        plan.copies
+            .iter()
+            .all(|c| !c.extra && !c.locked && c.plate.is_none())
+    );
+}
+
+#[test]
+fn revised_batch_keeps_demand_and_invalidates_poses() {
+    let mut s = stock(&[[12000, 12000, 2000]]);
+    let mut plan = Plan::seed(&s, "document".into(), 1);
+    plan.quantity(0, 6).unwrap();
+    plan.arrange(&s, None).unwrap();
+    plan.copies[2].locked = true;
+    s.parts[0].geometry = "c".repeat(64);
+    s.source = "d".repeat(64);
+    plan.review_source(&s, 2, true).unwrap();
+    assert!(plan.matches(&s, "document", 2));
+    assert_eq!(plan.copies.len(), 6);
+    assert!(
+        plan.copies
+            .iter()
+            .all(|c| !c.locked && c.plate.is_none() && c.xy == [0, 0])
+    );
+    assert!(!plan.errors(&s, None).is_empty());
+    plan.quantity(0, 3).unwrap();
+    plan.quantity(0, 6).unwrap();
+    assert_eq!(plan.copies.len(), 6);
+    plan.arrange(&s, None).unwrap();
+    assert!(plan.errors(&s, None).is_empty());
+    s.parts[0].definition = "replacement".into();
+    s.parts[0].geometry = "e".repeat(64);
+    plan.review_source(&s, 3, true).unwrap();
+    assert_eq!(plan.copies.len(), 1);
+}
+#[test]
 fn feasibility_oracle_and_conservation() {
     let s = stock(&[
         [126000, 84000, 6250],

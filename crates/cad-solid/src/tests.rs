@@ -32,6 +32,37 @@ fn link(id: &str) -> Link {
 }
 
 #[test]
+fn self_cut_is_rejected_before_publication() {
+    let base = Document::default();
+    let target = base.root.clone();
+    let mut session = Session::new(base.clone()).unwrap();
+    let feature = Feature {
+        id: "cut".into(),
+        label: "Cut".into(),
+        suppressed: false,
+        op: Operation::Difference {
+            target: target.clone(),
+            cutters: vec![target],
+        },
+    };
+    let error = session
+        .apply(cmd(
+            0,
+            vec![
+                Edit::Insert { feature },
+                Edit::Root {
+                    source: link("cut"),
+                },
+            ],
+        ))
+        .err()
+        .unwrap();
+    assert_eq!(error.code, "edit.cutter");
+    assert_eq!(session.document(), &base);
+    assert_eq!(session.history_lengths(), (0, 0));
+}
+
+#[test]
 fn solved_draft_keeps_authored_seeds_and_rejects_conflict_atomically() {
     let mut d = doc(include_str!("../../../examples/sketch/plate.json"));
     set(&mut d, "width", 90.125);

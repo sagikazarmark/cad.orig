@@ -11,13 +11,13 @@ browser profile**. A standalone tab has its own unsaved work.
 
 | Start or open | `/customizer/` | `/cad-studio/` |
 |---|---|---|
-| Plain URL | Restore the last local project if available; otherwise open `nuc-rackmount`. | Same restore behavior; fallback is `solid-part` in preview. |
+| Plain URL | Restore the last local project if available; otherwise choose a component in the visual library. | Same restore behavior; fallback is `solid-part` in preview. |
 | `?model=washer` or another installed generator | Edit settings, use presets and prepare. Gridfinity and the subrack have dedicated layout controls. | Inspect the generated design and its warnings. Settings are read-only even with `?parts`. |
 | `?model=solid-part` or an imported solid | Read-only preview. | Preview by default. `?parts&model=solid-part` enables editing. |
-| `?parts&new` | Both flags ignored. **Create** starts a configuration. | Start a blank part without restoring a project. Cancel returns to the requested model or default. `?new` alone does not enable editing. |
+| `?parts&new` | Both flags ignored. Choose a component from **Library**. | Start a blank part without restoring a project. Cancel returns to the requested model or default. `?new` alone does not enable editing. |
 | `?model=assembly` | Edit placements, attachments and components. Fork a supported layout from its configuration. | Shared assembly editor. Editing a solid component requires `?parts`. |
 | Mixed project | Edit configurations and assemblies; keep solid documents intact. | Edit assemblies and, with `?parts`, solids. Keep generator documents intact. |
-| Empty or unknown `model` query | Start the standalone default. | Start the standalone default. |
+| Empty or unknown `model` query | Search the library for an installed component. | Start the standalone default. |
 | Unsupported imported model or version | Reject the import and retain the accepted work. | Same. In both apps, an unsupported inactive or trashed document also blocks loading the entire project. |
 
 `model` selects a standalone session and skips automatic restore. The first
@@ -27,9 +27,26 @@ also enables editing in CAD Studio. Use `theme=dark` for dark mode,
 [route cases](../../scripts/routes7.mjs) and [isolated tasks](../../scripts/isolated7.mjs).
 
 For **Open JSON**, a standalone UTF-8 design must fit within 1 MiB twice:
-as supplied and as formatted by **Save JSON**. This protects the ability
+as supplied and as formatted by **Design JSON**. This protects the ability
 to reopen it. The CLI can validate a compact design whose formatted copy
 would be too large for the browser.
+
+Solid designs support up to 32 features and 64 parameters. Remove unused
+items in the originating editor before importing an oversized history.
+Use **Projects** to save locally or download a private backup. **Previous
+save** opens a recovery session; save it as a separate project to keep it.
+Opening an editable copy uses a one-time transfer between same-origin tabs.
+Keep the original tab open until the copy loads. For installations without
+the other editor, transfer the Design JSON file instead.
+
+For an editing and manufacturing walkthrough, see the
+[workspace review and regression checks](workspace-review.md).
+
+The UI and worker build scripts emit gzip sidecars. From the repository
+root, `caddy run --config web/Caddyfile` serves `dist` with gzip negotiation
+and revalidation for unversioned assets. Deploy the worker and UI together,
+including the sidecars. Keep the `.wasm` MIME type `application/wasm` and
+return `Content-Encoding: gzip` only for the compressed representation.
 
 Read-only refers to design editing. An accepted preview still supports
 selection, saving the design, project backup, Prepare and permitted exports.

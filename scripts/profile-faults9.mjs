@@ -2,6 +2,7 @@
 // Leave draft preview, isolation and fine display off: display-v1 is then
 // exclusively the profile validator. Only intercept actual worker replies.
 import assert from 'node:assert/strict';
+import {backupName,directName,checkName} from './download-names.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -134,7 +135,7 @@ async function ready(job) {
 
 async function download(control,name,suggested) {
   const [dl] = await Promise.all([p.waitForEvent('download'),click(control)]);
-  assert.equal(dl.suggestedFilename(),suggested);
+  suggested=checkName(dl,suggested);
   assert(!Object.hasOwn(report.downloads,name));
   await dl.saveAs(file(name));
   report.downloads[name] = suggested;
@@ -162,14 +163,14 @@ async function evidence(name) {
   await saved();
   await unchanged(false);
   const design = name+'.json';
-  assert.deepEqual(await download('save',design,'solid-part.json'),committed.manifest.configuration);
+  assert.deepEqual(await download('save',design,`mount---r${project.documents[0].revision}.json`),committed.manifest.configuration);
   assert.equal(JSON.parse(execFileSync(CAD,['--json','validate',file(design)],{timeout:30000})).valid,true);
   await click('projects');
-  assert.deepEqual(await download('backup',name+'.cadproject.json','private.cadproject.json'),project);
+  assert.deepEqual(await download('backup',name+'.cadproject.json',backupName),project);
   await click('close-projects');
-  await id('target').selectOption('*');
+  assert.equal(await id('target').inputValue(),'*');
   await id('format').selectOption('manifest');
-  const artifact = await download('export',name+'.manifest.json',`solid-part-r${committed.revision}.manifest.json`);
+  const artifact = await download('export',name+'.manifest.json',directName('solid-part',committed.revision,'manifest'));
   const {export:output,...manifest} = artifact;
   assert.deepEqual(manifest,committed.manifest);
   assert.deepEqual(output.build.map(b => b.part),['root']);
@@ -234,7 +235,7 @@ async function submit(control,candidate,mode='pass') {
   await alert.waitFor({timeout:22000});
   await id('profile-check').waitFor({state:'detached'});
   row.message = await alert.innerText();
-  assert.doesNotMatch(row.message,/Restart CAD|last valid r\d+|retry r\d+/);
+  assert.doesNotMatch(row.message,/Restart CAD|last valid build \d+|retry build \d+/);
   if (control==='part-redo') {
     assert.match(row.message,/Redo was not applied.*current part is unchanged/);
     assert.doesNotMatch(row.message,/cancel/i);
@@ -282,9 +283,11 @@ async function exercise() {
   assert.deepEqual((await ready(2)).manifest.configuration,mount);
   await click('projects');
   await p.getByRole('button',{name:'New local project',exact:true}).click();
+  await p.getByRole('button',{name:'Save locally',exact:true}).click();
   await saved();
-  await click('close-projects');
   committed = await ready(3);
+  await p.locator('.inspection-display summary').click();
+  await id('preview-draft').uncheck();
   assert.deepEqual(committed.manifest.configuration,mount);
   disk = await storage();
   assert.equal(disk.projects.length,1);

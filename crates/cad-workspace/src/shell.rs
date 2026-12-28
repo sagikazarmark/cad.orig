@@ -99,30 +99,52 @@ pub fn Inputs(desk: Desk, before: Element, children: Element) -> Element {
             } else if desk.application().editor(spec.id)==services::Editor::Inspect {
                 if spec.id=="solid-part" {
                     p{class:"mt-2","Read-only preview. You can inspect, prepare and export this solid."}
-                    if matches!(desk.application(), services::Application::Studio { .. }) {
-                        div{class:"grid gap-2 mt-4",
-                            strong{"Edit in the browser"}
-                            p{"Private evaluation. Open an independent copy in a new tab. Download design JSON for a permanent backup."}
-                            button{id:"open-editor",class:"btn btn-sm btn-primary",onclick:move |_|{
-                                let copy=serde_json::to_string(&(desk.title(),&*desk.design.peek())).unwrap();
-                                if !services::edit_copy(&copy) {
-                                    let mut message=desk.message;
-                                    message.set("New tab blocked. Download design JSON, then use Open JSON in the editor.".into());
-                                }
-                            },
-                                "Edit a copy of "{desk.title()}
-                            }
-                            a{class:"btn btn-sm",href:"?parts&new",target:"_blank",rel:"noopener","Start a new part"}
-                        }
-                    } else {
-                        p{class:"mt-2","Download design JSON to open a copy in CAD Studio with editing enabled."}
-                    }
                 } else {
-                    p{"Read-only preview. Edit this configuration in Customizer. Save the design or download a project backup first."}
+                    p{"Read-only preview. Edit this configuration in Customizer."}
                 }
+                EditorRoutes{desk,solid:spec.id=="solid-part"}
             } else {
                 {children}
             }
+        }
+    }
+}
+
+#[component]
+fn EditorRoutes(desk: Desk, solid: bool) -> Element {
+    let editor = if solid { "CAD Studio" } else { "Customizer" };
+    let base = if solid {
+        if desk.application() == services::Application::Customizer {
+            "../cad-studio/?parts&"
+        } else {
+            "?parts&"
+        }
+    } else {
+        "../customizer/?"
+    };
+    let open = move |project: Option<String>| {
+        let (data, url) = if let Some(id) = project {
+            (id, format!("{base}resume"))
+        } else {
+            (
+                serde_json::to_string(&(desk.title(), &*desk.design.peek())).unwrap(),
+                format!("{base}model={}&copy", desk.design.peek().model),
+            )
+        };
+        if !services::edit_copy(&data, &url) {
+            let mut message = desk.message;
+            message.set("New tab blocked. Download design JSON and open it in the editor.".into());
+        }
+    };
+    rsx! {
+        div{class:"grid gap-2 mt-4",
+            strong{"Edit in {editor}"}
+            if solid{p{"Private evaluation. Opening the editor enables solid editing."}}
+            if let Some(id)=desk.library.saved_id(){
+                button{class:"btn btn-primary btn-sm",onclick:move |_|open(Some(id.clone())),"Open saved project in {editor}"}
+            }
+            button{id:"open-editor",class:"btn btn-sm",onclick:move |_|open(None),"Edit a copy of "{desk.title()}}
+            p{class:"text-xs","A copy is independent. Keep this tab open until it loads. If the editor is unavailable, download design JSON and open it in an installed editor."}
         }
     }
 }
@@ -296,7 +318,7 @@ pub fn Frame(
             inert:(removing()||preparing).then_some(""),
             class: "studio bg-base-100 text-base-content text-sm",
             class:if modeling{"modeling"},
-            "data-theme": theme, "data-engine": info,
+            "data-theme": theme, "data-engine": info, "data-model":design.read().model.clone(),
             onfocusin:move |event| library.dismiss_outside(event),
             onkeydown:move |event| {
                 if !current() || library.dismiss_on_escape(&event){return;}
@@ -334,6 +356,9 @@ pub fn Frame(
                 projects::Switcher{desk,valid,part_draft:pending,standalone_edited}
                 div { class: "actions ml-auto flex w-full items-center gap-2 md:w-auto",
                     {primary}
+                    if matches!(desk.application(),services::Application::Studio{parts:false}){
+                        a{class:"btn btn-sm",href:"?parts&new",target:"_blank",rel:"noopener",title:"Enable private evaluation in a new tab","Start a new part"}
+                    }
                     button{id:"prepare",class:"btn btn-sm btn-primary",disabled:!ready||busy,onclick:move |_|{
                         if current() && ready && !busy { onprepare.call(()); }
                     },{icon(Icon::Printer)}"Prepare"}
@@ -439,7 +464,7 @@ pub fn Frame(
                         Button { size: ButtonSize::Sm, onclick: move |_| selection.set(None), "Clear selection" }
                     }
                 }
-                views::ExportPanel {engine,ready,parts,target,embedded,
+                views::ExportPanel {desk,engine,ready,parts,target,embedded,
                     onarrange:move |_|if current() && ready && !busy{onprepare.call(())},
                     if cad_documents::supports_materialize(&design.read().model) {
                         p {id:"layout-privacy",class:"text-xs",

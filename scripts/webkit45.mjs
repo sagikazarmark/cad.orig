@@ -1,5 +1,6 @@
 // WPE WebKit: keep the loopback origin and disposable profile across launches.
 import assert from 'node:assert/strict';
+import {backupName,plateName} from './download-names.mjs';
 import fs from 'node:fs';
 import {resolve} from 'node:path';
 import {webkit} from 'playwright';
@@ -27,7 +28,7 @@ async function open(page,route=''){
 }
 async function backup(page){
   const [file]=await Promise.all([page.waitForEvent('download'),page.click('#backup')]);
-  assert.equal(file.suggestedFilename(),'private.cadproject.json');
+  assert.match(file.suggestedFilename(),backupName);
   return JSON.parse(fs.readFileSync(await file.path()));
 }
 async function record(page,id){
@@ -54,7 +55,7 @@ try{
         ()=>current.setViewportSize({width:390,height:844}),key=>current.press('#copy-4',key),
         async()=>{
           const [dl]=await Promise.all([current.waitForEvent('download'),current.click('#export-plate')]);
-          assert.equal(dl.suggestedFilename(),'plate.3mf');
+          assert.match(dl.suggestedFilename(),plateName);
           return dl.path();
         },first);
     }

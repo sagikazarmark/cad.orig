@@ -67,6 +67,14 @@ impl Plan {
     }
 }
 
+impl Solution {
+    /// Use the kernel's own contour and alignment checks in Sketch.
+    pub fn extrusion_size(&self, id: &str) -> Check<[f64; 2]> {
+        let [lo, hi] = boundary(self, id)?.0.limits();
+        Ok([hi[0] - lo[0], hi[1] - lo[1]])
+    }
+}
+
 fn boundary(solution: &Solution, id: &str) -> Check<(Boundary, [f64; 2])> {
     let s = &solution.sketch;
     let edges = solution.profile_contour(id)?;

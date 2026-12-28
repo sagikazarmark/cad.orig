@@ -100,7 +100,10 @@ impl Ui {
             feature.op = Operation::Sketch(finished);
         }
         if draft.blank {
-            self.state.write().staged = Some(feature);
+            let mut s = self.state.write();
+            s.first_dimensions = draft.table.clone();
+            s.staged = Some(feature);
+            drop(s);
             self.cancel();
             return Ok(());
         }
@@ -108,23 +111,30 @@ impl Ui {
         let id = feature.id.clone();
         let doc = s.session.as_ref().ok_or("Part closed")?.document();
         let edit = if let Some(old) = doc.history.iter().find(|f| f.id == id) {
-            if old == &feature {
+            if old == &feature && draft.added.is_empty() {
                 drop(s);
                 self.cancel();
                 return Ok(());
             }
-            Edit::Properties {
+            (old != &feature).then_some(Edit::Properties {
                 id: id.clone(),
                 op: feature.op,
-            }
+            })
         } else {
-            Edit::Insert { feature }
+            Some(Edit::Insert { feature })
         };
+        let mut edits: Vec<_> = draft
+            .added
+            .iter()
+            .cloned()
+            .map(|parameter| Edit::Add { parameter })
+            .collect();
+        edits.extend(edit);
         drop(s);
         let stamp = draft.stamp;
         drop(draft);
         self.stage(
-            Some(Action::Batch { edits: vec![edit] }),
+            Some(Action::Batch { edits }),
             Some((
                 id,
                 Pending {
@@ -165,6 +175,11 @@ struct Draft {
     blank: bool,
     data: Drawing,
     drivers: Vec<(String, String)>,
+    table: FirstDimensions,
+    added: Vec<Parameter>,
+    driver_history: Vec<DriverSnapshot>,
+    initial_count: usize,
+    dimension: String,
     impact: String,
     rule: RuleInput,
     highlight: String,
@@ -175,6 +190,13 @@ struct Draft {
     error: String,
     stamp: u64,
     fit: u64,
+}
+
+#[derive(Clone)]
+struct DriverSnapshot {
+    table: FirstDimensions,
+    added: Vec<Parameter>,
+    drivers: Vec<(String, String)>,
 }
 
 impl Draft {
@@ -215,8 +237,17 @@ impl Draft {
             expected: s.expected.clone(),
             revision: s.revision,
             blank,
+            initial_count: data.driver_count(),
+            driver_history: vec![DriverSnapshot {
+                table: s.first_dimensions.clone(),
+                added: vec![],
+                drivers: drivers.clone(),
+            }],
             data,
             drivers,
+            table: s.first_dimensions.clone(),
+            added: vec![],
+            dimension: String::new(),
             impact,
             rule: RuleInput::default(),
             highlight: String::new(),
@@ -364,10 +395,17 @@ impl Draft {
     fn step(&mut self, redo: bool) {
         self.change(|d| {
             d.rule = RuleInput::default();
+            let before = d.data.driver_count();
             if redo {
                 d.data.redo();
             } else {
                 d.data.undo();
+            }
+            if before != d.data.driver_count() {
+                let snapshot = &d.driver_history[d.data.driver_count() - d.initial_count];
+                d.table.clone_from(&snapshot.table);
+                d.added.clone_from(&snapshot.added);
+                d.drivers.clone_from(&snapshot.drivers);
             }
             Ok(String::new())
         });
@@ -378,6 +416,87 @@ impl Draft {
             d.rule = RuleInput::default();
             Ok(String::new())
         });
+    }
+
+    fn new_dimension(&mut self, ui: Ui) -> Result<(), String> {
+        self.data.solution().map_err(explain)?;
+        let raw = self.dimension.trim();
+        let (symbol, text) = raw
+            .split_once('=')
+            .map_or(("", raw), |(a, b)| (a.trim(), b.trim()));
+        let text = if text.parse::<f64>().is_ok() {
+            format!("{text}mm")
+        } else {
+            text.to_string()
+        };
+        let state = ui.state.peek();
+        let (name, id, values) = if self.blank {
+            let mut rows = self.table.rows().to_vec();
+            let i = rows
+                .iter()
+                .position(|(a, b)| a.is_empty() && b.is_empty())
+                .ok_or("All eight staged dimensions are in use.")?;
+            let name = if symbol.is_empty() {
+                (1..)
+                    .map(|k| format!("length{k}"))
+                    .find(|n| !rows.iter().any(|r| &r.0 == n))
+                    .unwrap()
+            } else {
+                symbol.to_string()
+            };
+            rows[i] = (name.clone(), text);
+            let table = self
+                .table
+                .stage(&rows, Some(self.data.sketch()))
+                .map_err(|e| match e {
+                    DimensionError::Symbol(_, s)
+                    | DimensionError::Expression(_, s)
+                    | DimensionError::Table(s) => s,
+                })?;
+            let id = format!("p{}", i + 1);
+            if table.values()[&id].0 != Unit::Mm {
+                return Err("Enter a length in mm.".into());
+            }
+            self.data.add_driver(id.clone(), table.values()[&id].1)?;
+            self.table = table;
+            (name, id, self.table.values().clone())
+        } else {
+            let session = state.session.as_ref().ok_or("Part closed")?;
+            let mut doc = session.document().clone();
+            doc.parameters.extend(self.added.clone());
+            let name = if symbol.is_empty() {
+                dimension_symbol(&doc, "length")
+            } else {
+                symbol.to_string()
+            };
+            let id = fresh(&doc, Some(session), "p");
+            let parameter = Parameter {
+                id: id.clone(),
+                symbol: name.clone(),
+                label: name.clone(),
+                expr: doc.parse_expression(&text).map_err(explain)?,
+            };
+            doc.parameters.push(parameter.clone());
+            let values = doc.compile().map_err(explain)?.values;
+            if values[&id].0 != Unit::Mm {
+                return Err("Enter a length in mm.".into());
+            }
+            self.data.add_driver(id.clone(), values[&id].1)?;
+            self.added.push(parameter);
+            (name, id, values)
+        };
+        self.drivers
+            .push((id.clone(), format!("{name} · {} mm", values[&id].1)));
+        self.driver_history
+            .truncate(self.data.driver_count() - self.initial_count);
+        self.driver_history.push(DriverSnapshot {
+            table: self.table.clone(),
+            added: self.added.clone(),
+            drivers: self.drivers.clone(),
+        });
+        self.rule.value = id;
+        self.dimension.clear();
+        Ok(())
     }
 
     fn add_rule(&mut self) {
@@ -502,7 +621,12 @@ fn description(rule: &Rule, drivers: &[(String, String)]) -> String {
     }
 }
 
-fn constraints(mut draft: Signal<Draft>, solved: Option<&Solution>, axes: [&str; 3]) -> Element {
+fn constraints(
+    ui: Ui,
+    mut draft: Signal<Draft>,
+    solved: Option<&Solution>,
+    axes: [&str; 3],
+) -> Element {
     let d = draft.read();
     let sketch = solved.map_or_else(|| d.data.sketch(), |s| &s.sketch);
     let kind = d.rule.kind();
@@ -564,8 +688,15 @@ fn constraints(mut draft: Signal<Draft>, solved: Option<&Solution>, axes: [&str;
                             option{value:"{id}",selected:id==&d.rule.value,"{label}"}
                         }
                     }
-                    if d.blank {p{"For more dimensions, finish this sketch, use Parameter table and reopen the staged sketch."}}
-                    else {p{"Use the part’s parameter table to define more dimensions."}}
+                    label{"New dimension · mm"
+                        input{id:"inline-dimension",class:"input input-sm w-full",placeholder:"30 or width = 30mm",value:"{d.dimension}",oninput:move |e|draft.write().dimension=e.value()}
+                    }
+                    button{id:"create-dimension",class:"btn btn-sm",disabled:d.dimension.trim().is_empty(),onclick:move |_|{
+                        let mut d=draft.write();
+                        d.stamp+=1;
+                        d.error=d.new_dimension(ui).err().unwrap_or_default();
+                    },"Create and select dimension"}
+                    small{"Finish keeps new dimensions. Cancel discards them."}
                 }
                 button{id:"rule-add",class:"btn btn-sm btn-outline",disabled:d.rule.read().is_err(),onclick:move |_|draft.write().add_rule(),"Add constraint"}
             }
@@ -732,7 +863,24 @@ pub(super) fn Editor(ui: Ui) -> Element {
             "pending".into(),
             "Resolve the constraints to check closure.".into(),
         ),
-        Ok(_) => ("closed".into(), "Closed contour".into()),
+        Ok(edges) => {
+            let mut solution = solved.as_ref().unwrap().clone();
+            solution.sketch.profiles = vec![Profile {
+                id: "boundary".into(),
+                edges: edges.clone(),
+            }];
+            let info = match solution.extrusion_size("boundary") {
+                Ok([w, h]) => format!("Closed contour · Extrude {w:.2} × {h:.2} mm"),
+                Err(_) if edges.len() == 6 && sketch.plane == Plane::Xz => {
+                    "Closed · Check Revolve axis and flange dimensions. Extrude unavailable.".into()
+                }
+                Err(_) if edges.len() == 4 => {
+                    "Closed · For Extrude, align each edge with Horizontal or Vertical.".into()
+                }
+                Err(_) => "Closed · Extrude requires a circle or axis-aligned rectangle.".into(),
+            };
+            ("closed".into(), info)
+        }
         Err(e) => (e.code, e.message),
     };
     let can_name = !d.blank
@@ -893,7 +1041,20 @@ pub(super) fn Editor(ui: Ui) -> Element {
                 if d.blank {p{"This sketch stays in the tab until you add the first solid."}}
                 if !d.impact.is_empty(){p{id:"draw-impact","Affects: {d.impact}"}}
                 if !d.error.is_empty(){p{id:"draw-error",tabindex:"-1",role:"alert","{d.error}"}}
-                {constraints(draft,solved.as_ref().ok(),axes)}
+                if code=="closed" && message.contains("align each"){
+                    for l in sketch.lines.iter().filter(|l|!l.construction){
+                        {let a=sketch.points.iter().find(|p|p.id==l.start).unwrap();
+                        let b=sketch.points.iter().find(|p|p.id==l.end).unwrap();
+                        let line=l.id.clone();
+                        let kind=if (a.u-b.u).abs()>(a.v-b.v).abs(){"horizontal"}else{"vertical"};
+                        rsx!{if a.u!=b.u && a.v!=b.v{
+                            button{class:"btn btn-sm",onclick:move |_|draft.write().change(|d|{
+                                d.tool="select";d.rule=RuleInput{kind:kind.into(),a:line.clone(),..Default::default()};Ok(line.clone())
+                            }),"Select slanted {l.id} · {kind}"}
+                        }}}
+                    }
+                }
+                {constraints(ui,draft,solved.as_ref().ok(),axes)}
             }
             div{class:"drawing-status",role:"status",
                 div{id:"draw-solve","data-code":"{status}","data-freedom":solved.as_ref().ok().map(|s|s.freedom.to_string()),"{summary}"}

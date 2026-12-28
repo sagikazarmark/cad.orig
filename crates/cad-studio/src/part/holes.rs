@@ -6,7 +6,7 @@ pub(super) struct Settings {
     bottom: bool,
     radial: bool,
     blind: bool,
-    profile: String,
+    pub(super) profile: String,
 }
 
 impl From<&Hole> for Settings {
@@ -29,7 +29,7 @@ impl From<&Hole> for Settings {
 impl Settings {
     pub fn fields(&self) -> Vec<(String, String)> {
         let mut fields = vec![
-            ("thickness", "height"),
+            ("thickness", ""),
             ("diameter", "4mm"),
             ("clearance", "0mm"),
             ("overrun", "1mm"),
@@ -79,6 +79,35 @@ impl Settings {
     }
 }
 
+pub(super) fn stock(doc: &Document, target: &str) -> String {
+    let Some(feature) = doc.history.iter().find(|f| f.id == target) else {
+        return String::new();
+    };
+    let id = match &feature.op {
+        Operation::Box { height, .. }
+        | Operation::RoundedBox { height, .. }
+        | Operation::Cylinder { height, .. }
+        | Operation::Obround { height, .. } => height,
+        Operation::Extrude {
+            sketch,
+            depth,
+            direction: Normal::Positive,
+            ..
+        } if doc.history.iter().any(|f| {
+            f.id == sketch.id && matches!(&f.op,Operation::Sketch(s) if s.plane==Plane::Xy)
+        }) =>
+        {
+            depth
+        }
+        _ => return String::new(),
+    };
+    doc.parameters
+        .iter()
+        .find(|p| &p.id == id)
+        .map(|p| p.symbol.clone())
+        .unwrap_or_default()
+}
+
 fn update(f: &mut Form, edit: impl FnOnce(&mut Settings)) {
     let old = std::mem::take(&mut f.fields);
     edit(&mut f.hole);
@@ -110,14 +139,15 @@ pub(super) fn controls(ui: Ui, f: &Form, d: &Document) -> Element {
             if !f.options.existing {
                 label{input{id:"hole-accept",r#type:"checkbox",checked:h.accepted,onchange:move |e|ui.change(|f|f.hole.accepted=e.checked())}
                     " Use M6.45 cutter · earlier readers refuse this file. Keep a backup."}
-                select{id:"hole-head",aria_label:"Recess type",class:"select select-sm w-full",onchange:move |e|ui.change(|f|update(f,|h|h.profile=e.value())),
+                select{id:"hole-head",aria_label:"Recess type",class:"select select-sm w-full",value:"{h.profile}",onchange:move |e|ui.change(|f|update(f,|h|h.profile=e.value())),
                     option{value:"","Plain"} option{value:"bore","Counterbore"} option{value:"sink","Countersink · included angle"}
                 }
                 label{input{id:"hole-blind",r#type:"checkbox",checked:h.blind,onchange:move |e|ui.change(|f|update(f,|h|h.blind=e.checked()))}" Blind (off: through)"}
             }
             label{input{id:"hole-bottom",r#type:"checkbox",checked:h.bottom,onchange:move |e|ui.change(|f|f.hole.bottom=e.checked())}" Bottom entry (off: top)"}
             label{input{id:"hole-radial",r#type:"checkbox",checked:h.radial,onchange:move |e|ui.change(|f|f.hole.radial=e.checked())}" Radial clearance (off: diametral), mm"}
-            match section{
+            if f.fields[0].1.is_empty(){p{"Enter the stock thickness, for example 6mm, and check the Z position."}}
+            else {match section{
                 Err(e)=>rsx!{p{role:"alert","{e}"}},
                 Ok(s)=>{
                     let k=88./s.thickness.max(s.mouth);
@@ -138,7 +168,7 @@ pub(super) fn controls(ui: Ui, f: &Form, d: &Document) -> Element {
                         p{"Entry Ø{s.mouth:.3} → Ø{s.shaft:.3} · recess {s.recess:.3} · floor {s.thickness-s.depth:.3} mm"}
                     }
                 }
-            }
+            }}
         }
     }
 }

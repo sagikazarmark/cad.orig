@@ -43,8 +43,8 @@ try {
   const button = name => p.locator('#workspace').getByRole('button', {name, exact:true});
   const rows = p.locator('.prep-row');
   const warns = () => p.evaluate(() => !window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
-  const first = 'pad / left', second = 'pad / right', odd = '右 <em>R&"2"</em> ../odd.3mf';
-  const heading = label => p.getByRole('heading', {name:label, exact:true}).waitFor();
+  const first = 'left', second = 'right', odd = '右 <em>R&"2"</em> ../odd.3mf';
+  const heading = label => p.getByRole('heading', {name:`${label} · Unplaced`, exact:true}).waitFor();
   const labels = async names => {
     assert.deepEqual(await rows.locator('span:first-child').allTextContents(),
       names.map((name,i) => `#${i+1} · ${name}`));
@@ -56,7 +56,7 @@ try {
     assert(await button('Undo').isDisabled());
     assert(await button('Redo').isDisabled());
     assert(await p.isDisabled('#export-plates'));
-    assert.doesNotMatch(await p.textContent('.prepare-tools'), /Plan edited/);
+    assert.doesNotMatch(await p.textContent('.prepare-tools'), /Plan unsaved/);
     assert.equal(await warns(),false);
   };
   const readExports = async name => {
@@ -114,7 +114,7 @@ try {
   const backup = button('Private backup');
   await p.click('#save-plan');
   await p.getByText('Host rejected save', {exact:true}).waitFor();
-  assert.match(await p.textContent('.prepare-tools'), /Plan edited/);
+  assert.match(await p.textContent('.prepare-tools'), /Plan unsaved/);
   assert.equal(await p.textContent('#stored'), 'null');
   assert.equal(await warns(),true);
   assert.equal(await p.locator('#delete-plan').count(), 0);
@@ -145,7 +145,7 @@ try {
   await p.locator('#copy-3').waitFor({state:'detached'});
 
   await p.click('#next');
-  await fresh(['pad / top', 'pad / bottom']);
+  await fresh(['top', 'bottom']);
   await p.click('#arrange');
   const [other] = JSON.parse((await readExports('other'))[0]);
   assert.equal(other.source, 'b'.repeat(64));

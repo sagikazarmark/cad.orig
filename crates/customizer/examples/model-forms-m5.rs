@@ -181,6 +181,7 @@ fn Editor(
     // dormant: there is no native Design, export job or manufacturing plan.
     let engine = cad_runtime::use_cad_engine();
     let view = views::use_view();
+    let measurement = use_signal(Default::default);
     let trial = use_signal(|| None);
     let mut selection = use_signal(|| None);
     let debug = use_hook(|| cad_workspace::query().has("debug"));
@@ -435,7 +436,7 @@ fn Editor(
             if mesh.is_none() && state().can_restore(){
                 article{class:"grid place-content-center p-4 text-white","Check the dimensions to see a preview."}
             }else{
-                views::Stage {view,reserved_views:if (view.multi)(){3}else{1},engine,
+                views::Stage {view,measurement,reserved_views:if (view.multi)(){3}else{1},engine,
                     mesh:mesh.clone(),ghost:pins.ghost(current),overlay:Default::default(),trial,selection,whole:true,
                     busy:false,debug,valid:current,stale:false,
                     onpick:move |event:views::PickEvent|selection.set(event.hit),

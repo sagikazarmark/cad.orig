@@ -1,4 +1,4 @@
-//! Profile edits stay local until the worker has checked this exact revision.
+//! Edits stay local until the worker has checked this exact revision.
 use super::*;
 use cad_runtime::Validation;
 use parameters::Design;
@@ -108,7 +108,7 @@ impl Ui {
             command,
             first: first.map(|doc| (doc, projects::new_id())),
         };
-        let (candidate, needed) = self
+        let candidate = self
             .desk
             .preview_part(&s.expected, edit.request(&s)?)
             .map_err(|e| {
@@ -118,10 +118,6 @@ impl Ui {
                     s.session.as_ref().filter(|_| !blank).map(Session::document),
                 )
             })?;
-        if !needed {
-            drop(s);
-            return self.publish(edit, None);
-        }
         let was_draft = *self.draft.peek();
         self.desk.engine.set_draft(true);
         self.draft.set(true);
@@ -142,7 +138,7 @@ impl Ui {
         Ok(())
     }
 
-    fn publish(mut self, edit: EditRequest, validation: Option<Validation>) -> Result<(), String> {
+    fn publish(mut self, edit: EditRequest, validation: Validation) -> Result<(), String> {
         let mut s = self.state.write();
         let first = edit.first.is_some();
         s.publish(self.desk, edit, validation)?;
@@ -233,7 +229,7 @@ impl Ui {
             };
             let reason = describe(reason, Document::open(&p.candidate).ok().as_ref());
             self.restore(p.was_draft, p.drawing, format!("{reason} · {advice}"));
-        } else if let Err(error) = self.publish(p.edit, Some(p.validation)) {
+        } else if let Err(error) = self.publish(p.edit, p.validation) {
             self.restore(p.was_draft, p.drawing, error);
         }
     }

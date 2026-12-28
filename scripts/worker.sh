@@ -25,4 +25,5 @@ if [ "${ACTION:-build}" = build ]; then
   set -- --remove-name-section
   if [ "${WASM_NAMES:-0}" = 1 ]; then set --; fi
   wasm-bindgen --target web "$@" --out-dir dist/cad target/worker/target/wasm32-unknown-unknown/release/cad_worker.wasm
+  gzip -n -9 -c dist/cad/cad_worker_bg.wasm > dist/cad/cad_worker_bg.wasm.gz
 fi

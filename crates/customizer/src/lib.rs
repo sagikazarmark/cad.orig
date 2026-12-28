@@ -63,6 +63,14 @@ impl Customizer {
         if event.key() == Key::Escape {
             if *self.creating.peek() {
                 event.prevent_default();
+                if let Some(clear) = focus::element("clear-search") {
+                    clear.click();
+                    return;
+                }
+                if *self.first_visit.peek() {
+                    focus::focus("component-search".into());
+                    return;
+                }
                 self.close_menu();
                 focus::focus("create".into());
             } else {
@@ -164,7 +172,7 @@ pub fn Inputs(
             shell::Inputs {desk,before:rsx!{
                 if creating(){
                     div { class:"catalog-surface", onmounted:move |_|{
-                        if cad_workspace::query().has("model"){focus::focus("component-search".into())}
+                        focus::focus("component-search".into());
                     },
                         library::Library {app,desk,project}
                     }
@@ -199,11 +207,11 @@ pub fn Inputs(
                         }
                     } else if valid && current.model=="enclosure" {
                         if let Ok(p)=parameters::decode::<generators::enclosure::Enclosure>(&current.parameters){
-                            p{class:"fit-reading","Lid gap per side " strong{"{p.clearance} mm"}}
+                            {enclosure_fit(p,form_session)}
                         }
                     }
                     if let Some([x,y,z])=dimensions{
-                        p{class:"mb-3 text-xs font-semibold","{x} × {y} × {z} mm · fits A1 envelope"}
+                        {printer_fit(desk,[x,y,z])}
                     }
                     if layout {
                         button{class:"btn btn-sm",disabled:!ready,onclick:move |_|{
@@ -215,6 +223,94 @@ pub fn Inputs(
                     }
                 }
             }
+    }
+}
+
+pub(crate) fn printer_fit(desk: Desk, [x, y, z]: [f64; 3]) -> Element {
+    let profile = desk
+        .library
+        .manufacturing()
+        .saved
+        .map(|p| p.profile)
+        .unwrap_or_default();
+    let [_, _, w, d] = profile.usable().map(cad_prepare::mm);
+    let [a, b, h] = profile.bed.map(cad_prepare::mm);
+    let over = (x - w).max(y - d).max(z - h);
+    let axis = if over == x - w {
+        "width"
+    } else if over == y - d {
+        "depth"
+    } else {
+        "height"
+    };
+    rsx! {
+        div{class:"printer-fit",role:"status",
+            strong{"Nominal · {x} × {y} × {z} mm"}
+            p{"{profile.name} · {a} × {b} mm bed · {w} × {d} usable"}
+            if over>0.{
+                p{class:"limit-warning","{over:.2} mm over usable {axis} in this orientation."
+                    if axis!="height"{" Up to "{((if axis=="width"{w}else{d})/42.).floor().to_string()}" full cells along this axis."}
+                }
+            }
+            small{"Check orientation, exclusions and placement in Prepare."}
+        }
+    }
+}
+
+fn enclosure_fit(p: generators::enclosure::Enclosure, mount: usize) -> Element {
+    let json = serde_json::to_string(&p).unwrap();
+    rsx! {BoardFit{key:"fit-{mount}",json}}
+}
+
+#[component]
+fn BoardFit(json: String) -> Element {
+    use generators::enclosure::{BOSS_RADIUS, Enclosure};
+    let p: Enclosure = serde_json::from_str(&json).unwrap();
+    let mut fields = use_signal(|| [String::new(), String::new(), String::new()]);
+    let input = fields();
+    let dims = input.each_ref().map(|s| {
+        s.parse::<f64>()
+            .ok()
+            .filter(|n| n.is_finite() && *n > 0. && *n <= 2000.)
+    });
+    let board = match dims {
+        [Some(w), Some(d), Some(h)] => Some([w, d, h]),
+        _ => None,
+    };
+    let collision = board.and_then(|size| p.obstruction(size));
+    let (w, d, t, r, l) = (p.width, p.depth, p.wall, p.corner_radius, p.lip_inside());
+    let (x, y) = (w - 2. * t, d - 2. * t);
+    rsx! {
+        section{class:"enclosure-fit",aria_label:"Hardware fit",
+            div{class:"fit-reading","Inside walls " strong{"{x:.2} × {y:.2} mm"}}
+            p{"Floor to lip {p.free_height():.2} mm · Lid gap per side {p.clearance} mm"}
+            svg{view_box:"-2 -2 {w+4.} {d+4.}",role:"img","aria-label":"Top section with rounded walls, dashed lid lip and screw posts",
+                rect{width:w,height:d,rx:r,fill:"currentColor",opacity:0.65}
+                rect{x:t,y:t,width:x,height:y,rx:r-t,fill:"var(--color-base-100)"}
+                rect{x:l,y:l,width:w-2.*l,height:d-2.*l,rx:r-l,fill:"none",stroke:"var(--color-primary)",stroke_width:0.65,stroke_dasharray:"2 1"}
+                for (u,v) in p.posts(){
+                    circle{cx:u,cy:d-v,r:BOSS_RADIUS,fill:"currentColor"}
+                    circle{cx:u,cy:d-v,r:1.25,fill:"var(--color-base-100)"}
+                }
+                if let Some([a,b,_])=board{
+                    rect{x:(w-a)/2.,y:(d-b)/2.,width:a,height:b,fill_opacity:0.25,stroke_width:0.8,
+                        style:if collision.is_some(){"fill:var(--color-error);stroke:var(--color-error)"}else{"fill:var(--color-success);stroke:var(--color-success)"}}
+                }
+            }
+            p{"Inside R{r-t:.2} · dashed lip · {p.posts().len()} posts"}
+            details{
+                summary{"Check centred hardware · mm"}
+                div{class:"grid grid-cols-3 gap-1",for (i,label) in ["Width","Depth","Height"].into_iter().enumerate(){
+                    label{"{label}" input{class:"input input-sm w-full",r#type:"number",min:"0",step:"any",value:"{input[i]}",oninput:move |e|fields.write()[i]=e.value()}}
+                }}
+                p{role:"status",
+                    if let Some(reason)=collision{strong{class:"text-error","Touches or crosses {reason}."}}
+                    else if let Some([a,b,_])=board{"Nominal wall gaps per side: {(x-a)/2.:.2} × {(y-b)/2.:.2} mm. No interference detected."}
+                    else{"Enter three positive dimensions."}
+                }
+                small{"Centred on the floor. Include connectors and stand-offs. Test printed tolerances separately."}
+            }
+        }
     }
 }
 

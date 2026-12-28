@@ -3,6 +3,7 @@ import {chromium} from 'playwright';
 import {serve,args} from './browser05.mjs';
 import {observe} from './gestures3.mjs';
 import assert from 'node:assert/strict';
+import {plateName,platesName} from './download-names.mjs';
 import fs from 'node:fs';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -90,7 +91,8 @@ async function risk(){
   if(await p.locator('#library').count())await p.click('#close-projects');
   await enter();
   const single=p.locator('#export-plate'), all=p.locator('#export-plates'), ack=p.locator('#accept-import');
-  assert.match(await single.innerText(),/Partial/);
+  assert.equal(await single.innerText(),'Download plate 1 · 3MF');
+  assert.match(await p.innerText('.plate-export'),/5 of 6 included copies on this plate/);
   assert.match(await p.locator('#import-check').innerText(),/-5.246.*|−5.246/);
   assert.ok(await single.isDisabled() && await all.isDisabled());
   const box=()=>p.locator('#copy-1').boundingBox();
@@ -128,6 +130,7 @@ async function risk(){
   await click('Undo');
   assert.ok(!await ack.isChecked());
   await p.setViewportSize({width:390,height:844});
+  await click('Export');
   await p.locator('#import-check').scrollIntoViewIfNeeded();
   assert.ok(await p.locator('.prepare').evaluate(el=>el.scrollWidth<=el.clientWidth));
   await shot('risk-narrow');
@@ -151,7 +154,7 @@ async function tour(){
   await move(4,0,-24);await move(5,0,-18);
   const changed=await poses();assert.deepEqual(changed.slice(0,3),initial.slice(0,3));
   assert.notEqual(changed[3],initial[3]);assert.notEqual(changed[4],initial[4]);
-  await click('Duplicate');await p.getByText('Unplaced · 1',{exact:true}).waitFor();
+  await click('Duplicate');await p.getByText(/1 copy awaiting placement/).waitFor();
   assert.ok(await p.locator('#export-plates').isDisabled());
   await p.click('#plan-undo');assert.equal((await poses()).length,5);
   const field=name=>p.locator('#workspace').getByLabel(name,{exact:true});
@@ -202,7 +205,7 @@ async function tour(){
   }
   await start();await saved();await enter();
   assert.deepEqual(await poses(),final);
-  assert.equal(await download(p.locator('#export-plate'),'edited.3mf'),'plate.3mf');
+  assert.match(await download(p.locator('#export-plate'),'edited.3mf'),plateName);
   await download(p.locator('#export-plates'),'edited.zip');
   await p.setViewportSize({width:390,height:844});await shot('narrow');
   assert.ok(await p.locator('.prepare').evaluate(el=>el.scrollWidth<=el.clientWidth));
@@ -220,12 +223,12 @@ async function tour(){
   await shot('review');
   await click('Review and reconcile');
   assert.equal((await poses()).length,4);
-  await p.getByText('Unplaced · 1',{exact:true}).waitFor();
+  await p.getByText(/1 copy awaiting placement/).waitFor();
   await click('Arrange all');await click('Save plan');await saved();
   await download(button('Private backup'),'reconciled.json');
   const updated=JSON.parse(fs.readFileSync(root+'/reconciled.json')).documents[0];
   assert.equal(updated.revision,2);assert.equal(updated.plan.revision,2);
-  assert.deepEqual(updated.plan.copies.map(c=>c.id),[1,2,3,5,6]);
+  assert.deepEqual(updated.plan.copies.map(c=>c.id),[1,2,3,4,5]);
   await click('← Design');
   await p.click('#projects');
   const multi=process.env.MULTI||'examples/prepare-small.cadproject.json';
@@ -235,7 +238,7 @@ async function tour(){
   if(await p.locator('#library').count())await p.click('#close-projects');
   await enter();await click('Plate 2 · 2');
   assert.equal((await poses()).length,2);
-  assert.match(await p.locator('#export-plate').innerText(),/Partial.*Plate 2/);
+  assert.equal(await p.locator('#export-plate').innerText(),'Download plate 2 · 3MF');
   await download(p.locator('#export-plate'),'second.3mf');
   await shot('multi');await download(p.locator('#export-plates'),'multi.zip');
   await p.locator('.prep-row').last().click();
@@ -262,7 +265,7 @@ async function tour(){
     await p.getByRole('checkbox',{name:'Show Left spacer'}).uncheck();
     await enter();
     assert.equal((await poses()).length,3);
-    assert.equal(await download(p.locator('#export-plates'),'public.zip'),'plates.zip');
+    assert.match(await download(p.locator('#export-plates'),'public.zip'),platesName);
   }
   assert.deepEqual(errors,[]);
   console.log('Passed: five copies, collision, undo, local moves, rotation, persistence, CLI replay');

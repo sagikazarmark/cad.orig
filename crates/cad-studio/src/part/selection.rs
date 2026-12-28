@@ -137,6 +137,33 @@ impl Author {
 
     pub fn pick(self, event: cad_workspace::views::PickEvent) {
         let Some(mut ui) = self.current() else { return };
+        if ui.pick.peek().is_none()
+            && !self.pending()
+            && !ui.desk.measurement.peek().active
+            && event.hit.is_some()
+            && ui.desk.engine.can_export()
+            && ui
+                .desk
+                .engine
+                .preview()
+                .is_some_and(|scene| Rc::ptr_eq(&scene, &event.displayed.0))
+        {
+            let root = ui
+                .state
+                .peek()
+                .session
+                .as_ref()
+                .map(|s| s.document().root.id.clone());
+            if let Some(id) = root {
+                ui.filter.set(String::new());
+                ui.state.write().select(id);
+                ui.panel.set("Inspector");
+                if let Some(panel) = element("part-output") {
+                    panel.set_scroll_top(0);
+                }
+            }
+            return;
+        }
         if ui.state.peek().form.input.is_some() {
             // A finish shows exactly its saved input edge. A viewport click
             // must not leave an unrelated face overlaid on that edge.

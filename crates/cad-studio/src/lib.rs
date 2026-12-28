@@ -31,7 +31,7 @@ pub fn Editor(desk: Desk, author: Author, debug: bool, ready: bool) -> Element {
         for session in [revision_key()] {
             part::Workspace {key:"part-{session}",desk,author,debug,
                 if !author.blank() {
-                    views::ExportPanel {engine,ready,parts:parts.clone(),target,embedded:false,
+                    views::ExportPanel {desk,engine,ready,parts:parts.clone(),target,embedded:false,
                         publish::Publish{desk,ready}
                     }
                 }

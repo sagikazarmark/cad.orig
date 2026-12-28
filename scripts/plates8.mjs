@@ -1,6 +1,7 @@
 // DIST=isolated/site node scripts/plates8.mjs FRESH_DIR
 // M8.3: retain the actual downloads for independent STEP and 3MF readers.
 import assert from 'node:assert/strict';
+import {backupName,plateName,platesName,directName,checkName} from './download-names.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, readdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
@@ -99,7 +100,7 @@ async function download(control, name, suggested, ext) {
   await file.saveAs(out(name));
   const bytes = statSync(out(name)).size;
   assert(bytes > 0);
-  assert.equal(file.suggestedFilename(), suggested);
+  suggested=checkName(file,suggested);
   const revision = report.jobs.at(-1).revision;
   if (ext) {
     await p.waitForFunction(() => probe.engine()?.can_export);
@@ -111,7 +112,7 @@ async function download(control, name, suggested, ext) {
 
 async function bundle(name, job) {
   assert.deepEqual(await p.evaluate(() => probe.engine().manifest), job);
-  await download(p.locator('#bundle'), name, `gridfinity-layout-r${job.revision}.zip`, 'zip');
+  await download(p.locator('#bundle'), name, directName('gridfinity-layout',job.revision,'zip'), 'zip');
 }
 
 async function enter() {
@@ -136,7 +137,7 @@ async function arrange() {
     await field.press('Tab');
   }
   await workspace().getByText(/usable 140 × 140/).waitFor();
-  await workspace().locator('.prep-row').filter({hasText:'plate / plate'}).click();
+  await workspace().locator('.prep-row').filter({hasText:'#1 · plate'}).click();
   await workspace().getByText(/mm · 0°$/).waitFor();
   await p.click('#rotate-copy');
   await workspace().getByText(/mm · 90°$/).waitFor();
@@ -163,7 +164,8 @@ async function review(label) {
     const slicer = await p.innerText('#import-check');
     assert.match(slicer, /Slicer recentering/);
     assert(slicer.includes(`Plate ${plate} · X`));
-    assert.match(await p.innerText('#export-plate'), new RegExp(`Partial.*Plate ${plate}`));
+    assert.equal(await p.innerText('#export-plate'), `Download plate ${plate} · 3MF`);
+    assert.match(await p.innerText('.plate-export'), new RegExp(`${count} of 5 included copies on this plate`));
     assert(await p.isEnabled('#export-plate') && await p.isEnabled('#export-plates'));
     const copies = await p.locator('#bed .prep-copy').evaluateAll(nodes => nodes.map(n => ({
       id:Number(n.id.slice(5)), label:n.querySelector('span').textContent,
@@ -175,17 +177,17 @@ async function review(label) {
   }
   assert.match(await p.innerText('#copy-1 strong'), /←/);
   assert.deepEqual(beds.flatMap(b => b.copies.map(c => c.label)).sort(),
-    ['Bin a','Bin b','Bin c','Bin d','plate / plate']);
+    ['Bin a','Bin b','Bin c','Bin d','plate']);
   return beds;
 }
 
 async function save(name, job, revision, beds) {
   report.consentPending = revision === 1;
   await p.click('#save-plan');
-  await workspace().getByText('Plan committed to project', {exact:true}).waitFor();
+  await workspace().getByText(/Plan saved locally|Plan in memory/).waitFor();
   await saved();
   assert.equal(report.consentPending, false);
-  await download(button('Private backup'), name, 'private.cadproject.json');
+  await download(button('Private backup'), name, backupName);
   const project = JSON.parse(readFileSync(out(name), 'utf8'));
   const stored = await p.evaluate(async id => {
     const read = req => new Promise((resolve, reject) => {
@@ -245,16 +247,16 @@ async function edit() {
   await workspace().getByText(/Source changed\. Review before export/).waitFor();
   report.stale = await p.innerText('#workspace .alert');
   assert.match(report.stale, /Previous plan r1 · design r2/);
-  assert.equal(await p.innerText('#copy-review'), 'Copies to keep: 4 · remove: 1 · add unplaced: 1');
+  assert.equal(await p.innerText('#copy-review'), 'Keep 5 copies · reset 1 placement · remove 0 · add 0 unplaced');
   for (const id of ['printer','arrange','rotate-copy','save-plan','export-plate','export-plates'])
     assert(await p.isDisabled(`#${id}`), `Stale plan: ${id}`);
   await shot('grid-stale', '#workspace .alert');
   await button('Review and reconcile').click();
-  await workspace().getByText('Unplaced · 1', {exact:true}).waitFor();
+  await workspace().getByText(/1 copy awaiting placement/).waitFor();
   report.reconciled = await workspace().locator('.prep-row').allInnerTexts();
   assert.equal(report.reconciled.length, 5);
   assert.equal(report.reconciled.filter(r => /Unplaced/.test(r)).length, 1);
-  assert(report.reconciled.some(r => /#6 · Bin c\s*Unplaced/.test(r)));
+  assert(report.reconciled.some(r => /#4 · Bin c\s*Unplaced/.test(r)));
   assert(await p.isDisabled('#export-plates'));
   for (const bed of report.grid) {
     const kept=bed.copies.filter(c=>c.id!==4);
@@ -315,8 +317,8 @@ async function run() {
   report.grid = await review('grid');
   const project = await save('grid.json', initial, 1, report.grid);
   assert.equal(project.documents.length, 1);
-  await download(p.locator('#export-plate'), 'grid.3mf', 'plate.3mf', 'plate');
-  await download(p.locator('#export-plates'), 'grid.zip', 'plates.zip', 'plates');
+  await download(p.locator('#export-plate'), 'grid.3mf', plateName, 'plate');
+  await download(p.locator('#export-plates'), 'grid.zip', platesName, 'plates');
   await leave();
   await bundle('grid-after.zip', initial);
   await enter();
@@ -337,11 +339,11 @@ async function run() {
   for (const c of source.plan.copies) {
     const old = before.copies.find(o => o.occurrence === c.occurrence);
     if (c.occurrence === bin.id) {
-      assert.deepEqual([old.id,c.id], [4,6]);
+      assert.deepEqual([old.id,c.id], [4,4]);
       assert.notEqual(c.geometry, old.geometry);
     } else assert.deepEqual([c.id,c.geometry], [old.id,old.geometry]);
   }
-  await download(p.locator('#export-plates'), 'revised.zip', 'plates.zip', 'plates');
+  await download(p.locator('#export-plates'), 'revised.zip', platesName, 'plates');
   await leave();
   await bundle('revised-design.zip', updated);
 

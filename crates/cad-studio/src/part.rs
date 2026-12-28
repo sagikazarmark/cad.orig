@@ -125,6 +125,47 @@ const PRIMITIVES: [&str; 6] = [
     "Tapered",
 ];
 
+fn stock_preview(kind: &str, values: &[Result<(Unit, f64), String>]) -> Element {
+    let length = |i: usize| {
+        values
+            .get(i)?
+            .as_ref()
+            .ok()
+            .and_then(|&(unit, n)| (unit == Unit::Mm && n.is_finite() && n > 0.).then_some(n))
+    };
+    let cylinder = kind == "Cylinder";
+    if kind != "Box" && !cylinder {
+        return shape_icon(kind);
+    }
+    let (Some(w), Some(d), Some(h)) = (length(0), length(1), length(if cylinder { 1 } else { 2 }))
+    else {
+        return rsx! {p{role:"status","Enter positive lengths to see the stock."}};
+    };
+    let d = if cylinder { w } else { d };
+    let scale = (250. / (w + d)).min(135. / (h + (w + d) * 0.45));
+    let [w, d, h] = [w, d, h].map(|n| n * scale);
+    let (x, y) = (140. - (w + d) / 2., 80. - (h + (w + d) * 0.45) / 2.);
+    rsx! {
+        svg {class:"stock-diagram proposed-stock",view_box:"0 0 280 160",role:"img","aria-label":"Proposed {kind} proportions",
+            stroke:"currentColor",stroke_width:"1.2",stroke_linejoin:"round",
+            if cylinder {
+                {let r=w/2.;let ry=r*0.45;let left=140.-r;let top=(160.-h)/2.;
+                rsx!{
+                    path{d:"M{left} {top}v{h}a{r} {ry} 0 0 0 {w} 0v-{h}Z",fill:"#6283cb"}
+                    ellipse{cx:140,cy:top,rx:r,ry,fill:"#bad4ff"}
+                }}
+            } else {
+                {let a=w*0.45;let b=d*0.45;let left=y+b;let right=x+w+d;let back=x+d;
+                rsx!{
+                    path{d:"M{back} {y}l{w} {a} -{d} {b} -{w} -{a}Z",fill:"#bad4ff"}
+                    path{d:"M{x} {left}l{w} {a}v{h}l-{w} -{a}Z",fill:"#83a8e8"}
+                    path{d:"M{right} {y+a}l-{d} {b}v{h}l{d} -{b}Z",fill:"#6283cb"}
+                }}
+            }
+        }
+    }
+}
+
 fn shape_icon(kind: &str) -> Element {
     let path = match kind {
         "Extrude" => "M3 14l9-4 9 4-9 4z M3 14v4l9 4 9-4v-4 M12 18v4 M12 10V2 M8 6l4-4 4 4",
@@ -290,7 +331,14 @@ impl Form {
             options: Options {
                 output: matches!(
                     kind,
-                    "Union" | "Subtract" | "Intersection" | "Additive" | "Pocket"
+                    "Union"
+                        | "Subtract"
+                        | "Intersection"
+                        | "Additive"
+                        | "Pocket"
+                        | "Rotate"
+                        | "Mirror"
+                        | "Translate"
                 ),
                 ..Default::default()
             },
@@ -659,6 +707,30 @@ impl State {
                 }
             }
         }
+        if !blank
+            && action.is_none()
+            && let Some(session) = &self.session
+        {
+            let doc = session.document();
+            let mut features = doc.history.len();
+            let mut parameters = doc.parameters.len();
+            for edit in &edits {
+                match edit {
+                    Edit::Insert { .. } => features += 1,
+                    Edit::Add { .. } => parameters += 1,
+                    Edit::Finish { parameter, .. } => {
+                        features += 1;
+                        parameters += usize::from(parameter.is_some());
+                    }
+                    _ => {}
+                }
+            }
+            if features > 32 || parameters > 64 {
+                return Err(format!(
+                    "Part limit: this change would use {features}/32 features and {parameters}/64 parameters. Reuse an existing tool or dimension, or delete unused items first."
+                ));
+            }
+        }
         let cmd = Command {
             expected_revision: self.revision,
             action: action.unwrap_or(Action::Batch { edits }),
@@ -670,7 +742,7 @@ impl State {
         &mut self,
         desk: Desk,
         edit: check::EditRequest,
-        validation: Option<cad_runtime::Validation>,
+        validation: cad_runtime::Validation,
     ) -> Result<(), String> {
         let a = desk.part(&self.expected, edit.request(self)?, validation)?;
         let blank = edit.first.is_some();
@@ -727,6 +799,7 @@ fn fresh(doc: &Document, s: Option<&Session>, prefix: &str) -> String {
 #[derive(Clone, Copy, PartialEq)]
 struct Ui {
     search: Signal<String>,
+    filter: Signal<String>,
     pick: Signal<Option<selection::Pick>>,
     fine: Signal<bool>,
     isolate: Signal<bool>,
@@ -759,13 +832,36 @@ impl Ui {
                 &s.selected,
                 s.staged.as_ref(),
             );
+            if profiles::operation(kind) {
+                let doc = s
+                    .session
+                    .as_ref()
+                    .filter(|_| !*self.blank.peek())
+                    .map(Session::document);
+                let plan = doc.and_then(|d| d.compile().ok());
+                let features = profiles::solved(
+                    doc.map_or(s.staged.as_slice(), |d| &d.history),
+                    plan.as_ref()
+                        .map_or(s.first_dimensions.values(), |p| &p.values),
+                );
+                let source = form.options.ports.last_mut().unwrap();
+                if source.is_empty() {
+                    let mut eligible = features
+                        .iter()
+                        .filter(|f| profiles::enabled(kind, &features, Some(f)));
+                    if let (Some(f), None) = (eligible.next(), eligible.next()) {
+                        *source = f.id.clone();
+                    }
+                }
+                form.profile.name = profiles::unique(kind, &features, source);
+            }
             if *self.blank.peek() && kind == "Parameter table" {
                 form.table = s.first_dimensions.rows().to_vec();
             }
             form
         };
         let target = match form.fields.first() {
-            _ if profiles::operation(kind) => form
+            _ if profiles::operation(kind) && form.profile.name.is_empty() => form
                 .options
                 .ports
                 .iter()
@@ -849,6 +945,36 @@ impl Ui {
         }
         if !*self.draft.peek() {
             self.state.write().expected = self.desk.authority();
+        }
+        if action.is_none() {
+            let mut s = self.state.write();
+            if let Some((key, _)) = s.form.fields.iter().find(|(k, text)| {
+                matches!(
+                    k.as_str(),
+                    "width" | "height" | "depth" | "diameter" | "length" | "thickness" | "radius"
+                ) && text
+                    .trim()
+                    .trim_end_matches("mm")
+                    .parse::<f64>()
+                    .is_ok_and(|n| n <= 0.)
+            }) {
+                let key = key.clone();
+                s.error = format!("Enter a positive {key}, for example 6mm.");
+                reveal(format!("dim-{key}"));
+                return;
+            }
+            if s.form.kind == "Subtract"
+                && let Some(i) = s.form.options.ports.iter().position(String::is_empty)
+            {
+                s.error = if i == 0 {
+                    "Select the solid to cut."
+                } else {
+                    "Choose a different solid as cutter or create one under Cutter source."
+                }
+                .into();
+                reveal(format!("port-{i}"));
+                return;
+            }
         }
         if let Err(error) = self.stage(action, None) {
             let mut s = self.state.write();
@@ -970,6 +1096,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
     let mut fine = use_signal(|| false);
     let ui = Ui {
         search: use_signal(String::new),
+        filter: use_signal(String::new),
         pick: use_signal(|| None),
         fine,
         isolate,
@@ -1005,7 +1132,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
         if let (Some(row), Some(tree)) = (element(&format!("row-{id}")), element("feature-tree")) {
             let row = row.get_bounding_client_rect();
             let bounds = tree.get_bounding_client_rect();
-            if row.bottom() > bounds.bottom() || row.top() < bounds.top() {
+            if row.bottom() > bounds.bottom() || row.top() < bounds.top() + 44. {
                 tree.set_scroll_top(
                     tree.scroll_top() + (row.top() - bounds.top() - bounds.height() / 2.) as i32,
                 );
@@ -1060,7 +1187,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
         vec![]
     };
     let bound = f.options.existing || f.kind == "Parameter";
-    let edits = if bound
+    let mut edits = if bound
         && draft()
         && !f.options.replace
         && let Some(doc) = doc
@@ -1070,13 +1197,55 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
         vec![]
     };
     let initial = blank().then(|| s.first_dimensions.readings(&f.fields));
+    if draft()
+        && bound
+        && !unresolved
+        && let Some(session) = s.session.as_ref()
+        && let Ok((_, command, _)) = s.prepare(false, None)
+        && let Ok(change) = session.clone().apply(command)
+    {
+        let before = &plan.as_ref().unwrap().values;
+        let after = &change.plan.values;
+        for feature in &session.document().history {
+            let fields = Form::selected(session.document(), &feature.id).fields;
+            for (i, (key, unit)) in feature.op.properties().iter().enumerate() {
+                if let (Some((_, a)), Some((_, b))) = (before.get(*key), after.get(*key))
+                    && a != b
+                {
+                    let name = fields.get(i).map_or(*key, |field| &field.0);
+                    edits.push(format!(
+                        "{} · {name}: {a} → {b} {}",
+                        feature.label,
+                        suffix(*unit)
+                    ));
+                }
+            }
+        }
+        for param in &session.document().parameters {
+            if let (Some((unit, a)), Some((_, b))) = (before.get(&param.id), after.get(&param.id))
+                && a != b
+                && !matches!(param.expr, Expr::Literal { .. })
+            {
+                edits.push(format!("{}: {a} → {b} {}", param.symbol, suffix(*unit)));
+            }
+        }
+    }
     let mut collapsed = use_signal(|| false);
-    let mut preview = use_signal(|| false);
+    let mut preview = use_signal(|| true);
     let probe = cad_runtime::use_cad_engine();
-    let mut show_dimensions = use_signal(|| false);
+    let mut show_dimensions = use_signal(|| true);
     let mut composing = use_signal(|| false);
     let mut search = ui.search;
-    let mut filter = use_signal(String::new);
+    let mut filter = ui.filter;
+    let matches_history = |key: &str, text: String| {
+        let query = filter.read();
+        if query.as_str() == "@output" {
+            plan.as_ref()
+                .is_some_and(|p| p.active.iter().any(|id| id == key))
+        } else {
+            text.to_lowercase().contains(query.as_str())
+        }
+    };
     let mut related = use_signal(String::new);
     let cad_workspace::views::Settings {
         mut inspection,
@@ -1094,16 +1263,23 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
     let revision = s.revision;
     // The box kernel is centred in XY, with its bottom on Z=0.
     let box_size = selected.and_then(|feature| {
-        if doc?.root.id != feature.id || feature.suppressed || f.kind != "Box" {
+        if doc?.root.id != feature.id || feature.suppressed {
             return None;
         }
-        let Operation::Box {
-            width,
-            depth,
-            height,
-        } = &feature.op
-        else {
-            return None;
+        let (width, depth, height) = match &feature.op {
+            Operation::Box {
+                width,
+                depth,
+                height,
+            }
+            | Operation::RoundedBox {
+                width,
+                depth,
+                height,
+                ..
+            } => (width, depth, height),
+            Operation::Cylinder { diameter, height } => (diameter, diameter, height),
+            _ => return None,
         };
         let values = &plan.as_ref()?.values;
         Some([width, depth, height].map(|key| values[key].1))
@@ -1116,31 +1292,45 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
             && !composing()
             && desk.engine.can_export()
     });
-    use_effect(use_reactive(&active_size, move |size| {
-        let labels = size
-            .map(|[w, d, h]| {
-                let a = [-w / 2., -d / 2., 0.];
-                let ends = [[w / 2., a[1], 0.], [a[0], d / 2., 0.], [a[0], a[1], h]];
-                ["Width", "Depth", "Height"]
+    let cylinder = f.kind == "Cylinder";
+    use_effect(use_reactive(
+        (&active_size, &cylinder),
+        move |(size, cylinder)| {
+            let labels = size
+                .map(|[w, d, h]| {
+                    let a = [-w / 2., if cylinder { 0. } else { -d / 2. }, 0.];
+                    let ends = [[w / 2., a[1], 0.], [a[0], d / 2., 0.], [a[0], a[1], h]];
+                    [
+                        if cylinder { "Diameter" } else { "Width" },
+                        "Depth",
+                        "Height",
+                    ]
                     .into_iter()
                     .enumerate()
+                    .filter(|(i, _)| !cylinder || *i != 1)
                     .map(|(i, name)| dioxus_viewport::Dimension {
-                        id: i as u32,
+                        id: if cylinder && i == 0 { 3 } else { i as u32 },
                         anchors: [a, ends[i]],
                         label: format!("{name} {} mm", [w, d, h][i]),
                         editable: true,
                     })
                     .collect()
-            })
-            .unwrap_or_default();
-        dimensions.set(labels);
-    }));
+                })
+                .unwrap_or_default();
+            dimensions.set(labels);
+        },
+    ));
     use_effect(use_reactive(&revision, move |_| {
         marker.set(None);
         isolate.set(false);
     }));
     let drawing = ui.drawing.read().is_some();
-    let features = doc.map_or(s.staged.as_slice(), |d| d.history.as_slice());
+    let solved_features = profiles::solved(
+        doc.map_or(s.staged.as_slice(), |d| d.history.as_slice()),
+        plan.as_ref()
+            .map_or(s.first_dimensions.values(), |p| &p.values),
+    );
+    let features = solved_features.as_slice();
     let profile_form = profiles::operation(&f.kind) && !f.options.replace;
     let needs_profile = profile_form && profiles::links(f, features).is_err();
     let first_preview =
@@ -1168,12 +1358,18 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
         || f.input.is_some()
     {
         None
-    } else if draft() && preview() {
+    } else if draft()
+        && (preview() || doc.is_some_and(|d| d.history.len() >= 28 || d.parameters.len() >= 48))
+    {
         match s.prepare(false, None).and_then(|(_, cmd, _)| {
+            if !preview() {
+                return Ok(None);
+            }
             let session = s.session.as_ref().ok_or("Create a part first")?;
             desk.preview_part(&s.expected, Request::Edit(session, cmd))
+                .map(Some)
         }) {
-            Ok((d, _)) => Some((d, String::from("Temporary draft"))),
+            Ok(d) => d.map(|design| (design, String::from("Temporary draft"))),
             Err(error) => {
                 preview_error = Some(error);
                 None
@@ -1192,6 +1388,9 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
     } else {
         None
     };
+    let over_limit = preview_error
+        .as_deref()
+        .filter(|e| e.starts_with("Part limit:"));
     let highlight = |key: &str| {
         let focus = related.read();
         plan.as_ref().is_some_and(|p| {
@@ -1230,6 +1429,24 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
     });
     let can_extrude = expanded && profile_match && profiles::enabled("Extrude", features, None);
     let can_revolve = expanded && profile_match && profiles::enabled("Revolve", features, None);
+    let hole_match =
+        !blank() && "surface hole drill countersink counterbore".contains(search.read().trim());
+    let hole_profile = if search.read().contains("sink") {
+        "sink"
+    } else if search.read().contains("bore") {
+        "bore"
+    } else {
+        ""
+    };
+    let choice = !blank()
+        && !bound
+        && f.finish.is_none()
+        && !matches!(
+            f.kind.as_str(),
+            "Rectangular pattern" | "Add parameter" | "Parameter table" | "Selection"
+        )
+        && !f.options.replace
+        && pending_pick.is_none();
     rsx! {
         if drawing {
             drawing::Editor { ui }
@@ -1244,7 +1461,14 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         if let Some(search)=element("find-operation") {let _=search.focus();}
                     },
                     if draft() {
-                        {shape_icon(&f.kind)}
+                        if let Some(values)=&initial && !values.is_empty(){
+                            if let Some(Feature{op:Operation::Sketch(sketch),..})=features.first() && profile_form{
+                                {staged_sketch(sketch)}
+                            }else{{stock_preview(&f.kind,values)}}
+                            div{class:"stock-readings",for ((key,_),v) in f.fields.iter().zip(values){
+                                if let Ok((unit,n))=v{span{"{key} " strong{"{n} "{suffix(*unit)}}}}
+                            }}
+                        }else{{shape_icon(&f.kind)}}
                         h1{class:"text-2xl font-bold","{f.kind}"}
                         if let Some(Ok(summary))=&first_preview {
                             p{role:"status",class:"wrap-anywhere","{summary}"}
@@ -1260,8 +1484,9 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                             p{"Set dimensions in the Inspector, then choose Apply."}
                         }
                     } else {
-                        if let Some(Feature{op:Operation::Sketch(sketch),..})=&s.staged{
+                        if let Some(Feature{op:Operation::Sketch(sketch),..})=features.first(){
                             {staged_sketch(sketch)}
+                            if can_extrude{button{class:"btn btn-primary",onclick:move |_|ui.start("Extrude"),"Extrude 6 mm…"}}
                         }else{
                         svg { class:"stock-diagram", "aria-hidden":"true", view_box:"0 0 180 140", fill:"none",
                             stroke:"currentColor", stroke_width:"1.6", stroke_linejoin:"round",
@@ -1324,15 +1549,27 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         ui.start("Parameter table");
                     },"Parameter table"}
                 }
-                if expanded && profile_match && (!blank() || s.staged.is_some() || !search.read().is_empty()){
+                if hole_match && let Some(d)=doc{
+                    {let stock=d.clone();rsx!{
+                        button{id:"add-hole",class:"btn btn-sm",onclick:move |_|{
+                            search.set(String::new());more.set(false);ui.start("Subtract");
+                            ui.change(|f|{
+                                f.options.cutter="Surface hole".into();f.options.ports.truncate(1);
+                                f.hole.profile=hole_profile.into();f.cutter_fields();
+                                f.fields[0].1=holes::stock(&stock,&f.options.ports[0]);
+                            });focus("hole-accept".into());
+                        },"Drill hole" if hole_profile=="bore"{" · Counterbore"}else if hole_profile=="sink"{" · Countersink"}}
+                    }}
+                }
+                if expanded && profile_match && (can_extrude || can_revolve || !search.read().is_empty() || s.staged.is_some()){
                     div{class:"flex flex-wrap gap-1 min-w-0",
                         if !blank(){small{class:"w-full font-semibold","Sketch operations"}}
-                        for kind in profile_kinds.iter().copied(){
+                        for kind in profile_kinds.iter().copied().filter(|k|profiles::enabled(k,features,None)||!search.read().is_empty()){
                             button{id:"add-{kind.to_lowercase()}",class:"btn btn-sm",disabled:!profiles::enabled(kind,features,None),
                                 onclick:move |_|{search.set(String::new());more.set(false);ui.start(kind);},"{kind}"}
                         }
                         if profile_kinds.contains(&"Revolve") && !can_revolve && (!search.read().is_empty() || !can_extrude) {
-                            small{class:"w-full",{profiles::REVOLVE_HINT}}
+                            details{class:"w-full",summary{"Revolve requirements"} small{{profiles::REVOLVE_HINT}}}
                         }
                         if !can_extrude && (!can_revolve || !search.read().is_empty()) && profile_kinds.iter().any(|k|*k!="Revolve") {
                             small{class:"w-full","Finish a sketch with one axis-aligned rectangle or circle to create a named profile."}
@@ -1341,7 +1578,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         }
                     }
                 }
-                if finish_match{
+                if finish_match && (can_finish || !search.read().is_empty()){
                         button{id:"show-finishes",class:"btn btn-sm",disabled:!can_finish,
                             onclick:move |_|{
                                 search.set(String::new());
@@ -1367,11 +1604,14 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         }
                     }
                 }
-                if !stage_table && !profile_match && !finish_match && !"new sketch".contains(search.read().as_str()) && !PRIMITIVES.iter().chain(OPERATIONS.iter().filter(|_|!blank())).any(|k| k.to_lowercase().contains(search.read().as_str())){
+                if !hole_match && !stage_table && !profile_match && !finish_match && !"new sketch".contains(search.read().as_str()) && !PRIMITIVES.iter().chain(OPERATIONS.iter().filter(|_|!blank())).any(|k| k.to_lowercase().contains(search.read().as_str())){
                     p{role:"status","No matches. Clear the search to see available operations."}
                 }
             }
             if let Some(doc)=doc{
+                if doc.history.len()>=28 || doc.parameters.len()>=56{
+                    p{class:"limit-warning","{doc.history.len()}/32 features · {doc.parameters.len()}/64 parameters. Reuse dimensions or remove unused items before adding tools or patterns."}
+                }
                 div{class:"flex gap-2 my-2",
                     button{id:"part-undo",class:"btn btn-sm",disabled:draft()||undo==0,onclick:move |_|ui.submit(Some(Action::Undo)),"Undo"}
                     button{id:"part-redo",class:"btn btn-sm",disabled:draft()||redo==0,onclick:move |_|ui.submit(Some(Action::Redo)),"Redo"}
@@ -1379,9 +1619,15 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                 }
                 fieldset{id:"feature-tree",class:"feature-tree",disabled:draft(),hidden:collapsed(),onkeydown:navigate_tree,
                     input{class:"input input-xs w-full",r#type:"search",aria_label:"Filter history",placeholder:"Filter by name or ID",value:"{filter}",oninput:move |e|filter.set(e.value().to_lowercase())}
+                    if !filter.read().is_empty(){
+                        {let count=doc.history.iter().filter(|f|matches_history(&f.id,format!("{} {} {}",f.id,f.label,kind(&f.op)))).count()
+                            +doc.parameters.iter().filter(|p|matches_history(&p.id,format!("{} {} {}",p.id,p.label,p.symbol))).count();
+                        rsx!{p{role:"status",if filter.read().as_str()=="@output"{"Printable output · "}"{count} " if count==1{"match"}else{"matches"} " of {doc.history.len()+doc.parameters.len()}"} }}
+                        button{class:"btn btn-sm",onclick:move |_|filter.set(String::new()),"Clear filter"}
+                    }
                     details{open:true,
                     summary{class:"text-xs font-semibold cursor-pointer py-1","Features · {doc.history.len()}"}
-                    for feature in doc.history.iter().filter(|f|format!("{} {} {}",f.id,f.label,kind(&f.op)).to_lowercase().contains(filter.read().as_str())){
+                    for feature in doc.history.iter().filter(|f|matches_history(&f.id,format!("{} {} {}",f.id,f.label,kind(&f.op)))){
                         {let id=feature.id.clone();let hover=id.clone();let focus_id=id.clone();rsx!{
                             button{key:"{id}",id:"row-{id}",title:"{id}",class:"part-row",class:if highlight(&id){"related"},aria_pressed:"{s.selected==id}",
                                 onmouseenter:move |_|related.set(hover.clone()),onmouseleave:move |_|related.set(String::new()),onfocus:move |_|related.set(focus_id.clone()),onblur:move |_|related.set(String::new()),
@@ -1401,7 +1647,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         details{class:"parameter-group",open:true,
                         summary{class:"text-xs font-semibold cursor-pointer py-1","{title}"}
                         for p in doc.parameters.iter().filter(|p|{
-                            if !format!("{} {} {}",p.id,p.label,p.symbol).to_lowercase().contains(filter.read().as_str()){return false;}
+                            if !matches_history(&p.id,format!("{} {} {}",p.id,p.label,p.symbol)){return false;}
                             let u=uses(&p.id);
                             category==if u.is_empty(){3}else if u.len()>1||doc.parameters.iter().any(|p|u.contains(&p.id)){0}else if matches!(p.expr,Expr::Literal{..}){2}else{1}
                         }){
@@ -1410,7 +1656,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                                 if p.label!=p.symbol{"{p.label} · "} "{p.symbol} = {display}"
                                 small{class:"block",
                                     if !matches!(p.expr,Expr::Literal{..}){"{value} "{suffix(unit)}" · "}
-                                    if uses(&id).is_empty(){"Unused"}else{"Used by "{names(doc,uses(&id))}}
+                                    if uses(&id).is_empty(){"Unused"}else{"Used by "{names(doc,uses(&id).into_iter().take(2))} if uses(&id).len()>2{" +{uses(&id).len()-2} more"}}
                                 }
                             }
                         }}
@@ -1461,10 +1707,14 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                 }
                 if diagnostics && !blank(){
                     div{role:"alert",class:"rounded-box bg-error text-error-content p-2",
-                        for error in serde_json::from_str::<serde_json::Value>(&desk.engine.diagnostics()).unwrap()["diagnostics"].as_array().cloned().unwrap_or_default(){
-                            p{{diagnostic(doc,&error)}}
+                        p{"Build failed. Change the dimensions or operands. Export blocked."}
+                        if undo>0 && !draft(){button{class:"btn btn-sm",onclick:move |_|ui.submit(Some(Action::Undo)),"Undo last edit"}}
+                        if desk.library.local() && !draft(){button{class:"btn btn-sm",onclick:move |_|desk.recover_previous(),"Open previous save in session"}}
+                        details{summary{"Build details"}
+                            for error in serde_json::from_str::<serde_json::Value>(&desk.engine.diagnostics()).unwrap()["diagnostics"].as_array().cloned().unwrap_or_default(){
+                                p{{diagnostic(doc,&error)}}
+                            }
                         }
-                        p{"Change the dimensions or operands, or use Undo. Export blocked."}
                     }
                 }
                 if let Some(pick)=pending_pick.as_ref(){
@@ -1538,8 +1788,17 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                             label{"Name" input{id:"part-label",class:"input input-sm w-full",value:"{f.label}",oninput:move |e|ui.change(|f|f.label=e.value())}}
                         }
                         if let Some(d)=doc && bound{
-                            if d.root.id==id{small{"Printable output"}}
-                            if !uses(&id).is_empty(){small{"Used by: "{names(d,uses(&id))}}}
+                            if d.root.id==id{small{"Printable output"}
+                                if !draft() && d.history.len()>1{
+                                    button{id:"filter-output",class:"btn btn-sm",onclick:move |_|{
+                                        filter.set("@output".into());collapsed.set(false);panel.set("History");
+                                        reveal("feature-tree".into());
+                                    },"Show output history"}
+                                }
+                            }else if selected.is_some_and(|feature|history::inactive(d,plan.as_ref().unwrap(),feature)){
+                                p{role:"status",class:"text-sm","Inactive · editing this feature leaves the printable output unchanged."}
+                            }
+                            if !uses(&id).is_empty(){small{"Used by: "{names(d,uses(&id).into_iter().take(2))} if uses(&id).len()>2{" +{uses(&id).len()-2} more"}}}
                             if !plan.as_ref().unwrap().dependencies[&id].is_empty(){small{"Inputs: "{names(d,plan.as_ref().unwrap().dependencies[&id].iter().cloned())}}}
                         }
                         if f.kind=="Parameter"||f.kind=="Add parameter"{
@@ -1573,36 +1832,42 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         } else if let Some(d)=doc{
                             for (i,key) in f.options.ports.iter().enumerate(){
                                 {let (_,title,collection)=port(&f.kind,i);rsx!{
-                                    label{"{title}"
-                                        select{id:"port-{i}",class:"select select-sm w-full",onchange:move |e|ui.change(|f|f.options.ports[i]=e.value()),
+                                    {let stock=d.clone();rsx!{label{"{title}"
+                                        select{id:"port-{i}",class:"select select-sm w-full",onchange:move |e|ui.change(|f|{
+                                            f.options.ports[i]=e.value();
+                                            if i==0 && f.options.cutter=="Surface hole"{f.fields[0].1=holes::stock(&stock,&e.value());}
+                                        }),
                                             option{value:"",selected:key.is_empty(),"Choose…"}
                                             for (j,feature) in operands(d){
-                                                {let pattern=feature.op.role()==Role::Pattern&&!collection;let same=f.options.existing&&feature.id==id;rsx!{
-                                                    option{value:"{feature.id}",selected:*key==feature.id,disabled:pattern||same,
-                                                        "{j+1}. {feature.label}" if pattern{" · requires one solid"} if same{" · self reference"}
+                                                {let pattern=feature.op.role()==Role::Pattern&&!collection;let same=f.options.existing&&feature.id==id;
+                                                let conflict=f.kind=="Subtract" && if i==0{f.options.ports[1..].contains(&feature.id)}else{feature.id==f.options.ports[0]};rsx!{
+                                                    option{value:"{feature.id}",selected:*key==feature.id,disabled:pattern||same||conflict,
+                                                        "{j+1}. {feature.label}" if pattern{" · requires one solid"} if same{" · self reference"} if conflict{" · already in use"}
                                                     }
                                                 }}
                                             }
                                         }
-                                    }
+                                    }}}
                                 }}
                             }
                         }
                         if let Some(d)=doc{
                             if f.kind=="Subtract"&&!f.options.existing{
-                                label{"Cutter source"
-                                    select{id:"cutter",class:"select select-sm w-full",onchange:move |e|ui.change(|f|{
+                                {let stock=d.clone();rsx!{label{"Cutter source"
+                                    select{id:"cutter",class:"select select-sm w-full",value:"{f.options.cutter}",onchange:move |e|ui.change(|f|{
                                         f.options.cutter=e.value();
                                         f.options.ports.truncate(1);
                                         if f.options.cutter.is_empty(){f.options.ports.push(String::new());}
                                         f.cutter_fields();
+                                        if f.options.cutter=="Surface hole"{f.fields[0].1=holes::stock(&stock,&f.options.ports[0]);}
                                     }),
                                         option{value:"","Existing tools"}
                                         for kind in PRIMITIVES{option{value:"{kind}","New {kind} + placement"}}
                                         option{value:"Surface hole","Surface hole · plain, counterbore or countersink"}
                                     }
-                                }
+                                }}}
                                 if f.options.cutter.is_empty(){
+                                    if f.options.ports.iter().skip(1).any(String::is_empty){small{"Choose another solid as cutter or create one under Cutter source."}}
                                     button{class:"btn btn-sm",disabled:f.options.ports.len()>=33,onclick:move |_|ui.change(|f|f.options.ports.push(String::new())),"Add cutter"}
                                     if f.options.ports.len()>2{button{class:"btn btn-sm",onclick:move |_|ui.change(|f|{f.options.ports.pop();}),"Remove last cutter"}}
                                 }else{
@@ -1615,9 +1880,9 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                             if f.options.cutter=="Surface hole"||f.kind=="Surface hole"{
                                 {holes::controls(ui,f,d)}
                             }
-                            if !bound && f.finish.is_none() && !matches!(f.kind.as_str(),"Rectangular pattern"|"Add parameter"){
+                            if choice{
                                 label{input{id:"publish",r#type:"checkbox",class:"checkbox checkbox-sm",checked:f.options.output,onchange:move |e|ui.change(|f|f.options.output=e.checked())}" Make printable output"}
-                                if profile_form && !f.options.output{
+                                if !f.options.output{
                                     small{"Preview and downloads keep the current output. Use Set output later to switch."}
                                 }
                             }
@@ -1647,7 +1912,9 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                                     div{id:"reading-{key}",{reading(unit,value,text)}}
                                     if let Some(d)=doc{
                                         if let Some(&(pid,_))=bindings.get(i){
-                                            small{"Uses "{d.parameters.iter().find(|p|p.id==pid).unwrap().symbol.clone()}" → "{names(d,uses(pid))}}
+                                            small{"Uses "{d.parameters.iter().find(|p|p.id==pid).unwrap().symbol.clone()}" → "{names(d,uses(pid).into_iter().take(2))}
+                                                if uses(pid).len()>2{" +{uses(pid).len()-2} more"}
+                                            }
                                             if shared(i) && (needs_scope(i)||f.shared.contains(&i)||f.options.detached.contains(&i)) {
                                                 if needs_scope(i){strong{role:"status","Choose which features to change"}}
                                                 button{class:"btn btn-sm",aria_pressed:f.shared.contains(&i),
@@ -1676,6 +1943,20 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         }
                         }
                         if let Some(d)=doc{
+                            if !draft(){
+                                for pid in bindings.iter().map(|b|b.0).collect::<std::collections::BTreeSet<_>>().into_iter().filter(|pid|uses(pid).len()>2){
+                                    details{class:"text-sm",
+                                        summary{class:"cursor-pointer py-1","{names(d,[pid.to_string()])} · {uses(pid).len()} direct uses"}
+                                        div{class:"flex flex-wrap gap-1",for key in uses(pid){
+                                            {let label=names(d,[key.clone()]);rsx!{
+                                                button{class:"btn btn-sm",title:"{key}",onclick:move |_|{
+                                                    filter.set(String::new());collapsed.set(false);state.write().select(key.clone());focus_properties();
+                                                },"{label}"}
+                                            }}
+                                        }}
+                                    }
+                                }
+                            }
                             for unit in [Unit::Mm,Unit::Deg,Unit::Scalar]{
                                 datalist{id:"choices-{unit:?}",
                                     for p in d.parameters.iter().filter(|p|plan.as_ref().unwrap().values[&p.id].0==unit){option{value:"{p.symbol}","{p.label}"}}
@@ -1737,9 +2018,12 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                     }
                 }else if f.invalid_cell.is_none() && !s.error.is_empty(){p{id:"part-error",tabindex:"-1",role:"alert",class:"bg-error text-error-content rounded-field p-2 scroll-mt-16 scroll-mb-36","{s.error}"}}
                 if draft()||blank(){
+                    if let Some(reason)=over_limit{
+                        p{id:"capacity-error",class:"limit-warning",role:"status","{reason}"}
+                    }
                     div{class:"draft-actions sticky bottom-0 flex flex-wrap items-center gap-2 bg-base-100 py-1 z-1",
-                        if draft(){button{id:"part-apply",class:"btn btn-primary btn-sm",disabled:unresolved||needs_profile||!pick_ready,onclick:move |_|ui.submit(None),
-                            if blank() && f.kind=="Parameter table"{"Stage dimensions"}else{"Apply"}
+                        if draft(){button{id:"part-apply",class:"btn btn-primary btn-sm",disabled:unresolved||needs_profile||!pick_ready||over_limit.is_some(),onclick:move |_|ui.submit(None),
+                            if blank() && f.kind=="Parameter table"{"Stage dimensions"}else if choice && f.options.output{"Apply to output"}else if choice{"Keep as construction"}else{"Apply"}
                         }}
                         button{id:"part-cancel",class:"btn btn-sm",onclick:move |_|ui.cancel(),"Cancel"}
                         if unresolved{small{"Select shared or local above."}}
@@ -1768,10 +2052,10 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                             }
                             label{class:"text-xs",input{id:"fine",r#type:"checkbox",checked:fine(),onchange:move |e|fine.set(e.checked())}" Fine display mesh · 0.025 mm / 0.12 rad"}
                             if box_size.is_some(){
-                                label{input{r#type:"checkbox",checked:show_dimensions(),onchange:move |e|show_dimensions.set(e.checked())}" Show applied box dimensions · select a label to edit"}
+                                label{input{r#type:"checkbox",checked:show_dimensions(),onchange:move |e|show_dimensions.set(e.checked())}" Show dimensions · select a label to edit"}
                             }
                         }}
-                        if profile_form && s.error.is_empty() && let Some(error)=preview_error {
+                        if profile_form && over_limit.is_none() && s.error.is_empty() && let Some(error)=preview_error.as_deref() {
                             small{role:"status","Draft preview unavailable: {error}"}
                         }
                         if let Some((design,label))=trial{
@@ -1812,7 +2096,11 @@ fn Trial(
             }
         },
     ));
-    rsx! {small{role:"status","{label}: {probe.status()}"}}
+    rsx! {small{role:"status","{label}: {probe.status()}"
+        if probe.showing(&design,fine) && let Some(scene)=probe.preview(){
+            {let [a,b]=scene.bounds();format!(" · Approx. {:.2} × {:.2} × {:.2} mm",b[0]-a[0],b[1]-a[1],b[2]-a[2])}
+        }
+    }}
 }
 
 fn suffix(unit: Unit) -> &'static str {
@@ -1949,7 +2237,7 @@ impl Author {
         if let Some(mut ui) = self.current()
             && !self.pending()
             && ui.desk.engine.can_export()
-            && let Some(key) = ["width", "depth", "height"].get(id as usize)
+            && let Some(key) = ["width", "depth", "height", "diameter"].get(id as usize)
         {
             ui.panel.set("Inspector");
             focus(format!("dim-{key}"));

@@ -78,8 +78,8 @@ async function guard(context, p, root, app, result) {
 async function ready(t, model, status = session, after = 0) {
   const {p, app, url} = t;
   const revision = await p.waitForFunction(([model, status, after]) => {
-    const r = Number(document.querySelector('footer output')?.textContent.match(/Ready · r(\d+)$/)?.[1]);
-    return document.querySelector('#model')?.value === model &&
+    const r = Number(document.querySelector('footer output')?.textContent.match(/Ready · build (\d+)$/)?.[1]);
+    return document.querySelector('main')?.dataset.model === model &&
       document.querySelector('#save-status')?.textContent === status &&
       document.querySelector('#export:enabled') && document.querySelector('#prepare:enabled') &&
       document.querySelector('.stage canvas') && r > after && r;
@@ -90,7 +90,8 @@ async function ready(t, model, status = session, after = 0) {
   assert.equal(await p.locator('#create').count(), Number(app === 'customizer'));
   assert.equal(await p.locator('#new-part').count(), Number(parts));
   assert.equal(await p.locator('main.modeling').count(), Number(parts && model === solid));
-  assert.deepEqual(p.workers().map(w => w.url()), [url + 'engine-worker.js']);
+  const workers = p.workers().map(w => w.url());
+  assert(workers.length && workers.every(w => w === url + 'engine-worker.js'));
   if (parts && model === solid) await p.locator('#find-operation').waitFor();
   if ((model === solid && !parts) || (model === 'washer' && app === 'cad-studio')) {
     await p.locator('.inputs').getByText(/^Read-only preview\./).waitFor();
@@ -136,7 +137,9 @@ function validate(path, design) {
 async function exportSavedPlate(t, status, name) {
   const {p} = t;
   await p.click('#prepare');
-  await p.locator('#workspace .prepare-tools').getByText(status, {exact:true}).waitFor();
+  await p.locator('#workspace .prepare-tools [role=status]').filter({
+    hasText: `Design: ${status} · ${status===saved ? 'Plan saved locally' : 'Plan in memory'}`
+  }).waitFor();
   await p.locator('#bed #copy-1').waitFor();
   assert(await p.isDisabled('#plan-undo'));
   const plate = await download(t, p.locator('#export-plate'), name);
@@ -151,13 +154,12 @@ async function primary(t) {
   const initial = custom ? 'nuc-rackmount' : solid;
   const model = custom ? 'washer' : solid;
   await p.goto(url);
+  if (custom) await p.locator('#component-search:focus').waitFor();
   await ready(t, initial);
   assert.equal(p.url(), url);
   await p.reload();
-  await ready(t, initial);
   if (custom) {
-    await p.click('#create');
-    await p.click('details:has(#create-washer) > summary');
+    await p.locator('#component-search:focus').waitFor();
     await p.click('#create-washer');
     const revision = await ready(t, model);
     const bore = p.getByLabel('Bore (mm)', {exact:true});
@@ -166,9 +168,10 @@ async function primary(t) {
     await bore.press('Tab');
     await ready(t, model, session, revision);
   } else {
+    await ready(t, initial);
     await p.goto(url + '?parts&new');
     await p.locator('.new-solid').waitFor();
-    assert.equal(await p.inputValue('#model'), solid);
+    assert.equal(await p.locator('#model').count(), 0);
     assert.equal(await p.locator('#new-part').count(), 1);
     assert.equal(await p.locator('#create, #export, .stage').count(), 0);
     assert(await p.isDisabled('#prepare'));
@@ -193,10 +196,11 @@ async function primary(t) {
   await p.click('#prepare');
   await p.click('#arrange');
   await p.locator('#bed #copy-1').waitFor();
+  assert((await p.inputValue('#plan-name')).trim());
   result.expectSave = true;
   await p.click('#save-plan');
   const workspace = p.locator('#workspace');
-  await workspace.locator('.prepare-tools').getByText(saved, {exact:true}).waitFor();
+  await workspace.locator('.prepare-tools [role=status]').filter({hasText:'Plan saved locally'}).waitFor();
   assert.equal(result.expectSave, false);
   const path = await download(t, button(workspace, 'Private backup'), 'local.cadproject.json');
   const project = validate(path, design);
@@ -215,7 +219,7 @@ async function primary(t) {
   const other = custom ? solid : 'washer';
   await p.goto(url + '?model=' + other);
   await ready(t, other);
-  assert.equal(await p.locator('#project-shortcut').count(), 0);
+  assert.equal(await p.locator('#switch-document').count(), 0);
   await p.click('#projects');
   await button(p, `Open ${project.name} · ${project.id.slice(-6)}`).click();
   await ready(t, model, saved);
@@ -237,11 +241,13 @@ async function assembly(t, parts) {
   await p.setInputFiles('#import', {name:'snapshot.json', mimeType:'application/json',
     buffer:Buffer.from(JSON.stringify(snapshot))});
   const revision = await ready(t, 'assembly');
+  assert(await p.isHidden('#target'));
   if (app === 'cad-studio' && parts) assert(await p.isEnabled('#edit-component'));
   else assert.equal(await p.locator('#edit-component').count(), 0);
   await p.fill('input[name=x]', '5');
   await button(p, 'Apply').click();
   const placed = await ready(t, 'assembly', session, revision);
+  assert(await p.isVisible('#target'), 'World and local exports differ after placement');
   snapshot.parameters.instances[0].translation[0] = 5;
   const original = readFileSync(await download(t, p.locator('#save'), `${t.result.name}.json`));
   assert.deepEqual(JSON.parse(original), snapshot);
@@ -253,17 +259,17 @@ async function assembly(t, parts) {
   invalid[header] = 0xff;
   const control = Buffer.from(source);
   control[header] = 0;
-  const ascii = /^(?:\/[^\s:]+: )?Use printable ASCII STEP text, tabs and line breaks only\.$/;
+  const ascii = /Use printable ASCII STEP text, tabs and line breaks only\./;
   const upload = buffer => p.setInputFiles('#reference', {
     name:'asymmetric.step', mimeType:'model/step', buffer,
   });
-  const alert = p.locator('.inputs [role=alert]');
+  const alert = p.locator('.workspace-error [role=alert]');
   for (const [name, buffer, message] of [
     ['bom', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), source]), ascii],
     // Replace the first alert so the next ASCII check must see a fresh rejection.
-    ['oversize', Buffer.alloc(262145), /^Use a single-solid STEP file up to 256 KiB\.$/],
+    ['oversize', Buffer.alloc(262145), /Use a single-solid STEP file up to 256 KiB\./],
     ['utf8', invalid, ascii],
-    ['oversize-again', Buffer.alloc(262145), /^Use a single-solid STEP file up to 256 KiB\.$/],
+    ['oversize-again', Buffer.alloc(262145), /Use a single-solid STEP file up to 256 KiB\./],
     ['nul', control, ascii],
   ]) {
     await upload(buffer);
@@ -302,7 +308,8 @@ async function foreign(t) {
   assert.equal(design.model, custom ? solid : 'washer');
   // Even an explicit editing flag must not enable the other app's editor.
   await p.goto(url + (custom ? '?parts&new' : '?parts'));
-  await ready(t, custom ? 'nuc-rackmount' : solid);
+  if (custom) await p.locator('#component-search:focus').waitFor();
+  else await ready(t, solid);
   await p.click('#projects');
   await p.getByLabel('Open in session', {exact:true}).setInputFiles(path);
   await ready(t, design.model);
@@ -476,7 +483,7 @@ async function mixedSession(t) {
   assert.notEqual(bad[1], docs[1]);
   await open(bad);
   await p.locator('#library').getByText('/documents/1/design/model_version: model.version', {exact:true}).waitFor();
-  assert.equal(await p.locator('#backup, #project-shortcut, [data-document]').count(), 0);
+  assert.equal(await p.locator('#backup, #switch-document, [data-document]').count(), 0);
   assert.equal(await ready(t, 'washer'), revision);
 
   await open(docs);
@@ -553,7 +560,7 @@ async function rejectedDesigns(t) {
     ['large', large, 'Saved design JSON would exceed the 1 MiB import limit.'],
   ]) {
     await p.setInputFiles('#import', {name:name + '.json', mimeType:'application/json', buffer});
-    await p.getByText(message, {exact:true}).waitFor();
+    await p.locator('.workspace-error [role=alert]').filter({hasText:message}).waitFor();
     assert.equal(await ready(t, 'washer'), 1);
     assert.deepEqual(readFileSync(await download(t, p.locator('#save'), name + '.json')), original);
   }

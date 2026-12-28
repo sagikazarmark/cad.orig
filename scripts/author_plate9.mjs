@@ -66,13 +66,9 @@ export async function plate({page:p, checkpoint, shot}) {
 
   await begin();
   await draw('rectangle',{u:0,v:0,u2:80,v2:50});
-  await solve(8);
+  await solve(4);
   await click('draw-fit');
-  await rule('fixed','sp1',6);
-  await rule('horizontal','sl1',5);
-  await rule('vertical','sl2',4);
-  await rule('horizontal','sl3',3);
-  await rule('vertical','sl4',2);
+  await rule('fixed','sp1',2);
   const width = {b:'sp2',value:'p1'};
   await rule('distance_u','sp1',1,width);
   await rule('distance_v','sp2',0,{b:'sp3',value:'p2'});

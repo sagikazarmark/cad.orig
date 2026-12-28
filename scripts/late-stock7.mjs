@@ -254,7 +254,7 @@ async function lateRead(p,row,phase) {
     await send(p,stock);
     await p.click('#arrange');
     await p.locator('#copy-1').waitFor();
-    await p.locator('.prepare-tools').getByText(/Plan edited/).waitFor();
+    await p.locator('.prepare-tools').getByText(/Plan unsaved/).waitFor();
   }
   if (projectRead) {
     plate = await hold(p,row,'plate');
@@ -267,17 +267,17 @@ async function lateRead(p,row,phase) {
   assert.deepEqual(after.active,pending);
   assert.deepEqual(after.manifest.configuration,washer);
   assert.equal(await p.locator('main[inert]').count(),1);
-  assert.equal(await p.locator('#project-shortcut').count(),0);
+  assert.equal(await p.locator('#switch-document').count(),0);
   if (phase === 'measuring') {
     assert.equal(await p.locator('#workspace').count(),0);
     await send(p,stock);
     await p.locator('#workspace:focus').waitFor();
   } else {
     assert.equal(await p.locator('#copy-1').count(),1);
-    assert.match(await p.innerText('.prepare-tools'),/Plan edited/);
+    assert.match(await p.innerText('.prepare-tools'),/Plan unsaved/);
     if (projectRead) {
       const [download] = await Promise.all([p.waitForEvent('download'),send(p,plate)]);
-      assert.equal(download.suggestedFilename(),'plate.3mf');
+      assert.match(download.suggestedFilename(),/-[a-f0-9]{8}-plate-1\.3mf$/);
       assert.equal(await download.failure(),null);
       assert.deepEqual(await stored(p),target);
     }
@@ -315,7 +315,7 @@ async function delayedSave(p,row) {
   },project.id);
   await p.click('#save-plan');
   await p.waitForFunction(() => !!window.finishSave);
-  await p.locator('.prepare-tools').getByText('Saving…',{exact:true}).waitFor();
+  await p.locator('.prepare-tools').getByText(/Design: Saving…/).waitFor();
   const written = await stored(p);
   assert.equal(written.active,a.id);
   assert.equal(written.documents[0].plan.document,a.id);
@@ -388,7 +388,7 @@ async function failedTransfer(p,row) {
   assert(await p.isDisabled('#export-plate'));
   assert(await p.isDisabled('#export-plates'));
   await p.click('#save-plan');
-  await p.locator('.prepare-tools').getByText('Saved locally',{exact:true}).waitFor();
+  await p.locator('.prepare-tools').getByText(/Design: Saved locally · Plan saved locally/).waitFor();
   const rescued = await stored(p);
   assert.equal(rescued.id,project.id);
   savedPlan.documents[0].plan.copies[0].xy[0] += 1000;
@@ -415,7 +415,7 @@ async function check(name,run,downloads = []) {
     await p.goto(url);
     await ready(p,'washer');
     await run(p,row);
-    assert.deepEqual(row.downloads,downloads);
+    assert.deepEqual(row.downloads.map(name=>name.replace(/^.+-[a-f0-9]{8}-plate-1\.3mf$/,'plate.3mf')),downloads);
     assert.deepEqual(row.errors,[]);
     for (const {expected,actual} of row.focus) assert.equal(actual,expected,'Focus after leaving Prepare');
     row.pass = true;

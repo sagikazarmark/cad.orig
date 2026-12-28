@@ -1,7 +1,7 @@
 // One-shot, same-origin handoff. No design data goes in storage or the URL.
 const copies = new WeakMap();
-export function editCopy(json) {
-    const tab = window.open("?parts&model=solid-part&copy", "_blank");
+export function editCopy(json, destination) {
+    const tab = window.open(destination, "_blank");
     if (!tab) return false;
     copies.set(tab, json);
     window.takeSolidCopy = child => {

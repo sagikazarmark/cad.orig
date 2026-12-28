@@ -521,6 +521,22 @@ impl Session {
                 next
             }
         };
+        // Check the final operands, including batches which rewire both ports.
+        // Older files can still be opened and repaired or suppressed.
+        for feature in &next.history {
+            if !feature.suppressed
+                && let Operation::Difference { target, cutters } = &feature.op
+                && cutters.iter().any(|c| c.id == target.id)
+            {
+                return Err(issue(
+                    "edit.cutter",
+                    "/history",
+                    &feature.id,
+                    "the target cannot cut itself",
+                    "choose a different solid or create a new cutter",
+                ));
+            }
+        }
         let plan = next.compile()?;
         // A zero seed can acquire a direction on first solve. Compare the
         // accepted and proposed drives too: a property batch must not bypass

@@ -262,28 +262,28 @@ impl Scheduler {
     pub fn status(&self) -> String {
         let rev = self.revision;
         let mut text = match &self.state {
-            State::Failed(_, error) => format!("{error} · Restart CAD to retry r{rev}"),
+            State::Failed(_, error) => format!("{error} · Restart CAD to retry build {rev}"),
             State::Rejected(errors) => {
                 let error = errors
                     .iter()
                     .find(|e| !e.warning)
                     .map_or("Build rejected", |e| e.message.as_str());
-                format!("Modeling error r{rev}: {error} · Edit inputs or restart CAD")
+                format!("Modeling error in build {rev}: {error} · Edit inputs or restart CAD")
             }
             State::Dormant if rev == 0 => "CAD idle".into(),
             _ if self.latest.is_none() => {
-                format!("Invalid r{rev} · Check design parameters")
+                format!("Invalid build {rev} · Check design parameters")
             }
-            State::Starting => format!("Starting CAD for r{rev}"),
-            _ if !self.current() => format!("Building r{rev}"),
-            _ if self.draft => format!("Unapplied edits · showing r{rev}"),
-            _ if !self.can_export() => format!("Exporting r{rev}"),
-            _ => format!("Ready · r{rev}"),
+            State::Starting => format!("Starting CAD for build {rev}"),
+            _ if !self.current() => format!("Building geometry · {rev}"),
+            _ if self.draft => format!("Unapplied edits · showing build {rev}"),
+            _ if !self.can_export() => format!("Exporting build {rev}"),
+            _ => format!("Ready · build {rev}"),
         };
         if (!self.current() || self.failed())
             && let Some(previous) = self.accepted()
         {
-            text.push_str(&format!(" · last valid r{previous}"));
+            text.push_str(&format!(" · last valid build {previous}"));
         }
         text
     }
