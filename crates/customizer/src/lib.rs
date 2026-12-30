@@ -272,17 +272,24 @@ fn BoardFit(desk: Desk, valid: bool) -> Element {
         return rsx! {p{class:"fit-summary",role:"status","Fit paused · correct the enclosure dimensions. Hardware measurements retained."}};
     };
     let board = library.hardware_size();
-    let collision = board.and_then(|size| p.obstruction(size));
+    let collision = p.obstruction(library.hardware_axes().map(Option::unwrap_or_default));
     let (w, d, t, r, l) = (p.width, p.depth, p.wall, p.corner_radius, p.lip_inside());
     let (x, y) = (w - 2. * t, d - 2. * t);
     rsx! {
-        if board.is_some(){
+        if board.is_some() || input.iter().any(|v|!v.is_empty()) || saved.is_some(){
             button{class:"fit-summary",onclick:move |_|{
                 if let Some(el)=focus::element("hardware-inputs"){let _=el.set_attribute("open","");}
                 focus::reveal("hardware-width".into());
             },span{role:"status",
+                if saved!=board && saved.is_some(){"This tab: "}
+                if board.is_none() && collision.is_some(){"Incomplete measurements. "}
                 if let Some(reason)=collision{strong{class:"text-error","Hardware touches or crosses {reason}."}}
-                else{"No interference detected."}
+                else if board.is_some(){"No interference detected."}else{"Incomplete measurements."}
+                if let Some(size)=saved && Some(size)!=board{
+                    if let Some(reason)=p.obstruction(size){strong{class:"text-error"," Saved hardware hits {reason}."}}
+                    else{" Saved hardware fits."}
+                    " Export checks both."
+                }
             } " Check fit ↓"}
         }
         section{class:"enclosure-fit",aria_label:"Hardware fit",
@@ -339,6 +346,9 @@ fn BoardFit(desk: Desk, valid: bool) -> Element {
                     else{"Enter three positive dimensions up to 2000 mm."}
                 }
                 small{"Centred on the floor. Include connectors and stand-offs. Test printed tolerances separately."}
+                if board!=saved || board.is_none() && input.iter().any(|v|!v.is_empty()){
+                    button{class:"btn btn-sm",onclick:move |_|{library.discard_hardware();issue.set(String::new());},if saved.is_some(){"Restore saved measurements"}else{"Clear measurements"}}
+                }
                 if library.active(){
                     p{if let Some([a,b,c])=saved{"Document hardware: {a} × {b} × {c} mm."}else{"Measurements are in this tab only."}}
                     button{class:"btn btn-sm",disabled:board.is_none()||board==saved,onclick:move |_|issue.set(library.save_hardware(board).err().unwrap_or_default()),"Keep in document"}
@@ -346,7 +356,7 @@ fn BoardFit(desk: Desk, valid: bool) -> Element {
                         button{class:"btn btn-sm",onclick:move |_|issue.set(library.save_hardware(None).err().unwrap_or_default()),"Remove from document"}
                     }
                     small{"Included in project backups (v3). Design JSON contains geometry settings only."}
-                }else{p{"Measurements stay in this tab. Choose Save & projects to include them in a project."}}
+                }else{p{"Measurements stay in this tab. Choose Projects to include them in a project."}}
                 if !issue.read().is_empty(){p{role:"alert","{issue}"}}
             }
         }

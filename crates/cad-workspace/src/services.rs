@@ -71,11 +71,27 @@ pub fn use_desk(
                         .all(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit()))
             })
     });
-    let copy = use_hook(move || {
-        copying
-            .then(receive_copy)
-            .flatten()
-            .and_then(|v| serde_json::from_str::<(String, Design)>(&v).ok())
+    let payload = use_hook(move || copying.then(receive_copy).flatten());
+    let document = use_hook(|| {
+        payload
+            .as_ref()
+            .filter(|_| crate::query().has("document"))
+            .and_then(|v| cad_documents::project::Project::parse(v.as_bytes()).ok())
+            .filter(|p| {
+                p.documents.len() == 1
+                    && matches!(
+                        application.editor(&p.current().design.model),
+                        Editor::Solid | Editor::Configure
+                    )
+            })
+    });
+    let copy = use_hook(|| {
+        if let Some(p) = &document {
+            return Some((p.current().name.clone(), p.current().design.clone()));
+        }
+        payload
+            .as_ref()
+            .and_then(|v| serde_json::from_str::<(String, Design)>(v).ok())
             .filter(|(_, d)| {
                 matches!(
                     application.editor(&d.model),
@@ -122,7 +138,10 @@ pub fn use_desk(
     let revision_key = use_signal(|| 0usize);
     use_context_provider(|| crate::focus::Mount(revision_key));
     let original = use_signal(|| None::<Design>);
-    let library = projects::Library(use_signal(projects::State::default), feedback);
+    let library = projects::Library(
+        use_signal(move || projects::State::session(document)),
+        feedback,
+    );
     let prepare = prepare::use_prepare(import_id, library, engine, design);
     let desk = projects::Desk {
         application,
@@ -295,9 +314,11 @@ impl Desk {
             self.tabs
                 .peek()
                 .get(&next.model)
-                .is_some_and(|d| d.design != next)
+                .is_some_and(|d| d.design != next || d.hardware.iter().any(|v| !v.is_empty()))
         } else {
             edited && current != next
+                || current.model == "enclosure"
+                    && self.library.hardware().0.iter().any(|v| !v.is_empty())
         };
         if ((self.draft() || self.retaining_configuration())
             && !confirm("Discard the unfinished input? Cancel to correct it first."))
@@ -311,12 +332,18 @@ impl Desk {
         }
         if switching {
             self.remember();
+            if current.model == "enclosure" {
+                self.library.discard_hardware();
+            }
             self.view.camera.set(Pose::oriented(Orientation::Isometric));
         }
         let retained = self.tabs.peek().contains_key(&current.model);
         let previous = self.tabs.write().remove(&next.model);
         if let Some(tab) = previous.filter(|_| resume) {
             self.activate(tab.design);
+            if self.design.peek().model == "enclosure" {
+                self.library.edit_hardware(tab.hardware);
+            }
             self.filename.set(tab.filename);
             self.feedback.set("Reopened from this tab".into());
             return;

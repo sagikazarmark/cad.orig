@@ -627,9 +627,7 @@ fn Insert(mut editor: Editor, probe: cad_runtime::CadEngine) -> Element {
             if !valid {p{role:"alert","Use coordinates from −1000 to 1000 mm."}}
             else if !ready {p{role:"status","{probe.status()}"}}
             else if let Some(reason)=conflict {p{class:"limit-warning",role:"status","{reason}"}}
-            else if manifest["interference"].as_array().is_none_or(|pairs|pairs.iter().any(|p|p["status"]=="unknown")){
-                p{"Interference unverified. Check the assembly with cad interference."}
-            }else{p{role:"status","No solid overlap detected."}}
+            else{p{role:"status","No solid overlap detected."}}
             button{id:"confirm-insert",class:"btn btn-primary",disabled:!ready,onclick:move |_|{
                 if ready && probe.showing(&design,false) && editor.session.peek().action==Action::Insert {
                     editor.cancel();

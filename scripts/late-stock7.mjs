@@ -70,7 +70,10 @@ const stored = p => p.evaluate(async () => {
   try {
     const rows = await read(db.transaction('projects').objectStore('projects').getAll());
     if (rows.length !== 1) throw Error(`Expected one project, got ${rows.length}`);
-    return JSON.parse(rows[0].body);
+    // Navigation is stored separately so it doesn't consume the undo record.
+    const project = JSON.parse(rows[0].body);
+    project.active = rows[0].selected ?? project.active;
+    return project;
   } finally { db.close(); }
 });
 

@@ -45,6 +45,10 @@ fn hardware_is_optional_per_document_and_survives_backups() {
     let board = Some([80., 48., 18.]);
     p.set_hardware(board).unwrap();
     assert_eq!(reopen(&p).project_version, 3);
+    let copy = reopen(&p.independent(id(10), id(11)).unwrap());
+    assert_eq!(copy.current().hardware_mm, board);
+    assert_eq!(copy.active, id(11));
+    assert_eq!(copy.id, id(10));
     assert_eq!(p.current().revision, 1);
     p.derive(id(3), "Tall", Kind::Variant).unwrap();
     assert_eq!(reopen(&p).current().hardware_mm, board);
@@ -146,6 +150,45 @@ fn mixed() -> Project {
     p.add(id(2), "Plate", design(PLATE)).unwrap();
     p.derive(id(3), "Variant", Kind::Variant).unwrap();
     p
+}
+
+#[test]
+fn document_copy_and_variant_transfer_demand_without_placement_or_links() {
+    let mut p = mixed();
+    let source = p.documents[0].id.clone();
+    p.activate(&source).unwrap();
+    let mut plan = p.current().plan.clone().unwrap();
+    let first = &mut plan.copies[0];
+    first.allowed = 1 << first.turn;
+    first.locked = true;
+    p.save_plan(plan.clone()).unwrap();
+
+    let private = reopen(&p.independent(id(10), id(11)).unwrap());
+    assert_eq!(private.documents.len(), 1);
+    assert!(private.current().origin.is_none());
+    p.duplicate(id(12), "Second run", true).unwrap();
+    let variant = reopen(&p);
+    assert_eq!(
+        variant.current().origin,
+        origin(Kind::Variant, source.clone(), 1)
+    );
+    for doc in [private.current(), variant.current()] {
+        let demand = doc.plan.as_ref().unwrap();
+        assert_eq!(demand.document, doc.id);
+        assert_eq!(demand.profile, plan.profile);
+        assert_eq!(demand.copies.len(), plan.copies.len());
+        for (c, old) in demand.copies.iter().zip(&plan.copies) {
+            assert_eq!(c.occurrence, old.occurrence);
+            assert_eq!(c.included, old.included);
+            assert_eq!(
+                (c.plate, c.locked, c.xy, c.turn, c.allowed),
+                (None, false, [0, 0], 0, 15)
+            );
+        }
+    }
+    p.duplicate(id(13), "Design only", false).unwrap();
+    assert!(p.current().plan.is_none());
+    assert_eq!(p.live(&source).unwrap().plan.as_ref(), Some(&plan));
 }
 
 #[test]

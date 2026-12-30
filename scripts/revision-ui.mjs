@@ -98,7 +98,7 @@ try {
   await p.waitForSelector('#export-plate:enabled');
   assert.equal(await p.locator('.prep-copy').count(),6);
   const plate=await download('#export-plate');
-  assert.match(plate.suggestedFilename(),/^washer-[a-f0-9]{8}-[a-f0-9]{8}-r2-6pcs-[a-f0-9]{8}-plate-1\.3mf$/);
+  assert.match(plate.suggestedFilename(),/^washer-bore5p6mm-[a-f0-9]{16}-[a-f0-9]{8}-[a-f0-9]{8}-r2-6pcs-[a-f0-9]{8}-plate-1\.3mf$/);
   const other=await p.context().newPage();
   accept(other);
   await other.goto(server.root+'/customizer/');
@@ -232,7 +232,8 @@ try {
   await p.click('#save-plan');
   await p.waitForSelector('.prepare-tools:has-text("Plan saved locally")');
   await click('← Design');
-  assert.match(await p.innerText('#projects'),/Plate stock/);
+  assert.match(await p.innerText('#projects'),/Projects/);
+  assert.equal(await p.getAttribute('#projects','title'),'Plate stock');
   await p.fill('#find-operation','subtract');
   await click('Subtract');
   await p.selectOption('#cutter',{label:'New Box + placement'});

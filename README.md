@@ -150,8 +150,11 @@ before hosting.
 
 Use **Download design JSON** and **Open JSON** for the editable design.
 From a read-only preview, **Open saved project** continues work on the
-same local document in its editor. **Edit a copy** opens an independent
-design. Allow the new tab and leave the source tab open until it loads.
+same local document in its editor. **Edit private document copy** starts
+an independent session with just the active document, saved hardware,
+printer and quantities. Arrange the copies again before printing.
+The **geometry only** option leaves hardware checks and print plans behind.
+Allow the new tab and leave the source tab open until it loads.
 Solid editing is a private evaluation. If the handoff fails, open the
 design JSON in the editor. For a multi-part design, select a part in
 **Export** for one bed-flat mesh. Check its size against your bed.
@@ -160,7 +163,7 @@ Use **Prepare** to arrange the copies. **All files · ZIP** includes the
 configuration, manifest, assembly and individual files. See [coordinates
 and formats](docs/m1/exports.md) before placing prints.
 
-Use **Save & projects → New local project** to retain independent copies in this
+Use **Projects → New local project** to retain independent copies in this
 browser. Wait for **Saved locally**. Return via
 [Customizer](http://127.0.0.1:8785/customizer/) or
 [CAD Studio](http://127.0.0.1:8785/cad-studio/) on the same origin and profile.
@@ -173,7 +176,9 @@ STEP headers. To avoid persistence use **New session**. See the
 [project replay](docs/m4.5/testing.md) and
 [sample](examples/rack.cadproject.json).
 
-**Duplicate document** creates a named variant. An enclosure check stays in
+**Duplicate document** creates a named variant without a print plan.
+**Duplicate with quantities and printer** keeps the requested quantities
+and clears placements, rotations and locks. An enclosure check stays in
 the tab unless you select **Include hardware** when creating the project or
 **Keep in document** in the fit panel. Project v3 stores those three
 measurements in millimetres as `hardware_mm` on the enclosure document.
@@ -184,7 +189,7 @@ from an older tab. **Reload saved** replaces this tab's work; download a
 private backup first to retain both versions. Switching documents preserves
 the previous saved contents. A pending configuration stays out of project
 backups until the worker accepts it. Save changed hardware with Ctrl/Cmd+S
-and confirm the measurements, or discard the changes in **Save & projects**.
+and confirm the measurements, or discard the changes in **Projects**.
 The first plan save also offers to keep a complete hardware measurement.
 
 In Prepare, enter **Complete sets** to repeat every source occurrence or
@@ -192,19 +197,28 @@ choose **Selected part only** to override a single quantity. Press Enter or
 **Set quantity** before arranging, saving or downloading. Escape cancels the
 draft. **Placement checked** covers rectangular bounds; check the imported
 plate, brim and tool clearance in the slicer. Plate filenames include the
-copy count and a short layout identifier. Project downloads identify the
-project, document and revision. A direct single-part 3MF contains one piece;
+copy count and a short layout identifier. Browser exports include a short
+design fingerprint, plus the bore for a washer. Project downloads also
+identify the project, document and revision. `unverified` flags a saved
+revision that could not be confirmed. A direct single-part 3MF contains one piece;
 use **Prepare** for saved quantities. **Zoom to copy** follows the selected
 copy on the bed.
 
 When adding an assembly component, choose a project snapshot to reuse
 configured dimensions or a standard part for defaults. Check the amber
 preview and confirm its position in millimetres. The browser checks up to
-eight assembly instances for interference. For larger assemblies run
-`cad interference DESIGN.json`. In both browser apps, a known overlap or
-enclosure fit conflict requires confirmation to download a test prototype.
-The filename records `-fit-override`. The CLI's `cad prepare validate` checks
-placement. Check hardware fit separately before printing.
+eight assembly instances for interference. For larger assemblies choose
+**Check all assembly pairs** in Export or Prepare, or run `cad interference
+DESIGN.json`. A known overlap or enclosure fit conflict requires confirmation
+to download a test prototype (`-fit-override`). For incomplete checks, finish
+the measurements or explicitly accept an unchecked prototype (`-fit-unchecked`).
+Any known dimension that cannot fit still counts as a conflict.
+
+`cad prepare` reports `fit` separately from placement and slicer recentering.
+It checks saved hardware and runs the full assembly check. `cad prepare export`
+refuses conflicts unless you pass `--accept-fit-conflict`, and inconclusive
+results unless you pass `--accept-unchecked-fit`. Both mark the output
+filename. Neither flag allows invalid placements or accepts recentering risk.
 
 In CAD Studio, enter a length as `40` or `40mm`. Formulas still require
 consistent units. **Drill hole** starts on the top or bottom XY face of
@@ -213,8 +227,12 @@ stock, check thickness and underside Z in **Construction settings**.
 Apply checks the actual shaft, remaining floor and recess at subtraction.
 Later operations can add material back. For an intentional notch, subtract
 a cylinder. Select the drill in History for its dimensions, **Edit position**
-to move it, or **Construction** for individual features. Group commands
-operate on the cut result.
+to move it, or **Construction** for individual features. Switch between
+blind and through, or change the recess type, without losing the values
+entered in the current draft. On compact screens, **Review** jumps to
+the effects of the edit and the Apply button. When editing a shared value,
+press Enter to review the affected features. Expand **Dependent dimensions**
+to see which values will change, then choose **Apply**.
 
 On phones, use the slider beneath the model to change preview height.
 Open **Views** for perspective, edges or three views. In Customizer,

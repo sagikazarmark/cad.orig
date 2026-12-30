@@ -69,6 +69,10 @@ fn layout_registration_preserves_the_family_contract_and_binds_policy() {
 /// Private worker requests ride the existing ticketed binary transfer.
 pub fn transfer(job: &Job, ext: &str, payload: Option<&str>) -> Result<Vec<u8>> {
     match ext {
+        "interference" => {
+            ensure!(job.design.model == "assembly", "Select an assembly");
+            Ok(serde_json::to_vec(&job.interference().pairs)?)
+        }
         "stock" => Ok(serde_json::to_vec(Material::measure(job)?.stock())?),
         "plate" | "plates" => {
             let (plan, plate): (Plan, Option<u32>) =

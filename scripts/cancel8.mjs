@@ -345,8 +345,8 @@ async function exercise(p, row) {
       return JSON.parse(readFileSync(await d.path(),'utf8'));
     }
     const prior = await backup();
-    const recovered = rapid ? {...doc,revision:4294967295} : doc;
-    assert.deepEqual(prior,{...project,id:prior.id,documents:[recovered]});
+    // Superseded, unaccepted builds must not consume any document revisions.
+    assert.deepEqual(prior,{...project,id:prior.id});
     row.documents = [prior.documents[0]];
     if (!rapid) {
       await edit(7.4);
@@ -384,6 +384,12 @@ async function exercise(p, row) {
     const first = await ready('first', a.design);
     const old = await change(7.2);
     await blocked('first-pending', first, old, 7.2, {screen:true});
+    await p.tap('#projects');
+    await p.tap(`[data-document="${b.id}"]`);
+    await p.locator('#library').getByText(/cancel the unfinished draft/).waitFor();
+    assert(await p.isVisible(`[data-document="${a.id}"][aria-pressed=true]`));
+    await p.tap('#close-projects');
+    await p.tap(cancel);
     await p.tap('#projects');
     await p.tap(`[data-document="${b.id}"]`);
     await p.locator(`[data-document="${b.id}"][aria-pressed=true]`).waitFor();

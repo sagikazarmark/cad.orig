@@ -544,7 +544,8 @@ pub fn Parts(
                 }
             }
         }
-        p { class: "measure mb-1 text-xs text-base-content/75 tabular-nums",
+        details { class: "measure mb-1 text-xs text-base-content/75 tabular-nums",
+            summary{class:"cursor-pointer","Preview bounds · approximate"}
             if mesh.0.bodies().iter().any(|b| b.visible) { "{size} · preview bounds" } else { span {"All parts hidden"} }
             br {}
             "Faceted preview sizes are approximate. Use design dimensions for fit."
@@ -713,18 +714,28 @@ pub fn ExportPanel(
         "Whole design"
     };
     let ext = format().extension().to_uppercase();
-    let conflict = desk.library.conflict(&desk.design.read(), &manifest);
+    let fit = desk.library.fit(&desk.design.read(), &manifest);
+    let hidden = parts
+        .iter()
+        .filter(|p| p["reference"] == false && desk.hidden.read().iter().any(|id| p["id"] == *id))
+        .filter_map(|p| p["name"].as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
     rsx! {
         div { class: "manufacture mt-5 grid min-w-0 content-start gap-2.5 border-t border-base-300 pt-4",
             h2 { id:"export-heading", tabindex:"-1", class: "panel-title", {icon(Icon::Export)} "Export" }
-            if let Some(arrange)=onarrange{
+            if let Some(arrange)=onarrange && (desk.library.plan_summary().is_some() || desk.application().editor(&desk.design.read().model)!=crate::services::Editor::Inspect){
                 button{class:"btn btn-sm h-auto py-2",disabled:!ready,onclick:move |_|arrange.call(()),
                     if let Some(plan)=desk.library.plan_summary(){"Prepare · {plan}"}else{"Prepare arranged plates"}
                 }
             }
-            if let Some(reason)=conflict{p{class:"limit-warning",role:"status","{reason} Test prototypes require confirmation."}}
-            else if desk.design.read().model=="assembly" && manifest["interference"].as_array().is_none_or(|pairs|pairs.iter().any(|p|p["status"]=="unknown")){
-                p{"Assembly fit unverified. Run cad interference on the design JSON."}
+            if let Some(reason)=fit.warning(){
+                p{class:"limit-warning",role:"status","{reason} Test prototypes require confirmation."}
+                if desk.design.read().model=="assembly" && matches!(fit,cad_documents::fit::Fit::Unchecked(_)){
+                    button{class:"btn btn-sm",disabled:!ready,onclick:move |_|engine.export(ExportFormat::Interference,None),"Check all assembly pairs"}
+                }
+            }else if desk.design.read().model=="assembly" && ready {
+                p{role:"status","Assembly checked · no solid overlap detected."}
             }
             if single{p{class:"text-sm","Keep Design JSON for editing. Choose STEP for CAD or GLB for viewing."}}
             {children}
@@ -768,8 +779,11 @@ pub fn ExportPanel(
                     "ZIP and Manifest include original STEP text and private headers, even for hidden or reference-only parts. For manufacturing only, select STL or 3MF and use Download."
                 }
             }
+            if full && !hidden.is_empty(){
+                p{class:"limit-warning",role:"status","Includes hidden parts: {hidden}. Select a single part under Geometry to export it alone."}
+            }
             Button {
-                id: "export", class: "primary", color: ButtonColor::Primary, disabled: !ready,
+                id: "export", class: "primary", color: if desk.application().editor(&desk.design.read().model)==crate::services::Editor::Inspect{ButtonColor::Default}else{ButtonColor::Primary}, disabled: !ready,
                 aria_describedby: (embedded && format()==ExportFormat::Manifest).then_some("source-export"),
                 onclick: move |_| download(format(), target().filter(|id| !id.is_empty())),
                 svg { class: "size-4", "aria-hidden": "true", view_box: "0 0 24 24", fill: "none",
@@ -795,27 +809,29 @@ impl crate::projects::Desk {
     /// Direct files and specialist bundles share the same revision and fit gate.
     pub fn download(self, ext: ExportFormat, part: Option<String>) {
         let engine = self.engine;
-        let mut name = self.library.output_name(&self.design.peek());
-        if !self.library.active() {
-            name.push_str(&format!("-build-{}", engine.manifest()["revision"]));
-        }
-        if let Some(id) = &part {
-            name.push('-');
-            name.extend(
-                id.chars()
-                    .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
-                    .take(32),
-            );
-        }
-        match ext {
-            ExportFormat::Manifest => name.push_str("-manifest"),
-            ExportFormat::Prototype => name.push_str(".prototype"),
-            _ => (),
-        }
         let job = engine.accepted_job(&self.design.peek());
         spawn(async move {
-            if self.library.check_head(true).await
-                && job.is_some()
+            if !self.library.check_head(true).await {
+                return;
+            }
+            let mut name = self.library.output_name(&self.design.peek());
+            if !self.library.active() {
+                name.push_str(&format!("-build-{}", engine.manifest()["revision"]));
+            }
+            if let Some(id) = &part {
+                name.push('-');
+                name.extend(
+                    id.chars()
+                        .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
+                        .take(32),
+                );
+            }
+            match ext {
+                ExportFormat::Manifest => name.push_str("-manifest"),
+                ExportFormat::Prototype => name.push_str(".prototype"),
+                _ => (),
+            }
+            if job.is_some()
                 && job == engine.accepted_job(&self.design.peek())
                 && engine.can_export()
                 && !self.prepare.active()

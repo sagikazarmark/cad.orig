@@ -148,7 +148,8 @@ async function ready(p, model, status = session) {
   if (model === solid || (!custom && model !== 'assembly')) {
     await p.getByText(model === solid ? readOnly : /^Read-only preview\./, {exact:true}).waitFor();
     assert(await p.isEnabled('#open-editor'));
-    assert.equal(await p.locator('#measure, .parameter-form').count(), 0);
+    assert.equal(await p.locator('.parameter-form').count(), 0);
+    assert(await p.isEnabled('#measure'));
   } else if (model === 'assembly') {
     await p.locator('input[name="name"]').waitFor();
     assert(await p.isEnabled('#measure'));
@@ -303,6 +304,8 @@ try {
     assert.equal(parseFloat(await width.inputValue()), 40);
     await width.fill('52mm');
     await width.press('Enter');
+    await p.waitForSelector('#review-edit:focus');
+    await p.locator('#part-apply').press('Enter');
     await ready(p, solid);
     for (const [key, expected] of [['', 52], ['Control+z', 40], ['Control+Shift+z', 52]]) {
       if (key) await p.locator('#fit').press(key);

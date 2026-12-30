@@ -224,6 +224,12 @@ impl Localizer for Live {
             && let Some(label) = message.parameters["label"].as_str()
             && let Some(text) = message.parameters["message"].as_str()
         {
+            // Keep the summary link short; the field has the full remedy.
+            if text.chars().count() > 90
+                && let Some((first, _)) = text.split_once(". ")
+            {
+                return format!("{label}: {first}.");
+            }
             return format!("{label}: {text}");
         }
         message.parameters["cad_message"]

@@ -2,6 +2,7 @@ use super::{
     Checked, error,
     project::{bytes, id, save},
 };
+use cad_documents::fit::{self, Fit};
 use cad_documents::project::Project;
 use cad_kit::Quality;
 use cad_prepare::{Plan, Profile, kernel::Material, mm, ticks};
@@ -54,6 +55,12 @@ pub(super) enum Action {
         /// Accept predicted import violations only. Exports the original positions.
         #[arg(long)]
         accept_recentering: bool,
+        /// Export a marked test prototype despite known fit conflicts.
+        #[arg(long)]
+        accept_fit_conflict: bool,
+        /// Export a marked test prototype when pair checks are inconclusive.
+        #[arg(long)]
+        accept_unchecked_fit: bool,
     },
 }
 fn execute(action: Action) -> Result<Value, String> {
@@ -85,6 +92,13 @@ fn execute(action: Action) -> Result<Value, String> {
         .map_err(|_| "Cannot generate manufacturing solids")?;
     let material = Material::measure(&job).map_err(|_| "Cannot measure manufacturing solids")?;
     let stock = material.stock();
+    let fit = if let Some(size) = doc.hardware_mm {
+        fit::hardware(&doc.design, size.map(Some), "Saved")
+    } else if doc.design.model == "assembly" {
+        fit::assembly(&doc.design, &json!(job.interference().pairs))
+    } else {
+        Fit::NotRequested
+    };
     let mut plan = match &doc.plan {
         Some(p) => p.clone(),
         None if matches!(action, Action::Arrange { .. }) => {
@@ -140,13 +154,15 @@ fn execute(action: Action) -> Result<Value, String> {
         Action::Predict { plate, .. } => {
             return Ok(json!({
                 "assumption":"Same physical bed, centered group per file; external placement may differ",
-                "bed_mm":plan.profile.bed.map(mm),"prediction":plan.import_check(stock,plate)
+                "bed_mm":plan.profile.bed.map(mm),"prediction":plan.import_check(stock,plate),"fit":fit
             }));
         }
         Action::Export {
             plate,
             out,
             accept_recentering,
+            accept_fit_conflict,
+            accept_unchecked_fit,
             ..
         } => {
             let check = plan.import_check(stock, plate);
@@ -156,11 +172,28 @@ fn execute(action: Action) -> Result<Value, String> {
             if check.hazardous(plate) && !accept_recentering {
                 return Err("Predicted recentering violation. Inspect with prepare predict; use --accept-recentering to export original positions.".into());
             }
+            match &fit {
+                Fit::Conflict(reason) if !accept_fit_conflict => {
+                    return Err(format!(
+                        "{reason} Use --accept-fit-conflict only for a test prototype."
+                    ));
+                }
+                Fit::Unchecked(reason) if !accept_unchecked_fit => {
+                    return Err(format!(
+                        "{reason} Use --accept-unchecked-fit only for a test prototype."
+                    ));
+                }
+                _ => {}
+            }
             let data = material
                 .export(&job, &plan, plate)
                 .map_err(|_| "Manufacturing validation or serialization failed")?;
             partial = plate.is_some() && plan.copies.iter().any(|c| c.included && c.plate != plate);
-            let name = plate.map_or("plates.zip".into(), |p| format!("plate-{p:03}.3mf"));
+            let suffix = fit.suffix();
+            let name = plate.map_or_else(
+                || format!("plates{suffix}.zip"),
+                |p| format!("plate-{p:03}{suffix}.3mf"),
+            );
             save(&out, &name, &data)?;
         }
         Action::Inspect { .. } => {}
@@ -180,7 +213,7 @@ fn execute(action: Action) -> Result<Value, String> {
     let plates=plan.plates.iter().map(|p|json!({"plate":p,"quantity":plan.copies.iter().filter(|c|c.plate==Some(*p)).count()})).collect::<Vec<_>>();
     Ok(
         json!({"valid":errors.is_empty(),"partial":partial,"diagnostics":errors,"bed_mm":plan.profile.bed.map(mm),
-        "prediction":plan.import_check(stock,None),
+        "prediction":plan.import_check(stock,None),"fit":fit,
         "requested":copies.len(),"excluded":plan.copies.iter().filter(|c|!c.included).count(),
         "unplaced":plan.copies.iter().filter(|c|c.included&&c.plate.is_none()).count(),"plates":plates,"copies":copies}),
     )

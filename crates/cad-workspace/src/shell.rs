@@ -155,14 +155,25 @@ fn EditorRoutes(desk: Desk, solid: bool) -> Element {
                     p{"Sample cube · 10 mm on each side"}
                 }
                 a{class:"btn btn-sm btn-primary",href:"?parts&new",target:"_blank",rel:"noopener","Start a new part"}
-                button{class:"btn btn-sm",onclick:move |_|if let Some(input)=focus::element("import"){input.click()},"Open design JSON"}
             }
             if solid{p{"Private evaluation. Opening the editor enables solid editing."}}
             if let Some(id)=desk.library.saved_id(){
                 button{class:"btn btn-primary btn-sm",onclick:move |_|open(Some(id.clone())),"Open saved project in {editor}"}
             }
-            button{id:"open-editor",class:"btn btn-sm",onclick:move |_|open(None),"Edit a copy of "{desk.title()}}
-            p{class:"text-xs","A copy is independent. Keep this tab open until it loads. If the editor is unavailable, download design JSON and open it in an installed editor."}
+            if desk.library.active(){
+                button{id:"copy-document",class:"btn btn-sm",onclick:move |_|{
+                    let mut message=desk.message;
+                    match desk.library.document_copy(){
+                        Ok(data)=>if !services::edit_copy(&data,&format!("{base}model={}&copy&document",desk.design.peek().model)){
+                            message.set("Allow a new tab to open the private copy.".into());
+                        },
+                        Err(e)=>message.set(e),
+                    }
+                },"Edit private document copy"}
+                p{class:"text-xs","One document in a new session. Includes saved hardware, quantities and printer. Review and arrange it again."}
+            }
+            button{id:"open-editor",class:"btn btn-sm h-auto py-2 wrap-anywhere",onclick:move |_|open(None),"Edit a copy of "{desk.title()}" · geometry only"}
+            p{class:"text-xs","Geometry only omits hardware checks and print plans. Keep this tab open until the copy loads."}
         }
     }
 }
@@ -297,7 +308,7 @@ pub fn Frame(
         || desk.application().editor(&design.read().model) == services::Editor::Configure;
     let clip = settings.appearance.read().clip_z;
     let spread = exploded() && mesh.read().as_ref().is_some_and(|g| g.0.bodies().len() > 1);
-    let measure_preview = configuring && ready && !spread && clip.is_none();
+    let measure_preview = !modeling && !assembling && ready && !spread && clip.is_none();
     use_effect(move || {
         if (desk.in_template()
             || desk.application().editor(&design.read().model) == services::Editor::Configure)
@@ -431,7 +442,7 @@ pub fn Frame(
                 div { class: "actions ml-auto flex w-full items-center gap-2 md:w-auto",
                     div{class:"file-actions",inert:(busy||pending).then_some(""),
                     {primary}
-                    button{id:"prepare",class:"btn btn-sm btn-primary",disabled:!ready||busy,onclick:move |_|{
+                    button{id:"prepare",class:if !modeling && !configuring && !assembling{"btn btn-sm"}else{"btn btn-sm btn-primary"},disabled:!ready||busy,onclick:move |_|{
                         if current() && ready && !busy { onprepare.call(()); }
                     },{icon(Icon::Printer)}"Prepare"
                         if let Some(plan)=library.plan_summary(){
@@ -485,7 +496,7 @@ pub fn Frame(
                         }
                         editor.pick(h);
                         let measuring = desk.measurement.peek().active;
-                        if !assembling && !(configuring && measuring) { onpick.call(event); }
+                        if !assembling && !(measure_preview && measuring) { onpick.call(event); }
                         if (modeling && ready || measure_preview) && measuring && let Some(h)=h && engine.manifest()["revision"]==h.revision {
                             let mut measurement=desk.measurement;
                             measurement.write().push(h.position.map(f64::from),false);
@@ -521,8 +532,13 @@ pub fn Frame(
                                 strong{"Nominal · Ø{p[\"outside_diameter\"]} × {p[\"thickness\"]} mm · bore Ø{p[\"bore\"]} mm"}
                             }}
                         }
+                        if ready && !configuring && design.read().model=="enclosure" {
+                            {let p=&design.read().parameters;rsx!{
+                                strong{"Nominal · {p[\"width\"]} × {p[\"depth\"]} × {p[\"height\"]} mm · wall {p[\"wall\"]} mm"}
+                            }}
+                        }
                         views::Parts { mesh: g, parts: parts.clone(), selection, whole, hidden, ready }
-                        if configuring {
+                        if !modeling {
                             measure::Measure {measurement:desk.measurement, available:measure_preview}
                             if spread {
                                 small {"Turn off Exploded view to measure."}

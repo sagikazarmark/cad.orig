@@ -44,7 +44,7 @@ async function grid(p, result, arranged) {
   const original = result.labels;
   const bins = result.app === 'customizer'
     ? ['Bin a', 'Bin b', 'Bin c', 'Bin d']
-    : ['a', 'b', 'c', 'd'];
+    : ['A', 'B', 'C', 'D'];
   assert.deepEqual(original.slice(1), bins.map((bin, i) => `#${i+2} · ${bin}`));
   const bedLabels = await p.locator('#bed .prep-copy span').allInnerTexts();
   assert.deepEqual(bedLabels.slice(1), bins);
@@ -225,7 +225,7 @@ async function exercise(p, result) {
   if (parts) {
     assert.deepEqual(await history(p), result.history);
   } else {
-    assert.deepEqual(result.labels, ['#1 · base', '#2 · spacer-left', '#3 · spacer-right']);
+    assert.deepEqual(result.labels, ['#1 · Mounting plate', '#2 · Left spacer', '#3 · Right spacer']);
   }
   await button(p, 'Undo').click();
   const restored = await accepted(p, edited.revision);

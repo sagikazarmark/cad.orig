@@ -238,10 +238,6 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
                 let key = body.bytes().fold(0x811c9dc5u32, |h, b| {
                     (h ^ u32::from(b)).wrapping_mul(0x01000193)
                 });
-                let mut name = format!(
-                    "{}-{count}pcs-{key:08x}-{scope}",
-                    library.output_name(&host.design.peek())
-                );
                 checking.set(true);
                 let mut feedback = library.1;
                 feedback.set(String::new());
@@ -249,6 +245,10 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
                     let allowed = library.check_head(true).await;
                     checking.set(false);
                     if host.check(id).is_ok() && engine.can_export() {
+                        let mut name = format!(
+                            "{}-{count}pcs-{key:08x}-{scope}",
+                            library.output_name(&host.design.peek())
+                        );
                         if allowed
                             && library.check_fit(&host.design.peek(), &engine.manifest(), &mut name)
                         {
@@ -284,7 +284,18 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
     let project_status = library.plan_status();
     let download_only = host.active.read().as_ref().is_some_and(|s| s.download_only);
     let identity = library.source_title(&host.design.read());
-    let conflict = library.conflict(&host.design.read(), &engine.manifest());
+    let fit = library.fit(&host.design.read(), &engine.manifest());
+    let check_pairs = (host.design.read().model == "assembly"
+        && matches!(fit, cad_documents::fit::Fit::Unchecked(_)))
+    .then(|| EventHandler::new(move |()| engine.export(ExportFormat::Interference, None)));
+    let conflict = fit.warning().map(|message| {
+        if matches!(fit, cad_documents::fit::Fit::Conflict(_)) {
+            format!("Fit conflict · {message}")
+        } else {
+            message.to_owned()
+        }
+    });
+    let fit_clear = matches!(fit, cad_documents::fit::Fit::Clear);
     let feedback = (library.1)();
-    rsx! { Workspace { source, actions, availability, project_status, persistence:library.persistence(),project_name, reserved_views, budget_mib,download_only,identity,feedback,conflict } }
+    rsx! { Workspace { source, actions, availability, project_status, persistence:library.persistence(),project_name, reserved_views, budget_mib,download_only,identity,feedback,conflict,check_pairs,fit_clear } }
 }

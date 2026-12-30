@@ -134,7 +134,7 @@ async function run(result, input, exercise) {
     assert.equal(await p.getAttribute('main','data-model'),doc.design.model);
     assert.equal(await p.locator('#create').count(), Number(!cad));
     assert.equal(await p.locator('#new-part').count(), Number(cad));
-    assert.match(await p.innerText('#projects'),/Save & projects/);
+    assert.match(await p.innerText('#projects'),/^Projects/);
     for (const id of ['save','bundle','prepare']) assert(await p.isEnabled('#'+id), id);
     assert.equal(await p.evaluate(() => probe.frames()[0].hit), null);
     assert.equal(await button('Clear selection').count(), 0);
@@ -221,6 +221,12 @@ async function editSolid({p, primary, button, pressed, settle, hit, accepted, li
       await p.click('#row-width');
       await p.fill('#part-text', `${width}mm`);
       await p.press('#part-text', 'Enter');
+      await p.waitForSelector('#review-edit:focus');
+      await p.keyboard.press('Tab');
+      await p.waitForSelector('#review-edit summary:focus');
+      await p.keyboard.press('Tab');
+      await p.waitForSelector('#part-apply:focus');
+      await p.keyboard.press('Enter');
     }
     solid.design.parameters.parameters[0].expr.literal.value = width;
     solid.revision++;
@@ -335,7 +341,7 @@ async function studio(context) {
       assert.equal(await p.inputValue('#find-operation'), '');
     }
     await editSolid(context, cycle);
-    assert.equal(await p.locator('#measure').count(), 0);
+    assert.equal(await pressed('#measure'), 'false');
     assert.equal(await pressed('[data-part]'), 'false');
     await p.click('[data-part]');
     await hit(0);

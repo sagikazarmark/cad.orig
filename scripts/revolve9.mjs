@@ -216,7 +216,10 @@ async function blank() {
   for (const submit of ['click','enter']) {
     await byId('dim-angle').fill('45deg');
     if (submit==='click') await click('part-apply');
-    else await byId('dim-angle').press('Enter');
+    else {
+      await byId('dim-angle').press('Enter');
+      if (await p.locator('#review-edit:focus').count()) await byId('part-apply').press('Enter');
+    }
     await p.locator('#part-error:focus').waitFor({timeout:3000});
     const alert = byId('part-error');
     assert.match(await alert.innerText(),/revolve.angle.*90.*360/);

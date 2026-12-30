@@ -496,6 +496,16 @@ impl Driver {
             }
         });
         if let Some(mut a) = artifact {
+            if a.filename == "interference.json" {
+                // Scheduler::receive accepted the exact build and request.
+                match serde_json::from_slice::<Value>(&a.bytes.to_vec()) {
+                    Ok(pairs) if pairs.is_array() => {
+                        self.scheduler.manifest["interference"] = pairs
+                    }
+                    _ => self.fail(FailureKind::Serialization, "Invalid assembly check".into()),
+                }
+                return;
+            }
             if a.filename == "stock.json" {
                 match String::from_utf8(a.bytes.to_vec()) {
                     Ok(text) => self.stock = Some((a.ticket, text.into())),

@@ -416,6 +416,48 @@ impl<R: Resolver> Project<R> {
         };
         self.append(id, name, design, Some(origin))
     }
+
+    /// Carry demand across an independent copy. The new document must be
+    /// measured and arranged again, even if the old plan was current.
+    fn copy_demand(&mut self, mut plan: Plan) -> Result<()> {
+        plan.document = self.active.clone();
+        plan.revision = self.current().revision;
+        plan.plates.truncate(1);
+        for copy in &mut plan.copies {
+            copy.plate = None;
+            copy.locked = false;
+            copy.turn = 0;
+            copy.allowed = 15;
+            copy.xy = [0, 0];
+        }
+        self.save_plan(plan)
+    }
+
+    pub fn duplicate(&mut self, id: String, name: &str, quantities: bool) -> Result<()> {
+        let mut next = self.clone();
+        next.derive(id, name, Kind::Variant)?;
+        if quantities && let Some(plan) = &self.current().plan {
+            next.copy_demand(plan.clone())?;
+        }
+        *self = next;
+        Ok(())
+    }
+
+    pub fn independent(&self, project: String, document: String) -> Result<Self> {
+        let d = self.current();
+        let mut copy = Self::new(
+            project,
+            "Document copy",
+            document,
+            &d.name,
+            d.design.clone(),
+        )?;
+        copy.set_hardware(d.hardware_mm)?;
+        if let Some(plan) = &d.plan {
+            copy.copy_demand(plan.clone())?;
+        }
+        Ok(copy)
+    }
     pub fn commit(&mut self, design: Design) -> Result<()> {
         let index = self
             .documents

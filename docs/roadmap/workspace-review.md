@@ -1,6 +1,6 @@
 # Part Studio workspace review
 
-The latest December 30 review covered both applications at `841d44d`.
+The latest December 30 review covered both applications at `18466ea`.
 Earlier reviews have separate registers below. Both apps
 remain independently installable and support local projects, editable JSON
 and the CLI. Solid editing remains a private evaluation behind `?parts`.
@@ -13,7 +13,7 @@ and the CLI. Solid editing remains a private evaluation behind `?parts`.
    placements that will reset. Reconcile, arrange and inspect the active
    plate before downloading. The saved design, unsaved plan and downloaded
    file each have their own status.
-3. Use **Save & projects** to duplicate the document. Change one dimension in
+3. Use **Projects** to duplicate the document. Change one dimension in
    the variant. Compare the source with the variant. **Compare wireframes**
    uses a common scale and world origin. Top, front and right projections
    include hidden edges. The numeric comparison remains available if a
@@ -23,6 +23,80 @@ and the CLI. Solid editing remains a private evaluation behind `?parts`.
    dimension and add the constraint. Finish the sketch and extrude it.
    Search for **drill** to cut the stock. Check the stock thickness, entry
    face and tool position before applying.
+
+## December 30 · `18466ea` · fifth review
+
+The original design review scored 26/40 and recorded nine major, 20
+moderate and four minor findings. The numbers below refer to that review.
+The separate technical audit of the redesign scored **16/20**: accessibility,
+performance, theming and responsive design each scored 3/4, and implementation
+integrity scored 4/4. Eight rendered Chromium scans found no flagged alignment
+or optical issues across 244 and 86 comparisons respectively. The handoff
+instructions now wrap without a single-word last line at 1440×900, and the
+header controls change state without a low-contrast transition.
+
+| Findings | Changes and checks |
+|---|---|
+| F1–F3, F13 | Drill consent, shared dimension changes and affected features appear with Apply. The actions scroll with the form. Review jumps there on a phone. An unresolved shared field reveals both scope choices. Enter takes an edit with listed effects to review before commitment. |
+| F4, F7 | History restores the selected operation, with a separate shortcut to Add operation. Show tree closes the operation palette and clears its search. |
+| F5, F25, F26 | A plan view locates the first entry on supported stock envelopes. Boundary errors link back to X and Y. Changing drill end or recess preserves inactive draft expressions. Editing an applied hole matches existing parameter bindings by field name. The kernel checks the resulting cut. |
+| F6, F11 | Prepare distinguishes previous placements and current matches. On compact screens the Export tab gives the whole warning and download room. Show bed restores the overview. |
+| F8–F10, F29, F32 | Start a new part takes priority on the sample. Read-only inspection has Measure and nominal enclosure dimensions. Approximate preview bounds expand on request. Whole-design export names hidden parts and explains how to select only one. At 1440×900 the enclosure STEP button fits in the initial inspector. |
+| F12, F15, F30 | Projects stays labelled. The project name is available on the control and in the drawer. Variant, project and recovery actions are grouped separately. A conflicting tab offers a rescue backup and reports paused autosave. |
+| F14, F31, F33 | A washer validation link leads to one full remedy. Export changes foreground and background together. Search and results controls share a centre line. |
+| F16, F17 | Browser file names carry a 16-digit hexadecimal design fingerprint and, for washers, the bore. The same design in a standalone tab and a project produces the same fingerprint. Conflicted or unverifiable saved revisions include `unverified`. |
+| F18, F19, F21, F22 | Parked enclosures retain their hardware even at default geometry. Unsaved measurements trigger the leave guard. Saved and draft checks are distinguished, with controls to keep, restore or clear them. Missing dimensions cannot suppress a known collision. |
+| F20, F27, F28 | A private document copy transfers just the current design, saved hardware, printer and demand into a new session. Variants can also carry quantities. Positions and locks reset. Geometry-only handoffs identify what is omitted. Comparison shows hardware, fit, planned and placed counts alongside design changes. |
+| F23, F24 | Assembly fit and bed placement are independent. Up to eight instances are checked automatically. For larger assemblies, request all pairs in either Export or Prepare. The CLI checks all pairs. Known conflicts and unchecked results require distinct prototype acknowledgments and filename suffixes. |
+
+### Reproduce the manufacturing checks
+
+Build the worker, both release apps and the release CLI. Run the following
+with Chromium in `CHROME` and OCP available to Python:
+
+```sh
+SOFTWARE=1 node scripts/checked-output.mjs out/checked
+CAD=target/release/cad python3 scripts/verify_checked_output.py out/checked
+SOFTWARE=1 node scripts/manufacture-ui.mjs out/manufacture
+python3 scripts/verify_manufacture.py out/manufacture
+```
+
+- The competing r2 downloads measured Ø6.2 and Ø7.4 mm, with volumes
+  165.81326 and 140.17786 mm³. Only the conflicted copy was marked `unverified`.
+- On a 5 mm plate, the restored blind hole ends at Z 1.5 mm. The Ø7 mm
+  counterbore spans Z 3.8–5 mm. Conversion to through cuts to Z 0, and
+  removing the recess leaves a single Ø4 mm through bore.
+- The eight- and nine-instance assemblies have the same 5,876.78 mm³
+  overlap. The ninth instance changes the automatic result to unchecked;
+  requesting all pairs in either Export or Prepare finds the overlap.
+  The CLI also detects it and refuses to write the plate ZIP with
+  `--accept-unchecked-fit`. The 3MF files contain seven and eight production
+  items respectively, excluding the reference.
+- A 95 mm board exceeds the 91.2 mm interior. A 105 × 60 mm board with
+  missing height also conflicts. For a smaller board with missing height
+  the result is unchecked. The CLI rejects the saved conflict even when
+  unchecked fit and recentering have been accepted.
+
+### Keyboard and file parity
+
+The wide and narrow keyboard tours produced the same 14 states each. Both
+reviewed the four features affected by a width edit, expanded the dependent
+dimensions and repaired or cancelled rejected intersections. The CLI replayed
+both tours, and independent readers checked STEP, STL and 3MF for each state.
+The reader requires OCP and lib3mf.
+
+```sh
+SOFTWARE=1 node scripts/editor62.mjs out/keyboard/wide wide
+SOFTWARE=1 node scripts/editor62.mjs out/keyboard/narrow narrow
+python3 scripts/replay62.py out/keyboard
+python3 scripts/read62.py out/keyboard
+```
+
+The measurements above describe nominal geometry and exported files. Slicer
+import and printed tolerances remain unverified. Device checks still include
+cold loading on a slower phone and selecting small footprints at full-bed
+scale. Use the list and **Zoom to copy** for small parts. Screen readers,
+hardware keyboards and other browser engines remain untested in this pass.
 
 ## December 30 · `841d44d` · fourth review
 

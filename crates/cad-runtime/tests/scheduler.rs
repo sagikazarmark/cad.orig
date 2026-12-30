@@ -95,10 +95,12 @@ fn manufacturing_replies_after_a_b_a_are_discarded() {
     let (mut scheduler, mut mock) = ready();
     for (ext, name) in [
         (ExportFormat::Stock, "stock.json"),
+        (ExportFormat::Interference, "interference.json"),
         (ExportFormat::Plate, "plate.3mf"),
         (ExportFormat::Plates, "plates.zip"),
     ] {
-        let payload = (ext != ExportFormat::Stock).then(|| "private55".to_string());
+        let payload = matches!(ext, ExportFormat::Plate | ExportFormat::Plates)
+            .then(|| "private55".to_string());
         assert!(scheduler.export(ext, payload.clone()));
         let old = scheduler.poll(10).unwrap();
         scheduler.commit(design("box", 1.).unwrap(), 11);
@@ -133,6 +135,7 @@ fn closing_measurement_discards_only_pending_stock() {
     assert_eq!(scheduler.accepted(), Some(1));
     for ext in [
         ExportFormat::Stock,
+        ExportFormat::Interference,
         ExportFormat::Plate,
         ExportFormat::Plates,
     ] {
@@ -581,6 +584,7 @@ fn threaded_native_build_and_exports() {
         assert_eq!(a.ticket.revision, 1);
         assert!(a.bytes.len() > 84);
         match ext {
+            ExportFormat::Interference => unreachable!("the gauge is not an assembly"),
             ExportFormat::Step => assert!(a.bytes.starts_with(b"ISO-10303-21")),
             ExportFormat::Stl => assert!(preview::Packet::binary_stl(&a.bytes).is_ok()),
             ExportFormat::Glb => assert!(a.bytes.starts_with(b"glTF")),
@@ -620,6 +624,32 @@ fn threaded_native_build_and_exports() {
             }
         }
     }
+}
+
+#[cfg(all(feature = "native", not(target_arch = "wasm32")))]
+#[test]
+fn native_pair_check_returns_every_pair_for_the_accepted_assembly() {
+    let mut backend = native::Native::default();
+    let mut s = Scheduler::default();
+    let design = cad_documents::catalog()
+        .into_iter()
+        .find(|spec| spec.id == "assembly")
+        .unwrap()
+        .defaults;
+    s.generate(Some(design.clone()), 0);
+    for _ in 0..2 {
+        let c = s.poll(0).unwrap();
+        s.receive(c.ticket, || backend.execute(c));
+    }
+    assert!(s.export(ExportFormat::Interference, None));
+    let c = s.poll(0).unwrap();
+    let file = s.receive(c.ticket, || backend.execute(c)).unwrap();
+    assert_eq!(file.filename, "interference.json");
+    let pairs = serde_json::from_slice(&file.bytes).unwrap();
+    assert_eq!(
+        cad_documents::fit::assembly(&design, &pairs),
+        cad_documents::fit::Fit::Clear
+    );
 }
 
 #[cfg(all(feature = "native", not(target_arch = "wasm32")))]

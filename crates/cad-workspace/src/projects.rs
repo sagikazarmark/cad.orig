@@ -2,6 +2,7 @@
 //! advances `head`. Changes during a write require a second transaction.
 use crate::assembly;
 use cad_documents::editing::{Accepted, Authority, Request, accept_checked, preview};
+use cad_documents::fit::{self, Fit};
 use cad_documents::project::{self, Project};
 use cad_project::Kind;
 use dioxus::{dioxus_core::spawn_forever, prelude::*, web::WebEventExt};
@@ -170,6 +171,13 @@ pub struct State {
 }
 
 impl State {
+    pub(crate) fn session(project: Option<Project>) -> Self {
+        Self {
+            dirty: project.is_some(),
+            project,
+            ..Self::default()
+        }
+    }
     fn encode(&self) -> Result<String, String> {
         self.writer
             .borrow_mut()
@@ -209,6 +217,11 @@ impl PlanTarget {
 }
 
 impl Library {
+    pub(crate) fn document_copy(self) -> Result<String, String> {
+        let state = self.0.peek();
+        let p = state.project.as_ref().ok_or("Open a document first")?;
+        p.independent(new_id(), new_id())?.encode()
+    }
     /// Recheck the exact head, including the body (records can be removed
     /// and recreated). Ignore delayed reads for a different local edit.
     pub(crate) async fn check_head(mut self, exporting: bool) -> bool {
@@ -292,11 +305,24 @@ impl Library {
         )
     }
     pub fn hardware_size(self) -> Option<[f64; 3]> {
-        let [a, b, c] = self
-            .hardware()
-            .0
-            .map(|s| s.parse::<f64>().ok().filter(|v| *v > 0. && *v <= 2000.));
+        let [a, b, c] = self.hardware_axes();
         Some([a?, b?, c?])
+    }
+    pub fn hardware_axes(self) -> [Option<f64>; 3] {
+        self.hardware()
+            .0
+            .map(|s| s.parse::<f64>().ok().filter(|v| *v > 0. && *v <= 2000.))
+    }
+
+    pub fn discard_hardware(mut self) {
+        let mut s = self.0.write();
+        let key = s
+            .project
+            .as_ref()
+            .map(|p| p.active.clone())
+            .unwrap_or_default();
+        s.hardware.remove(&key);
+        s.read_epoch += 1;
     }
 
     fn hardware_pending(self) -> bool {
@@ -344,37 +370,29 @@ impl Library {
         Some(format!("{state} ×{count} · r{}", p.revision))
     }
 
+    pub(crate) fn fit(self, design: &Design, manifest: &serde_json::Value) -> Fit {
+        if design.model != "enclosure" {
+            return fit::assembly(design, &manifest["interference"]);
+        }
+        let (fields, saved) = self.hardware();
+        let current = if fields.iter().any(|s| !s.is_empty()) {
+            fit::hardware(design, self.hardware_axes(), "Current")
+        } else {
+            Fit::NotRequested
+        };
+        if let Some(size) = saved {
+            let stored = fit::hardware(design, size.map(Some), "Saved");
+            if matches!(current, Fit::NotRequested | Fit::Clear)
+                || matches!(stored, Fit::Conflict(_)) && !matches!(current, Fit::Conflict(_))
+            {
+                return stored;
+            }
+        }
+        current
+    }
+
     pub(crate) fn conflict(self, design: &Design, manifest: &serde_json::Value) -> Option<String> {
-        if design.model == "enclosure" {
-            let saved = self.hardware().1;
-            for (source, size) in [("Current", self.hardware_size()), ("Saved", saved)] {
-                if let Some([a, b, c]) = size
-                    && let Some(reason) = cad_documents::hardware_conflict(design, [a, b, c])
-                {
-                    return Some(format!(
-                        "{source} hardware ({a} × {b} × {c} mm) touches or crosses the {reason}. Review enclosure dimensions in Design."
-                    ));
-                }
-            }
-        }
-        if design.model == "assembly" {
-            let pairs = manifest["interference"].as_array()?;
-            if let Some(pair) = pairs.iter().find(|p| p["status"] == "overlap") {
-                let name = |i: usize| {
-                    let index = pair["instances"][i].as_u64().unwrap_or_default() as usize;
-                    design.parameters["instances"][index]["name"]
-                        .as_str()
-                        .unwrap_or("Component")
-                };
-                return Some(format!(
-                    "Assembly overlap: {} and {} share {:.2} mm³. Review positions in Design.",
-                    name(0),
-                    name(1),
-                    pair["volume_mm3"].as_f64().unwrap_or_default()
-                ));
-            }
-        }
-        None
+        self.fit(design, manifest).warning().map(str::to_owned)
     }
 
     pub(crate) fn check_fit(
@@ -383,13 +401,19 @@ impl Library {
         manifest: &serde_json::Value,
         name: &mut String,
     ) -> bool {
-        if let Some(conflict) = self.conflict(design, manifest) {
+        let fit = self.fit(design, manifest);
+        if let Some(conflict) = fit.warning() {
+            let question = if matches!(fit, Fit::Unchecked(_)) {
+                "Download an unchecked test prototype?"
+            } else {
+                "Download a test prototype with this conflict?"
+            };
             if !confirm(&format!(
-                "{conflict}\n\nDownload a test prototype with this conflict? The filename will record the override."
+                "{conflict}\n\n{question} The filename will record the override."
             )) {
                 return false;
             }
-            name.push_str("-fit-override");
+            name.push_str(fit.suffix());
         }
         true
     }
@@ -423,18 +447,24 @@ impl Library {
     }
 
     pub fn output_name(self, design: &Design) -> String {
+        use sha2::{Digest, Sha256};
+        let digest = format!("{:x}", Sha256::digest(serde_json::to_vec(design).unwrap()));
+        let mut label = design.model.clone();
+        if design.model == "washer"
+            && let Some(b) = design.parameters["bore"].as_f64()
+        {
+            label.push_str(&format!("-bore{}mm", b.to_string().replace('.', "p")));
+        }
+        label.push_str(&format!("-{}", &digest[..16]));
         let state = self.0.read();
         if let Some(p) = &state.project {
+            if state.newer || state.error.is_some() {
+                label.push_str("-unverified");
+            }
             let d = p.current();
-            format!(
-                "{}-{}-{}-r{}",
-                design.model,
-                &p.id[..8],
-                &d.id[..8],
-                d.revision
-            )
+            format!("{}-{}-{}-r{}", label, &p.id[..8], &d.id[..8], d.revision)
         } else {
-            format!("{}-standalone", design.model)
+            format!("{label}-standalone")
         }
     }
     pub fn source_title(self, design: &Design) -> String {
@@ -870,6 +900,7 @@ pub struct Desk {
 pub(crate) struct ParkedDesign {
     pub design: Design,
     pub filename: Option<String>,
+    pub hardware: [String; 3],
 }
 
 impl Desk {
@@ -892,7 +923,13 @@ impl Desk {
             return;
         }
         let filename = self.filename.peek().clone();
+        let hardware = if current.model == "enclosure" {
+            self.library.hardware().0
+        } else {
+            Default::default()
+        };
         if filename.is_none()
+            && hardware.iter().all(String::is_empty)
             && cad_documents::catalog()
                 .iter()
                 .any(|s| s.defaults == *current)
@@ -904,6 +941,7 @@ impl Desk {
                 ParkedDesign {
                     design: current.clone(),
                     filename,
+                    hardware,
                 },
             );
         }
@@ -1428,7 +1466,7 @@ impl Desk {
         let name = design_name(&d.model);
         self.edit(|p| p.add(new_id(), name, d));
     }
-    fn duplicate(self) {
+    fn duplicate(self, quantities: bool) {
         if self.draft() {
             self.notice("Apply or cancel the unfinished draft before changing documents.");
             return;
@@ -1436,7 +1474,7 @@ impl Desk {
         if self.library.keep_edits()
             && let Some(name) = prompt("Variant name", "Variant")
         {
-            self.edit(|p| p.derive(new_id(), &name, Kind::Variant));
+            self.edit(|p| p.duplicate(new_id(), &name, quantities));
         }
     }
 
@@ -1557,6 +1595,26 @@ fn difference(line: &str) -> String {
     format!("{label}: {values}")
 }
 
+fn requirements(d: &cad_project::Document) -> String {
+    let hardware = d.hardware_mm.map_or_else(
+        || "no saved hardware".into(),
+        |[x, y, z]| {
+            let result = cad_documents::hardware_conflict(&d.design, [x, y, z])
+                .map_or_else(|| "clear".to_owned(), |r| format!("hits {r}"));
+            format!("hardware {x} × {y} × {z} mm ({result})")
+        },
+    );
+    let plan = d.plan.as_ref().map_or_else(
+        || "no print plan".into(),
+        |p| {
+            let pieces = p.copies.iter().filter(|c| c.included).count();
+            let placed = p.copies.iter().filter(|c| c.plate.is_some()).count();
+            format!("{pieces} planned · {placed} placed at r{}", p.revision)
+        },
+    );
+    format!("{}: {hardware} · {plan}", d.name)
+}
+
 #[component]
 fn NewProject(desk: Desk, local: bool, valid: bool) -> Element {
     let mut include = use_signal(|| false);
@@ -1611,6 +1669,9 @@ pub fn Switcher(
     let valid = valid && !part_draft;
     let tabs = desk.tabs.read();
     let warn = s.deleting
+        || s.hardware
+            .get("")
+            .is_some_and(|fields| fields.iter().any(|v| !v.is_empty()))
         || library.hardware_pending()
         || s.dirty
         || s.writing
@@ -1623,7 +1684,7 @@ pub fn Switcher(
         return rsx! {button {id:"close-template",class:"btn btn-sm",onclick:move |_|desk.close_template(),"Back to design"}};
     }
     let waiting = s.writing || s.deleting;
-    let current = s.project.as_ref().map(|p| p.name.clone());
+    let current = s.project.as_ref().map(|p| p.name.as_str());
     let empty = choosing && current.is_none();
     rsx! {
         div {class:"project-switcher min-w-0 text-xs",
@@ -1638,8 +1699,9 @@ pub fn Switcher(
                     let open=!state.peek().open;
                     if open{state.write().open=true;desk.list(false);}else{library.close_drawer();}
                 },
-                {crate::icon(crate::Icon::Projects)} span{class:"project-label","Save & projects"}
-                if let Some(title)=current {span {class:"max-w-32 truncate",title:"{title}","{title}"}}
+                title:current.unwrap_or("Save or open a project"),
+                {crate::icon(crate::Icon::Projects)} span{class:"project-label","Projects"}
+                if let Some(name)=current{span{class:"sr-only"," · {name} · "{desk.title()}}}
             }
             div{id:"save-status",role:"status",class:"wrap-anywhere","{status}"}
             if s.open {
@@ -1672,9 +1734,21 @@ pub fn Switcher(
                             }
                             if let Some(plan)=library.plan_summary(){p{"{plan}"}}
                             if let Some(reason)=library.conflict(&desk.design.read(),&desk.engine.manifest()){p{class:"limit-warning","{reason}"}}
-                            p{if s.local{"Edits autosave in this browser."}else{"This session ends on reload. Download a backup to keep all documents."}}
-                            button{class:"btn btn-sm",id:"save-variant",disabled:!valid||waiting,onclick:move |_|desk.duplicate(),"Duplicate document"}
-                            p{"Name the new variant, edit it independently and compare both versions here."}
+                            if s.local && (s.error.is_some()||s.newer){
+                                div{class:"limit-warning",
+                                    p{"Autosave paused. Keep this tab’s work before reloading the saved project."}
+                                    button{class:"btn btn-sm",disabled:waiting,onclick:move |_|library.backup(),"Download rescue backup"}
+                                }
+                            }else{p{if s.local{"Edits autosave in this browser."}else{"This session ends on reload. Download a backup to keep all documents."}}}
+                            h3{class:"font-semibold text-sm","Independent variant"}
+                            p{"Copies the active design and saved hardware. Placements and locks start empty."}
+                            div{class:"flex gap-2 flex-wrap",
+                                button{class:"btn btn-sm",id:"save-variant",disabled:!valid||waiting,onclick:move |_|desk.duplicate(false),"Duplicate document"}
+                                if p.current().plan.is_some(){
+                                    p{class:"text-xs","Duplicate document starts without a print plan. To carry print settings over, choose:"}
+                                    button{class:"btn btn-sm",id:"duplicate-quantities",disabled:!valid||waiting,onclick:move |_|desk.duplicate(true),"Duplicate with quantities and printer"}
+                                }
+                            }
                         }else{
                             button{class:"btn btn-primary btn-sm",id:"configuration-local",disabled:waiting||!valid,onclick:move |_|desk.create(true),"New local project"}
                             p{"Autosave this design and its variants in this browser."}
@@ -1737,6 +1811,10 @@ pub fn Switcher(
                                                         if let Some(other)=p.live(&compare){
                                                             let mut lines=project::compare(&other.design,&p.current().design).unwrap_or_else(|e|vec![e]);
                                                              lines.insert(0,format!("{} → {} · {} parameter difference{}. Geometry unchecked.",other.name,p.current().name,lines.len(),if lines.len()==1{""}else{"s"}));
+                                                             if [other,p.current()].iter().any(|d|d.plan.is_some()||d.hardware_mm.is_some()){
+                                                                 lines.insert(1,requirements(other));
+                                                                 lines.insert(2,requirements(p.current()));
+                                                             }
                                                              wireframes.set(false);
                                                              s.compared=compare.clone();
                                                              s.comparison=lines;

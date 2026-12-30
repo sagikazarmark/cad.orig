@@ -18,7 +18,10 @@ for mode in ('plate','other','wide','narrow'):
     log=load(mode+'/'+mode+'.log')
     assert len(states)==len(log)==dict(plate=18,other=23,wide=14,narrow=14)[mode]
     names={r['name'] for r in states}
-    failures={'empty','again','failedOpen'} if mode in ('wide','narrow') else set()
+    # Older captures persisted invalid intersections; current builds reject them before commit.
+    failures={'empty','again','failedOpen'} if mode in ('wide','narrow') and 'commonOpen' not in names else set()
+    if mode in ('wide','narrow') and not failures:
+        assert {'commonRepair','commonUndo','commonRedo','commonReset','commonOpen'} <= names
     assert len(names)==len(states) and {r['name'] for r in states if r['error']}==failures
     assert set(g[mode])==set(g[mode+'/native'])==names-failures
     assert sum(r['command'] is not None for r in log)==dict(plate=16,other=17,wide=10,narrow=10)[mode]

@@ -490,6 +490,8 @@ pub fn Workspace(
     project_name: Option<Signal<String>>,
     #[props(default)] identity: String,
     conflict: Option<String>,
+    check_pairs: Option<EventHandler<()>>,
+    #[props(default)] fit_clear: bool,
     #[props(default)] feedback: String,
     #[props(default)] download_only: bool,
     reserved_views: u32,
@@ -498,7 +500,7 @@ pub fn Workspace(
     rsx! {
         for mount in [source.mount] {
             PlanEditor { key: "{mount}", source:source.clone(), actions, availability: availability.clone(),
-                project_status: project_status.clone(), persistence, project_name, reserved_views, budget_mib,download_only,identity:identity.clone(),feedback:feedback.clone(),conflict:conflict.clone() }
+                project_status: project_status.clone(), persistence, project_name, reserved_views, budget_mib,download_only,identity:identity.clone(),feedback:feedback.clone(),conflict:conflict.clone(),check_pairs,fit_clear }
         }
     }
 }
@@ -513,6 +515,8 @@ fn PlanEditor(
     project_name: Option<Signal<String>>,
     identity: String,
     conflict: Option<String>,
+    check_pairs: Option<EventHandler<()>>,
+    fit_clear: bool,
     feedback: String,
     download_only: bool,
     reserved_views: u32,
@@ -524,6 +528,7 @@ fn PlanEditor(
     let mut pane = use_signal(|| "Placement");
     let mut part_only = use_signal(|| false);
     let mut zoom = use_signal(|| false);
+    let mut overview = use_signal(|| false);
     let mut follow = use_signal(|| 0u32);
     use_effect(move || {
         follow();
@@ -652,7 +657,7 @@ fn PlanEditor(
         actions.export.call((plan, only));
     };
     rsx! {
-        section {id:"workspace", aria_label:"Prepare", tabindex:"-1","data-pane":pane(),
+        section {id:"workspace", aria_label:"Prepare", tabindex:"-1","data-pane":pane(),"data-overview":overview(),
             onmounted:move |e|async move{let _=e.set_focus(true).await;},
             onkeydown:move |e|{
                 if e.is_composing(){return}
@@ -814,12 +819,13 @@ fn PlanEditor(
                 }
                 div{class:"min-w-0",
                     if !current {
-                        p {class:"mb-2 text-sm","Counts show the previous plan. The bed shows copies with matching part IDs and geometry."}
+                        {let matches=p.copies.iter().filter(|c|c.plate==Some(plate) && s.stock.part(c).is_some()).count();
+                        rsx!{p {class:"mb-2 text-sm","{matches} of {placed} previous placements match this plate. Review and reconcile to update quantities."}}}
                     }
                     div{class:"plate-tools mb-3 flex flex-wrap items-center gap-1",
                         for &id in &p.plates{
                             button{class:"btn btn-sm",aria_pressed:"{id==plate}",disabled:busy,onclick:move |_|state.write().show_plate(id),
-                                "Plate {id} · " {p.copies.iter().filter(|c|c.plate==Some(id)).count().to_string()}}
+                                "Plate {id} · " {p.copies.iter().filter(|c|c.plate==Some(id)&&s.stock.part(c).is_some()).count().to_string()}}
                         }
                         button{class:"btn btn-sm",disabled,onclick:move |_|{
                             let mut s=state.write();
@@ -832,6 +838,7 @@ fn PlanEditor(
                         }),"Remove empty"}
                         if !perspective(){button{class:"btn btn-sm",title:"Zoom bed",aria_pressed:zoom(),disabled:busy,onclick:move |_|zoom.toggle(),if zoom(){"Fit bed"}else{"Zoom to copy"}}}
                         button{class:"btn btn-sm ml-auto",disabled:busy||preview,onclick:move |_|perspective.toggle(),if perspective(){"Bed view"}else{"Perspective"}}
+                        if !perspective(){button{class:"toggle-bed btn btn-sm",aria_expanded:overview(),onclick:move |_|overview.toggle(),if overview(){"Hide bed"}else{"Show bed"}}}
                     }
                     if perspective(){
                         if let Some(geometry)=s.geometry(actions){
@@ -898,13 +905,19 @@ fn PlanEditor(
                         }
                     }
                     div{role:"status",class:"placement-status mt-3 rounded-box bg-base-100 p-3",
-                        strong{"{qty-missing} of {qty} placed · Plate {plate} · {p.plates.len()} total"}
+                        if current {strong{"{qty-missing} of {qty} placed · Plate {plate} · {p.plates.len()} total"}}
+                        else {strong{"Previous plan · {qty-missing} of {qty} placed at r{p.revision}. Review before placing the current design."}}
                         if dirty && current {
                             p {id:"keep-plan",class:"text-xs",if download_only {"Download plates before returning to Design. Layout changes will be lost."} else if project_status.is_none() {"Save locally or create a session project with this design and plan. Session projects last until reload."} else {"Save the plan before returning to Design to keep these changes."}}
                         }
                         if !s.notice.is_empty(){p{class:"font-semibold","{s.notice}"}}
                         if quantity_pending{"Set quantity or press Escape to cancel."}else if s.draft{"Finish or cancel the numeric draft."}
-                        if let Some(reason)=&conflict {p{class:"limit-warning","Fit conflict · {reason}"}}
+                        if let Some(reason)=&conflict {
+                            p{class:"limit-warning","{reason} Download only as a test prototype."}
+                            if let Some(check)=check_pairs{
+                                button{class:"btn btn-sm",disabled:busy,onclick:move |_|check.call(()),"Check all assembly pairs"}
+                            }
+                        }else if fit_clear{p{"Fit checked · no interference detected"}}
                         if errors.is_empty()&&current&&!s.draft{p{class:"font-semibold text-success","Placement checked · {placed} on this plate"}}
                         if waiting{
                             p{if missing==1{"1 copy awaiting placement."}else{"{missing} copies awaiting placement."}" Choose Arrange all."}
@@ -980,7 +993,6 @@ fn PlanEditor(
                     }
                     }
                     div{class:"plate-export grid gap-2 border-t border-base-300 pt-4",
-                        if let Some(reason)=&conflict {p{class:"limit-warning","{reason} Download only as a test prototype."}}
                         button{class:"btn",disabled,onclick:move |_|{attempted.set(true);state.write().notice="Rechecked production bounds".into();},"Validate"}
                         if current && !check.plates.is_empty(){
                             div{id:"import-check",class:if risk{"rounded-box bg-warning p-3 text-warning-content text-sm"}else{"text-sm"},
@@ -1019,7 +1031,7 @@ fn PlanEditor(
                             }
                             "{feedback}"
                         }}
-                        if placed!=qty {p{class:"text-sm","{placed} of {qty} included copies on this plate · {p.plates.len()} " if p.plates.len()==1{"plate total"}else{"plates total"}}}
+                        if current && placed!=qty {p{class:"text-sm","{placed} of {qty} included copies on this plate · {p.plates.len()} " if p.plates.len()==1{"plate total"}else{"plates total"}}}
                         button{id:"export-plates",class:"btn",disabled:!can_export||disabled||!errors.is_empty()||risk&&!s.acknowledged,onclick:move |_|export(None),"All plates · ZIP"}
                         if let Availability::Busy(text) | Availability::Failed(text) = &availability {p{"{text}"}}
                         p{class:"text-xs","Conservative rectangles only. Check slicer placement, brims, purge and tool clearance. No sequential-print guarantee."}

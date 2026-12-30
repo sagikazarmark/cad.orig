@@ -35,9 +35,23 @@ let keyboard=false;
 // The keyboard tour may observe focus but must reach controls by Tab.
 async function tabTo(l){
   await l.waitFor();
+  // Headless Chromium can't return through browser chrome after the last
+  // focusable element. Use the same reverse route as a keyboard user.
+  const reverse=await l.evaluate(el=>{
+    // Export temporarily disables itself, leaving the tab origin at Export.
+    const origin=document.activeElement===document.body && window.lastTabStop?.isConnected
+      ? window.lastTabStop : document.activeElement;
+    // On compact layouts the status bar precedes the inspector in tab order.
+    const from=origin.closest('.studio > *'),to=el.closest('.studio > *');
+    if(from && to && from!==to && getComputedStyle(from.parentElement).readingFlow==='flex-visual'){
+      const delta=Number(getComputedStyle(to).order)-Number(getComputedStyle(from).order);
+      if(delta)return delta<0;
+    }
+    return !!(origin.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_PRECEDING);
+  });
   for(let i=0;i<130;i++){
     if(await l.evaluate(el=>document.activeElement===el))return;
-    await p.keyboard.press('Tab');
+    await p.keyboard.press(reverse?'Shift+Tab':'Tab');
   }
   throw Error('No keyboard route to '+l);
 }
@@ -69,6 +83,9 @@ async function open(route=''){
   await recordPage();
   await p?.close();
   p=await context.newPage();
+  if(keyboard)await p.addInitScript(()=>{
+    document.addEventListener('focusin',event=>{window.lastTabStop=event.target;});
+  });
   if(narrow)await p.setViewportSize({width:390,height:844});
   p.on('dialog',d=>d.accept(d.defaultValue()));
   p.on('pageerror',e=>{pageErrors.push(e.name);console.error(e.message.slice(0,200));});
@@ -92,7 +109,7 @@ async function saveLocal(){
 async function backup(name){
   await saved();await press('projects');
   await download('backup',name+'.cadproject.json');
-  await press('close-projects');
+  if(await loc('#close-projects').isVisible())await press('close-projects');
 }
 async function apply(name){
   await press('part-apply');
@@ -120,26 +137,19 @@ async function files(name){
 }
 const log=[];
 const write=(file,data)=>fs.writeFileSync(root+'/'+file,JSON.stringify(data,null,2));
-async function capture(name,failure=false){
+async function capture(name){
   const e=await engine();
   const data=await loc('.inputs').evaluate(el=>({...el.dataset}));
   const command=data.command?JSON.parse(data.command):null;
   assert.equal(Number(data.revision),command?command.expected_revision+1:0);
-  let design=e.manifest?.configuration;
-  if(failure){
-    assert(!e.can_export);
-    await download('save',name+'.json');
-    design=JSON.parse(fs.readFileSync(root+'/'+name+'.json'));
-  }else{
-    assert(e.can_export);
-    assert.equal(e.manifest.parts.length,1);
-    assert.equal(e.manifest.parts[0].id,'root');
-    assert.equal(e.accepted,e.revision);
-    write(name+'.json',design);
-    await files(name);
-  }
-  log.push({name,command,volume:failure?null:e.manifest.parts[0].volume_mm3,
-    error:failure?e.diagnostics[0].code:null,frames:await loc('[data-tool-frame]').allTextContents()});
+  assert(e.can_export);
+  assert.equal(e.manifest.parts.length,1);
+  assert.equal(e.manifest.parts[0].id,'root');
+  assert.equal(e.accepted,e.revision);
+  write(name+'.json',e.manifest.configuration);
+  await files(name);
+  log.push({name,command,volume:e.manifest.parts[0].volume_mm3,
+    error:null,frames:await loc('[data-tool-frame]').allTextContents()});
   write(mode+'.log.json',log);
   console.log(name,log.at(-1).volume);
 }
@@ -445,12 +455,13 @@ async function fixture(name){
   await loc(name==='plate'?'#row-width':'#row-shift').waitFor();
   await ready();
 }
-async function commonFail(name){
+async function commonFail(){
+  const before=await engine();
   await press('row-shift');await fill('part-text','20mm');await press('part-apply');
-  await p.waitForFunction(()=>JSON.parse(document.querySelector('main').dataset.engine).diagnostics?.[0]?.code==='build.empty');
-  const e=await engine();assert.match(e.diagnostics[0].message,/overlap/);
+  await loc('#part-error').filter({hasText:/overlap.*nonempty solid/}).waitFor();
+  assert.equal(await loc('#part-text').inputValue(),'20mm');
+  assert.deepEqual((await engine()).manifest,before.manifest);
   assert(await loc('#export').isDisabled());assert(await loc('#prepare').isDisabled());
-  await capture(name,true);
 }
 async function handoff(){
   keyboard=true;narrow=mode==='narrow';
@@ -469,6 +480,16 @@ async function handoff(){
   await p.keyboard.press('Tab');await shot('shared');
   await p.keyboard.press('Shift+Tab');
   assert.equal(await p.evaluate(()=>document.activeElement.id),'part-text');
+  await p.keyboard.press('Enter');
+  await loc('#review-edit:focus').waitFor();
+  assert.match(await loc('.draft-impact').innerText(),/Affects 4 features: Blank, First, Array, Holes/);
+  await p.keyboard.press('Tab');
+  await loc('#review-edit summary:focus').waitFor();
+  await p.keyboard.press('Space');
+  assert.match(await loc('#review-edit details').innerText(),/Blank · width: 100 → 120 mm/);
+  await p.keyboard.press('Space');
+  await p.keyboard.press('Tab');
+  await loc('#part-apply:focus').waitFor();
   await p.keyboard.press('Enter');await ready();
   await capture('keyWide');
   assert.deepEqual(log.at(-1).command,{expected_revision:0,action:{batch:{edits:[{formula:{id:'width',text:'120mm'}}]}}});
@@ -493,16 +514,18 @@ async function handoff(){
   assert(await loc('#export-plate').isDisabled());
   await click(button('← Design'));
   await fixture('common');await saveLocal();await capture('common');
-  await commonFail('empty');assert.match((await engine()).status,/last valid/);
-  assert.match(await loc('.output [role=alert]').innerText(),/overlap.*inputs: a, b/);
+  // Invalid intersections stay in the proposal. Repair one and cancel another.
+  await commonFail();
   await shot('failure');
+  await fill('part-text','side / 2');await apply('commonRepair');
   await action('Undo','commonUndo');
-  await commonFail('again');await saved();await press('projects');await download('backup','failed.cadproject.json');
-  await open();await saved();
-  await p.waitForFunction(()=>JSON.parse(document.querySelector('main').dataset.engine).diagnostics?.[0]?.code==='build.empty');
+  await commonFail();await press('part-cancel');await ready();
+  await action('Redo','commonRedo');
+  await formula('shift','5mm','commonReset');await backup('commonReset');
+  await open();await saved();await ready();
   assert(await loc('#part-undo').isDisabled());
-  await capture('failedOpen',true);
-  await formula('shift','5mm','commonRepair');await shot('recovery');
+  await capture('commonOpen');await shot('recovery');
+  assert.deepEqual((await engine()).manifest.configuration,JSON.parse(fs.readFileSync(root+'/common.json')));
   await press('restart');await ready();await saved();
   assert(Math.abs((await engine()).manifest.parts[0].volume_mm3-500)<.001);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

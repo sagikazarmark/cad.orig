@@ -28,6 +28,7 @@ pub enum ExportFormat {
     ThreeMf,
     Zip,
     Prototype,
+    Interference,
     Stock,
     Plate,
     Plates,
@@ -43,6 +44,7 @@ impl ExportFormat {
             Self::ThreeMf => "3mf",
             Self::Zip => "zip",
             Self::Prototype => "prototype",
+            Self::Interference => "interference",
             Self::Stock => "stock",
             Self::Plate => "plate",
             Self::Plates => "plates",
@@ -277,6 +279,19 @@ impl Scheduler {
             State::Starting => format!("Starting CAD for build {rev}"),
             _ if !self.current() => format!("Building geometry · {rev}"),
             _ if self.draft => format!("Unapplied edits · showing build {rev}"),
+            _ if matches!(self.export, Some((ExportFormat::Interference, _)))
+                || self.active.as_ref().is_some_and(|a| {
+                    matches!(
+                        a.command.operation,
+                        Operation::Export {
+                            ext: ExportFormat::Interference,
+                            ..
+                        }
+                    )
+                }) =>
+            {
+                "Checking assembly fit…".into()
+            }
             _ if !self.can_export() => format!("Exporting build {rev}"),
             _ => format!("Ready · build {rev}"),
         };
@@ -466,6 +481,7 @@ impl Scheduler {
                 }),
             ) if ext == actual && part == target && self.current() => {
                 let prepared = match ext {
+                    ExportFormat::Interference => Some("interference.json"),
                     ExportFormat::Stock => Some("stock.json"),
                     ExportFormat::Plate => Some("plate.3mf"),
                     ExportFormat::Plates => Some("plates.zip"),

@@ -73,6 +73,8 @@ pub(super) struct Settings {
     radial: bool,
     blind: bool,
     pub(super) profile: String,
+    // Keep expressions, including incomplete edits, for inactive options.
+    cache: std::collections::BTreeMap<String, String>,
 }
 
 impl From<&Hole> for Settings {
@@ -80,6 +82,7 @@ impl From<&Hole> for Settings {
         Self {
             advanced: false,
             accepted: true,
+            cache: Default::default(),
             bottom: h.bottom,
             radial: h.radial,
             blind: matches!(h.end, HoleEnd::Blind { .. }),
@@ -198,10 +201,34 @@ pub(super) fn visible(f: &Form, key: &str) -> bool {
 
 fn update(f: &mut Form, edit: impl FnOnce(&mut Settings)) {
     let old = std::mem::take(&mut f.fields);
+    let cache_key = |key: &str, h: &Settings| {
+        if key == "mouth" {
+            format!("mouth-{}", h.profile)
+        } else {
+            key.to_string()
+        }
+    };
+    for (key, value) in &old {
+        let name = cache_key(key, &f.hole);
+        f.hole.cache.insert(name, value.clone());
+    }
     edit(&mut f.hole);
-    f.cutter_fields();
+    if f.options.existing {
+        f.fields = f.hole.fields();
+    } else {
+        f.cutter_fields();
+    }
+    // Scope choices belong to a named dimension, not its old row number.
+    let remap = |indices: &std::collections::BTreeSet<usize>| {
+        indices
+            .iter()
+            .filter_map(|&i| f.fields.iter().position(|(key, _)| *key == old[i].0))
+            .collect()
+    };
+    f.shared = remap(&f.shared);
+    f.options.detached = remap(&f.options.detached);
     for (key, value) in &mut f.fields {
-        if let Some((_, prev)) = old.iter().find(|(k, _)| k == key) {
+        if let Some(prev) = f.hole.cache.get(&cache_key(key, &f.hole)) {
             value.clone_from(prev);
         }
     }
@@ -214,11 +241,11 @@ pub(super) fn controls(ui: Ui, f: &Form) -> Element {
             legend{"Entry face · parallel to XY"}
             label{input{id:"hole-bottom",r#type:"checkbox",checked:h.bottom,onchange:move |e|ui.change(|f|f.hole.bottom=e.checked())}
                 if h.bottom{" Bottom face · drill upward"}else{" Use bottom face · currently drilling from top"}}
-            if !f.options.existing {
                 select{id:"hole-head",aria_label:"Recess type",class:"select select-sm w-full",value:"{h.profile}",onchange:move |e|ui.change(|f|update(f,|h|h.profile=e.value())),
                     option{value:"","Plain"} option{value:"bore","Counterbore"} option{value:"sink","Countersink · included angle"}
                 }
                 label{input{id:"hole-blind",r#type:"checkbox",checked:h.blind,onchange:move |e|ui.change(|f|update(f,|h|h.blind=e.checked()))}" Blind hole" if !h.blind {" · Through stock"}}
+            if !f.options.existing {
                 button{class:"btn btn-sm",onclick:move |_|ui.change(|f|{
                     for (key,value) in &mut f.fields {if matches!(key.as_str(),"x"|"y"){*value="0mm".into();}}
                 }),"Centre on X 0, Y 0"}
@@ -243,7 +270,57 @@ pub(super) fn controls(ui: Ui, f: &Form) -> Element {
     }
 }
 
-pub(super) fn section(ui: Ui, f: &Form, d: &Document) -> Element {
+// Show a true-scale plan for the first tool on known centred stock. Cuts,
+// rounds and patterns still need the kernel's final boundary check.
+fn footprint(
+    f: &Form,
+    d: &Document,
+    values: &std::collections::BTreeMap<String, (Unit, f64)>,
+    mouth: f64,
+) -> Option<Element> {
+    let x = values.get("x")?.1;
+    let y = values.get("y")?.1;
+    let mut target = f.options.ports.first()?;
+    let plan = d.compile().ok()?;
+    let (w, h, round) = loop {
+        match &d.history.iter().find(|feature| feature.id == *target)?.op {
+            Operation::Cylinder { diameter, .. } => {
+                let size = plan.values[diameter].1;
+                break (size, size, true);
+            }
+            Operation::Box { width, depth, .. } | Operation::RoundedBox { width, depth, .. } => {
+                break (plan.values[width].1, plan.values[depth].1, false);
+            }
+            Operation::Difference { target: t, .. }
+            | Operation::Pocket { target: t, .. }
+            | Operation::Chamfer { target: t, .. }
+            | Operation::Fillet { target: t, .. } => target = &t.id,
+            _ => return None,
+        }
+    };
+    let r = mouth / 2.;
+    let outside = if round {
+        x.hypot(y) + r >= w / 2.
+    } else {
+        x.abs() + r >= w / 2. || y.abs() + r >= h / 2.
+    };
+    let k = 46. / (x.abs() + r).max(y.abs() + r).max(w.max(h) / 2.);
+    Some(rsx! {
+        div{class:"hole-plan flex items-center gap-2",
+            svg{view_box:"-50 -50 100 100",width:"96",height:"96",role:"img","aria-label":"Top view of entry on stock envelope",
+                rect{x:-w*k/2.,y:-h*k/2.,width:w*k,height:h*k,rx:if round{w*k/2.}else{0.},stroke:"currentColor",fill:"var(--selected)"}
+                path{d:"M-5 0H5 M0 -5V5",stroke:"currentColor"}
+                circle{cx:x*k,cy:-y*k,r:r*k,stroke:if outside{"var(--color-error)"}else{"var(--color-primary)"},stroke_width:"2",fill:"none"}
+            }
+            div{"First entry · X {x:.2}, Y {y:.2} mm"
+                if outside {p{class:"text-error","Entry reaches or crosses the stock edge."}}
+                button{class:"btn btn-sm",onclick:move |_|reveal("dim-x".into()),"Edit X and Y"}
+            }
+        }
+    })
+}
+
+pub(super) fn section(f: &Form, d: &Document) -> Element {
     let h = &f.hole;
     let ids: Vec<_> = f.fields.iter().map(|(k, _)| k.clone()).collect();
     let values = f
@@ -259,10 +336,6 @@ pub(super) fn section(ui: Ui, f: &Form, d: &Document) -> Element {
     let section = h.bind(&ids).section(&values);
     rsx! {
         div{class:"grid gap-1 text-xs",
-            if !f.options.existing {
-                label{input{id:"hole-accept",r#type:"checkbox",checked:h.accepted,onchange:move |e|ui.change(|f|f.hole.accepted=e.checked())}
-                    " Save a parametric hole. Readers before M6.45 cannot open it. Keep the original JSON for older versions."}
-            }
             if f.fields[0].1.is_empty(){p{"Enter a stock parameter or a fixed thickness and check Z."}}
             else {match section{
                 Err(e)=>rsx!{p{role:"alert","{e}"}},
@@ -276,6 +349,7 @@ pub(super) fn section(ui: Ui, f: &Form, d: &Document) -> Element {
                     let path=format!("M {} 0 H {b} V {r} H {a} V {y} H {} V {r} H {} V 0 Z", -b,-a,-b);
                     let profile=if h.profile=="sink"{format!("M {} 0 H {b} L {a} {r} V {y} H {} V {r} Z",-b,-a)}else{path};
                     rsx!{
+                        if let Some(top)=footprint(f,d,&values,s.mouth){{top}}
                         small{"Requested section · {s.thickness:.2} mm stock. Apply checks the cut."}
                         svg{view_box:"-72 -5 144 98",height:"98",role:"img","aria-label":"Tool in assumed stock",
                             g{transform:if h.bottom{format!("translate(0 {t}) scale(1 -1)")}else{"".into()},

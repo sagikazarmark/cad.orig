@@ -73,7 +73,7 @@ async function arrange(p) {
     };
   });
   const [file] = await Promise.all([p.waitForEvent('download'),p.click('#export-plate')]);
-  assert.match(file.suggestedFilename(),/^washer-standalone-1pcs-[a-f0-9]{8}-plate-1\.3mf$/);
+  assert.match(file.suggestedFilename(),/^washer-bore5p4mm-[a-f0-9]{16}-standalone-1pcs-[a-f0-9]{8}-plate-1\.3mf$/);
   assert.equal(await file.failure(),null);
   await p.waitForFunction(() => window.revoked === true);
   await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));

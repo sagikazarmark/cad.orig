@@ -23,6 +23,7 @@ dioxus-viewport={workspace=true,features=["webgpu","webgl"]}
 dioxus-parameters={path="../dioxus-parameters"}
 cad-runtime={path="../cad-runtime",features=["web"]}
 serde_json.workspace=true
+sha2="0.10"
 wasm-bindgen.workspace=true
 wasm-bindgen-futures="0.4"
 js-sys="0.3"

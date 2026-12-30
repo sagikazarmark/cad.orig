@@ -331,9 +331,10 @@ async function inspectReadOnly(p) {
   await p.locator('.inputs').getByText(/^Read-only preview\./).waitFor();
   assert.equal(await p.locator([
     '.parameter-form', '#rack', '#fork', '#grid-editor', '#grid-fork', '#return-rack',
-    '#measure', '#find-operation', '#part-apply', '#part-undo', '#part-redo',
+    '#find-operation', '#part-apply', '#part-undo', '#part-redo',
     '#assembly-snapshot', '.part-row', '.inspector', '#show-history', '#show-inspector',
   ].join(',')).count(), 0);
+  assert(await p.isEnabled('#measure'));
   assert.equal(await button(p, 'Open as editable assembly').count(), 0);
 }
 

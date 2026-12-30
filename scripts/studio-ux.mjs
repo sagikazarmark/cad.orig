@@ -107,7 +107,10 @@ try {
   await bore.fill('11');
   await loc('#export:disabled').waitFor();
   const issue = loc('[data-finding-summary] button');
-  assert.match(await issue.innerText(), /^Bore \(mm\): Wall: 0\.5 mm .*10 mm or less.*at least 13 mm/);
+  assert.match(await issue.innerText(), /^Bore \(mm\): Wall: 0\.5 mm \(minimum 1 mm\)\.$/);
+  const guidance=await loc('.inputs').innerText();
+  assert.match(guidance,/10 mm or less.*at least 13 mm/);
+  assert.equal(guidance.split('Use a bore of').length,2);
   await issue.click();
   await loc('[name="/bore"]:focus').waitFor();
   await check('washer-repair');
@@ -219,6 +222,7 @@ try {
   await loc('.prep-nav').getByRole('button',{name:'Export'}).click();
   await loc('#export-plate:enabled').waitFor();
   await contrast('.placement-status .text-success');
+  await button('Show bed').click();
   await loc('#bed').scrollIntoViewIfNeeded();
   await loc('#bed [aria-label*="Bin a"]').first().waitFor();
   await button('Zoom to copy').click();
