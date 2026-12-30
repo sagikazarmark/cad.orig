@@ -155,6 +155,9 @@ pub struct State {
     writing: bool,
     deleting: bool,
     error: Option<String>,
+    newer: bool,
+    return_focus: Option<web_sys::HtmlElement>,
+    hardware: std::collections::BTreeMap<String, [String; 3]>,
     notice: String,
     names: Vec<(String, String)>,
     list_epoch: u64,
@@ -206,6 +209,100 @@ impl PlanTarget {
 }
 
 impl Library {
+    /// Recheck the exact head, including the body (records can be removed
+    /// and recreated). Ignore delayed reads for a different local edit.
+    pub(crate) async fn check_head(mut self, exporting: bool) -> bool {
+        let (id, serial, head, title) = {
+            let s = self.0.peek();
+            let (Some(p), Some(head)) = (&s.project, &s.head) else {
+                return true;
+            };
+            if !s.local {
+                return true;
+            }
+            (
+                p.id.clone(),
+                s.serial,
+                head.clone(),
+                format!("{} · r{}", p.current().name, p.current().revision),
+            )
+        };
+        let result = JsFuture::from(storage("current", &id, &head, "", "")).await;
+        let s = self.0.peek();
+        if s.serial != serial
+            || s.head.as_ref() != Some(&head)
+            || !s.local
+            || s.project.as_ref().is_none_or(|p| p.id != id)
+        {
+            return false;
+        }
+        let current = result.as_ref().is_ok_and(|v| v.as_bool() == Some(true));
+        let newer = !current;
+        let changed = s.newer != newer;
+        drop(s);
+        if changed {
+            self.0.write().newer = newer;
+        }
+        if !current && exporting {
+            let reason = if result.is_err() {
+                "The saved project could not be verified."
+            } else {
+                "Another tab changed this project."
+            };
+            return confirm(&format!(
+                "{reason} Export this tab’s {title} anyway? Cancel and use Projects → Reload saved for the latest version."
+            ));
+        }
+        current
+    }
+
+    pub fn hardware(self) -> ([String; 3], Option<[f64; 3]>) {
+        let s = self.0.read();
+        let doc = s.project.as_ref().map(Project::current);
+        let key = doc.map_or("", |d| d.id.as_str());
+        let saved = doc.and_then(|d| d.hardware_mm);
+        (
+            s.hardware
+                .get(key)
+                .cloned()
+                .or_else(|| saved.map(|dims| dims.map(|x| x.to_string())))
+                .unwrap_or_default(),
+            saved,
+        )
+    }
+    pub fn hardware_size(self) -> Option<[f64; 3]> {
+        let [a, b, c] = self
+            .hardware()
+            .0
+            .map(|s| s.parse::<f64>().ok().filter(|v| *v > 0. && *v <= 2000.));
+        Some([a?, b?, c?])
+    }
+
+    pub fn edit_hardware(mut self, fields: [String; 3]) {
+        let mut s = self.0.write();
+        let key = s
+            .project
+            .as_ref()
+            .map(|p| p.active.clone())
+            .unwrap_or_default();
+        s.hardware.insert(key, fields);
+    }
+
+    pub fn save_hardware(mut self, dimensions: Option<[f64; 3]>) -> Result<(), String> {
+        {
+            let mut s = self.0.write();
+            if s.deleting {
+                return Err("Project is being removed".into());
+            }
+            s.project
+                .as_mut()
+                .ok_or("Create a project first")?
+                .set_hardware(dimensions)?;
+        }
+        self.changed(true);
+        Ok(())
+    }
+
     pub fn output_name(self, design: &Design) -> String {
         let state = self.0.read();
         if let Some(p) = &state.project {
@@ -286,6 +383,17 @@ impl Library {
         // Subscribe even when standalone: the first save creates the project.
         self.0.read().project.as_ref().map(|_| self.status(false))
     }
+    pub(crate) fn persistence(self) -> dioxus_prepare::Persistence {
+        use dioxus_prepare::Persistence;
+        let s = self.0.read();
+        if s.error.is_some() {
+            Persistence::Failed
+        } else if s.local && !s.dirty && !s.writing && !s.deleting && !s.newer {
+            Persistence::Saved
+        } else {
+            Persistence::Memory
+        }
+    }
     pub fn delete_plan(
         mut self,
         target: &PlanTarget,
@@ -344,6 +452,11 @@ impl Library {
                     design,
                 )?;
                 p.save_plan(plan)?;
+                if p.current().design.model == "enclosure"
+                    && let Some(fields) = s.hardware.remove("")
+                {
+                    s.hardware.insert(p.active.clone(), fields);
+                }
                 s.project = Some(p);
                 s.local = local;
                 s.head = None;
@@ -377,7 +490,7 @@ impl Library {
         s.project
             .as_ref()
             .filter(|_| s.local && !s.dirty && !s.writing && !s.deleting)
-            .map(|p| p.id.clone())
+            .map(|p| serde_json::to_string(&(&p.id, &p.active, p.current().revision)).unwrap())
     }
     pub fn saving(self) -> bool {
         self.0.read().writing
@@ -504,6 +617,7 @@ impl Library {
             match result {
                 Ok(token) => {
                     s.head = Some(token);
+                    s.newer = false;
                     s.dirty = s.serial != serial;
                     let again = s.dirty;
                     let name = s.project.as_ref().unwrap().name.clone();
@@ -566,6 +680,8 @@ impl Library {
             "Saving…".into()
         } else if s.dirty {
             "Unsaved".into()
+        } else if s.newer {
+            "Saved version changed · check Projects".into()
         } else {
             "Saved locally".into()
         };
@@ -777,6 +893,8 @@ impl Desk {
             s.read_epoch += 1;
             s.serial += 1;
             s.project = Some(p);
+            s.hardware.clear();
+            s.newer = false;
             s.creating = None;
             s.writer = Default::default();
             s.head = head;
@@ -807,18 +925,32 @@ impl Desk {
         s.creating = Some(local);
         s.open = true;
         s.notice.clear();
-        crate::focus::focus("project-name".into());
+        s.return_focus = web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.active_element())
+            .and_then(|e| e.dyn_into().ok());
     }
-    fn create_named(self, local: bool, name: String, title: String) {
+    fn create_named(self, local: bool, name: String, title: String, hardware: Option<[f64; 3]>) {
         if !self.can_leave() || self.draft() {
             return;
         }
         match Project::new(new_id(), &name, new_id(), &title, (self.design)()) {
-            Ok(p) => {
+            Ok(mut p) => {
+                if hardware.is_some()
+                    && let Err(e) = p.set_hardware(hardware)
+                {
+                    self.notice(e);
+                    return;
+                }
                 let mut state = self.library.0;
                 state.write().creating = None;
                 state.write().open = false;
+                let keep = p.current().design.model == "enclosure";
+                let (fields, _) = self.library.hardware();
                 self.install(p, local, None);
+                if keep {
+                    self.library.edit_hardware(fields);
+                }
             }
             Err(e) => self.notice(e),
         }
@@ -896,6 +1028,15 @@ impl Desk {
         });
     }
     pub(crate) fn load(self, id: String, previous: bool, startup: bool) {
+        self.load_document(id, previous, startup, None);
+    }
+    pub(crate) fn load_document(
+        self,
+        id: String,
+        previous: bool,
+        startup: bool,
+        expected: Option<(String, u32)>,
+    ) {
         if !startup && !self.can_leave() {
             return;
         }
@@ -937,6 +1078,33 @@ impl Desk {
                         self.install(p, false, None);
                         self.notice("Recovery · separate session copy. Download or save as copy.");
                     } else {
+                        if let Some((doc, rev)) = expected
+                            && (doc != p.active || rev != p.current().revision)
+                        {
+                            let latest =
+                                format!("{} · r{}", p.current().name, p.current().revision);
+                            if doc == p.active {
+                                if !confirm(&format!(
+                                    "This tab requested r{rev}. Open the latest saved {latest}? Cancel to leave the project closed and keep working in the original tab."
+                                )) {
+                                    self.notice("Project not opened. The original tab still has your earlier revision.");
+                                    return;
+                                }
+                            } else if let Some(requested) = p.live(&doc) {
+                                let message = format!(
+                                    "The saved project now opens on {latest}. Open the latest saved {} · r{} instead (requested r{rev})? Cancel to open {latest}.",
+                                    requested.name, requested.revision
+                                );
+                                if confirm(&message) {
+                                    p.activate(&doc).unwrap();
+                                }
+                            } else if !confirm(&format!(
+                                "The requested document is no longer available. Open {latest}?"
+                            )) {
+                                self.notice("Choose a saved project or recovery copy.");
+                                return;
+                            }
+                        }
                         self.install(p, true, Some(head));
                         if !startup {
                             self.library.changed(true);
@@ -1061,30 +1229,6 @@ impl Desk {
         }
     }
 
-    /// The configurator can use the same project operations as Projects,
-    /// but only for the current accepted configuration.
-    pub fn save_configuration(self, mount: usize, variant: bool) {
-        if mount != *self.revision_key.peek()
-            || self.application.editor(&self.design.peek().model)
-                != crate::services::Editor::Configure
-            || self.prepare.active()
-            || self.draft()
-            || self.library.saving()
-            || self.library.deleting()
-            || self.engine.accepted_job(&self.design.peek()).is_none()
-        {
-            return;
-        }
-        if variant {
-            if self.library.active() {
-                self.duplicate();
-            }
-        } else if !self.library.active() {
-            self.create(true);
-        } else if !self.library.local() {
-            self.copy(true);
-        }
-    }
     pub(crate) fn fork(self) {
         if self.application == crate::services::Application::Customizer {
             self.edit(|p| p.derive(new_id(), "Editable assembly", Kind::Fork));
@@ -1093,10 +1237,20 @@ impl Desk {
 }
 
 impl Library {
+    fn dismiss_and_return(mut self) {
+        let target = self.0.write().return_focus.take();
+        self.close_drawer();
+        if let Some(el) = target.filter(|e| e.is_connected() && e.tag_name() == "INPUT") {
+            let _ = el.focus();
+        } else if let Some(el) = element("projects") {
+            let _ = el.focus();
+        }
+    }
     fn close_drawer(mut self) {
         let mut state = self.0.write();
         state.open = false;
         state.creating = None;
+        state.return_focus = None;
     }
 
     // Focus can leave a file input or a removed document row via the page
@@ -1115,8 +1269,7 @@ impl Library {
         if self.0.peek().open && event.key() == Key::Escape && !event.is_composing() {
             event.prevent_default();
             event.stop_propagation();
-            self.close_drawer();
-            crate::focus::focus("projects".into());
+            self.dismiss_and_return();
             return true;
         }
         false
@@ -1148,6 +1301,20 @@ impl Desk {
             );
         }
         (self.filename)().unwrap_or_else(|| design_name(&self.design.read().model).to_owned())
+    }
+    pub fn fork_source(self) -> Option<(String, String)> {
+        let s = self.library.0.read();
+        let p = s.project.as_ref()?;
+        let o = p
+            .current()
+            .origin
+            .as_ref()
+            .filter(|o| o.kind == Kind::Fork)?;
+        let src = p.live(&o.source)?;
+        Some((src.id.clone(), format!("{} · r{}", src.name, o.revision)))
+    }
+    pub fn activate_document(self, id: &str) {
+        self.edit(|p| p.activate(id));
     }
 }
 
@@ -1181,16 +1348,25 @@ fn difference(line: &str) -> String {
 
 #[component]
 fn NewProject(desk: Desk, local: bool, valid: bool) -> Element {
+    let mut include = use_signal(|| false);
+    let hardware = desk
+        .library
+        .hardware_size()
+        .filter(|_| desk.design.read().model == "enclosure");
     let mut name = use_signal(|| "New project".to_string());
     let mut title = use_signal(move || desk.title());
     let mut state = desk.library.0;
     rsx! {
         form{class:"grid gap-3 text-sm",onsubmit:move |e| {
             e.prevent_default();
-            if valid {desk.create_named(local,name(),title());}
+            if valid {desk.create_named(local,name(),title(),hardware.filter(|_|include()));}
         },
-            label{"Project name" input{id:"project-name",class:"input w-full",required:true,maxlength:128,value:"{name}",oninput:move |e|name.set(e.value())}}
+            label{"Project name" input{id:"project-name",class:"input w-full",required:true,maxlength:128,value:"{name}",onmounted:move |e|async move{let _=e.set_focus(true).await;},oninput:move |e|name.set(e.value())}}
             label{"First document" input{class:"input w-full",required:true,maxlength:128,value:"{title}",oninput:move |e|title.set(e.value())}}
+            if let Some([a,b,c])=hardware {
+                label{input{id:"keep-hardware",r#type:"checkbox",checked:include(),onchange:move |e|include.set(e.checked())}
+                    " Include hardware · {a} × {b} × {c} mm (project v3)"}
+            }
             label{"Location"
                 select{class:"select w-full",value:if local{"local"}else{"session"},onchange:move |e|state.write().creating=Some(e.value()=="local"),
                     option{value:"local",selected:local,"This browser · autosave"}
@@ -1200,23 +1376,35 @@ fn NewProject(desk: Desk, local: bool, valid: bool) -> Element {
             if local{p{"Saves private names, embedded STEP files, original headers, trash and one previous save in this browser profile and origin. Browser data can be cleared. Keep a private backup."}}
             else{p{"Download a backup before leaving. Reloading clears the session."}}
             button{class:"btn btn-primary",r#type:"submit",disabled:!valid,if local{"Save locally"}else{"Create session"}}
-            button{class:"btn",r#type:"button",onclick:move |_|state.write().creating=None,"Cancel"}
+            button{class:"btn",r#type:"button",onclick:move |_|desk.library.dismiss_and_return(),"Cancel"}
         }
     }
 }
 
 #[component]
-pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bool) -> Element {
+pub fn Switcher(
+    desk: Desk,
+    draft: bool,
+    valid: bool,
+    part_draft: bool,
+    standalone_edited: bool,
+) -> Element {
     let mut wireframes = use_signal(|| false);
     let library = desk.library;
     let mut state = library.0;
     let s = state.read();
-    let status = library.status(!valid);
+    let status = library.status(draft);
+    // Rebuilding a saved document can pause actions without making a draft.
     // Part drafts already have a separate status below the viewport.
     let valid = valid && !part_draft;
     let tabs = desk.tabs.read();
-    let warn =
-        s.deleting || s.dirty || s.writing || !valid || !tabs.is_empty() || standalone_edited;
+    let warn = s.deleting
+        || s.dirty
+        || s.writing
+        || draft
+        || part_draft
+        || !tabs.is_empty()
+        || standalone_edited;
     use_project_keys(warn);
     if desk.in_template() {
         return rsx! {button {id:"close-template",class:"btn btn-sm",onclick:move |_|desk.close_template(),"Back to design"}};
@@ -1225,6 +1413,7 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
     let current = s.project.as_ref().map(|p| p.name.clone());
     rsx! {
         div {class:"project-switcher min-w-0 text-xs",
+            button{id:"check-project-head",hidden:true,onclick:move |_|{spawn(async move{library.check_head(false).await;});},"Check saved revision"}
             button{id:"project-shortcut",hidden:true,onclick:move |_|{
                 if !valid || waiting || state.peek().creating.is_some() {return}
                 if !library.active(){desk.create(true);}
@@ -1235,15 +1424,15 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
                     let open=!state.peek().open;
                     if open{state.write().open=true;desk.list(false);}else{library.close_drawer();}
                 },
-                {crate::icon(crate::Icon::Projects)} "Projects"
+                {crate::icon(crate::Icon::Projects)} "Save & projects"
                 if let Some(title)=current {span {class:"max-w-32 truncate",title:"{title}","{title}"}}
             }
             div{id:"save-status",role:"status",class:"wrap-anywhere","{status}"}
             if s.open {
                 div{id:"library",role:"region",aria_label:"Projects",class:"fixed top-16 left-2 z-50 grid max-h-[78dvh] w-[min(26rem,94vw)] gap-3 overflow-auto rounded-box border border-base-300 bg-base-100 p-4 shadow-xl wrap-anywhere",
                     div{class:"flex items-center justify-between",
-                        strong{class:"text-base",if s.creating.is_some(){"Create project"}else{"Projects"}}
-                        button{class:"btn btn-sm",id:"close-projects",onclick:move |_|{library.close_drawer();crate::focus::focus("projects".into());},"Close"}
+                        strong{class:"text-base",if s.creating.is_some(){"Create project"}else{{desk.title()}}}
+                        button{class:"btn btn-sm",id:"close-projects",onclick:move |_|library.dismiss_and_return(),"Close"}
                     }
                     if !s.notice.is_empty(){p{role:"status",class:"font-bold","{s.notice}"}}
                     if !library.active() && element("component-library").is_some(){
@@ -1252,6 +1441,20 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
                     if let Some(local)=s.creating {
                         NewProject{desk,local,valid}
                     }else{
+                    section{class:"document-save grid gap-2",
+                        if let Some(p)=&s.project {
+                            strong{"{p.name} · {status}"}
+                            p{if s.local{"Edits autosave in this browser."}else{"This session ends on reload. Download a backup to keep all documents."}}
+                            button{class:"btn btn-sm",id:"save-variant",disabled:!valid||waiting,onclick:move |_|desk.duplicate(),"Duplicate document"}
+                            p{"Name the new variant, edit it independently and compare both versions here."}
+                        }else{
+                            button{class:"btn btn-primary btn-sm",id:"configuration-local",disabled:waiting||!valid,onclick:move |_|desk.create(true),"New local project"}
+                            p{"Autosave this design and its variants in this browser."}
+                        }
+                        button{class:"btn btn-sm",id:"configuration-download",aria_describedby:"configuration-requires",disabled:!valid||s.deleting,onclick:move |_|crate::files::download_design(desk,&desk.design.peek()),{crate::files::DOWNLOAD_DESIGN}}
+                        p{id:"configuration-requires","One editable "{desk.design.read().model.clone()}" v{desk.design.read().model_version} design. Excludes hardware notes and plate layouts. Use Prepare for print files."}
+                        if cad_documents::supports_materialize(&desk.design.read().model){p{"Keep layout settings and notes private."}}
+                    }
                     if s.project.is_none(){p{"Local to this browser profile and origin. Can be cleared. Keep private backups: names, trash and original STEP headers included."}}
                     if s.notice.contains(": model.unknown") || s.notice.contains(": model.version") {
                         p {id:"project-recovery",
@@ -1274,14 +1477,14 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
                     }
                     if let Some(p)=&s.project {
                         div{class:"grid gap-1 border-t border-base-300 pt-2",
-                            h2{class:"text-base font-semibold","{p.name} · {status}"}
+                            h2{class:"text-base font-semibold","Project and backups"}
                             p{"Keep a private backup. Browser storage can be cleared. Backups include names, trash and original STEP headers."}
                             div{class:"flex flex-wrap gap-1",
                                 if s.local {
                                     button{id:"save-now",class:"btn btn-sm",onclick:move |_|library.save(),"Save now"}
                                     {let id=p.id.clone();rsx!{button{class:"btn btn-sm",disabled:waiting,onclick:move |_|desk.load(id.clone(),false,false),"Reload saved"}}}
                                 }
-                                button{class:"btn btn-sm",disabled:waiting,onclick:move |_|desk.copy(true),"Save as copy"}
+                                button{class:"btn btn-sm",id:if !s.local{"configuration-local"}else{"save-copy"},disabled:waiting,onclick:move |_|desk.copy(true),"Save as copy"}
                                 if s.local {
                                     button{class:"btn btn-sm",disabled:waiting,onclick:move |_|desk.copy(false),"Continue in session"}
                                 }
@@ -1368,7 +1571,6 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
                                 button{class:"btn btn-sm",onclick:move |_|desk.edit(|p|{
                                     if let Some(n)=prompt("Rename document",&p.current().name){p.rename(&n)?;}Ok(())
                                 }),"Rename document"}
-                                button{class:"btn btn-sm",onclick:move |_|desk.duplicate(),"Duplicate document"}
                                 button{class:"btn btn-sm",onclick:move |_|desk.edit(|p|{p.first();Ok(())}),"Move first"}
                                 if desk.application == crate::services::Application::Customizer && cad_documents::supports_materialize(&p.current().design.model){
                                     button{class:"btn btn-sm",onclick:move |_|desk.fork(),"Fork assembly"}
@@ -1380,10 +1582,13 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
                             p{"Open design JSON to add another document."}
                         }
                     }
-                    h3{class:"text-sm font-semibold","New or open"}
+                    details{class:"project-browser",open:s.project.is_none(),
+                    summary{class:"text-sm font-semibold cursor-pointer","Open, import or recover projects"}
                     div{class:"flex flex-wrap gap-1",
                         for (local,title,import) in [(true,"New local project","Import project"),(false,"New session","Open in session")]{
+                            if !local || s.project.is_some(){
                             button{class:"btn btn-sm",disabled:waiting||!valid,onclick:move |_|desk.create(local),"{title}"}
+                            }
                             label{class:"file btn btn-sm relative overflow-hidden focus-within:outline-2","{import}"
                                 input{r#type:"file",accept:".json",aria_label:"{import}",disabled:waiting,
                                     class:"absolute inset-0 w-full opacity-0",onchange:move |event:FormEvent|{
@@ -1403,6 +1608,7 @@ pub fn Switcher(desk: Desk, valid: bool, part_draft: bool, standalone_edited: bo
                                 button{class:"btn btn-sm",disabled:waiting,onclick:move |_|desk.load(prev.clone(),true,false),"Previous save"}
                             }}
                         }
+                    }
                     }
                     }
                     if s.local && s.creating.is_none(){

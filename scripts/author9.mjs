@@ -170,7 +170,7 @@ async function tour(task,author,expected) {
     assert(await p.isDisabled('#export-plate'));
     await p.selectOption('#printer','Bambu Lab A1');
     await click('arrange');
-    await area.getByText('Valid · 1 on this plate',{exact:true}).waitFor();
+    await area.getByText('Placement checked · 1 on this plate',{exact:true}).waitFor();
     await click('save-plan');
     await area.getByText('Plan committed to project',{exact:true}).waitFor();
     await p.waitForFunction(()=>document.querySelector('#save-status')?.textContent==='Saved locally');

@@ -96,7 +96,7 @@ try {
   await p.waitForSelector('#export-plate:enabled');
   assert.equal(await p.locator('.prep-copy').count(),6);
   const plate=await download('#export-plate');
-  assert.match(plate.suggestedFilename(),/^washer-[a-f0-9]{8}-r2-[a-f0-9]{8}-plate-1\.3mf$/);
+  assert.match(plate.suggestedFilename(),/^washer-[a-f0-9]{8}-r2-6pcs-[a-f0-9]{8}-plate-1\.3mf$/);
   const other=await p.context().newPage();
   accept(other);
   await other.goto(server.root+'/customizer/');
@@ -222,7 +222,7 @@ try {
   assert.equal(await p.getByLabel('Filter history').inputValue(),'@output');
   await click('Clear filter');
   await p.click('#prepare');
-  await p.waitForSelector('#plan-name');
+  await p.click('.plan-name summary');
   const output=history.find(f=>f.id===root.id);
   assert((await p.innerText('.prep-source strong')).endsWith(`Output: ${output.label}`));
   await p.fill('#plan-name','Plate stock');

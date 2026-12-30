@@ -63,7 +63,13 @@ pub fn use_desk(
         resuming
             .then(receive_copy)
             .flatten()
-            .filter(|id| id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+            .and_then(|v| serde_json::from_str::<(String, String, u32)>(&v).ok())
+            .filter(|(id, doc, rev)| {
+                *rev > 0
+                    && [id, doc]
+                        .iter()
+                        .all(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+            })
     });
     let copy = use_hook(move || {
         copying
@@ -146,8 +152,8 @@ pub fn use_desk(
 
     use_hook(move || {
         desk.list(restore);
-        if let Some(id) = requested {
-            desk.load(id, false, true);
+        if let Some((id, doc, rev)) = requested {
+            desk.load_document(id, false, true, Some((doc, rev)));
         }
     });
     // Keep an edited standalone configuration available during a rebuild,
@@ -314,6 +320,9 @@ impl Desk {
             self.filename.set(tab.filename);
             self.feedback.set("Reopened from this tab".into());
             return;
+        }
+        if next.model == "enclosure" {
+            self.library.edit_hardware(Default::default());
         }
         self.activate(next);
         if fork {

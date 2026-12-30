@@ -556,12 +556,21 @@ fn BoundParameters(
         .collect::<Vec<_>>();
     let choices = model.clone();
     let reset = model.clone();
-    let placeholder = use_signal(|| None::<usize>);
-    let preset_value = use_hook(|| ReadSignal::from(placeholder));
+    let matching = model.clone();
+    let selected = use_memo(move || {
+        matching
+            .descriptor()
+            .presets
+            .iter()
+            .position(|p| p.values == *current.read())
+    });
+    let preset_value = use_hook(|| ReadSignal::from(selected));
     let preset_binding = crate::use_select_binding(None);
     let switch = form.clone();
     let restore = form.clone();
     let mut before_reset = use_signal(|| None::<Value>);
+    let mut before_preset = use_signal(|| None::<(Value, Value)>);
+    let revert = form.clone();
     let at_defaults = *current.read() == descriptor.defaults;
     use_effect(use_reactive!(|at_defaults| {
         if !at_defaults {
@@ -577,14 +586,22 @@ fn BoundParameters(
             div { class:"flex flex-wrap gap-2 justify-end items-center",
                 if !presets.is_empty() {
                     NativeSelect::<usize> {
-                        class:"flex-1 basis-32", aria_label:"Preset",placeholder:"Preset",
+                        class:"flex-1 basis-32", aria_label:"Preset",placeholder:if at_defaults{"Preset"}else{"Custom"},
                         options,
                         value:Some(preset_value), binding:preset_binding,
                         on_change:move |next:Option<usize>| if let Some(i)=next
-                            && let Some(preset) = choices.descriptor().presets.get(i) {
-                            replace(&switch,preset.values.clone(),failure);
+                            && let Some(preset) = choices.descriptor().presets.get(i)
+                            && preset.values!=*current.peek(){
+                                before_reset.set(None);
+                                before_preset.set(Some((current.peek().clone(),preset.values.clone())));
+                                replace(&switch,preset.values.clone(),failure);
                         }
                     }
+                }
+                if before_preset.read().as_ref().is_some_and(|(_,v)|v==&*current.read()){
+                    Button{r#type:"button",onclick:move |_|{
+                        if let Some((prev,_))=before_preset.take(){replace(&revert,prev,failure);}
+                    },"Undo preset"}
                 }
                 if at_defaults && before_reset.read().is_some(){
                     Button { r#type:"button", onclick:move |_| {
@@ -594,6 +611,7 @@ fn BoundParameters(
                     }, "Undo reset" }
                 }
                 Button { r#type:"button", onclick:move |_| {
+                    before_preset.set(None);
                     if !at_defaults {before_reset.set(Some(current.peek().clone()));}
                     replace(&form, reset.descriptor().defaults.clone(),failure);
                 }, "{reset_label}" }

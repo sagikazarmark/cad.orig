@@ -143,7 +143,7 @@ async function review(previous) {
   report.stale = {warning:await warning.innerText(), copies:await p.locator('.prep-row').allInnerTexts()};
   assert.equal(report.stale.copies.length, 6);
   assert.match(report.stale.warning, /Previous plan r1 · design r2/);
-  assert.equal(await p.innerText('#copy-review'), 'Keep 6 copies · reset 6 placements · remove 0 · add 0 unplaced');
+  assert.equal(await p.innerText('#copy-review'), 'Keep 6 copies · reset 6 placements · 0 excluded · remove 0 · add 0 unplaced');
   assert(await p.isDisabled('#printer'));
   assert(await p.locator('#workspace').getByLabel('Gap',{exact:true}).isDisabled());
   await blocked();
@@ -162,7 +162,7 @@ async function review(previous) {
 }
 
 async function poses() {
-  await p.locator('.placement-status').getByText('Valid · 6 on this plate', {exact:true}).waitFor();
+  await p.locator('.placement-status').getByText('Placement checked · 6 on this plate', {exact:true}).waitFor();
   assert.equal(await p.locator('.prep-row').count(), 6);
   const copies = await p.locator('#bed .prep-copy').evaluateAll(nodes => nodes.map(n => ({
     id:Number(n.id.slice(5)), style:n.getAttribute('style'), arrow:n.querySelector('strong').textContent.trim().at(-1),

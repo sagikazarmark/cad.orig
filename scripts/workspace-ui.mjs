@@ -107,7 +107,8 @@ try {
   await page.waitForSelector('#measure-hint');
   const view=page.locator('.cad-viewport canvas').first();
   const box=await view.boundingBox();
-  for(const x of [.35,.65]){
+  // Hit material inside the rim at the compact phone preview height.
+  for(const x of [.41,.59]){
     await view.click({position:{x:box.width*x,y:box.height*.5}});
   }
   await page.waitForSelector('#measure-hint:has-text("mm")');
@@ -130,7 +131,7 @@ try {
   const row=await page.innerText('#layout-print-row');
   console.log(row);
   assert(row.includes('354.0') && row.includes('98.0'));
-  await page.getByText('Arrange on printer bed',{exact:true}).click();
+  await page.click('#prepare');
   await page.click('#arrange');
   await page.waitForSelector('#export-plate:enabled');
   await shot('arranged');

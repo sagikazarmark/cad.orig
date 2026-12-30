@@ -32,6 +32,64 @@ fn link(id: &str) -> Link {
 }
 
 #[test]
+#[cfg(feature = "kernel")]
+fn through_hole_must_clear_the_actual_stock() {
+    let mut d = Document::default();
+    for (name, value) in [("t", 5.), ("diam", 4.), ("over", 1.), ("zero", 0.)] {
+        d.parameters.push(Parameter {
+            id: name.into(),
+            symbol: name.into(),
+            label: name.into(),
+            expr: Expr::Literal {
+                unit: Unit::Mm,
+                value,
+            },
+        });
+    }
+    let hole = Operation::SurfaceHole(Hole {
+        thickness: "t".into(),
+        diameter: "diam".into(),
+        clearance: "zero".into(),
+        overrun: "over".into(),
+        bottom: false,
+        radial: false,
+        end: HoleEnd::Through,
+        head: HoleHead::Plain,
+    });
+    for (id, op) in [
+        ("tool", hole),
+        (
+            "place",
+            Operation::Translate {
+                input: link("tool"),
+                x: "zero".into(),
+                y: "zero".into(),
+                z: "zero".into(),
+            },
+        ),
+        (
+            "cut",
+            Operation::Difference {
+                target: d.root.clone(),
+                cutters: vec![link("place")],
+            },
+        ),
+    ] {
+        d.history.push(Feature {
+            id: id.into(),
+            label: id.into(),
+            suppressed: false,
+            op,
+        });
+    }
+    d.root = link("cut");
+    let mut eval = Evaluation::default();
+    assert_eq!(eval.evaluate(&d, true).1.unwrap_err().code, "build.through");
+    set(&mut d, "t", 10.);
+    assert!(eval.evaluate(&d, true).1.is_ok());
+}
+
+#[test]
 fn self_cut_is_rejected_before_publication() {
     let base = Document::default();
     let target = base.root.clone();

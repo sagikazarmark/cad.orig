@@ -44,6 +44,39 @@ fn axis_check(
 }
 
 impl Solution {
+    /// Check the solved profile with the same compiler as an authored revolve.
+    pub fn revolve_profile(&self, profile: &str) -> Check<()> {
+        let axis = self.revolve_axes().next().ok_or_else(|| {
+            Diagnostic::error(
+                "/axis",
+                "revolve.axis",
+                "Add a construction line on X = 0 pointing up along +Z, at least 0.1 mm long.",
+            )
+        })?;
+        let f = Feature {
+            id: "Revolve".into(),
+            label: "Revolve".into(),
+            suppressed: false,
+            op: Operation::Revolve {
+                sketch: Link {
+                    id: "Sketch".into(),
+                    role: Role::Sketch,
+                },
+                profile: profile.into(),
+                axis: axis.id.clone(),
+                angle: "angle".into(),
+                direction: SweepDirection::Positive,
+            },
+        };
+        resolve(
+            &f,
+            "",
+            &BTreeMap::from([("angle".into(), (Unit::Deg, 360.))]),
+            &BTreeMap::from([("Sketch".into(), self.clone())]),
+        )
+        .map(|_| ())
+    }
+
     fn span_scale(&self, a: &Point, b: &Point, axis: usize) -> f64 {
         let scale = |p: &Point| self.operand_scale.get(&p.id).map_or(0., |s| s[axis]);
         scale(a).max(scale(b))

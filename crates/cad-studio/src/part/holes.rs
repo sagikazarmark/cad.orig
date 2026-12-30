@@ -1,5 +1,70 @@
 use super::*;
 
+/// A projection only: keep the original feature IDs, order and commands.
+/// A reused tool must remain independently visible.
+pub(super) struct Drill<'a> {
+    pub members: Vec<&'a Feature>,
+    pub title: String,
+    pub position: String,
+}
+
+pub(super) fn groups<'a>(doc: &'a Document, plan: &Explanation) -> Vec<Drill<'a>> {
+    let exclusive = |id: &str| {
+        if doc.root.id == id
+            || doc
+                .history
+                .iter()
+                .flat_map(|f| f.op.links())
+                .filter(|l| l.id == id)
+                .count()
+                != 1
+        {
+            return None;
+        }
+        doc.history.iter().find(|f| f.id == id && !f.suppressed)
+    };
+    doc.history
+        .iter()
+        .filter_map(|cut| {
+            let Operation::Difference { cutters, .. } = &cut.op else {
+                return None;
+            };
+            let [link] = cutters.as_slice() else {
+                return None;
+            };
+            let mut member = exclusive(&link.id)?;
+            let mut members = vec![cut, member];
+            if let Operation::RectangularPattern { input, .. } = &member.op {
+                member = exclusive(&input.id)?;
+                members.push(member);
+            }
+            let Operation::Translate { input, x, y, z } = &member.op else {
+                return None;
+            };
+            let tool = exclusive(&input.id)?;
+            let Operation::SurfaceHole(h) = &tool.op else {
+                return None;
+            };
+            let section = h.section(&plan.values).ok()?;
+            members.push(tool);
+            members.reverse();
+            let end = if h.end == HoleEnd::Through {
+                "Through"
+            } else {
+                "Blind"
+            };
+            Some(Drill {
+                members,
+                title: format!("Drill Ø{} · {end}", section.shaft),
+                position: format!(
+                    "X {} · Y {} · Z {} mm",
+                    plan.values[x].1, plan.values[y].1, plan.values[z].1
+                ),
+            })
+        })
+        .collect()
+}
+
 #[derive(Clone, Default)]
 pub(super) struct Settings {
     pub accepted: bool,
@@ -84,6 +149,10 @@ pub(super) fn stock(doc: &Document, target: &str) -> String {
         return String::new();
     };
     let id = match &feature.op {
+        Operation::Difference { target, .. }
+        | Operation::Fillet { target, .. }
+        | Operation::Chamfer { target, .. }
+        | Operation::Pocket { target, .. } => return stock(doc, &target.id),
         Operation::Box { height, .. }
         | Operation::RoundedBox { height, .. }
         | Operation::Cylinder { height, .. }
@@ -135,18 +204,18 @@ pub(super) fn controls(ui: Ui, f: &Form, d: &Document) -> Element {
     let section = h.bind(&ids).section(&values);
     rsx! {
         fieldset{class:"grid gap-1 text-xs",
-            legend{"Reference: XY · Z = underside, thickness to top. Check the stock binding."}
+            legend{"Z starts at the underside. Link thickness to the stock height so it follows edits."}
             if !f.options.existing {
                 label{input{id:"hole-accept",r#type:"checkbox",checked:h.accepted,onchange:move |e|ui.change(|f|f.hole.accepted=e.checked())}
-                    " Use M6.45 cutter · earlier readers refuse this file. Keep a backup."}
+                    " Use the new hole tool (M6.45). Older readers cannot open this file. Keep a backup."}
                 select{id:"hole-head",aria_label:"Recess type",class:"select select-sm w-full",value:"{h.profile}",onchange:move |e|ui.change(|f|update(f,|h|h.profile=e.value())),
                     option{value:"","Plain"} option{value:"bore","Counterbore"} option{value:"sink","Countersink · included angle"}
                 }
-                label{input{id:"hole-blind",r#type:"checkbox",checked:h.blind,onchange:move |e|ui.change(|f|update(f,|h|h.blind=e.checked()))}" Blind (off: through)"}
+                label{input{id:"hole-blind",r#type:"checkbox",checked:h.blind,onchange:move |e|ui.change(|f|update(f,|h|h.blind=e.checked()))}" Blind hole" if !h.blind {" · Through stock"}}
             }
             label{input{id:"hole-bottom",r#type:"checkbox",checked:h.bottom,onchange:move |e|ui.change(|f|f.hole.bottom=e.checked())}" Bottom entry (off: top)"}
             label{input{id:"hole-radial",r#type:"checkbox",checked:h.radial,onchange:move |e|ui.change(|f|f.hole.radial=e.checked())}" Radial clearance (off: diametral), mm"}
-            if f.fields[0].1.is_empty(){p{"Enter the stock thickness, for example 6mm, and check the Z position."}}
+            if f.fields[0].1.is_empty(){p{"Enter a stock parameter or a fixed thickness and check Z."}}
             else {match section{
                 Err(e)=>rsx!{p{role:"alert","{e}"}},
                 Ok(s)=>{
@@ -159,13 +228,15 @@ pub(super) fn controls(ui: Ui, f: &Form, d: &Document) -> Element {
                     let path=format!("M {} 0 H {b} V {r} H {a} V {y} H {} V {r} H {} V 0 Z", -b,-a,-b);
                     let profile=if h.profile=="sink"{format!("M {} 0 H {b} L {a} {r} V {y} H {} V {r} Z",-b,-a)}else{path};
                     rsx!{
-                        svg{view_box:"-72 -5 144 98",height:"98",role:"img","aria-label":"Analytic section in stock",
+                        small{"Tool section · assumes {s.thickness:.2} mm stock. Check the finished part."}
+                        svg{view_box:"-72 -5 144 98",height:"98",role:"img","aria-label":"Tool in assumed stock",
                             g{transform:if h.bottom{format!("translate(0 {t}) scale(1 -1)")}else{"".into()},
                                 rect{x:"-70",width:"140",height:"{t}",fill:"currentColor",opacity:"0.3"}
                                 path{d:profile,fill:"var(--color-base-100)",stroke:"currentColor"}
                             }
                         }
-                        p{"Entry Ø{s.mouth:.3} → Ø{s.shaft:.3} · recess {s.recess:.3} · floor {s.thickness-s.depth:.3} mm"}
+                        p{"Entry Ø{s.mouth:.3} → Ø{s.shaft:.3} · recess {s.recess:.3} mm"
+                            if h.blind{" · assumed floor {s.thickness-s.depth:.3} mm"}else{" · through cut checked on Apply"}}
                     }
                 }
             }}

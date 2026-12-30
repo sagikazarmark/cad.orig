@@ -84,7 +84,7 @@ async function shot(p, row, name, selector) {
   if (selector) await p.locator(selector).evaluate(el => el.scrollIntoView({block:'center'}));
   await p.evaluate(() => probe.settle());
   const viewport = p.viewportSize(), screen = `${name}.png`;
-  const widths = await p.locator('html, #configuration-save, #library, #comparison').evaluateAll(nodes =>
+  const widths = await p.locator('html, .document-save, #library, #comparison').evaluateAll(nodes =>
     nodes.map(el => [el.id || 'page', el.scrollWidth, el.clientWidth]));
   await p.screenshot({path:join(dir, screen)});
   row.screens.push({screen, viewport, widths});
@@ -146,13 +146,10 @@ async function download(p, row, selector, name) {
 }
 
 async function configuration(p) {
-  const details = p.locator('details#configuration-save');
-  const summary = details.locator('summary');
-  assert.equal((await summary.innerText()).trim(), 'Save configuration');
-  if (!await details.evaluate(el => el.open)) await summary.click();
+  await projects(p,true);
   await p.locator('#configuration-requires').waitFor();
   assert.match(await p.innerText('#configuration-requires'), /\benclosure v1\b/);
-  assert.match(await details.innerText(), /settings only.*no printable parts or reusable template/i);
+  assert.match(await p.innerText('.document-save'), /Excludes hardware notes and plate layouts/);
   assert.match(await p.innerText('#configuration-download'), /JSON/i);
   await p.locator('#configuration-download:enabled').waitFor();
 }
@@ -240,7 +237,7 @@ async function session(p, row) {
   await accepted(p, row, 'Defaults', standard);
   await configuration(p);
   await p.locator('#configuration-local:enabled').waitFor();
-  await shot(p, row, 'session', '#configuration-save');
+  await shot(p, row, 'session', '.document-save');
   await saveDesign(p, row, 'session.json', standard);
   assert.equal(await p.textContent('#save-status'), 'Session only');
 }
@@ -276,7 +273,7 @@ async function sessionCopy(p, row) {
   row.answers.push(['prompt','Variant name',null]);
   await p.click('#save-variant');
   await documents(p, row, [['Standard',1]], 'Standard');
-  await projects(p, false);
+  await projects(p, true);
   row.answers.push(['prompt','Variant name','Copy']);
   await p.click('#save-variant');
   await accepted(p, row, 'Session variant', standard);
@@ -340,7 +337,7 @@ async function variants(p, row) {
   await p.reload();
   await accepted(p, row, 'Restored Standard', standard, true);
   await configuration(p);
-  await shot(p, row, 'standard-narrow', '#configuration-save');
+  await shot(p, row, 'standard-narrow', '.document-save');
   await saveDesign(p, row, 'standard.json', standard);
   await documents(p, row, order, 'Standard');
   await write(p, row, 'Switch to Wide', () => p.click(`[data-document="${row.ids.Wide}"]`));

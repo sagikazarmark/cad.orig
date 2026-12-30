@@ -40,7 +40,9 @@ fn navigate_tree(event: KeyboardEvent) {
     else {
         return;
     };
-    let Ok(rows) = doc.query_selector_all(".feature-tree details[open] .part-row") else {
+    let Ok(rows) =
+        doc.query_selector_all(".feature-tree .part-row:not(details:not([open]) .part-row)")
+    else {
         return;
     };
     let Some(index) = (0..rows.length()).find(|&n| {
@@ -184,6 +186,18 @@ fn shape_icon(kind: &str) -> Element {
         stroke:"currentColor",stroke_width:"1.6",stroke_linejoin:"round", "aria-hidden":"true",
         path { d:path }
     }}
+}
+
+fn field_label(key: &str) -> String {
+    let mut label = key.replace('_', " ");
+    label[..1].make_ascii_uppercase();
+    for axis in ["x", "y", "z"] {
+        if label.ends_with(&format!(" {axis}")) {
+            label.pop();
+            label.push_str(&axis.to_uppercase());
+        }
+    }
+    label
 }
 
 fn dimension_unit(key: &str) -> Unit {
@@ -593,6 +607,13 @@ impl State {
                         if edits.iter().any(|e|matches!(e,Edit::Formula{id:other,text} if other==id && text!=value)){
                             return Err(format!("Conflicting values for {}. Make one dimension local.",p.symbol));
                         }
+                        if edits
+                            .iter()
+                            .any(|e| matches!(e,Edit::Formula{id:other,..} if other==id))
+                        {
+                            ids.push(id.to_owned());
+                            continue;
+                        }
                         edits.push(Edit::Formula {
                             id: id.into(),
                             text: value.clone(),
@@ -877,7 +898,9 @@ impl Ui {
             let _ = heading.focus();
         }
         self.change(|f| *f = form);
-        focus(target);
+        if kind != "Subtract" {
+            focus(target);
+        }
     }
     fn change(mut self, edit: impl FnOnce(&mut Form)) {
         if self.checking.peek().is_some() {
@@ -1174,7 +1197,21 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                     && !matches!(d.parse_expression(text), Ok(Expr::Ref { .. }))
             })
     };
+    let consent = f.options.cutter == "Surface hole" && !f.hole.accepted;
     let unresolved = (0..f.fields.len()).any(needs_scope);
+    let drills = doc
+        .zip(plan.as_ref())
+        .map(|(d, p)| holes::groups(d, p))
+        .unwrap_or_default();
+    let dimensions_using = |pid: &str| {
+        doc.map_or(0, |d| {
+            d.history
+                .iter()
+                .flat_map(|feature| feature.op.properties())
+                .filter(|(id, _)| *id == pid)
+                .count()
+        })
+    };
     let diagnostics = desk.engine.failure() == Some(cad_runtime::FailureKind::Modeling);
     let id = s.selected.clone();
     let is_output = doc.is_some_and(|d| d.root.id == id);
@@ -1466,7 +1503,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                                 {staged_sketch(sketch)}
                             }else{{stock_preview(&f.kind,values)}}
                             div{class:"stock-readings",for ((key,_),v) in f.fields.iter().zip(values){
-                                if let Ok((unit,n))=v{span{"{key} " strong{"{n} "{suffix(*unit)}}}}
+                                if let Ok((unit,n))=v{span{{field_label(key)} " " strong{"{n} "{suffix(*unit)}}}}
                             }}
                         }else{{shape_icon(&f.kind)}}
                         h1{class:"text-2xl font-bold","{f.kind}"}
@@ -1557,7 +1594,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                                 f.options.cutter="Surface hole".into();f.options.ports.truncate(1);
                                 f.hole.profile=hole_profile.into();f.cutter_fields();
                                 f.fields[0].1=holes::stock(&stock,&f.options.ports[0]);
-                            });focus("hole-accept".into());
+                            });reveal("hole-accept".into());
                         },"Drill hole" if hole_profile=="bore"{" · Counterbore"}else if hole_profile=="sink"{" · Countersink"}}
                     }}
                 }
@@ -1626,8 +1663,33 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         button{class:"btn btn-sm",onclick:move |_|filter.set(String::new()),"Clear filter"}
                     }
                     details{open:true,
-                    summary{class:"text-xs font-semibold cursor-pointer py-1","Features · {doc.history.len()}"}
+                    summary{class:"text-xs font-semibold cursor-pointer py-1","Operations · {doc.history.len()} features"}
                     for feature in doc.history.iter().filter(|f|matches_history(&f.id,format!("{} {} {}",f.id,f.label,kind(&f.op)))){
+                        if filter.read().is_empty() && let Some(group)=drills.iter().find(|g|g.members.contains(&feature)){
+                            if group.members.last()==Some(&feature){
+                                {let tool=group.members[0].id.clone();
+                                let position=group.members[1].id.clone();
+                                rsx!{div{class:"drill-group",
+                                    button{class:"part-row",aria_pressed:group.members.iter().any(|m|m.id==s.selected),
+                                        onclick:move |_|{state.write().select(tool.clone());panel.set("Inspector");focus_properties();},
+                                        "{group.title}" if doc.root.id==feature.id{" · Output"}
+                                        if feature.suppressed{" · Suppressed"}
+                                        if history::inactive(doc,plan.as_ref().unwrap(),feature){" · Inactive"}
+                                        small{class:"block","{group.position}"}
+                                    }
+                                    button{class:"btn btn-sm",onclick:move |_|{state.write().select(position.clone());panel.set("Inspector");focus_properties();},"Edit position"}
+                                    details{summary{"Construction · {group.members.len()}"}
+                                        for member in &group.members {
+                                            {let id=member.id.clone();rsx!{
+                                                button{id:"row-{id}",class:"part-row",aria_pressed:s.selected==id,
+                                                    onclick:move |_|{state.write().select(id.clone());panel.set("Inspector");focus_properties();},
+                                                    "{member.label} · {id}"}
+                                            }}
+                                        }
+                                    }
+                                }}}
+                            }
+                        }else{
                         {let id=feature.id.clone();let hover=id.clone();let focus_id=id.clone();rsx!{
                             button{key:"{id}",id:"row-{id}",title:"{id}",class:"part-row",class:if highlight(&id){"related"},aria_pressed:"{s.selected==id}",
                                 onmouseenter:move |_|related.set(hover.clone()),onmouseleave:move |_|related.set(String::new()),onfocus:move |_|related.set(focus_id.clone()),onblur:move |_|related.set(String::new()),
@@ -1640,6 +1702,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                                 }
                             }
                         }}
+                        }
                     }
                     }
                     h3{id:"dimensions",tabindex:"-1",class:"mt-2 font-semibold","Parameters"}
@@ -1649,12 +1712,16 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         for p in doc.parameters.iter().filter(|p|{
                             if !matches_history(&p.id,format!("{} {} {}",p.id,p.label,p.symbol)){return false;}
                             let u=uses(&p.id);
-                            category==if u.is_empty(){3}else if u.len()>1||doc.parameters.iter().any(|p|u.contains(&p.id)){0}else if matches!(p.expr,Expr::Literal{..}){2}else{1}
+                            category==if u.is_empty(){3}else if u.len()>1||dimensions_using(&p.id)>1||doc.parameters.iter().any(|p|u.contains(&p.id)){0}else if matches!(p.expr,Expr::Literal{..}){2}else{1}
                         }){
                         {let id=p.id.clone();let display=doc.display_expression(&p.expr).unwrap();let (unit,value)=plan.as_ref().unwrap().values[&id];rsx!{
                             button{key:"{id}",id:"row-{id}",title:"{id}",class:"part-row",class:if highlight(&id){"related"},aria_pressed:"{s.selected==id}",onclick:move |_|{state.write().select(id.clone());panel.set("Inspector");focus_properties();},
                                 if p.label!=p.symbol{"{p.label} · "} "{p.symbol} = {display}"
                                 small{class:"block",
+                                    if dimensions_using(&id)>1{
+                                        {let count=doc.history.iter().filter(|feature|feature.op.properties().iter().any(|b|b.0==id)).count();
+                                            rsx!{"{dimensions_using(&id)} dimensions · {count} " if count==1{"feature"}else{"features"} " · "}}
+                                    }
                                     if !matches!(p.expr,Expr::Literal{..}){"{value} "{suffix(unit)}" · "}
                                     if uses(&id).is_empty(){"Unused"}else{"Used by "{names(doc,uses(&id).into_iter().take(2))} if uses(&id).len()>2{" +{uses(&id).len()-2} more"}}
                                 }
@@ -1776,7 +1843,10 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                     }
                 }else if !drawing && (!blank()||draft()){
                     div{key:"{s.reset}",class:"part-fields grid gap-2 min-w-0",
-                        strong{"{f.kind}"}
+                        if let Some(drill)=drills.iter().find(|g|g.members.iter().any(|m|m.id==s.selected)) && f.options.existing {
+                            strong{"{drill.title} · {f.kind}"}
+                            small{"{drill.position}"}
+                        }else if f.options.cutter=="Surface hole"{strong{"Drill hole"}}else{strong{"{f.kind}"}}
                         if f.kind=="Selection" && let Some(feature)=selected && let Operation::Selection{target,reference}=&feature.op {
                             {selection::saved(reference,target,doc.is_some_and(|d| d.root==*target),
                                 plan.as_ref().is_some_and(|p| p.active.contains(&feature.id)))}
@@ -1895,6 +1965,8 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         div{class:"dimensions-grid",
                         for (i,(key,text)) in f.fields.iter().enumerate(){
                             {let unit=dimension_unit(key);
+                            let linked:Vec<_>=bindings.iter().enumerate().filter(|(_,b)|bindings.get(i).is_some_and(|v|v.0==b.0)).map(|(j,_)|j).collect();
+                            let siblings=linked.clone();
                             let value=if let Some(d)=doc{
                                 d.parse_expression(text).and_then(|e|d.evaluate_expression(&e)).map_err(explain)
                             }else{initial.as_ref().unwrap()[i].clone()};
@@ -1908,7 +1980,12 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                             let invalid=!matches!(&value,Ok((u,_)) if *u==unit);
                             rsx!{
                                 div{class:"grid min-w-0 gap-1",
-                                    label{"{key}" input{id:"dim-{key}",class:"input input-sm w-full",list:"choices-{unit:?}",value:"{text}",aria_invalid:invalid,aria_describedby:"reading-{key}",oninput:move |e|ui.change(|f|if let Some(field)=f.fields.get_mut(i){field.1=e.value();})}}
+                                    label{{field_label(key)} input{id:"dim-{key}",class:"input input-sm w-full",list:"choices-{unit:?}",value:"{text}",aria_invalid:invalid,aria_describedby:"reading-{key}",oninput:move |e|ui.change(|f|{
+                                        if let Some(field)=f.fields.get_mut(i){field.1=e.value();}
+                                        if f.shared.contains(&i){
+                                            for &j in &linked{if !f.options.detached.contains(&j){f.fields[j].1=e.value();}}
+                                        }
+                                    })}}
                                     div{id:"reading-{key}",{reading(unit,value,text)}}
                                     if let Some(d)=doc{
                                         if let Some(&(pid,_))=bindings.get(i){
@@ -1918,7 +1995,14 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                                             if shared(i) && (needs_scope(i)||f.shared.contains(&i)||f.options.detached.contains(&i)) {
                                                 if needs_scope(i){strong{role:"status","Choose which features to change"}}
                                                 button{class:"btn btn-sm",aria_pressed:f.shared.contains(&i),
-                                                    onclick:move |_|ui.change(|f|{f.options.detached.remove(&i); f.shared.insert(i);}),
+                                                    onclick:move |_|ui.change(|f|{
+                                                        f.options.detached.remove(&i);
+                                                        for &j in &siblings{
+                                                            if !f.options.detached.contains(&j){
+                                                                f.shared.insert(j);f.fields[j].1=f.fields[i].1.clone();
+                                                            }
+                                                        }
+                                                    }),
                                                     "Change shared "{d.parameters.iter().find(|p|p.id==pid).unwrap().symbol.clone()}
                                                 }
                                             }
@@ -2022,7 +2106,8 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         p{id:"capacity-error",class:"limit-warning",role:"status","{reason}"}
                     }
                     div{class:"draft-actions sticky bottom-0 flex flex-wrap items-center gap-2 bg-base-100 py-1 z-1",
-                        if draft(){button{id:"part-apply",class:"btn btn-primary btn-sm",disabled:unresolved||needs_profile||!pick_ready||over_limit.is_some(),onclick:move |_|ui.submit(None),
+                        if consent {button{class:"btn btn-sm",onclick:move |_|reveal("hole-accept".into()),"Review file compatibility"}}
+                        if draft(){button{id:"part-apply",class:"btn btn-primary btn-sm",disabled:consent||unresolved||needs_profile||!pick_ready||over_limit.is_some(),onclick:move |_|ui.submit(None),
                             if blank() && f.kind=="Parameter table"{"Stage dimensions"}else if choice && f.options.output{"Apply to output"}else if choice{"Keep as construction"}else{"Apply"}
                         }}
                         button{id:"part-cancel",class:"btn btn-sm",onclick:move |_|ui.cancel(),"Cancel"}

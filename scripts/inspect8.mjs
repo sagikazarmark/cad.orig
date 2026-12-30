@@ -51,7 +51,7 @@ async function inspect(p,row,job) {
   assert.equal(await p.locator('.part input:checked').count(),1);
   assert.equal(await p.innerText('#print-quantity'),'Design: 2 parts');
   assert.match(await p.innerText('.output'),/preview bounds/);
-  assert.match(await p.innerText('.output'),/approximate local bounds/);
+  assert.match(await p.innerText('.output'),/Faceted preview sizes are approximate\. Use design dimensions for fit/);
   if(custom) {
     assert.equal(await p.innerText('#nominal-fit'),'Design 96 × 64 × 32 mm · lid gap 0.25 mm per side');
     await p.click('#measure');
@@ -155,7 +155,7 @@ async function more(p,row,job) {
     await p.click('#prepare');
     await p.locator('#copy-review').waitFor();
     row.review=await p.innerText('#copy-review');
-    assert.equal(row.review,'Keep 5 copies · reset 1 placement · remove 0 · add 0 unplaced');
+    assert.equal(row.review,'Keep 5 copies · reset 1 placement · 0 excluded · remove 0 · add 0 unplaced');
     assert(await p.locator('.prepare').evaluate(el=>el.scrollWidth<=el.clientWidth));
     for (const id of ['printer','arrange','save-plan','export-plate','export-plates'])
       assert(await p.isDisabled('#'+id),id);
@@ -175,11 +175,14 @@ async function more(p,row,job) {
   await p.waitForFunction(n=>probe.frames()[0].triangles===n,job.triangles);
   if (!custom) return;
   await p.click('#measure');
+  await p.waitForSelector('#measure-hint');
+  await settle(p);
   const stage=p.locator('.stage canvas');
   const box=await stage.boundingBox();
   for (const sign of [-1,1]) {
-    await p.mouse.click(box.x+box.width/2+sign*box.width*.17,box.y+box.height/2);
-    await settle(p);
+    // Both samples lie on the lid, clear of the row of ventilation slots.
+    await p.mouse.click(box.x+box.width/2+sign*box.width*.24,box.y+box.height/2);
+    await p.waitForSelector(`[data-marker="${sign<0?'A':'B'}"]`);
   }
   await p.locator('#distance').filter({hasText:'Mesh estimate'}).waitFor();
   assert.equal(await p.locator('[data-marker]').count(),2);

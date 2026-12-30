@@ -93,6 +93,9 @@ pub struct Document {
     pub origin: Option<Origin>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plan: Option<Plan>,
+    /// Optional project-only envelope in mm. Never a geometry parameter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hardware_mm: Option<[f64; 3]>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -155,7 +158,39 @@ pub fn checked<R: Resolver>(mut d: Design) -> Result<Design> {
     Ok(d)
 }
 
+fn check_hardware(design: &Design, dims: [f64; 3]) -> Result<()> {
+    if design.model != "enclosure" || !dims.iter().all(|n| *n > 0. && *n <= 2000.) {
+        return Err("Use three positive enclosure measurements up to 2000 mm.".into());
+    }
+    Ok(())
+}
+
 impl<R: Resolver> Project<R> {
+    fn version(&self) -> u32 {
+        if self.documents.iter().any(|d| d.hardware_mm.is_some()) {
+            3
+        } else if self.documents.iter().any(|d| d.plan.is_some()) {
+            2
+        } else {
+            1
+        }
+    }
+
+    pub fn set_hardware(&mut self, size: Option<[f64; 3]>) -> Result<()> {
+        if let Some(dims) = size {
+            check_hardware(&self.current().design, dims)?;
+        }
+        let mut next = self.clone();
+        next.documents
+            .iter_mut()
+            .find(|d| d.id == next.active)
+            .unwrap()
+            .hardware_mm = size;
+        next.project_version = next.version();
+        next.check_budget()?;
+        *self = next;
+        Ok(())
+    }
     pub fn new(id: String, name: &str, doc: String, title: &str, design: Design) -> Result<Self> {
         if !id_ok(&id) {
             return Err("/id: expected 32 lowercase hex digits".into());
@@ -199,12 +234,11 @@ impl<R: Resolver> Project<R> {
                 e.column()
             )
         })?;
-        let version = if p.documents.iter().any(|d| d.plan.is_some()) {
-            2
-        } else {
-            1
-        };
+        let version = p.version();
         if p.project_version != version {
+            if version == 3 || p.project_version == 3 {
+                return Err("/project_version: version 3 requires hardware measurements".into());
+            }
             return Err("/project_version: expected 1 without plans or 2 with plans".into());
         }
         if !id_ok(&p.id) {
@@ -225,6 +259,9 @@ impl<R: Resolver> Project<R> {
                 return Err(format!("{path}/revision: expected positive integer"));
             }
             check(i, &mut d.design).map_err(|e| format!("{path}/design{e}"))?;
+            if let Some(dims) = d.hardware_mm {
+                check_hardware(&d.design, dims).map_err(|e| format!("{path}/hardware_mm: {e}"))?;
+            }
             if let Some(plan) = &d.plan {
                 plan.check().map_err(|e| format!("{path}/plan: {e}"))?;
                 if plan.document != d.id || plan.revision > d.revision {
@@ -296,7 +333,7 @@ impl<R: Resolver> Project<R> {
             return Err("Review the current source first".into());
         }
         let mut next = self.clone();
-        next.project_version = 2;
+        next.project_version = next.project_version.max(2);
         next.documents
             .iter_mut()
             .find(|d| d.id == next.active)
@@ -313,9 +350,7 @@ impl<R: Resolver> Project<R> {
             .find(|d| d.id == self.active)
             .unwrap()
             .plan = None;
-        if self.documents.iter().all(|d| d.plan.is_none()) {
-            self.project_version = 1;
-        }
+        self.project_version = self.version();
     }
     pub fn activate(&mut self, id: &str) -> Result<()> {
         self.live(id).ok_or("Unknown or trashed document")?;
@@ -346,6 +381,10 @@ impl<R: Resolver> Project<R> {
         {
             return Err("Invalid fork source or destination".into());
         }
+        let hardware_mm = origin
+            .as_ref()
+            .filter(|o| o.kind == Kind::Variant)
+            .and_then(|_| self.current().hardware_mm);
         self.documents.push(Document {
             id: id.clone(),
             name,
@@ -354,6 +393,7 @@ impl<R: Resolver> Project<R> {
             trashed: false,
             origin,
             plan: None,
+            hardware_mm,
         });
         let previous = std::mem::replace(&mut self.active, id);
         if let Err(e) = self.check_budget() {

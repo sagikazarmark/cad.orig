@@ -1,9 +1,9 @@
 # Part Studio workspace review
 
-The December 28 review covered the two applications at `bcf9223`.
-The finding numbers below refer to that review. The changes retain the
-independently installable apps, local projects, editable JSON and CLI.
-Solid editing remains a private evaluation behind `?parts`.
+The December 30 review covered both applications at `7c6ccf6`. The earlier
+December 28 findings for `bcf9223` have a separate register below. Both apps
+remain independently installable and support local projects, editable JSON
+and the CLI. Solid editing remains a private evaluation behind `?parts`.
 
 ## Try a revision
 
@@ -13,7 +13,7 @@ Solid editing remains a private evaluation behind `?parts`.
    placements that will reset. Reconcile, arrange and inspect the active
    plate before downloading. The saved design, unsaved plan and downloaded
    file each have their own status.
-3. Use **Projects** to duplicate the document. Change one dimension in
+3. Use **Save & projects** to duplicate the document. Change one dimension in
    the variant. Compare the source with the variant. **Compare wireframes**
    uses a common scale and world origin. Top, front and right projections
    include hidden edges. The numeric comparison remains available if a
@@ -24,7 +24,57 @@ Solid editing remains a private evaluation behind `?parts`.
    Search for **drill** to cut the stock. Check the stock thickness, entry
    face and tool position before applying.
 
-## Finding register
+## December 30 · `7c6ccf6`
+
+| Findings | Changes and checks |
+|---|---|
+| F25 | A second drill can follow stock height through a subtraction, edge finish or pocket. At subtraction the kernel checks through tools against the actual stock, including moved and patterned tools. For uncertain extents it intersects the remaining body with the full bore. The tool section describes assumed stock. A native test rejects a short cutter; the browser test grows a twice-drilled plate from 5 to 10 mm. |
+| F2, F23, F26 | A quantity stays pending across Tab. Set or cancel it before arranging, saving or downloading. Submission retains the control and reports the count. Include restores the same copy unplaced; deletion is separate. Even a single-plate download waits for every included copy to have a plate. |
+| F19–F21, F29–F31 | Complete sets change all source occurrences together. Use **Selected part only** for a spare. Review separates excluded copies from placements to reset. Prepare distinguishes saved plans, rectangle checks and download dispatch. Receipts mark previous layouts; filenames include count, layout fingerprint and plate. Check clearances and any recentering in the slicer. |
+| F27, F28 | A storage comparison on focus, change notification and before output detects a replaced local record. A stale tab can keep its snapshot, reload or explicitly export the displayed revision. Saved handoffs request a specific document and revision, with a choice when the saved project has moved on. `manufacture-ui.mjs` exercises two tabs and a third tab opening a variant. |
+| F1, F5, F12, F32 | Invalid dimensions pause the fit check. Hardware measurements survive corrections and presets; **Undo preset** restores the preceding configuration. The pinned fit result returns to the hardware inputs. Opting in stores the envelope on an enclosure document and its duplicates in project v3. Design JSON excludes it. |
+| F3, F9–F11, F18 | Enter opens a unique library match. Browser titles identify work and app. **Save & projects** puts current work before storage and recovery. Ctrl/Cmd+S focuses the project name and Escape returns to the invoking field. A standalone editable copy and a saved project use separate routes. |
+| F4, F6, F15, F16, F24 | The drill form brings required consent into view. Grouped drills expose position and diameter, with the original IDs under **Construction**. Filtering still searches individual features. Shared edits show linked values together and distinguish dimension and feature counts. The command palette is separate from history. Field labels are distinct from formula names. |
+| F17, F33 | Open contours mark their ends. Joining a pair with a line is undoable. Solved profiles report operation requirements, including the XZ plane, construction axis and compiler checks for Revolve. |
+| F7, F8, F22, F34 | Assembly forks show provenance and a return route at the top of the editor. Prepare is the print-layout entry. Direct export guidance distinguishes editable files from manufacturing files; preview and print mesh bounds identify the source of dimensional approximations. |
+| F13, F14, F35–F37 | Compact phone views keep the first enclosure field reachable and move cube dimensions below the model. The enclosure section has inset text, library descriptions wrap together and orientation captions use the standard note size. |
+
+### Checks for this pass
+
+The technical audit of the first build scored 15/20. The subsequent polish
+pass blocked output with included but unplaced copies, increased the hardware
+and Advanced disclosure targets, reduced the initial enclosure height and
+gave the bed and copies theme-specific colours. The first enclosure input
+passed centre hit tests at 320 × 640, 360 × 640, 375 × 667, 390 × 844 and
+1280 × 720 CSS pixels. These were Chromium checks with emulated viewports.
+
+The native run covered 374 tests, including the Studio library. The Studio
+binary is browser-only. Chromium passed 36 route cases and 13 isolated
+installation cases. Independent CLI, OCP and lib3mf checks replayed the
+washer and Gridfinity plates, enclosure variants and recovery backups.
+The delayed-preview tests checked that save actions stay unavailable until
+the current configuration is ready, including after cancellation and document
+replacement. Repeated document switches checked keyboard focus, validation
+and display worker teardown, event listeners and undo history.
+The plate and bushing edit medians in separate runs were 150 and 194 ms
+against a 250 ms budget. Readers also checked eight profile STEP groups,
+six profile 3MF groups and four revolved bushings.
+
+The CLI rejected the original short cutter with `build.through`. OCP read
+the replacement STEP as two Ø4 mm bores spanning Z = 0 to 10 mm. The
+download and a CLI rebuild from its design JSON both measured 11,748.673 mm³,
+matching the plate volume less two cylinders. The prepared files contained
+one washer, six washers, and two bases plus two lids respectively. After
+reducing six to two and restoring copy 4, the saved plan contained included
+IDs 1, 2 and 4, with 4 awaiting placement.
+
+The two-tab test cancelled a stale plate download and explicitly allowed
+a direct manifest download from the same older tab. The latter identified
+r1 and contained its 5.4 mm bore. The saved project retained the 6.6 mm
+bore at r2. The handoff test then opened the requested document after
+another tab made a different variant active.
+
+## December 28 · `bcf9223`
 
 | Findings | Implementation and checks |
 |---|---|
@@ -53,9 +103,15 @@ the repository's Playwright dependencies and a Chromium executable in
 `CHROME`. Run from the repository root:
 
 ```sh
+SOFTWARE=1 node scripts/manufacture-ui.mjs out/manufacture
+python3 scripts/verify_manufacture.py out/manufacture
+target/release/cad project validate out/manufacture/case.json
+target/release/cad validate out/manufacture/taller.json
 SOFTWARE=1 node scripts/revision-ui.mjs
 SOFTWARE=1 node scripts/studio-ux.mjs
 SOFTWARE=1 node scripts/workspace-ui.mjs out/workspace
+DIST=dist SOFTWARE=1 node scripts/cancel8.mjs out/cancel
+SOFTWARE=1 node scripts/switch7.mjs out/switch
 SOFTWARE=1 node scripts/routes7.mjs
 SOFTWARE=1 CAD=target/release/cad node scripts/isolated7.mjs out/isolated
 SOFTWARE=1 node scripts/plan-history7.mjs out/plan-history
@@ -63,14 +119,16 @@ SOFTWARE=1 node scripts/plan-conflict7.mjs out/plan-conflict
 SOFTWARE=1 node scripts/late-stock7.mjs out/late-stock
 ```
 
-For isolated manufacturing checks, set `DIST` to a directory containing
+`verify_manufacture.py` needs OCP 8. It measures the two Ø4 mm bores,
+checks the STEP volume and compares the build placements and meshes in
+each downloaded 3MF. For isolated manufacturing checks, set `DIST` to a directory containing
 only `cad/` and `customizer/`. Run `scripts/washers8.mjs` and
 `scripts/plates8.mjs` with Node, each with a fresh output directory.
 Use `scripts/verify_plates8.py` with the matching CLI in `CAD`, OCP and
 lib3mf to replay the downloads and check geometry, placements and stale
 source rejection.
 
-## Verification notes
+## December 28 verification notes
 
 The checks covered 278 native tests, 36 Chromium route cases and 13
 isolated installation cases. Each application also passed the desktop

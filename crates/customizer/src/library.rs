@@ -157,6 +157,7 @@ pub(super) fn Library(app: Customizer, desk: Desk, project: bool) -> Element {
             .unwrap_or(usize::MAX)
     });
     let count = results.len();
+    let first = results.first().map(|s| s.id);
     rsx! {
         div { id:"component-library", class:"min-w-0 wrap-anywhere",
             div{class:"library-heading",
@@ -180,6 +181,15 @@ pub(super) fn Library(app: Customizer, desk: Desk, project: bool) -> Element {
             div { class:"library-search flex gap-2 min-w-0",
                 input { id:"component-search", r#type:"search", class:"input input-sm min-w-0 flex-1",
                     placeholder:"Search parts, cases, spacers…",value:"{search}", oninput:move |e| search.set(e.value()),
+                    onkeydown:move |e|{
+                        if e.key()==Key::Enter && !e.is_composing() && count==1 && let Some(id)=first {
+                            e.prevent_default();
+                            if let Some(b)=focus::element(&format!("create-{id}")){b.click();}
+                        }
+                    },
+                }
+                if let Some(id)=first {
+                    button{class:"btn btn-sm",onclick:move |_|focus::reveal(format!("create-{id}")),"Results ↓"}
                 }
                 if !search.read().is_empty(){
                 button { id:"clear-search", class:"btn btn-sm", aria_label:"Clear search",

@@ -30,6 +30,31 @@ fn id(n: u32) -> String {
     format!("{n:032x}")
 }
 
+#[test]
+fn hardware_is_optional_per_document_and_survives_backups() {
+    let enclosure = cad_documents::catalog()
+        .into_iter()
+        .find(|s| s.id == "enclosure")
+        .unwrap()
+        .defaults
+        .clone();
+    let mut p = Project::new(id(1), "Case", id(2), "Base", enclosure).unwrap();
+    let initial = p.clone();
+    assert!(p.set_hardware(Some([0., 1., 1.])).is_err());
+    assert_eq!(initial, p);
+    let board = Some([80., 48., 18.]);
+    p.set_hardware(board).unwrap();
+    assert_eq!(reopen(&p).project_version, 3);
+    assert_eq!(p.current().revision, 1);
+    p.derive(id(3), "Tall", Kind::Variant).unwrap();
+    assert_eq!(reopen(&p).current().hardware_mm, board);
+    p.set_hardware(None).unwrap();
+    p.activate(&id(2)).unwrap();
+    assert_eq!(reopen(&p).current().hardware_mm, board);
+    p.set_hardware(None).unwrap();
+    assert_eq!(reopen(&p).project_version, 1);
+}
+
 fn origin(kind: Kind, source: String, revision: u32) -> Option<Origin> {
     Some(Origin {
         kind,

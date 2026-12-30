@@ -81,7 +81,7 @@ async function backup(name) {
 
 async function plate(name,job,copy) {
   await p.locator('#delete-plan:enabled').waitFor();
-  await workspace().getByText('Valid · 1 on this plate',{exact:true}).waitFor();
+  await workspace().getByText('Placement checked · 1 on this plate',{exact:true}).waitFor();
   assert.equal(await p.inputValue('#printer'),'Bambu Lab A1');
   assert.equal(await p.locator('#bed .prep-copy').getAttribute('id'),`copy-${copy.id}`);
   assert.equal(await p.innerText('#export-plate'),'Download plate 1 · 3MF');
@@ -102,7 +102,7 @@ async function prepare(w,design,job,revision) {
   assert(await p.isDisabled('#export-plate') && await p.isDisabled('#export-plates'));
   await p.selectOption('#printer','Bambu Lab A1');
   await p.click('#arrange');
-  await workspace().getByText('Valid · 1 on this plate',{exact:true}).waitFor();
+  await workspace().getByText('Placement checked · 1 on this plate',{exact:true}).waitFor();
   await p.click('#save-plan');
   await workspace().getByText(/Plan saved locally/).waitFor();
   const project = await backup(row.project);
@@ -142,7 +142,7 @@ async function review(previous) {
   await workspace().getByText('Source changed. Review before export.',{exact:true}).waitFor();
   const stale = report.stale = {project:'stale.cadproject.json',message:await p.innerText('#workspace .alert')};
   assert.match(stale.message,/Previous plan r1 · design r2/);
-  assert.equal(await p.innerText('#copy-review'),'Keep 1 copy · reset 1 placement · remove 0 · add 0 unplaced');
+  assert.equal(await p.innerText('#copy-review'),'Keep 1 copy · reset 1 placement · 0 excluded · remove 0 · add 0 unplaced');
   for (const id of ['arrange','save-plan','export-plate','export-plates'])
     assert(await p.isDisabled('#'+id),`Stale plan: ${id}`);
   const expected = structuredClone(previous);

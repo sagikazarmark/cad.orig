@@ -135,7 +135,7 @@ before hosting.
 |---|---|
 |[Component library](http://127.0.0.1:8785/customizer/)|Search for “case” or “spacer”, choose a preset and start a design. The last saved local project resumes automatically when available. Model links skip the library.|
 |[New Part · opt-in](http://127.0.0.1:8785/cad-studio/?parts&new)|Choose **Box** and apply the dimensions. Open **Prepare → Arrange all** to inspect the plate.|
-|[Prepare · experimental](http://127.0.0.1:8785/customizer/?model=gridfinity-layout)|**Prepare → Arrange all** puts the five PS1 objects on one nominal A1 bed. [Two-plate project](examples/prepare-small.cadproject.json). **Save plan** upgrades a private project to v2. Back up v1 first. **Preview import** estimates [slicer recentering](docs/m5-followups/compatibility.md).|
+|[Prepare · experimental](http://127.0.0.1:8785/customizer/?model=gridfinity-layout)|**Prepare → Arrange all** puts the five PS1 objects on one nominal A1 bed. [Two-plate project](examples/prepare-small.cadproject.json). **Save plan** requires project v2 or newer. Back up v1 first. **Preview import** estimates [slicer recentering](docs/m5-followups/compatibility.md).|
 |[Gridfinity layout · experimental](http://127.0.0.1:8785/customizer/?model=gridfinity-layout)|Remove c, move d left, undo twice. Try **Library** for a standalone bin or plate. [Example project](examples/gridfinity.cadproject.json) · [Quantities](examples/gridfinity-bom.json).|
 |[Modular subrack · experimental](http://127.0.0.1:8785/customizer/?model=modular-subrack)|Move B by 5 mm, swap and repack, change the fit, then select **Fit coupon** for the short test plate. Full-width parts exceed A1.|
 |[Assembly · experimental](http://127.0.0.1:8785/cad-studio/?model=assembly&multi)|Select the left spacer, change its thickness and watch both copies update. Choose **Make independent** to change one.|
@@ -160,7 +160,7 @@ Use **Prepare** to arrange the copies. **All files · ZIP** includes the
 configuration, manifest, assembly and individual files. See [coordinates
 and formats](docs/m1/exports.md) before placing prints.
 
-Use **Projects → New local project** to retain independent copies in this
+Use **Save & projects → New local project** to retain independent copies in this
 browser. Wait for **Saved locally**. Return via
 [Customizer](http://127.0.0.1:8785/customizer/) or
 [CAD Studio](http://127.0.0.1:8785/cad-studio/) on the same origin and profile.
@@ -173,6 +173,29 @@ STEP headers. To avoid persistence use **New session**. See the
 [project replay](docs/m4.5/testing.md) and
 [sample](examples/rack.cadproject.json).
 
+**Duplicate document** creates a named variant. An enclosure check stays in
+the tab unless you select **Include hardware** when creating the project or
+**Keep in document** in the fit panel. Project v3 stores those three
+measurements in millimetres as `hardware_mm` on the enclosure document.
+Back up the project before using a new format: older readers reject v3.
+Without hardware measurements, projects still use v1, or v2 with plans.
+Changed or unavailable local records prompt a check before manufacturing
+from an older tab. **Reload saved** replaces this tab's work; download a
+private backup first to retain both versions.
+
+In Prepare, enter **Complete sets** to repeat every source occurrence or
+choose **Selected part only** to override a single quantity. Press Enter or
+**Set quantity** before arranging, saving or downloading. Escape cancels the
+draft. **Placement checked** covers rectangular bounds; check the imported
+plate, brim and tool clearance in the slicer. Plate filenames include the
+copy count and a short layout identifier.
+
+In CAD Studio, **Drill hole** follows the stock height through compatible
+cuts. Select the drill in History to edit its dimensions, **Edit position**
+to move it, or **Construction** for individual features. The section uses
+the entered thickness. Apply checks the through shaft against the stock
+at the cut. Later operations can add material back.
+
 On phones, use the slider beneath the model to change preview height.
 Open **Views** for perspective, edges or three views. In Customizer,
 switch between **Design**, **Inspect** and **Export**. In Prepare, **Save plan**
@@ -182,7 +205,8 @@ viewport. For linked dimensions choose the shared parameter or a local
 copy before applying. Escape leaves the drawing tool first. Confirming
 discard loses the sketch changes.
 
-After building both apps and their worker, run `node scripts/workspace-ui.mjs`
+After building both apps and their worker, run `node scripts/manufacture-ui.mjs RESULTS_DIR`
+for output and project checks, `node scripts/workspace-ui.mjs`
 and `node scripts/revision-ui.mjs` to check the [editing and manufacturing
 workflows](docs/roadmap/workspace-review.md) in Chromium. Set `CHROME` to the browser
 executable and `SOFTWARE=1` for software rendering when necessary.

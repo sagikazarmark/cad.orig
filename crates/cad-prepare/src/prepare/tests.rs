@@ -1,6 +1,28 @@
 use super::*;
 
 #[test]
+fn complete_sets_are_atomic_and_reuse_excluded_copies() {
+    let s = stock(&[[18000, 12000, 5000]; 2]);
+    let mut p = Plan::seed(&s, "source".into(), 1);
+    p.sets(3).unwrap();
+    assert_eq!(p.copies.len(), 6);
+    p.copies[5].locked = true;
+    p.copies[4].locked = true;
+    let before = p.clone();
+    assert!(p.sets(1).is_err());
+    assert_eq!(p, before);
+    p.copies[5].locked = false;
+    p.copies[4].locked = false;
+    p.sets(1).unwrap();
+    p.sets(3).unwrap();
+    assert_eq!(p.copies.len(), 6);
+    assert!(p.copies.iter().all(|c| c.included));
+    let before = p.clone();
+    assert!(p.sets(33).is_err());
+    assert_eq!(p, before);
+}
+
+#[test]
 fn import_is_per_file_and_never_repairs_the_source() {
     let s = stock(&[[18000, 12000, 5000]; 3]);
     let mut p = Plan::seed(&s, "source".into(), 1);

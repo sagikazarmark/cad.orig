@@ -73,7 +73,7 @@ async function arrange(p) {
     };
   });
   const [file] = await Promise.all([p.waitForEvent('download'),p.click('#export-plate')]);
-  assert.match(file.suggestedFilename(),/^washer-standalone-[a-f0-9]{8}-plate-1\.3mf$/);
+  assert.match(file.suggestedFilename(),/^washer-standalone-1pcs-[a-f0-9]{8}-plate-1\.3mf$/);
   assert.equal(await file.failure(),null);
   await p.waitForFunction(() => window.revoked === true);
   await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -145,6 +145,7 @@ try {
   const studio = server.root+'/customizer/?debug';
   await a.goto(studio+'&model=washer');
   await arrange(a);
+  await a.click('.plan-name summary');
   await a.fill('#plan-name','Workshop session');
   await button(a,'Create session project').click();
   await status(a,session);
@@ -210,7 +211,7 @@ try {
   assert.deepEqual(JSON.parse(committed[0].body),winner);
 
   await a.bringToFront();
-  await save(a,saved,conflict);
+  await save(a,'Saved version changed · check Projects',conflict);
   assert.deepEqual(await records(a),committed);
   assert.deepEqual(await backup(a,'rescue'),loser);
   // Backup can retry a dirty write. Wait for its result before checking storage again.

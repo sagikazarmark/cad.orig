@@ -160,7 +160,7 @@ async function review(label) {
   for (const [plate, count] of [[2,2],[1,3]]) {
     await button(`Plate ${plate} · ${count}`).click();
     await button('Validate').click();
-    await workspace().getByText(`Valid · ${count} on this plate`, {exact:true}).waitFor();
+    await workspace().getByText(`Placement checked · ${count} on this plate`, {exact:true}).waitFor();
     const slicer = await p.innerText('#import-check');
     assert.match(slicer, /Slicer recentering/);
     assert(slicer.includes(`Plate ${plate} · X`));
@@ -247,7 +247,7 @@ async function edit() {
   await workspace().getByText(/Source changed\. Review before export/).waitFor();
   report.stale = await p.innerText('#workspace .alert');
   assert.match(report.stale, /Previous plan r1 · design r2/);
-  assert.equal(await p.innerText('#copy-review'), 'Keep 5 copies · reset 1 placement · remove 0 · add 0 unplaced');
+  assert.equal(await p.innerText('#copy-review'), 'Keep 5 copies · reset 1 placement · 0 excluded · remove 0 · add 0 unplaced');
   for (const id of ['printer','arrange','rotate-copy','save-plan','export-plate','export-plates'])
     assert(await p.isDisabled(`#${id}`), `Stale plan: ${id}`);
   await shot('grid-stale', '#workspace .alert');

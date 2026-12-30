@@ -2,7 +2,6 @@
 //! history are independent of editable assembly and solid sessions.
 mod layout;
 mod library;
-mod save;
 use cad_runtime::ExportFormat;
 use cad_workspace::{Icon, assembly, files, focus, icon, projects::Desk, services::Intent, shell};
 use dioxus::prelude::*;
@@ -178,13 +177,15 @@ pub fn Inputs(
                     }
                 }
                 },
-                if desk.application().editor(spec.id)==cad_workspace::services::Editor::Configure {
-                    save::ConfigurationSave {desk, mount:form_session, ready, project}
-                }
                 if assembling {
+                    if let Some((id,source))=desk.fork_source(){
+                        p{class:"mb-2","Assembly from {source}"}
+                        button{class:"btn btn-sm",onclick:move |_|desk.activate_document(&id),"Return to source"}
+                    }
                     if let Some(source)=original() {
-                        div {class:"mb-3 grid gap-1 text-xs",
-                            "Independent assembly. Return to the source design and keep this assembly in the tab."
+                        div {class:"mb-3 grid gap-1 text-sm",
+                            strong{"Independent assembly · from {source.model}"}
+                            "Returning keeps this assembly in the tab."
                             button {id:"source",class:"btn btn-sm",onclick:move |_|{
                                 files::download_design(desk,&source);
                             },"Download source JSON"}
@@ -205,10 +206,8 @@ pub fn Inputs(
                         if let (Some(od),Some(bore))=(current.parameters["outside_diameter"].as_f64(),current.parameters["bore"].as_f64()){
                             p{class:"fit-reading","Radial wall " strong{{format!("{:.3} mm",(od-bore)/2.)}}}
                         }
-                    } else if valid && current.model=="enclosure" {
-                        if let Ok(p)=parameters::decode::<generators::enclosure::Enclosure>(&current.parameters){
-                            {enclosure_fit(p,form_session)}
-                        }
+                    } else if current.model=="enclosure" {
+                        BoardFit{desk,valid}
                     }
                     if let Some([x,y,z])=dimensions{
                         {printer_fit(desk,[x,y,z])}
@@ -257,30 +256,32 @@ pub(crate) fn printer_fit(desk: Desk, [x, y, z]: [f64; 3]) -> Element {
     }
 }
 
-fn enclosure_fit(p: generators::enclosure::Enclosure, mount: usize) -> Element {
-    let json = serde_json::to_string(&p).unwrap();
-    rsx! {BoardFit{key:"fit-{mount}",json}}
-}
-
 #[component]
-fn BoardFit(json: String) -> Element {
+fn BoardFit(desk: Desk, valid: bool) -> Element {
     use generators::enclosure::{BOSS_RADIUS, Enclosure};
-    let p: Enclosure = serde_json::from_str(&json).unwrap();
-    let mut fields = use_signal(|| [String::new(), String::new(), String::new()]);
-    let input = fields();
-    let dims = input.each_ref().map(|s| {
-        s.parse::<f64>()
-            .ok()
-            .filter(|n| n.is_finite() && *n > 0. && *n <= 2000.)
-    });
-    let board = match dims {
-        [Some(w), Some(d), Some(h)] => Some([w, d, h]),
-        _ => None,
+    let library = desk.library;
+    let (input, saved) = library.hardware();
+    let mut issue = use_signal(String::new);
+    let Some(p) = parameters::decode::<Enclosure>(&desk.design.read().parameters)
+        .ok()
+        .filter(|_| valid)
+    else {
+        return rsx! {p{class:"fit-summary",role:"status","Fit paused · correct the enclosure dimensions. Hardware measurements retained."}};
     };
+    let board = library.hardware_size();
     let collision = board.and_then(|size| p.obstruction(size));
     let (w, d, t, r, l) = (p.width, p.depth, p.wall, p.corner_radius, p.lip_inside());
     let (x, y) = (w - 2. * t, d - 2. * t);
     rsx! {
+        if board.is_some(){
+            button{class:"fit-summary",onclick:move |_|{
+                if let Some(el)=focus::element("hardware-inputs"){let _=el.set_attribute("open","");}
+                focus::reveal("hardware-width".into());
+            },span{role:"status",
+                if let Some(reason)=collision{strong{class:"text-error","Hardware touches or crosses {reason}."}}
+                else{"No interference detected."}
+            } " Check fit ↓"}
+        }
         section{class:"enclosure-fit",aria_label:"Hardware fit",
             div{class:"fit-reading","Inside walls " strong{"{x:.2} × {y:.2} mm"}}
             p{"Floor to lip {p.free_height():.2} mm · Lid gap per side {p.clearance} mm"}
@@ -298,17 +299,29 @@ fn BoardFit(json: String) -> Element {
                 }
             }
             p{"Inside R{r-t:.2} · dashed lip · {p.posts().len()} posts"}
-            details{
+            details{id:"hardware-inputs",
                 summary{"Check centred hardware · mm"}
                 div{class:"grid grid-cols-3 gap-1",for (i,label) in ["Width","Depth","Height"].into_iter().enumerate(){
-                    label{"{label}" input{class:"input input-sm w-full",r#type:"number",min:"0",step:"any",value:"{input[i]}",oninput:move |e|fields.write()[i]=e.value()}}
+                    label{"{label}" input{id:"hardware-{label.to_lowercase()}",class:"input input-sm w-full",r#type:"number",min:"0",step:"any",value:"{input[i]}",oninput:move |e|{
+                        let (mut values,_)=library.hardware();
+                        values[i]=e.value(); library.edit_hardware(values);issue.set(String::new());
+                    }}}
                 }}
                 p{role:"status",
                     if let Some(reason)=collision{strong{class:"text-error","Touches or crosses {reason}."}}
                     else if let Some([a,b,_])=board{"Nominal wall gaps per side: {(x-a)/2.:.2} × {(y-b)/2.:.2} mm. No interference detected."}
-                    else{"Enter three positive dimensions."}
+                    else{"Enter three positive dimensions up to 2000 mm."}
                 }
                 small{"Centred on the floor. Include connectors and stand-offs. Test printed tolerances separately."}
+                if library.active(){
+                    p{if let Some([a,b,c])=saved{"Document hardware: {a} × {b} × {c} mm."}else{"Measurements are in this tab only."}}
+                    button{class:"btn btn-sm",disabled:board.is_none()||board==saved,onclick:move |_|issue.set(library.save_hardware(board).err().unwrap_or_default()),"Keep in document"}
+                    if saved.is_some(){
+                        button{class:"btn btn-sm",onclick:move |_|issue.set(library.save_hardware(None).err().unwrap_or_default()),"Remove from document"}
+                    }
+                    small{"Included in project backups (v3). Design JSON contains geometry settings only."}
+                }else{p{"Measurements stay in this tab. Choose Save & projects to include them in a project."}}
+                if !issue.read().is_empty(){p{role:"alert","{issue}"}}
             }
         }
     }

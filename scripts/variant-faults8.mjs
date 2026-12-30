@@ -282,7 +282,7 @@ const file = (name, value) => ({name, mimeType:'application/json', buffer:Buffer
 async function abortedFirstSave(ctx) {
   const p = await page(ctx, enclosure);
   const before = await revision(p);
-  await p.click('#configuration-save summary');
+  await p.click('#projects');
   await p.evaluate(() => {
     const put = IDBObjectStore.prototype.put;
     window.aborted = 0;

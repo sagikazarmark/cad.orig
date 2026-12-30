@@ -89,7 +89,7 @@ async function controls(p) {
   const custom = url.pathname === '/customizer/';
   if (!custom) assert.equal(url.pathname, '/cad-studio/');
   const title = custom ? 'Customizer' : 'CAD Studio';
-  assert.equal(await p.title(), title);
+  assert((await p.title()).endsWith(` · ${title}`));
   assert.equal(await p.textContent('header .brand span'), title);
   if (await p.locator('#model').count()) {
     assert.deepEqual(await p.locator('#model option:enabled').evaluateAll(opts => opts.map(o => o.value)), models);
@@ -112,9 +112,10 @@ async function layoutGuidance(p) {
     assert.match(await p.innerText('#layout-print-row'),/Unarranged row · about \d+\.\d × \d+\.\d mm/);
   } else assert.equal(await p.locator('#layout-print-row').count(),0);
   if (new URL(p.url()).pathname === '/customizer/') {
-    assert.match(await p.textContent('#configuration-privacy'), /private.*source layout/);
-    assert.equal(await p.getAttribute('#configuration-download', 'aria-describedby'),
-      'configuration-requires configuration-privacy');
+    const closed=await p.isHidden('#library');
+    if(closed)await p.click('#projects');
+    assert.match(await p.innerText('.document-save'), /layout settings and notes private/);
+    if(closed)await p.click('#close-projects');
   }
 }
 async function ready(p, model, status = session) {
@@ -125,8 +126,7 @@ async function ready(p, model, status = session) {
   [model, status]);
   const {custom, parts} = await controls(p);
   const configurable = custom && model !== solid && model !== 'assembly';
-  assert.equal(await p.locator('#configuration-save').count(), Number(configurable));
-  if (configurable) assert(await p.isEnabled('#configuration-download'));
+  if (configurable) assert(await p.isEnabled('#projects'));
   const editing = parts && model === solid;
   assert.equal(await p.locator('main.modeling').count(), Number(editing));
   if (custom) assert(await p.isEnabled('#create'));

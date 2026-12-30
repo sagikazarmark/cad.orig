@@ -364,6 +364,19 @@ impl Plan {
         *self = next;
         Ok(())
     }
+    /// One set includes each source occurrence once, including repeated
+    /// definitions. Apply every change together or leave the plan untouched.
+    pub fn sets(&mut self, requested: usize) -> Result<(), String> {
+        let mut next = self.clone();
+        for (i, copy) in self.copies.iter().enumerate() {
+            if !copy.extra {
+                next.quantity(i, requested)?;
+            }
+        }
+        *self = next;
+        Ok(())
+    }
+
     pub fn quantity(&mut self, index: usize, requested: usize) -> Result<(), String> {
         if !(1..=LIMIT).contains(&requested) {
             return Err(format!("Enter 1–{LIMIT} copies."));

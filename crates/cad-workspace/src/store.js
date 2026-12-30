@@ -87,12 +87,30 @@ export class Library {
     }
 }
 
+// A change notification is only a hint. Compare the saved record again
+// at the output boundary even if the other window has already closed.
+let changes;
+if (typeof window !== 'undefined') {
+    const refresh = () => document.getElementById('check-project-head')?.click();
+    window.addEventListener('focus', refresh);
+    try {
+        changes = new BroadcastChannel('part-studio-saves');
+        changes.onmessage = refresh;
+    } catch { /* Storage checks still work without BroadcastChannel. */ }
+}
+
 export async function storage(op, id, expected, body, name) {
     try {
         const db = new Library(indexedDB);
         if (op === 'list') return await db.list();
+        if (op === 'current') {
+            const [text, revision] = await db.load(id, false);
+            return revision === expected[1] && text === expected[0];
+        }
         if (op === 'load' || op === 'previous') return await db.load(id, op === 'previous');
-        return await db.change(id, expected, body, name, op === 'delete');
+        const head = await db.change(id, expected, body, name, op === 'delete');
+        if (head !== expected) changes?.postMessage('changed');
+        return head;
     } catch (error) {
         if (typeof error === 'string') throw error;
         throw error?.name === 'QuotaExceededError' ? 'Quota exceeded' : 'Storage unavailable';

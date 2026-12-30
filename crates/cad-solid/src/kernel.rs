@@ -58,10 +58,39 @@ pub struct Trace {
     pub kernel_calls: usize,
 }
 
+/// Follow a through tool's axis through its placements. The stock reference
+/// describes the tool, not necessarily the material at this position.
+#[derive(Clone, Copy)]
+struct Bore {
+    origin: V,
+    axis: V,
+    radius: f64,
+    length: f64,
+}
+
+impl Bore {
+    fn clear(self, body: &Solid, trace: &mut Trace) -> Result<bool, cadrum::Error> {
+        let [lo, hi] = body.bounding_box();
+        let center = ((hi + lo) * 0.5 - self.origin).dot(self.axis);
+        let half = (hi - lo).dot(self.axis.abs()) * 0.5;
+        if center - half >= 0. && center + half <= self.length {
+            return Ok(true);
+        }
+        // A stepped or sloping part may extend past the tool elsewhere.
+        // Check the remaining material only along this shaft, on a private
+        // copy so OCCT's boolean tolerances cannot change the accepted body.
+        let start = self.origin + self.axis * (center - half - 1.);
+        let shaft = Solid::cylinder(self.radius, self.axis * (2. * half + 2.)).translate(start);
+        trace.kernel_calls += 3;
+        Ok((&body.clone() * &shaft).build_vec()?.is_empty())
+    }
+}
+
 impl Document {
     fn execute(&self, plan: &Explanation, trace: &mut Trace) -> Check<(Solid, bool)> {
         use Operation::*;
         let mut outputs: BTreeMap<String, Vec<Solid>> = BTreeMap::new();
+        let mut bores: BTreeMap<String, Vec<Bore>> = BTreeMap::new();
         let v = |id: &String| plan.values[id].1;
         // A pocket needs both the exact stock and the cut. Check each
         // producer once, before its solid leaves this execution.
@@ -140,6 +169,17 @@ impl Document {
                         .section(&plan.values)
                         .map_err(|e| fail("shape.hole", e.into()))?;
                     let taper = matches!(h.head, HoleHead::Countersink { .. });
+                    if h.end == HoleEnd::Through {
+                        bores.insert(
+                            id.clone(),
+                            vec![Bore {
+                                origin: V::Z * s.start,
+                                axis: V::Z,
+                                radius: s.shaft / 2.,
+                                length: s.tool_height,
+                            }],
+                        );
+                    }
                     let tool = if h.head == HoleHead::Plain {
                         trace.kernel_calls += 1;
                         Solid::cylinder(s.shaft / 2., V::Z * s.tool_height)
@@ -240,9 +280,16 @@ impl Document {
                     count_y,
                 } => {
                     let mut tools = vec![];
+                    let mut axes = vec![];
                     for y in 0..v(count_y) as usize {
                         for x in 0..v(count_x) as usize {
                             let delta = V::new(x as f64 * v(pitch_x), y as f64 * v(pitch_y), 0.);
+                            if let Some(input_axes) = bores.get(&input.id) {
+                                axes.extend(input_axes.iter().map(|&b| Bore {
+                                    origin: b.origin + delta,
+                                    ..b
+                                }));
+                            }
                             for item in &outputs[&input.id] {
                                 trace.kernel_calls += 1;
                                 tools.push(item.shallow().translate(delta));
@@ -250,6 +297,9 @@ impl Document {
                         }
                     }
                     outputs.insert(id.clone(), tools);
+                    if !axes.is_empty() {
+                        bores.insert(id.clone(), axes);
+                    }
                     continue;
                 }
                 Difference { target, cutters } => {
@@ -268,6 +318,20 @@ impl Document {
                                     return Err(fail(
                                         "build.cut",
                                         format!("{}[{index}] removed {removed} mm³", c.id),
+                                    ));
+                                }
+                                if let Some(axes) = bores.get(&c.id)
+                                    && !axes[index].clear(&next, trace).map_err(kernel)?
+                                {
+                                    return Err(issue(
+                                        "build.through",
+                                        &path,
+                                        id,
+                                        format!(
+                                            "{}[{}] leaves material in the through hole",
+                                            c.id, index
+                                        ),
+                                        "link thickness to stock height and check placement Z, or choose a blind hole",
                                     ));
                                 }
                                 body = next;
@@ -297,6 +361,31 @@ impl Document {
                     common
                 }
             };
+            if let Translate { input, .. } | Mirror { input, .. } | Rotate { input, .. } = &f.op
+                && let Some(input_axes) = bores.get(&input.id)
+            {
+                let mut axes = input_axes.clone();
+                for b in &mut axes {
+                    match &f.op {
+                        Translate { x, y, z, .. } => b.origin += V::new(v(x), v(y), v(z)),
+                        Mirror { axis, offset, .. } => {
+                            let i = *axis as usize;
+                            b.origin[i] = 2. * v(offset) - b.origin[i];
+                            b.axis[i] = -b.axis[i];
+                        }
+                        Rotate { axis, angle, .. } => {
+                            let n = [V::X, V::Y, V::Z][*axis as usize];
+                            let (sin, cos) = v(angle).to_radians().sin_cos();
+                            let rotate =
+                                |p: V| p * cos + n.cross(p) * sin + n * n.dot(p) * (1. - cos);
+                            b.origin = rotate(b.origin);
+                            b.axis = rotate(b.axis);
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+                bores.insert(id.clone(), axes);
+            }
             let vol = result.volume();
             if !vol.is_finite()
                 || vol <= 1e-7

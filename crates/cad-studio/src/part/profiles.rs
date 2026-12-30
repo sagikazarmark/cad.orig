@@ -165,7 +165,11 @@ pub(super) fn solved(
                     Ok(solution) => {
                         *sketch = solution.sketch.clone();
                         sketch.profiles.retain(|p| {
-                            p.edges.len() == 6 || solution.extrusion_size(&p.id).is_ok()
+                            if p.edges.len() == 6 {
+                                solution.revolve_profile(&p.id).is_ok()
+                            } else {
+                                solution.extrusion_size(&p.id).is_ok()
+                            }
                         });
                     }
                     Err(_) => sketch.profiles.clear(),

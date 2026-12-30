@@ -130,10 +130,11 @@ async function run(result, input, exercise) {
     await settle();
     assert.equal(p.workers().length, 1);
     assert.equal(p.workers()[0], primary, 'Main CAD worker replaced on switch');
-    assert.equal(await p.inputValue('#model'), doc.design.model);
+    assert.equal(await p.inputValue('#switch-document'), doc.id);
+    assert.equal(await p.getAttribute('main','data-model'),doc.design.model);
     assert.equal(await p.locator('#create').count(), Number(!cad));
     assert.equal(await p.locator('#new-part').count(), Number(cad));
-    assert.equal(await p.locator('#configuration-save').count(), Number(!cad));
+    assert.match(await p.innerText('#projects'),/Save & projects/);
     for (const id of ['save','bundle','prepare']) assert(await p.isEnabled('#'+id), id);
     assert.equal(await p.evaluate(() => probe.frames()[0].hit), null);
     assert.equal(await button('Clear selection').count(), 0);
@@ -179,7 +180,8 @@ async function run(result, input, exercise) {
     assert.deepEqual(saved, {...input, id:saved.id, active:washer.id});
     await settle();
     assert.equal(result.downloads, 1);
-    assert.deepEqual(result.workers.map(w => w.closed), cad ? [false,true,true,true] : [false]);
+    // Each Studio visit uses separate validation and fine-display workers.
+    assert.deepEqual(result.workers.map(w => w.closed), cad ? [false,...Array(6).fill(true)] : [false]);
     result.builds = await p.evaluate(() => probe.traffic.filter(t => t.kind === 'build').map(t => t.revision));
     assert.deepEqual(result.builds, Array.from({length:revision}, (_, i) => i+1));
     assert.deepEqual(await p.evaluate(() => probe.violations), []);
@@ -228,6 +230,10 @@ async function editSolid({p, primary, button, pressed, settle, hit, accepted, li
 
   assert.equal(await pressed('#row-holes'), 'true');
   assert.deepEqual(await history(), [0,0,0]);
+  // Isolate validator and fine mesh lifetimes from transient draft previews.
+  await p.click('.inspection-display summary');
+  await p.uncheck('#preview-draft');
+  await p.click('.inspection-display summary');
   // Two edits make a double undo observable even when the second build is coalesced.
   const width = solid.design.parameters.parameters[0].expr.literal.value;
   await command(width+2, [1,1,0]);
@@ -282,11 +288,13 @@ async function editSolid({p, primary, button, pressed, settle, hit, accepted, li
   cycle.surface = (await p.innerText('#distance')).trim();
   assert.match(cycle.surface, /^A \(mesh\) [^\n]+$/);
   // Switch with the display-only worker still in use, without unchecking Fine.
+  const validator = p.workers().find(worker=>worker!==primary);
+  assert(validator);
   await p.click('.inspection-display summary');
   await p.check('#fine');
   await p.getByText('Fine mesh · display only', {exact:true}).waitFor();
-  assert.equal(p.workers().length, 2);
-  const display = p.workers().find(worker => worker !== primary);
+  assert.equal(p.workers().length, 3);
+  const display = p.workers().find(worker => worker !== primary && worker !== validator);
   assert.equal(display.url(), primary.url());
   await visit(washer, {display});
 }
@@ -301,6 +309,9 @@ async function studio(context) {
     await visit(solid);
     if (!i) {
       await p.fill('#find-operation', 'Cylinder');
+      await p.locator('#feature-tree').waitFor({state:'hidden'});
+      await p.fill('#find-operation', '');
+      await p.locator('#row-width').waitFor();
       // Capture the synchronous focus request from a real row selection.
       // The next solid reuses the same Inspector ID in a new mount.
       await p.evaluate(() => {

@@ -66,6 +66,7 @@ impl Host {
         // Supersede pending file reads, local opens and startup restore
         // before any async measurement can complete.
         self.generation += 1;
+        self.library.1.set(String::new());
         let id = *self.generation.peek();
         self.active.set(Some(Launch {
             id,
@@ -172,6 +173,7 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
     });
     let engine = host.engine;
     let library = host.library;
+    let mut checking = use_signal(|| false);
     let project_name = use_signal(|| {
         format!(
             "{} · print plan",
@@ -200,7 +202,8 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
         }),
         export: use_callback(move |(plan, only): (Plan, Option<u32>)| {
             let Ok(target) = host.check(id) else { return };
-            if engine.can_export()
+            if !*checking.peek()
+                && engine.can_export()
                 && plan.document == target.document
                 && plan.revision == target.revision
             {
@@ -210,16 +213,37 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
                     ExportFormat::Plates
                 };
                 let scope = only.map_or_else(|| "plates".to_string(), |n| format!("plate-{n}"));
+                let count = plan
+                    .copies
+                    .iter()
+                    .filter(|c| c.included && (only.is_none() || c.plate == only))
+                    .count();
+                let body = serde_json::to_string(&(plan, only)).unwrap();
+                // Stable, non-security filename discriminator for this layout.
+                let key = body.bytes().fold(0x811c9dc5u32, |h, b| {
+                    (h ^ u32::from(b)).wrapping_mul(0x01000193)
+                });
                 let name = format!(
-                    "{}-{}-{scope}",
-                    library.output_name(&host.design.peek()),
-                    &plan.source[..8]
+                    "{}-{count}pcs-{key:08x}-{scope}",
+                    library.output_name(&host.design.peek())
                 );
-                engine.export_named(
-                    ext,
-                    Some(serde_json::to_string(&(plan, only)).unwrap()),
-                    Some(name),
-                );
+                checking.set(true);
+                let mut feedback = library.1;
+                feedback.set(String::new());
+                spawn(async move {
+                    let allowed = library.check_head(true).await;
+                    checking.set(false);
+                    if host.check(id).is_ok() && engine.can_export() {
+                        if allowed {
+                            engine.export_named(ext, Some(body), Some(name));
+                        } else {
+                            feedback.set(
+                                "Download cancelled. Check the saved revision before continuing."
+                                    .into(),
+                            );
+                        }
+                    }
+                });
             }
         }),
         close: use_callback(move |()| host.close(id)),
@@ -231,7 +255,9 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
                 onclick:move |_|host.close(id),"Back to Design"}
         }};
     };
-    let availability = if engine.can_export() {
+    let availability = if checking() {
+        Availability::Busy("Checking saved revision…".into())
+    } else if engine.can_export() {
         Availability::Ready
     } else if engine.failure().is_some() {
         Availability::Failed(engine.status())
@@ -242,5 +268,5 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
     let download_only = host.active.read().as_ref().is_some_and(|s| s.download_only);
     let identity = library.source_title(&host.design.read());
     let feedback = (library.1)();
-    rsx! { Workspace { source, actions, availability, project_status, project_name, reserved_views, budget_mib,download_only,identity,feedback } }
+    rsx! { Workspace { source, actions, availability, project_status, persistence:library.persistence(),project_name, reserved_views, budget_mib,download_only,identity,feedback } }
 }

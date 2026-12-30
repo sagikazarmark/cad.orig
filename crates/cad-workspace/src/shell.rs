@@ -75,6 +75,17 @@ pub fn Inputs(desk: Desk, before: Element, children: Element) -> Element {
     use_effect(move || {
         (desk.revision_key)();
         panel.set("parameters");
+        // A project switch keeps keyboard navigation inside the open drawer.
+        if desk.design.peek().model == "assembly" && focus::element("library").is_none() {
+            focus::focus_then("parameters".into(), |e| {
+                if let Ok(Some(panel)) = e.closest(".inputs") {
+                    panel.set_scroll_top(0);
+                }
+                if let Some(w) = web_sys::window() {
+                    w.scroll_to_with_x_and_y(0., 0.);
+                }
+            });
+        }
     });
     rsx! {
         nav { class:"panel-links", aria_label:"Jump to panel",
@@ -138,7 +149,7 @@ fn EditorRoutes(desk: Desk, solid: bool) -> Element {
     };
     rsx! {
         div{class:"grid gap-2 mt-4",
-            strong{"Edit in {editor}"}
+            strong{if solid && desk.application()!=services::Application::Customizer{"Solid part preview"}else{"Edit in {editor}"}}
             if solid{p{"Private evaluation. Opening the editor enables solid editing."}}
             if let Some(id)=desk.library.saved_id(){
                 button{class:"btn btn-primary btn-sm",onclick:move |_|open(Some(id.clone())),"Open saved project in {editor}"}
@@ -230,7 +241,20 @@ pub fn Frame(
     let settings: views::Settings = use_context();
     let preparing = prepare.active();
     let mut dark = use_signal(|| query().get("theme").as_deref() == Some("dark"));
-    let mut size = use_signal(|| 35_i32);
+    let mut size = use_signal(|| 28_i32);
+    use_effect(move || {
+        let mode =
+            if desk.application().editor(&desk.design.read().model) == services::Editor::Inspect {
+                "Preview"
+            } else if desk.library.active() {
+                "Project"
+            } else {
+                "Editable copy"
+            };
+        if let Some(d) = web_sys::window().and_then(|w| w.document()) {
+            d.set_title(&format!("{} · {mode} · {title}", desk.title()));
+        }
+    });
     let mut left = use_signal(|| true);
     let mut right = use_signal(|| true);
     let dark_value = use_memo(move || Some(dark()));
@@ -277,6 +301,10 @@ pub fn Frame(
     // A rejected build retains its inputs for an explicit retry. An invalid
     // draft has no job to retry and needs to be corrected in its editor.
     let retryable = failure.is_some_and(|kind| kind != FailureKind::InvalidParameters);
+    // Both save entry points must agree while a configuration rebuild is
+    // pending. Keep the editable input available for recovery after failure.
+    let save_valid =
+        valid && (!configuring || retryable || engine.accepted_job(&design.read()).is_some());
     use_effect(move || {
         if submitted.read().is_some() && (engine.failure().is_some() || engine.can_export()) {
             submitted.set(None);
@@ -353,7 +381,7 @@ pub fn Frame(
                         }
                     }
                 }
-                projects::Switcher{desk,valid,part_draft:pending,standalone_edited}
+                projects::Switcher{desk,draft:!valid,valid:save_valid,part_draft:pending,standalone_edited}
                 div { class: "actions ml-auto flex w-full items-center gap-2 md:w-auto",
                     {primary}
                     if matches!(desk.application(),services::Application::Studio{parts:false}){
@@ -363,7 +391,7 @@ pub fn Frame(
                         if current() && ready && !busy { onprepare.call(()); }
                     },{icon(Icon::Printer)}"Prepare"}
                     if !desk.in_template() { {create} }
-                    files::Actions {desk, valid, embedded, onimport:move |d|{desk.open(Intent::Import(d));} }
+                    files::Actions {desk, valid:save_valid, embedded, onimport:move |d|{desk.open(Intent::Import(d));} }
                     Toggle {
                         id: "theme", class: "btn-square ml-auto", size: ToggleSize::Sm,
                         title: "Switch theme", aria_label: "Switch theme",
@@ -438,6 +466,11 @@ pub fn Frame(
                         measure::Measure {measurement:editor.measurement, anchors:true, available:ready && !exploded(),assembly::Anchors{editor}}
                     } else if let Some(g) = mesh() {
                         {isolation}
+                        if ready && !configuring && design.read().model=="washer" {
+                            {let p=&design.read().parameters;rsx!{
+                                strong{"Nominal · Ø{p[\"outside_diameter\"]} × {p[\"thickness\"]} mm · bore Ø{p[\"bore\"]} mm"}
+                            }}
+                        }
                         views::Parts { mesh: g, parts: parts.clone(), selection, whole, hidden, ready }
                         if configuring {
                             measure::Measure {measurement:desk.measurement, available:measure_preview}

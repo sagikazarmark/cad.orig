@@ -334,6 +334,25 @@ pub fn Panel(
         overlay.markers.push(m);
     }
     let marking_edge = annotations.iter().any(|d| !d.editable);
+    let narrow = || {
+        web_sys::window()
+            .unwrap()
+            .inner_width()
+            .unwrap()
+            .as_f64()
+            .unwrap_or_default()
+            <= 740.
+    };
+    let mut compact = use_signal(narrow);
+    use_hook(move || {
+        let window = web_sys::window().unwrap();
+        std::rc::Rc::new(gloo_events::EventListener::new(
+            &window,
+            "resize",
+            move |_| compact.set(narrow()),
+        ))
+    });
+    let dock = compact() && !marking_edge && !annotations.is_empty();
     let instances = mesh.0.bodies().iter().filter(|b| b.visible).count();
     let tolerance = mesh.0.bodies().first().and_then(|b| b.tessellation);
     let triangles = mesh
@@ -353,7 +372,7 @@ pub fn Panel(
             class: "relative min-h-0 min-w-0", class:if marking_edge{"marked-edge"}, "data-frame": "{data}",
             aria_label: if camera.is_some() { "Main view".to_owned() } else { format!("{orientation:?} view") },
             if orientation != Orientation::Isometric {
-                span { class: "caption pointer-events-none absolute top-2 left-3 z-1 text-[11px] tracking-widest uppercase",
+                span { class: "caption pointer-events-none absolute top-2 left-3 z-1 text-xs tracking-wide uppercase",
                     "{orientation:?}"
                 }
             }
@@ -377,9 +396,16 @@ pub fn Panel(
                     },"Save metrics"}
                 }
             }
+            if dock {
+                div{class:"dimension-dock",
+                    for d in &annotations{
+                        {let id=d.id;rsx!{button{onclick:move |_|ondimension.call(id),"{d.label}"}}}
+                    }
+                }
+            }
             Viewport {
                 label:if camera.is_some(){"Main view".to_owned()}else{format!("{orientation:?} view")},
-                dimensions:annotations,
+                dimensions:if dock{Vec::new()}else{annotations},
                 ondimension:move |id:u32|{
                     if dimensions.peek().iter().any(|d| d.id == id && d.editable) && engine.can_export() {
                         ondimension.call(id);
@@ -521,7 +547,7 @@ pub fn Parts(
         p { class: "measure mb-1 text-xs text-base-content/75 tabular-nums",
             if mesh.0.bodies().iter().any(|b| b.visible) { "{size} · preview bounds" } else { span {"All parts hidden"} }
             br {}
-            "Part sizes below are approximate local bounds."
+            "Faceted preview sizes are approximate. Use design dimensions for fit."
         }
         for (i, p) in parts.iter().enumerate() {
             {
@@ -696,15 +722,24 @@ pub fn ExportPanel(
         if ext == ExportFormat::Manifest {
             name.push_str("-manifest");
         }
-        engine.export_named(ext, part, Some(name));
+        let job = engine.accepted_job(&desk.design.peek());
+        spawn(async move {
+            if desk.library.check_head(true).await
+                && job.is_some()
+                && job == engine.accepted_job(&desk.design.peek())
+                && engine.can_export()
+                && !desk.prepare.active()
+                && !desk.pending()
+            {
+                engine.export_named(ext, part, Some(name));
+            }
+        });
     };
     rsx! {
         div { class: "manufacture mt-5 grid min-w-0 content-start gap-2.5 border-t border-base-300 pt-4",
             h2 { id:"export-heading", tabindex:"-1", class: "panel-title", {icon(Icon::Export)} "Export" }
-            if let Some(arrange)=onarrange{
-                button{class:"btn btn-sm btn-primary",disabled:!ready,onclick:move |_|arrange.call(()),"Arrange on printer bed"}
-            }
-            if single{small{"Use Design JSON to keep editing. Choose STEP for CAD or GLB for viewing."}}
+            if onarrange.is_some(){p{class:"text-sm","Use Prepare for arranged print plates."}}
+            if single{p{class:"text-sm","Keep Design JSON for editing. Choose STEP for CAD or GLB for viewing."}}
             {children}
             div { class: "grid min-w-0 gap-1",hidden:single && full,
                 Label { html_for: "target", appearance: LabelAppearance::None, class: "text-xs font-medium", "Geometry" }

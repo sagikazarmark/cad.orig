@@ -156,7 +156,7 @@ async function prepare(p, row, name, count, restricted = false) {
   await p.click('#prepare');
   await p.click('#arrange');
   const workspace = p.locator('#workspace');
-  const result = restricted ? /Oversize restricted rack study · use Fit coupon/ : `Valid · ${count} on this plate`;
+  const result = restricted ? /Oversize restricted rack study · use Fit coupon/ : `Placement checked · ${count} on this plate`;
   await workspace.getByText(result).first().scrollIntoViewIfNeeded();
   const step = await capture(p, row, name);
   assert.equal(await p.locator('main[inert]').count(), 1);

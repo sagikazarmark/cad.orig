@@ -294,6 +294,7 @@ impl Draft {
             .collect::<Vec<_>>();
         json!({"stamp":self.stamp,"fit":self.fit,"tool":self.tool,"selected":self.selected,"rules":rules,
             "groups":solved.as_ref().map(Solution::groups),"highlight":self.highlight,
+            "ends":solved.as_ref().map(|s|s.open_ends().into_iter().map(|p|&p.id).collect::<Vec<_>>()).unwrap_or_default(),
             "sketch":sketch,"construction":self.construction,"closed":solved.is_some_and(|s|s.contour().is_ok())})
         .to_string()
     }
@@ -870,10 +871,14 @@ pub(super) fn Editor(ui: Ui) -> Element {
                 edges: edges.clone(),
             }];
             let info = match solution.extrusion_size("boundary") {
-                Ok([w, h]) => format!("Closed contour · Extrude {w:.2} × {h:.2} mm"),
+                Ok([w, h]) => format!("Closed contour · Extrude {w:.2} × {h:.2} mm. {}",if edges.len()==1{"Boss or pocket needs a rectangular extrusion on this plane."}else{"Boss and pocket require a circle."}),
                 Err(_) if edges.len() == 6 && sketch.plane == Plane::Xz => {
-                    "Closed · Check Revolve axis and flange dimensions. Extrude unavailable.".into()
+                    match solution.revolve_profile("boundary"){
+                        Ok(())=>"Closed · Ready to revolve. Extrude unavailable.".into(),
+                        Err(e)=>format!("Closed · Revolve: {} Extrude unavailable.",e.message),
+                    }
                 }
+                Err(_) if edges.len()==6=>"Closed · Revolve needs an XZ sketch and a +Z construction axis at X = 0. Extrude unavailable.".into(),
                 Err(_) if edges.len() == 4 => {
                     "Closed · For Extrude, align each edge with Horizontal or Vertical.".into()
                 }
@@ -881,8 +886,17 @@ pub(super) fn Editor(ui: Ui) -> Element {
             };
             ("closed".into(), info)
         }
+        Err(e) if e.code == "contour.open" => (
+            e.code,
+            "Open contour · connect the circled endpoints to make a profile.".into(),
+        ),
         Err(e) => (e.code, e.message),
     };
+    let ends = solved
+        .as_ref()
+        .ok()
+        .map(|s| s.open_ends())
+        .unwrap_or_default();
     let can_name = !d.blank
         && code == "closed"
         && sketch.profiles.is_empty()
@@ -1041,6 +1055,23 @@ pub(super) fn Editor(ui: Ui) -> Element {
                 if d.blank {p{"This sketch stays in the tab until you add the first solid."}}
                 if !d.impact.is_empty(){p{id:"draw-impact","Affects: {d.impact}"}}
                 if !d.error.is_empty(){p{id:"draw-error",tabindex:"-1",role:"alert","{d.error}"}}
+                if code=="contour.open"{
+                    div{class:"grid gap-1",
+                        for point in &ends{
+                            {let id=point.id.clone();rsx!{
+                                button{class:"btn btn-sm",onclick:move |_|draft.write().change(|d|{d.tool="select";Ok(id.clone())}),
+                                    "Endpoint · {axes[0]} {point.u:.2}, {axes[1]} {point.v:.2}"}
+                            }}
+                        }
+                        if let [a,b]=ends.as_slice() && sketch.lines.iter().filter(|l|!l.construction).count()>=2{
+                            {let a=[a.u,a.v];let b=[b.u,b.v];rsx!{
+                                button{id:"join-ends",class:"btn btn-sm",onclick:move |_|draft.write().change(|d|{
+                                    d.tool="select";d.data.add(DrawTool::Line,a,b,false)
+                                }),"Join endpoints with line"}
+                            }}
+                        }
+                    }
+                }
                 if code=="closed" && message.contains("align each"){
                     for l in sketch.lines.iter().filter(|l|!l.construction){
                         {let a=sketch.points.iter().find(|p|p.id==l.start).unwrap();

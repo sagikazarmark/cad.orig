@@ -544,6 +544,13 @@ export class DrawingView {
         }
         ctx.setLineDash([]);
         for (const [id, pixel] of points) {
+            if (state.ends?.includes(id)) {
+                ctx.beginPath();
+                ctx.arc(...pixel, 10, 0, Math.PI * 2);
+                ctx.strokeStyle = c.selected;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
             ctx.beginPath();
             ctx.arc(...pixel, active(id) ? 5 : 3.3, 0, Math.PI * 2);
             ctx.fillStyle = active(id) ? c.selected : c.paper;

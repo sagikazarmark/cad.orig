@@ -201,9 +201,11 @@ async function blank() {
   const points = wall(7);
   for (const [i,a] of points.entries()) await line(a,points[(i+1)%6]);
   await p.locator('#draw-contour[data-code="closed"]').waitFor();
+  assert.match(await byId('draw-contour').innerText(),/Revolve: .*construction line.*\+Z/);
   await line(...spindle,true);
   await p.locator('#draw-solve[data-code="solved"][data-freedom="16"]').waitFor();
   await p.locator('#draw-contour[data-code="closed"]').waitFor();
+  assert.match(await byId('draw-contour').innerText(),/Ready to revolve/);
   await click('draw-fit');
   await shot('section');
   await click('draw-finish');

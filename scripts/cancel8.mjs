@@ -24,12 +24,19 @@ function intercept() {
   Object.defineProperty(navigator, 'gpu', {value:undefined});
   const gate = window.gate = {hold:false, replies:[], accepted:new Set(), drawn:new Set()};
   window.Worker = class extends Worker {
+    postMessage(data,...rest) {
+      super.postMessage(data,...rest);
+      gate.primary ??= this;
+      probe.traffic.at(-1).primary = this === gate.primary;
+    }
     constructor(...args) {
       super(...args);
       this.addEventListener('message', event => {
         const {data} = event;
         // A replay must bypass the gate even when the next reply is armed.
-        if (!event.isTrusted || !gate.hold || !data.meta) return;
+        // Let the independent geometry validator finish. Hold the subsequent
+        // primary build, which owns the displayed geometry and the export job.
+        if (this!==gate.primary || !event.isTrusted || !gate.hold || !data.meta) return;
         const meta = JSON.parse(data.meta);
         if (meta.kind !== 'preview') return;
         event.stopImmediatePropagation();
@@ -104,6 +111,13 @@ async function exercise(p, row) {
     if (studio) assert.equal(await p.locator(cancel).count(), 0);
     return s;
   }
+  async function checkSave(enabled) {
+    const closed=await p.isHidden('#library');
+    if(closed)await p.click('#projects');
+    assert.equal(await p.isEnabled('#configuration-download'),enabled);
+    if(!enabled)assert.equal(await p.locator('.document-save button:enabled').count(),0);
+    if(closed)await p.click('#close-projects');
+  }
   async function ready(name, design, side) {
     await p.waitForFunction(after => {
       const e = probe.engine();
@@ -123,7 +137,7 @@ async function exercise(p, row) {
       assert(Math.abs(s.volume - side ** 3) < .001);
     } else {
       assert.deepEqual(m.configuration, design);
-      assert(await p.isEnabled('#configuration-download'));
+      await checkSave(true);
       const {bore:b, thickness} = design.parameters;
       assert.equal(s.bore, String(b));
       assert.equal(Number(await p.inputValue('.parameter-form input[name="/thickness"]')), thickness);
@@ -151,8 +165,7 @@ async function exercise(p, row) {
       assert.match(s.hint, /out of date|stale|previous/i);
     } else assert.equal(s.hint, null, 'No preview belongs to the newly opened document yet');
     if (!studio) {
-      assert(await p.isDisabled('#configuration-download'));
-      assert.equal(await p.locator('#configuration-save button:enabled').count(), 0);
+      await checkSave(false);
       assert.equal(s.bore, String(value));
       if (restored) assert.equal(await p.locator('#cancel-changes:enabled').count(), 0);
       else {
@@ -166,7 +179,7 @@ async function exercise(p, row) {
       assert(await p.isDisabled('#save'));
     }
     await p.locator('#export, #bundle, #prepare').evaluateAll(nodes => nodes.forEach(el => el.click()));
-    assert.deepEqual(await p.evaluate(() => probe.traffic.filter(t => t.kind === 'build').map(t => t.revision)), builds);
+    assert.deepEqual(await p.evaluate(() => probe.traffic.filter(t => t.primary && t.kind === 'build').map(t => t.revision)), builds);
     return s;
   }
   async function invalid() {
@@ -344,6 +357,9 @@ async function exercise(p, row) {
     }
   } else if (studio) {
     const initial = await ready('initial', null, 10);
+    await p.click('.inspection-display summary');
+    await p.uncheck('#preview-draft');
+    await p.click('.inspection-display summary');
     await p.click('#row-size');
     await p.fill('#part-text', '12mm');
     const index = await arm();
@@ -428,8 +444,10 @@ async function exercise(p, row) {
   row.observed = seen;
   assert.deepEqual(seen.accepted, accepted);
   assert.deepEqual(seen.drawn, accepted);
-  assert.deepEqual(seen.traffic.map(t => t.kind), ['start', ...builds.map(() => 'build')]);
-  assert.deepEqual(seen.traffic.slice(1).map(t => t.revision), builds);
+  const primary=seen.traffic.filter(t=>t.primary);
+  assert.deepEqual(primary.map(t => t.kind), ['start', ...builds.map(() => 'build')]);
+  assert.deepEqual(primary.slice(1).map(t => t.revision), builds);
+  assert.deepEqual(seen.traffic.filter(t=>!t.primary).map(t=>t.kind), studio ? ['start','display-v1'] : []);
   assert.deepEqual(seen.violations, []);
 }
 

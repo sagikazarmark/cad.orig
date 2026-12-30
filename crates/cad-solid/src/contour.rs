@@ -8,6 +8,27 @@ const JOIN_TOLERANCE: f64 = 1e-7;
 const CLEARANCE: f64 = 1e-6;
 
 impl Solution {
+    /// Boundary endpoints after merging explicit coincidence chains.
+    pub fn open_ends(&self) -> Vec<&Point> {
+        let s = &self.sketch;
+        let mut vertices = BTreeMap::new();
+        let mut counts = BTreeMap::new();
+        for line in s.lines.iter().filter(|l| !l.construction) {
+            for id in [&line.start, &line.end] {
+                if let Some(point) = s.points.iter().find(|p| &p.id == id)
+                    && let Ok(vertex) = s.contour_vertex(point, &mut vertices)
+                {
+                    let (_, n) = counts.entry(&vertex.id).or_insert((vertex, 0));
+                    *n += 1;
+                }
+            }
+        }
+        counts
+            .into_values()
+            .filter_map(|(p, n)| (n == 1).then_some(p))
+            .collect()
+    }
+
     /// Include rounding from the constraint arithmetic at the edge length limit.
     pub fn contour(&self) -> Check<Vec<String>> {
         self.sketch.check_contour_budget()?;

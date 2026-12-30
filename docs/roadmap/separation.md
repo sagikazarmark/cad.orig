@@ -33,9 +33,13 @@ would be too large for the browser.
 
 Solid designs support up to 32 features and 64 parameters. Remove unused
 items in the originating editor before importing an oversized history.
-Use **Projects** to save locally or download a private backup. **Previous
+Use **Save & projects** to save locally or download a private backup. **Previous
 save** opens a recovery session; save it as a separate project to keep it.
 Opening an editable copy uses a one-time transfer between same-origin tabs.
+Opening a saved project transfers the requested project ID, document ID
+and revision in memory. The other app reads the saved record and asks
+before switching to a different revision or document. Focus and output
+checks compare the saved record with the one opened in this tab.
 Keep the original tab open until the copy loads. For installations without
 the other editor, transfer the Design JSON file instead.
 
@@ -142,7 +146,8 @@ planning. Its kernel feature adds geometry measurement and manufacture.
 - **Open or edit a project.** `cad_documents::project::Project::parse(bytes)`
   binds `cad_project::Project<R>` to the catalog. `encode()` checks the
   whole project. A mounted writer caches only checked design bytes.
-  Projects with a plan anywhere, including trash, use v2; others use v1.
+  Projects with enclosure measurements anywhere, including trash, use v3.
+  Otherwise a plan anywhere requires v2. Other projects use v1.
   `cad_documents::editing::accept` stages a solid command and checks mount,
   project, document and revision before publication. Keep browser storage
   and asynchronous conflict handling in `cad-workspace`.
