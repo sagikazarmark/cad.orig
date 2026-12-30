@@ -31,7 +31,8 @@ def save(name, value):
 def arrange(name,source,*args):
     report = run("arrange",source,*args,"--out",root/name)
     path = root/name/"project.cadproject.json"
-    assert run("inspect",path) == report
+    # The before/after counts describe the review action, not saved state.
+    assert run("inspect",path) == dict(report,review=None)
     return path,report
 
 
@@ -140,8 +141,17 @@ doc["revision"]+=1
 changed=save("height.json",edited)
 run("validate",changed,fail=True)
 reviewed,updated=arrange("changed",changed,"--review")
+assert [c["copy"] for c in updated["copies"]]==[1,2,3,4,5,6]
+assert updated["valid"] and updated["requested"]==6
+assert updated["review"]==dict(included_before=6,included_after=6,removed=0,reset_changed=False)
+_,updated=arrange("reset",changed,"--review","--reset-changed")
 assert [c["copy"] for c in updated["copies"]]==[1,2,3,5,7]
 assert updated["valid"] and updated["requested"]==5
+assert updated["review"]==dict(included_before=6,included_after=5,removed=2,reset_changed=True)
+doc["design"]["parameters"]["bins"].pop(2)
+removed=save("removed.json",edited)
+blocked=run("arrange",removed,"--review","--out",root/"rejected",fail=True)
+assert "--reset-changed" in json.dumps(blocked) and not (root/"rejected").exists()
 for i,mutation in enumerate(("revision","duplicate","deleted","tamper","overlap","stale","future","wrong_doc","overflow")):
     project=json.loads(grid.read_text())
     d=project["documents"][0]
@@ -175,6 +185,9 @@ ref=fixture["parameters"]
 ref["step"]=ref["step"].replace("asymmetric.step","private55.step")
 ref["sha256"]=sha256(ref["step"].encode()).hexdigest()
 design["parameters"]["definitions"][-1]["component"]=fixture
+# Keep the imported reference clear of the spacers for this clean-fit
+# privacy check. A collision intentionally reports the instance names.
+design["parameters"]["instances"][-1]["translation"]=[0.,0.,100.]
 for c in design["parameters"]["instances"]:
     if c["definition"]=="plate": c["definition"]=marker
 inactive=json.loads(grid.read_text())["documents"][0]

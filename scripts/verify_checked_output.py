@@ -63,6 +63,12 @@ def cylinders(shape):
         faces.Next()
 
 
+shape = step("centred")
+assert list(cylinders(shape)) == [(10, 4, 0, 6)]
+assert isclose(volume(shape), (20 * 10 - pi * 4) * 6, abs_tol=1e-5)
+assert abs(volume(step("named-0")) - volume(step("named-1"))) > 8000
+print("STEP: centred Ø4 through 6 mm, distinct long-ID solids")
+
 for name in ("blind", "first-group", "counterbore"):
     shape = step(name)
     expected = 40 * 30 * 5 - pi * 2**2 * 4
@@ -110,8 +116,75 @@ with ZipFile(root / "coupon.zip") as archive, ZipFile(BytesIO(archive.read("plat
     assert diameters.most_common(1)[0][0] == 3.8, diameters
 print("3MF: 2 enclosure pieces; 7/8 assembly pieces; coupon bore Ø3.8 mm")
 
-# Run against the browser's saved enclosure, not a separately authored fixture.
+def mesh_model(archive):
+    return ET.fromstring(archive.read("3D/3dmodel.model"))
+
+
+def row_size(path):
+    with ZipFile(path) as archive:
+        model = mesh_model(archive)
+    objects = {o.get("id"): o for o in model.findall("{*}resources/{*}object")}
+    items = model.findall("{*}build/{*}item")
+    assert len(items) == 8
+    bounds = [[], [], []]
+    for item in items:
+        transform = list(map(float, item.get("transform").split()))
+        for vertex in objects[item.get("objectid")].findall(".//{*}vertex"):
+            coords = [float(vertex.get(k)) for k in "xyz"] + [1]
+            for axis, values in enumerate(bounds):
+                values.append(sum(a*b for a, b in zip(coords, transform[axis::3], strict=True)))
+    return [max(values)-min(values) for values in bounds]
+
+
+def check_prototype(path):
+    with ZipFile(path) as archive:
+        geometry = [f for f in archive.namelist() if f.endswith((".step", ".glb", ".stl", ".3mf"))]
+        assert geometry and all("-fit-override." in f for f in geometry), geometry
+        if "manifest.json" in archive.namelist():
+            manifest = archive.read("manifest.json")
+            assert json.loads(manifest)["export"]["prototype"] == "fit-override"
+            assert b"hardware_mm" not in manifest
+
+
+check_prototype(root / "override-plates.zip")
+check_prototype(root / "override-bundle.zip")
 if cad := os.getenv("CAD"):
+    with TemporaryDirectory(dir=root) as temp:
+        target = Path(temp)
+        raw = [cad, "generate", root / "nine.json", "--format", "3mf,zip", "--out", target/"raw", "--json"]
+        rejected = subprocess.run(raw, capture_output=True, text=True)
+        assert rejected.returncode and "--accept-fit-conflict" in rejected.stdout + rejected.stderr
+        assert not (target/"raw").exists()
+        job = json.loads(subprocess.check_output(raw + ["--accept-fit-conflict"]))
+        assert job["fit"]["status"] == "conflict" and "5876.78" in job["fit"]["reason"]
+        assert job["export"]["layout"] == "unarranged_row"
+        assert isclose(job["export"]["print_size_mm"][0], 490.9946, abs_tol=0.001)
+        measured = row_size(target/"raw/assembly-fit-override.3mf")
+        for a,b in zip(measured, job["export"]["print_size_mm"], strict=True):
+            assert isclose(a, b, abs_tol=1e-5), (a,b)
+        check_prototype(target/"raw/bundle-fit-override.zip")
+        for reset, count in [(False, 6), (True, 1)]:
+            dest = target / str(count)
+            flags = ["--reset-changed"] if reset else []
+            job = json.loads(subprocess.check_output([
+                cad, "prepare", "arrange", root/"six.json", "--review", "--out", dest, "--json", *flags
+            ]))
+            assert job["review"]["included_before"] == 6 and job["review"]["included_after"] == count
+            assert job["plates"] == [{"plate": 1, "quantity": count}]
+        subprocess.check_call([cad, "prepare", "export", target/"6/project.cadproject.json",
+                               "--plate", "1", "--out", target/"cli"], stdout=subprocess.DEVNULL)
+        with ZipFile(root/"six.3mf") as browser, ZipFile(target/"cli/plate-001.3mf") as cli:
+            placements = []
+            for archive in (browser, cli):
+                model = mesh_model(archive)
+                items = model.findall("{*}build/{*}item")
+                assert len(items) == 6 and len({i.get("transform") for i in items}) == 6
+                placements.append([i.attrib for i in items])
+                radii = [hypot(float(v.get("x")), float(v.get("y"))) for v in model.findall(".//{*}vertex")]
+                assert isclose(min(radii), 3.7, abs_tol=1e-5)
+                assert isclose(max(radii), 6, abs_tol=1e-5)
+            assert placements[0] == placements[1]
+        print("CLI: raw overlap refused; marked row measured; six reviewed placements match browser")
     source = root / "with-plan.json"
     result = json.loads(subprocess.check_output([cad, "prepare", "validate", source, "--json"]))
     assert result["prediction"]["status"] == "no_risk_detected"
@@ -128,6 +201,9 @@ if cad := os.getenv("CAD"):
         with ZipFile(destination / "plate-001-fit-override.3mf") as archive:
             model = ET.fromstring(archive.read("3D/3dmodel.model"))
             assert len(model.findall("{*}build/{*}item")) == 6
+        subprocess.check_call([cad, "prepare", "export", source, "--all", "--accept-fit-conflict",
+                               "--out", Path(temp)/"all"], stdout=subprocess.DEVNULL)
+        check_prototype(Path(temp)/"all/plates-fit-override.zip")
     print("CLI: saved hardware conflict blocked; explicit override marked all six pieces")
     with TemporaryDirectory(dir=root) as temp:
         plan = Path(temp) / "plan"

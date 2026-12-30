@@ -94,8 +94,8 @@ pub(super) fn run(action: Action, json: bool) -> Checked<()> {
             let job = build(&values, Quality::Manufacturing)?;
             let bytes = package.variant(&values).map_err(|d| vec![d])?;
             let out = output_dir(&out).map_err(|e| error("output_dir", format!("{e:#}")))?;
-            let manifest =
-                export(&job, &out, &format).map_err(|e| error("export", format!("{e:#}")))?;
+            let manifest = export(&job, &out, &format, cad_kit::ExportMark::None)
+                .map_err(|e| error("export", format!("{e:#}")))?;
             fs::File::create_new(out.join("variant.cad-template.json"))
                 .and_then(|mut f| f.write_all(&bytes))
                 .map_err(|e| error("template.write", e.to_string()))?;

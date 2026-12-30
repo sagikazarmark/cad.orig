@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 
 #[derive(Clone, Copy)]
 pub struct Settings {
+    pub preview_height: Signal<Option<i32>>,
     pub appearance: Signal<Appearance>,
     pub meter: Signal<bool>,
     pub inspection: Signal<Option<(Geometry, String)>>,
@@ -272,6 +273,7 @@ pub fn Panel(
         marker,
         dimensions,
         edge,
+        ..
     } = use_context();
     let mut pacing = use_signal(Pacing::default);
     let mut idle = use_signal(|| None::<Timeout>);
@@ -378,7 +380,7 @@ pub fn Panel(
             }
             if debug { span { hidden: true, class: "adapter", "{adapter}" } }
             if let Some((_,label))=&temporary {
-                strong{class:"absolute bottom-2 right-2 bg-warning text-warning-content rounded px-2 z-1 pointer-events-none","{label} · display only"}
+                strong{class:"trial-status absolute bottom-2 right-2 bg-warning text-warning-content rounded px-2 z-1 pointer-events-none","{label} · display only"}
             }
             if meter(){
                 details{class:"absolute top-2 right-2 z-1 text-xs bg-base-100/95 rounded-box p-2 max-h-full max-w-[90%] overflow-auto",
@@ -715,18 +717,47 @@ pub fn ExportPanel(
     };
     let ext = format().extension().to_uppercase();
     let fit = desk.library.fit(&desk.design.read(), &manifest);
-    let hidden = parts
+    let instances = manifest["instances"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|i| {
+            i["part"]
+                .as_u64()
+                .and_then(|n| parts.get(n as usize))
+                .is_some_and(|p| p["reference"] == false)
+        })
+        .collect::<Vec<_>>();
+    let count = instances.len();
+    let mut hidden = parts
         .iter()
         .filter(|p| p["reference"] == false && desk.hidden.read().iter().any(|id| p["id"] == *id))
         .filter_map(|p| p["name"].as_str())
-        .collect::<Vec<_>>()
-        .join(", ");
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    if desk.design.read().model == "assembly" {
+        let editor = desk.assembly();
+        let design = desk.design.read();
+        for item in design.parameters["instances"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            if instances.iter().any(|i| i["id"] == item["id"])
+                && editor.hidden.read().iter().any(|id| item["id"] == *id)
+            {
+                hidden.push(item["name"].as_str().unwrap_or_default().to_owned());
+            }
+        }
+    }
+    let hidden = hidden.join(", ");
     rsx! {
         div { class: "manufacture mt-5 grid min-w-0 content-start gap-2.5 border-t border-base-300 pt-4",
             h2 { id:"export-heading", tabindex:"-1", class: "panel-title", {icon(Icon::Export)} "Export" }
             if let Some(arrange)=onarrange && (desk.library.plan_summary().is_some() || desk.application().editor(&desk.design.read().model)!=crate::services::Editor::Inspect){
                 button{class:"btn btn-sm h-auto py-2",disabled:!ready,onclick:move |_|arrange.call(()),
                     if let Some(plan)=desk.library.plan_summary(){"Prepare · {plan}"}else{"Prepare arranged plates"}
+                    if count>1{" · Whole design ×{count}"}
                 }
             }
             if let Some(reason)=fit.warning(){
@@ -779,8 +810,8 @@ pub fn ExportPanel(
                     "ZIP and Manifest include original STEP text and private headers, even for hidden or reference-only parts. For manufacturing only, select STL or 3MF and use Download."
                 }
             }
-            if full && !hidden.is_empty(){
-                p{class:"limit-warning",role:"status","Includes hidden parts: {hidden}. Select a single part under Geometry to export it alone."}
+            if !hidden.is_empty(){
+                p{class:"limit-warning",role:"status",if full{"Includes hidden parts: {hidden}. Select a single part under Geometry to export it alone."}else{"Whole design includes hidden parts: {hidden}."}}
             }
             Button {
                 id: "export", class: "primary", color: if desk.application().editor(&desk.design.read().model)==crate::services::Editor::Inspect{ButtonColor::Default}else{ButtonColor::Primary}, disabled: !ready,
@@ -790,16 +821,17 @@ pub fn ExportPanel(
                     stroke: "currentColor", stroke_width: 2, stroke_linecap: "round", stroke_linejoin: "round",
                     path { d: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" }
                 }
-                "Download {ext} · {scope}"
+                if fit.warning().is_some() && !matches!(format(),ExportFormat::Manifest|ExportFormat::Glb) {"Test prototype · {ext} · {scope}"}else{"Download {ext} · {scope}"}
             }
             Button {
                 id: "bundle", size: ButtonSize::Sm, disabled: !ready,
                 aria_describedby: embedded.then_some("source-export"),
                 onclick: move |_| download(ExportFormat::Zip, None),
-                {icon(Icon::Package)} "All files · ZIP"
+                {icon(Icon::Package)} if fit.warning().is_some(){"Test prototype · ZIP"}else{"All files · ZIP"} if count>1{" · Whole design ×{count}"}
             }
             p { class: "text-xs leading-relaxed text-base-content/75",
                 "Full-quality exports ignore visibility."
+                if count>1 && !full {" Geometry selects one part for Download. Prepare starts from the whole design ({count} pieces) or its saved quantities."}
             }
         }
     }
@@ -822,8 +854,7 @@ impl crate::projects::Desk {
                 name.push('-');
                 name.extend(
                     id.chars()
-                        .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
-                        .take(32),
+                        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.')),
                 );
             }
             match ext {
@@ -836,12 +867,24 @@ impl crate::projects::Desk {
                 && engine.can_export()
                 && !self.prepare.active()
                 && !self.pending()
-                && (matches!(ext, ExportFormat::Manifest | ExportFormat::Glb)
-                    || self
-                        .library
-                        .check_fit(&self.design.peek(), &engine.manifest(), &mut name))
             {
-                engine.export_named(ext, part, Some(name));
+                let mark = if matches!(ext, ExportFormat::Manifest | ExportFormat::Glb) {
+                    ""
+                } else if let Some(mark) = self
+                    .library
+                    .check_fit(&self.design.peek(), &engine.manifest())
+                {
+                    mark
+                } else {
+                    return;
+                };
+                name.push_str(mark);
+                let payload = if ext == ExportFormat::Zip && !mark.is_empty() {
+                    Some(mark.into())
+                } else {
+                    part
+                };
+                engine.export_named(ext, payload, Some(name));
             }
         });
     }
@@ -858,6 +901,7 @@ pub struct View {
 
 pub fn use_view() -> View {
     use_context_provider(|| Settings {
+        preview_height: Signal::new(None),
         appearance: Signal::new(preferences().unwrap_or_default()),
         meter: Signal::new(false),
         inspection: Signal::new(None),

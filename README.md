@@ -191,6 +191,11 @@ the previous saved contents. A pending configuration stays out of project
 backups until the worker accepts it. Save changed hardware with Ctrl/Cmd+S
 and confirm the measurements, or discard the changes in **Projects**.
 The first plan save also offers to keep a complete hardware measurement.
+Incomplete measurements pause plan saves and private backups. Finish the
+three dimensions in Prepare, or return to Design to restore or clear them.
+If you opened a project while measuring a standalone enclosure, use
+**Projects → Add enclosure with private measurements** to recover it.
+Confirm the source before copying from a tab with an older save.
 
 In Prepare, enter **Complete sets** to repeat every source occurrence or
 choose **Selected part only** to override a single quantity. Press Enter or
@@ -203,6 +208,9 @@ identify the project, document and revision. `unverified` flags a saved
 revision that could not be confirmed. A direct single-part 3MF contains one piece;
 use **Prepare** for saved quantities. **Zoom to copy** follows the selected
 copy on the bed.
+After arranging, Tab from **Arrange all** to **Go to download**. The
+Geometry selector applies to the direct download. ZIP and Prepare start
+from the whole design, including hidden production parts.
 
 When adding an assembly component, choose a project snapshot to reuse
 configured dimensions or a standard part for defaults. Check the amber
@@ -218,23 +226,40 @@ Any known dimension that cannot fit still counts as a conflict.
 It checks saved hardware and runs the full assembly check. `cad prepare export`
 refuses conflicts unless you pass `--accept-fit-conflict`, and inconclusive
 results unless you pass `--accept-unchecked-fit`. Both mark the output
-filename. Neither flag allows invalid placements or accepts recentering risk.
+filename and the geometry files inside a ZIP. Neither flag allows invalid
+placements or accepts recentering risk.
+
+`cad prepare arrange PROJECT --review --out DIR` preserves quantities for
+unambiguous matching parts and repacks changed ones. Review the `review`
+counts in `--json` output. If copies would be lost, inspect the changes
+in Prepare. Add `--reset-changed` only to deliberately discard superseded
+copies and start changed parts at one each.
+
+`cad generate` produces raw geometry. For assemblies, it runs the full fit
+check and requires the same fit flags for conflicting or unchecked output
+except GLB-only previews. `manifest.json` reports `fit`, `export.layout`
+and the print mesh bounds in `export.print_size_mm` (XYZ). A multi-part
+row can exceed the bed. Use `cad prepare` to check and arrange plates.
 
 In CAD Studio, enter a length as `40` or `40mm`. Formulas still require
 consistent units. **Drill hole** starts on the top or bottom XY face of
-supported stock and follows the height through compatible cuts. For other
+supported stock and follows the height through compatible cuts. For a
+rectangular or circular XY extrusion it starts at the solved profile centre.
+The footprint shows the original stock envelope. Preview the draft before
+confirming the M6.45 reader requirement at Apply. For other
 stock, check thickness and underside Z in **Construction settings**.
 Apply checks the actual shaft, remaining floor and recess at subtraction.
 Later operations can add material back. For an intentional notch, subtract
 a cylinder. Select the drill in History for its dimensions, **Edit position**
 to move it, or **Construction** for individual features. Switch between
 blind and through, or change the recess type, without losing the values
-entered in the current draft. On compact screens, **Review** jumps to
+entered in the current draft. On compact screens, **Go to Apply** jumps to
 the effects of the edit and the Apply button. When editing a shared value,
 press Enter to review the affected features. Expand **Dependent dimensions**
 to see which values will change, then choose **Apply**.
 
-On phones, use the slider beneath the model to change preview height.
+On phones, drag the handle beneath the model up or down to resize it,
+or tap to switch between two heights. This also works during a draft.
 Open **Views** for perspective, edges or three views. In Customizer,
 switch between **Design**, **Inspect** and **Export**. In Prepare, **Save plan**
 keeps placements locally. Open **Plan tools** for undo and session projects. In CAD Studio

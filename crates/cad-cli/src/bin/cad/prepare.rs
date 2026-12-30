@@ -27,9 +27,12 @@ pub(super) enum Action {
         gap: Option<f64>,
         #[arg(long)]
         edge: Option<f64>,
-        /// Reconcile matching recipes and discard superseded copies.
+        /// Preserve matching quantities and clear placements for changed geometry.
         #[arg(long)]
         review: bool,
+        /// Permit losing superseded copies, resetting changed parts to one.
+        #[arg(long, requires = "review")]
+        reset_changed: bool,
     },
     Inspect {
         file: PathBuf,
@@ -106,9 +109,28 @@ fn execute(action: Action) -> Result<Value, String> {
         }
         None => return Err("No plan on active document".into()),
     };
+    let mut review = None;
     if !plan.matches(stock, &doc.id, doc.revision) {
-        if matches!(action, Action::Arrange { review: true, .. }) {
-            plan.reconcile(stock, doc.revision)?
+        if let Action::Arrange {
+            review: true,
+            reset_changed,
+            ..
+        } = action
+        {
+            let before = plan.copies.iter().filter(|c| c.included).count();
+            let original = plan.next_copy;
+            let previous = plan.copies.len();
+            plan.review_source(stock, doc.revision, !reset_changed)?;
+            let after = plan.copies.iter().filter(|c| c.included).count();
+            let removed = previous - plan.copies.iter().filter(|c| c.id < original).count();
+            if !reset_changed && removed > 0 {
+                return Err(format!(
+                    "Review would replace or remove {removed} copies ({before} included → {after}). Review in Prepare or use --review --reset-changed to reset changed parts to one."
+                ));
+            }
+            review = Some(
+                json!({"included_before":before,"included_after":after,"removed":removed,"reset_changed":reset_changed}),
+            );
         } else {
             return Err("Stale plan: review source before arranging with --review".into());
         }
@@ -172,21 +194,9 @@ fn execute(action: Action) -> Result<Value, String> {
             if check.hazardous(plate) && !accept_recentering {
                 return Err("Predicted recentering violation. Inspect with prepare predict; use --accept-recentering to export original positions.".into());
             }
-            match &fit {
-                Fit::Conflict(reason) if !accept_fit_conflict => {
-                    return Err(format!(
-                        "{reason} Use --accept-fit-conflict only for a test prototype."
-                    ));
-                }
-                Fit::Unchecked(reason) if !accept_unchecked_fit => {
-                    return Err(format!(
-                        "{reason} Use --accept-unchecked-fit only for a test prototype."
-                    ));
-                }
-                _ => {}
-            }
+            let mark = super::prototype_mark(&fit, accept_fit_conflict, accept_unchecked_fit)?;
             let data = material
-                .export(&job, &plan, plate)
+                .export_marked(&job, &plan, plate, mark)
                 .map_err(|_| "Manufacturing validation or serialization failed")?;
             partial = plate.is_some() && plan.copies.iter().any(|c| c.included && c.plate != plate);
             let suffix = fit.suffix();
@@ -213,7 +223,7 @@ fn execute(action: Action) -> Result<Value, String> {
     let plates=plan.plates.iter().map(|p|json!({"plate":p,"quantity":plan.copies.iter().filter(|c|c.plate==Some(*p)).count()})).collect::<Vec<_>>();
     Ok(
         json!({"valid":errors.is_empty(),"partial":partial,"diagnostics":errors,"bed_mm":plan.profile.bed.map(mm),
-        "prediction":plan.import_check(stock,None),"fit":fit,
+        "prediction":plan.import_check(stock,None),"fit":fit,"review":review,
         "requested":copies.len(),"excluded":plan.copies.iter().filter(|c|!c.included).count(),
         "unplaced":plan.copies.iter().filter(|c|c.included&&c.plate.is_none()).count(),"plates":plates,"copies":copies}),
     )

@@ -68,9 +68,14 @@ impl Plan {
 }
 
 impl Solution {
+    /// Bounds in the solved sketch frame, including off-origin profiles.
+    pub fn extrusion_bounds(&self, id: &str) -> Check<[[f64; 2]; 2]> {
+        Ok(boundary(self, id)?.0.limits())
+    }
+
     /// Use the kernel's own contour and alignment checks in Sketch.
     pub fn extrusion_size(&self, id: &str) -> Check<[f64; 2]> {
-        let [lo, hi] = boundary(self, id)?.0.limits();
+        let [lo, hi] = self.extrusion_bounds(id)?;
         Ok([hi[0] - lo[0], hi[1] - lo[1]])
     }
 }

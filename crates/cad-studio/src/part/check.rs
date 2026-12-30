@@ -86,6 +86,9 @@ impl Ui {
         let ui = self;
         let mut s = self.state.write();
         s.error.clear();
+        if action.is_none() && s.form.options.cutter == "Surface hole" && !s.form.hole.accepted {
+            return Err("Confirm the new reader requirement before applying the hole.".into());
+        }
         if let Some(input) = &s.form.input
             && (action.is_some() || drawing.is_some() || !input.current(ui, &s))
         {

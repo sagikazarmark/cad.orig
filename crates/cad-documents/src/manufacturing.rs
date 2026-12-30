@@ -74,14 +74,27 @@ pub fn transfer(job: &Job, ext: &str, payload: Option<&str>) -> Result<Vec<u8>> 
             Ok(serde_json::to_vec(&job.interference().pairs)?)
         }
         "stock" => Ok(serde_json::to_vec(Material::measure(job)?.stock())?),
+        "zip" if payload.is_some_and(|s| s.starts_with('-')) => {
+            job.export_marked(ext, None, cad_kit::ExportMark::parse(payload.unwrap())?)
+        }
         "plate" | "plates" => {
-            let (plan, plate): (Plan, Option<u32>) =
-                serde_json::from_str(payload.context("Missing plan")?)?;
+            let payload = payload.context("Missing plan")?;
+            // Unmarked requests retain the original tuple encoding.
+            let (mark, body) = payload
+                .split_once('\n')
+                .filter(|(s, _)| s.starts_with('-'))
+                .unwrap_or(("", payload));
+            let (plan, plate): (Plan, Option<u32>) = serde_json::from_str(body)?;
             ensure!(
                 (ext == "plate") == plate.is_some(),
                 "Specify one plate or all"
             );
-            Material::measure(job)?.export(job, &plan, plate)
+            Material::measure(job)?.export_marked(
+                job,
+                &plan,
+                plate,
+                cad_kit::ExportMark::parse(mark)?,
+            )
         }
         _ => job.export(ext, payload),
     }

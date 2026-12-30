@@ -188,6 +188,8 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
     });
     let engine = host.engine;
     let library = host.library;
+    let repair =
+        use_hook(|| host.design.peek().model == "enclosure" && library.incomplete_hardware());
     let mut checking = use_signal(|| false);
     let project_name = use_signal(|| {
         format!(
@@ -212,7 +214,12 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
         }),
         backup: use_callback(move |()| {
             if host.check(id).is_ok() && library.active() {
-                library.backup();
+                if library.incomplete_hardware() {
+                    let mut feedback = library.1;
+                    feedback.set("Backup paused. Complete all three hardware measurements or clear them in Design, then retry.".into());
+                } else {
+                    library.backup();
+                }
             }
         }),
         export: use_callback(move |(plan, only): (Plan, Option<u32>)| {
@@ -250,8 +257,15 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
                             library.output_name(&host.design.peek())
                         );
                         if allowed
-                            && library.check_fit(&host.design.peek(), &engine.manifest(), &mut name)
+                            && let Some(mark) =
+                                library.check_fit(&host.design.peek(), &engine.manifest())
                         {
+                            name.push_str(mark);
+                            let body = if mark.is_empty() {
+                                body
+                            } else {
+                                format!("{mark}\n{body}")
+                            };
                             engine.export_named(ext, Some(body), Some(name));
                         } else {
                             feedback.set(
@@ -297,5 +311,27 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
     });
     let fit_clear = matches!(fit, cad_documents::fit::Fit::Clear);
     let feedback = (library.1)();
-    rsx! { Workspace { source, actions, availability, project_status, persistence:library.persistence(),project_name, reserved_views, budget_mib,download_only,identity,feedback,conflict,check_pairs,fit_clear } }
+    let incomplete = host.design.read().model == "enclosure" && library.incomplete_hardware();
+    rsx! {
+        if repair {
+            div{class:"limit-warning hardware-repair",role:"alert",
+                p{if incomplete {"Complete the measurements to save or back up. Clear them in Design."}
+                else {"Save the plan or retry your backup."}}
+                for (i,key) in ["Width","Depth","Height"].into_iter().enumerate(){
+                    label{class:"text-xs","{key} · mm"
+                        input{id:"repair-{i}",class:"input input-sm w-full",r#type:"number",min:"0.001",max:"2000",step:"any",
+                            value:"{library.hardware().0[i]}",aria_invalid:library.hardware_axes()[i].is_none(),
+                            oninput:move |e|{
+                                let mut fields=library.hardware().0;
+                                fields[i]=e.value();
+                                library.edit_hardware(fields);
+                                let mut feedback=library.1;
+                                feedback.set(String::new());
+                            }}
+                    }
+                }
+            }
+        }
+        Workspace { source, actions, availability, project_status, persistence:library.persistence(),project_name, reserved_views, budget_mib,download_only,identity,feedback,conflict,check_pairs,fit_clear }
+    }
 }

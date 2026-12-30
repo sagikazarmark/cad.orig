@@ -1,6 +1,6 @@
 # Part Studio workspace review
 
-The latest December 30 review covered both applications at `18466ea`.
+The latest December 30 review covered both applications at `6cea445`.
 Earlier reviews have separate registers below. Both apps
 remain independently installable and support local projects, editable JSON
 and the CLI. Solid editing remains a private evaluation behind `?parts`.
@@ -23,6 +23,71 @@ and the CLI. Solid editing remains a private evaluation behind `?parts`.
    dimension and add the constraint. Finish the sketch and extrude it.
    Search for **drill** to cut the stock. Check the stock thickness, entry
    face and tool position before applying.
+
+## December 30 · `6cea445` · sixth review
+
+The original design review scored 26/40 and recorded 12 major, 18 minor
+and one polish finding. The technical audit during implementation scored
+16/20 (3 each for accessibility, performance, theming and responsive
+design, 4 for implementation integrity). These scores measure different
+things. The audit caught an 81 px focus shift in the phone palette. The
+final layout moves the palette on explicit expansion or filtering.
+
+| Findings | Changes and checks |
+|---|---|
+| F16 | Browser review and CLI `prepare arrange --review` transfer quantities by the same occurrence and definition rules. Changed parts lose obsolete poses and locks. The CLI reports included counts and refuses to discard copies unless `--reset-changed` is explicit. |
+| F17, F18, F22, F23 | Partial measurements block saving and backup. Complete them in Prepare, or clear them in Design. Opening matching geometry retains the standalone enclosure under Projects. Private recovery requires a complete envelope and confirmation. Geometry JSON omits hardware. |
+| F19 | A private copy checks the stored revision and contents. Save or discard pending hardware first. A stale tab identifies the version and hardware it would copy and offers a route to the latest save. |
+| F20, F21 | `cad generate` reports assembly fit and the XYZ print extents. A conflicting export requires prototype acknowledgment except for GLB-only viewing. Bundle geometry and plate ZIP members retain the fit marker. Direct manifests distinguish a single mesh from an unarranged row. |
+| F24, F26, F28 | Copies with unplaced demand say that quantities were saved. Duplicate titles have short document identifiers, also used in project design JSON filenames. |
+| F25, F29, F30 | Direct files retain the complete part ID. Export names hidden production instances. Whole-design ZIP and Prepare show the number of production pieces independently of the Geometry selection. |
+| F27, F31 | Project snapshots show thickness where available, source identifier and revision. Labels leave room for these details within 64 characters. Edit the new instance name during placement. |
+| F1, F4, F5, F7 | Search matches the displayed commands and individual words. The first drill on an XY extrusion uses its solved profile centre. Inspect the target, direction, recess, footprint and temporary cut before accepting the reader requirement. Apply still checks the subtraction. |
+| F2, F3, F12, F14, F15 | The mobile palette brings the first actions into view. The draft status has its own row. Drag the 44 px handle vertically, or tap to toggle heights. Go to Apply returns from an enlarged view. Review dimensions centres the field in the scrolling pane. |
+| F6, F8, F9, F11 | Prepare puts download controls before placement fields in reading order. Tab from Arrange all reaches a shortcut when ready. The primary action changes with placement status. Prototype labels, piece counts and slicer advice appear beside Download. Expand the receipt to see the filename. |
+| F10, F13 | The first extrusion shows proportions, direction and the dashed sketch plane. The selected profile's dimensions appear below the selector. |
+
+### File checks
+
+Use a matching `dist`, worker and release CLI. Run with Node, Chromium
+and an OCP-enabled Python. Set `CHROME` to the browser executable if
+needed. The browser suite uses an ephemeral loopback server and a fresh
+browser context for each scenario.
+
+```sh
+SOFTWARE=1 node scripts/checked-output.mjs out/sixth
+CAD=target/release/cad python3 scripts/verify_checked_output.py out/sixth
+python3 scripts/native55.py out/sixth-plans
+SOFTWARE=1 node scripts/routes7.mjs
+SOFTWARE=1 CAD=target/release/cad node scripts/isolated7.mjs out/sixth-isolated
+```
+
+The browser and CLI each produced six distinct, matching 3MF placements
+with a 7.4 mm bore after revising and duplicating the washer. The explicit
+reset produced one. The nine-instance assembly had eight production
+items and a 5,876.78 mm³ overlap. The CLI refused the raw print export
+without acknowledgment. Its marked 3MF measured 490.995 × 30 × 4 mm
+after applying the build transforms. Open Cascade confirmed a centred
+Ø4 mm through-hole in the default 20 × 10 × 6 mm extrusion.
+
+The 25 browser scenarios include touch input at 360 × 640 and 390 × 844,
+keyboard navigation from Arrange all to Download, two-tab hardware
+changes, private recovery, and a long snapshot title. On both phone sizes,
+a 100 px downward drag enlarged the preview. The next tap returned to
+the compatibility checkbox and Apply and Cancel together. The enclosure
+correction exposed both the Width label and the field.
+
+The native release run passed 393 tests across 11 packages, plus 21 in
+the Studio library. The wide and narrow keyboard replays each matched
+14 CLI states. The geometry reader checked the browser files and CLI
+outputs for all 28 states.
+All 36 routing cases and 13 isolated installation cases passed. Both isolated apps also
+passed `inspect8.mjs` at desktop and phone sizes.
+The four-route scans at 1440 × 900 and 360 × 640 returned no findings.
+
+These are nominal geometry and browser checks. Physical phones, hardware
+keyboards, screen readers, other engines, slicers and printed tolerances
+remain outside this run.
 
 ## December 30 · `18466ea` · fifth review
 

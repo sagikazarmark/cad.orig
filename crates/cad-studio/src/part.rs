@@ -127,6 +127,11 @@ const PRIMITIVES: [&str; 6] = [
     "Tapered",
 ];
 
+fn matches_command(label: &str, query: &str) -> bool {
+    let words = label.to_lowercase();
+    query.split_whitespace().all(|word| words.contains(word))
+}
+
 fn stock_preview(kind: &str, values: &[Result<(Unit, f64), String>]) -> Element {
     let length = |i: usize| {
         values
@@ -144,6 +149,11 @@ fn stock_preview(kind: &str, values: &[Result<(Unit, f64), String>]) -> Element 
         return rsx! {p{role:"status","Enter positive lengths to see the stock."}};
     };
     let d = if cylinder { w } else { d };
+    stock_diagram(kind, [w, d, h], None)
+}
+
+fn stock_diagram(kind: &str, [w, d, h]: [f64; 3], negative: Option<bool>) -> Element {
+    let cylinder = kind == "Cylinder";
     let scale = (250. / (w + d)).min(135. / (h + (w + d) * 0.45));
     let [w, d, h] = [w, d, h].map(|n| n * scale);
     let (x, y) = (140. - (w + d) / 2., 80. - (h + (w + d) * 0.45) / 2.);
@@ -155,6 +165,9 @@ fn stock_preview(kind: &str, values: &[Result<(Unit, f64), String>]) -> Element 
                 rsx!{
                     path{d:"M{left} {top}v{h}a{r} {ry} 0 0 0 {w} 0v-{h}Z",fill:"#6283cb"}
                     ellipse{cx:140,cy:top,rx:r,ry,fill:"#bad4ff"}
+                    if let Some(neg)=negative {
+                        ellipse{cx:140,cy:if neg{top}else{top+h},rx:r,ry,stroke:"var(--color-primary)",stroke_dasharray:"5 3",stroke_width:"2",fill:"none"}
+                    }
                 }}
             } else {
                 {let a=w*0.45;let b=d*0.45;let left=y+b;let right=x+w+d;let back=x+d;
@@ -162,7 +175,13 @@ fn stock_preview(kind: &str, values: &[Result<(Unit, f64), String>]) -> Element 
                     path{d:"M{back} {y}l{w} {a} -{d} {b} -{w} -{a}Z",fill:"#bad4ff"}
                     path{d:"M{x} {left}l{w} {a}v{h}l-{w} -{a}Z",fill:"#83a8e8"}
                     path{d:"M{right} {y+a}l-{d} {b}v{h}l{d} -{b}Z",fill:"#6283cb"}
+                    if let Some(neg)=negative {
+                        path{d:"M{back} {y}l{w} {a} -{d} {b} -{w} -{a}Z",transform:if neg{"".to_owned()}else{format!("translate(0 {h})")},stroke:"var(--color-primary)",stroke_dasharray:"5 3",stroke_width:"2",fill:"none"}
+                    }
                 }}
+            }
+            if let Some(neg)=negative{
+                path{d:"M10 105V55m-6 7 6-7 6 7",transform:if neg{"translate(0 160) scale(1 -1)"}else{""},stroke_width:"2",fill:"none"}
             }
         }
     }
@@ -739,9 +758,6 @@ impl State {
                 let axis = opts.axis.unwrap_or(Axis::Z);
                 if !opts.cutter.is_empty() {
                     let (n, primitive) = if opts.cutter == "Surface hole" {
-                        if !f.hole.accepted {
-                            return Err("Confirm the new reader requirement first".into());
-                        }
                         (
                             f.hole.fields().len(),
                             Operation::SurfaceHole(f.hole.bind(&ids)),
@@ -1583,12 +1599,14 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
         .filter(|k| profiles::matches_search(k, search.read().as_str()))
         .collect();
     let profile_match = !profile_kinds.is_empty();
-    let stage_table = blank() && "parameter table dimensions".contains(search.read().as_str());
-    let finish_match = expanded
-        && !blank()
-        && ["fillet", "chamfer", "edge finish"]
-            .iter()
-            .any(|k| k.contains(search.read().as_str()));
+    let found = |label: &str| matches_command(label, &search.read());
+    let sketch_match = found(if blank() && s.staged.is_some() {
+        "New sketch Edit staged sketch"
+    } else {
+        "New sketch"
+    });
+    let stage_table = blank() && found("parameter table dimensions");
+    let finish_match = expanded && !blank() && found("Fillet and chamfer edge finish");
     let can_finish = doc.zip(plan.as_ref()).is_some_and(|(doc, p)| {
         p.selectable.contains_key(&doc.root.id)
             || doc
@@ -1598,8 +1616,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
     });
     let can_extrude = expanded && profile_match && profiles::enabled("Extrude", features, None);
     let can_revolve = expanded && profile_match && profiles::enabled("Revolve", features, None);
-    let hole_match =
-        !blank() && "surface hole drill countersink counterbore".contains(search.read().trim());
+    let hole_match = !blank() && found("Drill hole surface countersink counterbore");
     let hole_profile = if search.read().contains("sink") {
         "sink"
     } else if search.read().contains("bore") {
@@ -1631,7 +1648,10 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                     },
                     if draft() {
                         if let Some(values)=&initial && !values.is_empty(){
-                            if let Some(Feature{op:Operation::Sketch(sketch),..})=features.first() && profile_form{
+                            if let Some(Ok((_,Some((kind,size,negative)))))=&first_preview {
+                                {stock_diagram(kind,*size,Some(*negative))}
+                                small{"Dashed outline · sketch plane"}
+                            }else if let Some(Feature{op:Operation::Sketch(sketch),..})=features.first() && profile_form{
                                 {staged_sketch(sketch)}
                             }else{{stock_preview(&f.kind,values)}}
                             div{class:"stock-readings",for ((key,_),v) in f.fields.iter().zip(values){
@@ -1639,7 +1659,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                             }}
                         }else{{shape_icon(&f.kind)}}
                         h1{class:"text-2xl font-bold","{f.kind}"}
-                        if let Some(Ok(summary))=&first_preview {
+                        if let Some(Ok((summary,_)))=&first_preview {
                             p{role:"status",class:"wrap-anywhere","{summary}"}
                             p{"Apply to create the solid and keep the sketch."}
                         } else if f.kind=="Parameter table" {
@@ -1698,7 +1718,12 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
             button{id:"show-inspector",class:"btn btn-sm",aria_pressed:active=="Inspector",disabled:blank()&&!draft(),
                 onclick:move |_|panel.set("Inspector"),"Inspector"}
             if draft(){
-                button{class:"btn btn-sm",onclick:move |_|reveal("review-edit".into()),"Review"}
+                button{class:"btn btn-sm",onclick:move |_|{
+                    let mut height=settings.preview_height;
+                    if height().is_some_and(|v|v>35){height.set(Some(32));}
+                    panel.set("Inspector");
+                    reveal("review-edit".into());
+                },"Go to Apply"}
             }else if !blank(){
                 button{id:"show-export",class:"btn btn-sm",aria_pressed:active=="Export",
                     onclick:move |_|panel.set("Export"),"Export"}
@@ -1709,7 +1734,10 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
         aside{class:"inputs border-r border-base-300 p-4",aria_label:"History and parameters","data-active":active=="History",
             "data-command":if debug{s.receipt.as_str()}else{""},"data-revision":"{s.revision}","data-undo":"{undo}","data-redo":"{redo}",
             h2{class:"panel-title",if blank(){{cad_workspace::icon(cad_workspace::Icon::Edges)} "First solid"}else{{cad_workspace::icon(cad_workspace::Icon::History)} "Part history"}}
-            if !blank(){button{class:"jump-operations btn btn-sm",onclick:move |_|reveal("find-operation".into()),"Add operation ↓"}}
+            if !blank(){button{class:"jump-operations btn btn-sm",onclick:move |_|{
+                more.set(true);
+                focus_then("find-operation".into(),|el|{if let Ok(Some(panel))=el.closest(".inputs"){panel.set_scroll_top(0);}});
+            },"Add operation ↓"}}
             if blank() && desk.library.active(){
                 p{"Apply adds a new document to this project."}
             }else if blank() && desk.edited_slot("solid-part"){
@@ -1718,7 +1746,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
             fieldset{class:"operation-palette grid gap-1 my-3",disabled:draft(),aria_label:"Add operation",
                 input{id:"find-operation",class:"input input-sm w-full",placeholder:"Find operation  /",aria_label:"Find operation",r#type:"search",value:"{search}",
                     oninput:move |e|search.set(e.value().to_lowercase())}
-                if "new sketch".contains(search.read().as_str()){
+                if sketch_match{
                     button{id:"new-sketch",class:"btn btn-sm",onclick:move |_|{
                         search.set(String::new());
                         ui.open_drawing(false);
@@ -1778,16 +1806,16 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                     }
                 }
                 for (title,items) in [("Shapes",&PRIMITIVES[..]),("Transform & pattern",&OPERATIONS[..4]),("Booleans",&OPERATIONS[4..7]),("Dimensions",&OPERATIONS[7..])]{
-                    if expanded && (!blank()||title=="Shapes") && items.iter().any(|k|k.to_lowercase().contains(search.read().as_str())){
+                    if expanded && (!blank()||title=="Shapes") && items.iter().any(|k|found(k)){
                         div{class:if title=="Shapes"{"shape-list"}else{"flex flex-wrap gap-1"},
                             if !blank(){small{class:"w-full font-semibold","{title}"}}
-                            for kind in items.iter().copied().filter(|k|k.to_lowercase().contains(search.read().as_str())){
+                            for kind in items.iter().copied().filter(|k|found(k)){
                                 button{class:"btn btn-sm",class:if blank() && draft() && f.kind==kind{"chosen-shape"},onclick:move |_|{search.set(String::new());more.set(false);ui.start(kind);},{shape_icon(kind)}"{kind}"}
                             }
                         }
                     }
                 }
-                if !hole_match && !stage_table && !profile_match && !finish_match && !"new sketch".contains(search.read().as_str()) && !PRIMITIVES.iter().chain(OPERATIONS.iter().filter(|_|!blank())).any(|k| k.to_lowercase().contains(search.read().as_str())){
+                if !hole_match && !stage_table && !profile_match && !finish_match && !sketch_match && !PRIMITIVES.iter().chain(OPERATIONS.iter().filter(|_|!blank())).any(|k| found(k)){
                     p{role:"status","No matches. Clear the search to see available operations."}
                 }
             }
@@ -2107,7 +2135,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                                 }
                             }
                             if f.options.cutter=="Surface hole"||f.kind=="Surface hole"{
-                                {holes::controls(ui,f)}
+                                {holes::controls(ui,f,doc.zip(plan.as_ref()))}
                             }
                             if choice && (f.options.cutter!="Surface hole"||f.hole.advanced){
                                 label{input{id:"publish",r#type:"checkbox",class:"checkbox checkbox-sm",checked:f.options.output,onchange:move |e|ui.change(|f|f.options.output=e.checked())}" Make printable output"}
@@ -2120,6 +2148,13 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                             small{"Enter 90deg, 180deg, 270deg or 360deg, or a formula that gives one of these angles."}
                         } else if profile_form && !f.fields.is_empty(){
                             small{"Depth: 0.1–1000 mm. Enter a length such as 6mm or a formula."}
+                        }
+                        if f.options.cutter=="Surface hole" && let Some(target)=features.iter().find(|t|t.id==f.options.ports[0]){
+                            div{class:"drill-summary flex flex-wrap gap-1 text-xs",
+                                button{class:"btn btn-sm",onclick:move |_|reveal("port-0".into()),"Target · {target.label}"}
+                                button{class:"btn btn-sm",onclick:move |_|reveal("hole-bottom".into()),if f.hole.bottom{"Bottom ↑"}else{"Top ↓"}}
+                                button{class:"btn btn-sm",onclick:move |_|reveal("hole-head".into()),{match f.hole.profile.as_str(){"bore"=>"Counterbore","sink"=>"Countersink",_=>"Plain"}}}
+                            }
                         }
                         div{class:"dimensions-grid",
                         for (i,(key,text)) in f.fields.iter().enumerate().filter(|(_, (key,_))|holes::visible(f,key)){
@@ -2209,7 +2244,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                             }
                         }
                         if f.kind=="Surface hole" || f.options.cutter=="Surface hole" {
-                            {holes::section(f,doc.unwrap())}
+                            {holes::section(f,doc.unwrap(),plan.as_ref().unwrap())}
                         }
                         if !f.grouped && (!f.fields.is_empty() || profile_form){
                             label{"Name" input{id:"part-label",class:"input input-sm w-full",value:"{f.label}",oninput:move |e|ui.change(|f|f.label=e.value())}}
@@ -2301,7 +2336,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         if f.options.cutter=="Surface hole"{
                             label{class:"flex gap-2 items-start text-xs",
                                 input{id:"hole-accept",r#type:"checkbox",checked:f.hole.accepted,onchange:move |e|ui.change(|f|f.hole.accepted=e.checked())}
-                                "Use an editable hole. Opening this design will require M6.45 or newer. Keep the original JSON for older readers."
+                                "Apply an editable hole (requires M6.45 or newer). Preview first. Keep the original JSON for older readers."
                             }
                         }
                         if let Some(field)=unresolved_field{button{class:"btn btn-sm",onclick:move |_|reveal(field.clone()),"Choose shared or local"}}

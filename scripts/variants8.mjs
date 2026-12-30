@@ -138,7 +138,7 @@ async function download(p, row, selector, name) {
   const [file] = await Promise.all([p.waitForEvent('download'), p.click(selector)]);
   const suggested = file.suggestedFilename();
   if(selector==='#backup') assert.match(suggested,backupName);
-  else assert.equal(suggested,{'session.json':'enclosure.json','standard.json':'Standard---r1.json','wide.json':'Wide---r3.json'}[name]);
+  else assert.match(suggested,{'session.json':/^enclosure\.json$/,'standard.json':/^Standard---r1-[a-f0-9]{8}\.json$/,'wide.json':/^Wide---r3-[a-f0-9]{8}\.json$/}[name]);
   const path = join(dir, name);
   await file.saveAs(path);
   row.files.push({name, suggested});
@@ -291,7 +291,7 @@ async function sessionCopy(p, row) {
   await documents(p, row, [['Standard',1],['Copy',1]], 'Copy');
   const saved = await download(p, row, '#backup', 'after-local.json');
   assert.notEqual(saved.id, before.id);
-  assert.deepEqual(saved, {...before, id:saved.id});
+  assert.deepEqual(saved, {...before, id:saved.id, name:`${before.name} · copy ${saved.id.slice(0,4)}`});
   assert.deepEqual(await empty(), [1,2]);
 }
 

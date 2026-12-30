@@ -443,9 +443,13 @@ fn editing_field() -> bool {
 }
 
 fn focus_printer() {
+    focus_control("printer");
+}
+
+fn focus_control(id: &str) {
     if let Some(printer) = web_sys::window()
         .and_then(|w| w.document())
-        .and_then(|d| d.get_element_by_id("printer"))
+        .and_then(|d| d.get_element_by_id(id))
         .and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok())
     {
         let _ = printer.focus();
@@ -625,6 +629,12 @@ fn PlanEditor(
     let busy = s.drag.is_some() || s.draft || !free;
     let disabled = busy || !current;
     let dirty = *p != s.saved || s.draft;
+    let arrange_first = current && (missing > 0 || !errors.is_empty());
+    let plate_blocked = !can_export
+        || disabled
+        || missing > 0
+        || !p.errors(&s.stock, Some(plate)).is_empty()
+        || check.hazardous(Some(plate)) && !s.acknowledged;
     let status = project_status.as_deref().unwrap_or("Standalone · unsaved");
     let locked = c.locked || !c.included;
     let back = move |_| {
@@ -682,7 +692,14 @@ fn PlanEditor(
                     button{class:"btn btn-sm",disabled,onclick:move |_|{pane.set("Printer");focus_printer();},"Change printer"}
                 }
                 div{class:"arrangement-actions flex flex-wrap gap-2",
-                button{id:"arrange",class:"btn btn-primary",disabled,onclick:move |_|{attempted.set(true);state.write().edit(|s|s.plan.arrange(&s.stock,None));},"Arrange all"}
+                button{id:"arrange",class:"btn",class:if arrange_first{"btn-primary"},disabled,onclick:move |_|{attempted.set(true);state.write().edit(|s|s.plan.arrange(&s.stock,None));},"Arrange all"}
+                if !plate_blocked {
+                    button{class:"skip-download btn",onclick:move |_|{
+                        pane.set("Export");
+                        let cb=wasm_bindgen::closure::Closure::once_into_js(||focus_control("export-plate"));
+                        let _=web_sys::window().unwrap().request_animation_frame(cb.unchecked_ref());
+                    },"Go to download"}
+                }
                 button{class:"btn",disabled,onclick:move |_|{attempted.set(true);state.write().edit(|s|s.plan.arrange(&s.stock,Some(plate)));},"Arrange current"}
                 }
                 div{class:"plan-actions flex flex-wrap gap-2",
@@ -696,7 +713,7 @@ fn PlanEditor(
                     div{class:"recovery-actions",role:"alert",
                         "Local save failed. Keep this tab open."
                         button{class:"btn",disabled:dirty||busy,onclick:move |_|{if let Err(e)=actions.rescue.call(()){state.write().notice=e}},"Save as separate project"}
-                        button{class:"btn",disabled:dirty||busy,onclick:move |_|actions.backup.call(()),"Download rescue backup"}
+                        button{class:"btn",disabled:dirty||busy,onclick:move |_|{state.write().last_download=None;actions.backup.call(())},"Download rescue backup"}
                     }
                 }
                 if !download_only {
@@ -712,21 +729,29 @@ fn PlanEditor(
                             }
                         }}
                     }
-                    button{id:"save-plan",class:"btn btn-primary",disabled,onclick:move |_|state.write().save(actions,true),"Save plan"}
+                    button{id:"save-plan",class:"btn",class:if !arrange_first && current && dirty && plate_blocked{"btn-primary"},disabled,onclick:move |_|state.write().save(actions,true),"Save plan"}
                 }
                 if download_only {
                     span{class:"text-xs","Download plates before leaving. Layouts are temporary."}
                 }else if project_status.is_none(){
                     button{class:"btn",disabled,onclick:move |_|state.write().save(actions,false),"Create session project"}
                 }else{
-                    button{class:"btn",disabled:dirty||busy,onclick:move |_|actions.backup.call(()),"Private backup"}
+                    button{class:"btn",disabled:dirty||busy,onclick:move |_|{state.write().last_download=None;actions.backup.call(())},"Private backup"}
                 }
+            }
+            if !feedback.is_empty() && s.last_download.is_none(){
+                p{role:"status",class:"download-receipt wrap-anywhere","{feedback}"}
             }
             if !current{
                 div{class:"alert alert-warning m-4",
                     div {
-                        strong {"Source changed. Review before export."}
-                        p {"Previous plan r{p.revision} · design r{s.revision}. Keep quantities for matching occurrences. Changed geometry needs a new placement."}
+                        if p.revision==s.revision {
+                            strong {"Saved quantities · review placement."}
+                            p {"This copy needs a new layout. Keep quantities for matching parts or reset changed parts."}
+                        }else{
+                            strong {"Source changed. Review before export."}
+                            p {"Previous plan r{p.revision} · design r{s.revision}. Keep quantities for matching occurrences. Changed geometry needs a new placement."}
+                        }
                         p {id:"copy-review",class:"font-semibold tabular-nums",{s.review().unwrap_or_else(|e|e)}}
                     }
                     button{class:"btn btn-primary",disabled:busy,onclick:move |_|state.write().edit(|s|s.plan.review_source(&s.stock,s.revision,true)),"Review and reconcile"}
@@ -918,7 +943,7 @@ fn PlanEditor(
                                 button{class:"btn btn-sm",disabled:busy,onclick:move |_|check.call(()),"Check all assembly pairs"}
                             }
                         }else if fit_clear{p{"Fit checked · no interference detected"}}
-                        if errors.is_empty()&&current&&!s.draft{p{class:"font-semibold text-success","Placement checked · {placed} on this plate"}}
+                        if errors.is_empty()&&current&&!s.draft{p{class:"font-semibold",class:if conflict.is_none(){"text-success"},"Placement checked · {placed} on this plate"}}
                         if waiting{
                             p{if missing==1{"1 copy awaiting placement."}else{"{missing} copies awaiting placement."}" Choose Arrange all."}
                         }else{
@@ -935,6 +960,34 @@ fn PlanEditor(
                     }
                 }
                 div{class:"space-y-3 rounded-box bg-base-100 p-4",
+                    div{class:"plate-export grid gap-2",
+                        if let Some(reason)=&conflict {
+                            p{class:"limit-warning desktop-fit","{reason}"}
+                        }
+                        p{class:"export-check text-sm font-semibold",
+                            "{placed} of {qty} included copies on this plate · {p.plates.len()} " if p.plates.len()==1{"plate total"}else{"plates total"}
+                            " · {profile.name} · {width} × {depth} mm · Gap "{mm(profile.gap).to_string()}" mm."
+                        }
+                        p{class:"text-sm","Check placement and brim clearance in the slicer. Test close fits first."}
+                        if missing>0 && placed>0{p{role:"status",
+                            "Arrange or exclude " if missing==1{"the unplaced copy"}else{"the {missing} unplaced copies"} " before downloading."
+                        }}
+                        if check.hazardous(Some(plate))&&!s.acknowledged{
+                            button{class:"btn btn-sm",onclick:move |_|focus_control("accept-import"),"Review slicer risks ↓"}
+                        }
+                        button{id:"export-plate",class:"btn",class:if !plate_blocked{"btn-primary"},disabled:plate_blocked,
+                            onclick:move |_|export(Some(plate)),if conflict.is_some(){"Download test prototype · plate {plate} · 3MF"}else{"Download plate {plate} · 3MF"}}
+                        if !feedback.is_empty() && s.last_download.is_some(){div{role:"status",class:"download-receipt",
+                            if let Some((sent,scope))=&s.last_download && (sent!=p || scope.is_some_and(|id|id!=plate) || s.draft){
+                                strong{"Earlier layout · "}
+                            }
+                            if feedback.starts_with("Download started") && let Some((sent,scope))=&s.last_download{
+                                strong{"Download started · "{sent.copies.iter().filter(|c|c.included && (scope.is_none()||c.plate==*scope)).count().to_string()}" pieces · r{sent.revision}"}
+                                details{summary{"Filename"} "{feedback}"}
+                            }else{"{feedback}"}
+                        }}
+                        button{id:"export-plates",class:"btn",disabled:!can_export||disabled||!errors.is_empty()||risk&&!s.acknowledged,onclick:move |_|export(None),if conflict.is_some(){"Test prototype · "}"All plates · ZIP"}
+                    }
                     div{class:"placement-fields grid gap-3",
                     if off_plate {
                         p{"Plate {plate} is empty. Select a copy from Copies to move it here."}
@@ -1019,20 +1072,6 @@ fn PlanEditor(
                                 }
                             }
                         }
-                        p{class:"export-check text-sm font-semibold","{profile.name} · {width} × {depth} mm · Gap "{mm(profile.gap).to_string()}" mm. Check placement and brim clearance in the slicer. Test close fits first."}
-                        if missing>0 && placed>0{p{role:"status",
-                            "Arrange or exclude " if missing==1{"the unplaced copy"}else{"the {missing} unplaced copies"} " before downloading."
-                        }}
-                        button{id:"export-plate",class:"btn btn-primary",disabled:!can_export||disabled||missing>0||!p.errors(&s.stock,Some(plate)).is_empty()||check.hazardous(Some(plate))&&!s.acknowledged,
-                            onclick:move |_|export(Some(plate)),"Download plate {plate} · 3MF"}
-                        if !feedback.is_empty(){p{role:"status",class:"download-receipt",
-                            if let Some((sent,scope))=&s.last_download && (sent!=p || scope.is_some_and(|id|id!=plate) || s.draft){
-                                strong{"Earlier layout · "}
-                            }
-                            "{feedback}"
-                        }}
-                        if current && placed!=qty {p{class:"text-sm","{placed} of {qty} included copies on this plate · {p.plates.len()} " if p.plates.len()==1{"plate total"}else{"plates total"}}}
-                        button{id:"export-plates",class:"btn",disabled:!can_export||disabled||!errors.is_empty()||risk&&!s.acknowledged,onclick:move |_|export(None),"All plates · ZIP"}
                         if let Availability::Busy(text) | Availability::Failed(text) = &availability {p{"{text}"}}
                         p{class:"text-xs","Conservative rectangles only. Check slicer placement, brims, purge and tool clearance. No sequential-print guarantee."}
                         p{id:"fit-check",class:"text-xs","Test close fits on your printer. STEP excludes plate edits."}

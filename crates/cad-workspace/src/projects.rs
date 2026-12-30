@@ -217,9 +217,32 @@ impl PlanTarget {
 }
 
 impl Library {
-    pub(crate) fn document_copy(self) -> Result<String, String> {
+    pub(crate) async fn document_copy(self) -> Result<String, String> {
+        if self.hardware_pending() {
+            return Err(
+                "Save or discard this tab’s hardware edits in Projects before copying.".into(),
+            );
+        }
+        let serial = self.0.peek().serial;
+        let verified = self.check_head(false).await;
         let state = self.0.peek();
+        if serial != state.serial || state.deleting || state.writing || self.hardware_pending() {
+            return Err("The document changed. Review it before copying.".into());
+        }
         let p = state.project.as_ref().ok_or("Open a document first")?;
+        if (!verified || state.error.is_some()) && state.local {
+            let d = p.current();
+            let size = d.hardware_mm.map_or_else(
+                || "no saved hardware".into(),
+                |[w, h, z]| format!("hardware {w} × {h} × {z} mm"),
+            );
+            if !confirm(&format!(
+                "This tab may be older than the saved project. Copy this tab’s {} · r{} ({size}) anyway? Cancel and choose Open saved project to use the latest version.",
+                d.name, d.revision
+            )) {
+                return Err("Copy cancelled. Open the saved project for the latest measurements and quantities.".into());
+            }
+        }
         p.independent(new_id(), new_id())?.encode()
     }
     /// Recheck the exact head, including the body (records can be removed
@@ -308,10 +331,11 @@ impl Library {
         let [a, b, c] = self.hardware_axes();
         Some([a?, b?, c?])
     }
+    pub(crate) fn incomplete_hardware(self) -> bool {
+        self.hardware().0.iter().any(|v| !v.is_empty()) && self.hardware_size().is_none()
+    }
     pub fn hardware_axes(self) -> [Option<f64>; 3] {
-        self.hardware()
-            .0
-            .map(|s| s.parse::<f64>().ok().filter(|v| *v > 0. && *v <= 2000.))
+        hardware_axes(self.hardware().0)
     }
 
     pub fn discard_hardware(mut self) {
@@ -362,10 +386,12 @@ impl Library {
         let doc = s.project.as_ref()?.current();
         let p = doc.plan.as_ref()?;
         let count = p.copies.iter().filter(|c| c.included).count();
-        let state = if p.revision == doc.revision {
-            "Saved plan"
-        } else {
+        let state = if p.revision != doc.revision {
             "Placement needs review"
+        } else if p.copies.iter().any(|c| c.included && c.plate.is_none()) {
+            "Quantities saved · review placement"
+        } else {
+            "Saved plan"
         };
         Some(format!("{state} ×{count} · r{}", p.revision))
     }
@@ -399,8 +425,7 @@ impl Library {
         self,
         design: &Design,
         manifest: &serde_json::Value,
-        name: &mut String,
-    ) -> bool {
+    ) -> Option<&'static str> {
         let fit = self.fit(design, manifest);
         if let Some(conflict) = fit.warning() {
             let question = if matches!(fit, Fit::Unchecked(_)) {
@@ -411,11 +436,10 @@ impl Library {
             if !confirm(&format!(
                 "{conflict}\n\n{question} The filename will record the override."
             )) {
-                return false;
+                return None;
             }
-            name.push_str(fit.suffix());
         }
-        true
+        Some(fit.suffix())
     }
 
     pub fn edit_hardware(mut self, fields: [String; 3]) {
@@ -471,14 +495,7 @@ impl Library {
         let state = self.0.read();
         let title = state.project.as_ref().map_or_else(
             || format!("Standalone · {}", design_name(&design.model)),
-            |p| {
-                format!(
-                    "{} / {} · r{}",
-                    p.name,
-                    p.current().name,
-                    p.current().revision
-                )
-            },
+            |p| format!("{} / {}", p.name, document_title(p, p.current())),
         );
         if let Some(bore) = design.parameters["bore"].as_f64() {
             format!("{title} · Ø{bore} mm bore")
@@ -578,6 +595,12 @@ impl Library {
         name: &str,
     ) -> Result<(), String> {
         let fresh = target.project.is_none();
+        if design.model == "enclosure" && self.incomplete_hardware() {
+            return Err(
+                "Plan not saved. Complete all three hardware measurements or clear them first."
+                    .into(),
+            );
+        }
         if fresh {
             cad_project::label(name)?;
         }
@@ -645,7 +668,22 @@ impl Library {
             .iter()
             .flat_map(|p| &p.documents)
             .filter(|d| !d.trashed && models.contains(&d.design.model.as_str()))
-            .map(|d| (format!("{} · r{}", d.name, d.revision), d.design.clone()))
+            .map(|d| {
+                let thickness = d.design.parameters["thickness"]
+                    .as_f64()
+                    .map_or_else(String::new, |v| format!(" · {v} mm thick"));
+                let suffix = format!("{thickness} · {} · r{}", document_token(&d.id), d.revision);
+                let title = format!(
+                    "{}{}",
+                    d.name
+                        .chars()
+                        .take(64usize.saturating_sub(suffix.chars().count()))
+                        .collect::<String>()
+                        .trim_end(),
+                    suffix
+                );
+                (title, d.design.clone())
+            })
             .collect()
     }
     pub fn active(self) -> bool {
@@ -805,10 +843,11 @@ impl Library {
         Ok(Some(body))
     }
     pub fn backup(mut self) {
+        self.1.set(String::new());
         if !self.keep_edits() {
+            self.1.set("Backup cancelled. Complete the three hardware measurements or discard the changes in Design.".into());
             return;
         }
-        self.1.set(String::new());
         let body = self.start_save().and_then(|submitted| {
             if let Some(body) = submitted {
                 return Ok(body);
@@ -834,6 +873,7 @@ impl Library {
             download_project(&body, &filename).map_err(|_| "Backup download failed.".to_string())
         });
         if let Err(error) = result {
+            self.1.set(format!("Backup failed. {error}"));
             let _ = web_sys::window().unwrap().alert_with_message(&error);
         } else {
             self.1.set(format!("Download started: {filename}"));
@@ -897,6 +937,7 @@ pub struct Desk {
     pub(crate) tabs: Signal<std::collections::BTreeMap<String, ParkedDesign>>,
 }
 
+#[derive(Clone)]
 pub(crate) struct ParkedDesign {
     pub design: Design,
     pub filename: Option<String>,
@@ -1073,7 +1114,10 @@ impl Desk {
         self.activate(design);
     }
     fn install(self, p: Project, local: bool, head: Option<JsValue>) {
-        if !self.library.active() && p.current().design != *self.design.peek() {
+        if !self.library.active()
+            && (p.current().design != *self.design.peek()
+                || self.library.hardware().0.iter().any(|v| !v.is_empty()))
+        {
             self.remember();
         }
         let mut state = self.library.0;
@@ -1139,6 +1183,8 @@ impl Desk {
                 let (fields, _) = self.library.hardware();
                 self.install(p, local, None);
                 if keep {
+                    let mut tabs = self.tabs;
+                    tabs.write().remove("enclosure");
                     self.library.edit_hardware(fields);
                 }
             }
@@ -1466,6 +1512,39 @@ impl Desk {
         let name = design_name(&d.model);
         self.edit(|p| p.add(new_id(), name, d));
     }
+    fn recover_enclosure(mut self) {
+        let Some(tab) = self.tabs.peek().get("enclosure").cloned() else {
+            return;
+        };
+        let id = new_id();
+        let [Some(w), Some(d), Some(h)] = hardware_axes(tab.hardware) else {
+            self.notice("Complete all three measurements before adding this enclosure.");
+            return;
+        };
+        if !confirm(&format!(
+            "Include {w} × {d} × {h} mm in this project and its private backups? Cancel keeps the enclosure in this tab."
+        )) {
+            return;
+        }
+        self.edit(|p| {
+            let mut next = p.clone();
+            next.add(id.clone(), "Recovered enclosure", tab.design)?;
+            next.set_hardware(Some([w, d, h]))?;
+            *p = next;
+            Ok(())
+        });
+        if self
+            .library
+            .0
+            .peek()
+            .project
+            .as_ref()
+            .is_some_and(|p| p.active == id)
+        {
+            self.tabs.write().remove("enclosure");
+            self.library.close_drawer();
+        }
+    }
     fn duplicate(self, quantities: bool) {
         if self.draft() {
             self.notice("Apply or cancel the unfinished draft before changing documents.");
@@ -1541,13 +1620,16 @@ impl Desk {
             self.load(id, true, false);
         }
     }
+    pub(crate) fn file_title(self) -> String {
+        if let Some(project) = &self.library.0.peek().project {
+            let d = project.current();
+            return format!("{} · r{}-{}", d.name, d.revision, document_token(&d.id));
+        }
+        self.title()
+    }
     pub fn title(self) -> String {
         if let Some(project) = &self.library.0.read().project {
-            return format!(
-                "{} · r{}",
-                project.current().name,
-                project.current().revision
-            );
+            return document_title(project, project.current());
         }
         (self.filename)().unwrap_or_else(|| design_name(&self.design.read().model).to_owned())
     }
@@ -1567,6 +1649,29 @@ impl Desk {
     }
 }
 
+fn hardware_axes(fields: [String; 3]) -> [Option<f64>; 3] {
+    fields.map(|s| s.parse::<f64>().ok().filter(|v| *v > 0. && *v <= 2000.))
+}
+
+// Imported project IDs may share a long prefix. Use the same short identifier
+// in the switcher, downloads and the assembly placement dialog.
+fn document_token(id: &str) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:x}", Sha256::digest(id.as_bytes()))[..8].to_owned()
+}
+
+fn document_title(project: &Project, d: &cad_project::Document) -> String {
+    let mut name = format!("{} · r{}", d.name, d.revision);
+    if project
+        .documents
+        .iter()
+        .any(|other| other.id != d.id && other.name == d.name)
+    {
+        name.push_str(&format!(" · {}", document_token(&d.id)));
+    }
+    name
+}
+
 #[component]
 pub(crate) fn Documents(desk: Desk) -> Element {
     let state = desk.library.0.read();
@@ -1577,7 +1682,7 @@ pub(crate) fn Documents(desk: Desk) -> Element {
         select{id:"switch-document",class:"select select-sm w-full",aria_label:"Switch document",
             value:"{p.active}",onchange:move |e|desk.edit(|p|p.activate(&e.value())),
             for d in p.documents.iter().filter(|d|!d.trashed){
-                option{value:"{d.id}",selected:d.id==p.active,"{d.name} · r{d.revision}"}
+                option{value:"{d.id}",selected:d.id==p.active,{document_title(p,d)}}
             }
         }
     }
@@ -1622,13 +1727,14 @@ fn NewProject(desk: Desk, local: bool, valid: bool) -> Element {
         .library
         .hardware_size()
         .filter(|_| desk.design.read().model == "enclosure");
+    let incomplete = desk.design.read().model == "enclosure" && desk.library.incomplete_hardware();
     let mut name = use_signal(|| "New project".to_string());
     let mut title = use_signal(move || desk.title());
     let mut state = desk.library.0;
     rsx! {
         form{class:"grid gap-3 text-sm",onsubmit:move |e| {
             e.prevent_default();
-            if valid {desk.create_named(local,name(),title(),hardware.filter(|_|include()));}
+            if valid && !incomplete {desk.create_named(local,name(),title(),hardware.filter(|_|include()));}
         },
             label{"Project name" input{id:"project-name",class:"input w-full",required:true,maxlength:128,value:"{name}",onmounted:move |e|async move{let _=e.set_focus(true).await;},oninput:move |e|name.set(e.value())}}
             label{"First document" input{class:"input w-full",required:true,maxlength:128,value:"{title}",oninput:move |e|title.set(e.value())}}
@@ -1644,7 +1750,8 @@ fn NewProject(desk: Desk, local: bool, valid: bool) -> Element {
             }
             if local{p{"Saves private names, embedded STEP files, original headers, trash and one previous save in this browser profile and origin. Browser data can be cleared. Keep a private backup."}}
             else{p{"Download a backup before leaving. Reloading clears the session."}}
-            button{class:"btn btn-primary",r#type:"submit",disabled:!valid,if local{"Save locally"}else{"Create session"}}
+            if incomplete{p{role:"alert","Cancel and complete or clear the hardware measurements before saving."}}
+            button{class:"btn btn-primary",r#type:"submit",disabled:!valid||incomplete,if local{"Save locally"}else{"Create session"}}
             button{class:"btn",r#type:"button",onclick:move |_|desk.library.dismiss_and_return(),"Cancel"}
         }
     }
@@ -1769,6 +1876,21 @@ pub fn Switcher(
                     }
                     if !tabs.is_empty(){
                         strong{"Designs kept in this tab"}
+                        if s.project.is_some() && let Some(tab)=tabs.get("enclosure"){
+                            p{"Private enclosure · finish measurements before adding. Design JSON excludes them."}
+                            div{class:"grid grid-cols-3 gap-1",
+                                for (i,key) in ["Width","Depth","Height"].into_iter().enumerate(){
+                                    label{class:"text-xs","{key} · mm"
+                                        input{id:"parked-{i}",class:"input input-sm w-full",r#type:"number",min:"0.001",max:"2000",step:"any",
+                                            value:"{tab.hardware[i]}",oninput:move |e|{
+                                                let mut tabs=desk.tabs;
+                                                if let Some(tab)=tabs.write().get_mut("enclosure"){tab.hardware[i]=e.value();}
+                                            }}
+                                    }
+                                }
+                            }
+                            button{id:"recover-enclosure",class:"btn btn-sm",disabled:!valid||waiting,onclick:move |_|desk.recover_enclosure(),"Add enclosure with private measurements"}
+                        }
                         for spec in cad_documents::catalog().into_iter().filter(|spec|tabs.contains_key(spec.id)){
                             button{class:"btn btn-sm",onclick:move |_|{
                                 if let Some(d)=desk.tabs.peek().get(spec.id) {

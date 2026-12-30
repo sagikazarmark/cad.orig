@@ -10,6 +10,187 @@ const server=await serve(process.env.DIST||'dist');
 const browser=await chromium.launch({executablePath:process.env.CHROME,args});
 const errors=[];
 const cases={
+  async touch({p,ctx,go,ready,click,shot}){
+    const cdp=await ctx.newCDPSession(p);
+    const visible=selector=>p.locator(selector).evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return [r.top+2,r.bottom-2].every(y=>el.contains(document.elementFromPoint(r.x+r.width/2,y)));
+    });
+    for(const viewport of [{width:360,height:640},{width:390,height:844}]){
+      await p.setViewportSize(viewport);
+      await go('/cad-studio/?parts');await ready();
+      await p.tap('.jump-operations');await p.waitForSelector('#find-operation:focus');
+      for(const id of ['#find-operation','#new-sketch','#add-hole'])assert(await visible(id),id);
+      await shot(`palette-${viewport.width}`);
+      await p.tap('#add-hole');await p.waitForSelector('.trial-status');
+      const slider=p.locator('.panel-splitter');
+      const r=await slider.boundingBox();assert(r.height>=44);
+      const before=(await p.locator('article').boundingBox()).height;
+      const point={x:r.x+r.width/2,y:r.y+r.height/2};
+      const send=(type,dy)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:dy===undefined?[]:[{...point,y:point.y+dy}]});
+      await send('touchStart',0);await send('touchMove',100);await send('touchEnd');
+      await p.waitForFunction(h=>document.querySelector('article').getBoundingClientRect().height>h+85,before);
+      const box=await p.locator('.cad-viewport').first().boundingBox();
+      const badge=await p.locator('.trial-status').boundingBox();
+      assert(box.y+box.height<=badge.y+1 && box.height>180,JSON.stringify({box,badge}));
+      await shot(`touch-${viewport.width}`);
+      await p.getByRole('button',{name:'Go to Apply'}).tap();await p.waitForSelector('#review-edit:focus');
+      await p.waitForFunction(()=>document.querySelector('article').getBoundingClientRect().height<=innerHeight*.36);
+      assert(await visible('#part-cancel'));assert(await visible('#hole-accept'));
+      await shot(`apply-${viewport.width}`);
+      await p.tap('#part-cancel');await ready();
+      await go('/customizer/?model=enclosure');await ready();await p.tap('#hardware-inputs summary');
+      for(const [key,v] of Object.entries({width:95,depth:32,height:20}))await p.fill(`#hardware-${key}`,String(v));
+      await click('Review dimensions');await p.waitForSelector('[name="/width"]:focus');
+      assert(await visible('[name="/width"]'));
+      const field=await p.locator('[name="/width"]').boundingBox();
+      const warning=await p.locator('.fit-summary').boundingBox();
+      assert(field.y-warning.y-warning.height>=24,'Leave room for the Width label');
+      await shot(`width-${viewport.width}`);
+    }
+  },
+  async quantities({p,go,ready,saved,click,file,shot}){
+    await go('/customizer/?model=washer');await ready();
+    await p.click('#prepare');await p.fill('#quantity','6');await click('Set quantity');
+    await p.click('#arrange');await p.click('#save-plan');
+    await p.waitForSelector('.prepare-tools:has-text("Plan saved locally")');
+    await click('← Design');await ready();
+    await p.fill('[name="/bore"]','7.4');await p.press('[name="/bore"]','Tab');await ready();await saved();
+    await p.click('#projects');await p.click('#duplicate-quantities');await saved();await ready();
+    await file('#backup','six.json');await p.click('#close-projects');
+    await p.waitForSelector('.manufacture:has-text("Quantities saved")');
+    await p.click('#prepare');await p.waitForSelector('#copy-review');
+    await click('Review and reconcile');await p.waitForSelector('.placement-status:has-text("0 of 6")');
+    await p.click('#arrange');
+    await p.keyboard.press('Tab');await p.waitForSelector('.skip-download:focus');
+    await p.keyboard.press('Enter');await p.waitForSelector('#export-plate:focus');
+    assert.equal(await p.locator('#workspace .btn-primary:visible').count(),1);
+    await file('#export-plate','six.3mf');
+    await p.waitForSelector('.download-receipt:has-text("6 pieces")');await shot('six-placed');
+  },
+  async repair({p,go,ready,click,file,shot}){
+    await go('/customizer/?model=enclosure');await ready();
+    await p.click('#hardware-inputs summary');
+    await p.fill('#hardware-width','105');await p.fill('#hardware-depth','60');
+    await p.click('#prepare');await p.click('#arrange');await p.click('#save-plan');
+    await p.waitForSelector('.placement-status:has-text("Plan not saved")');
+    await p.locator('#repair-2').fill('20');await p.click('#save-plan');
+    await p.waitForSelector('.prepare-tools:has-text("Plan saved locally")');
+    await click('← Design');await p.reload();await p.waitForSelector('#switch-document');await ready();
+    assert.match(await p.innerText('.manufacture'),/side wall/);
+    await p.click('#hardware-inputs summary');await p.fill('#hardware-height','');
+    await p.click('#prepare');await click('Private backup');
+    await p.waitForSelector('#workspace .download-receipt:has-text("Backup paused")');await shot('backup-paused');
+    await p.locator('#repair-2').pressSequentially('21');
+    await file('button:text-is("Private backup")','repaired.json');
+    assert.deepEqual(JSON.parse(await readFile(`${out}/repaired.json`)).documents[0].hardware_mm,[105,60,21]);
+    assert.match(await p.innerText('#export-plate'),/test prototype/);
+    assert.match(await file('#export-plates','override-plates.zip'),/fit-override/);
+    await click('← Design');await ready();
+    assert.match(await file('#bundle','override-bundle.zip'),/fit-override/);
+    await ready();await file('#save','public-design.json');
+    assert(!JSON.stringify(JSON.parse(await readFile(`${out}/public-design.json`))).includes('hardware_mm'));
+  },
+  async parked({p,go,ready,project,saved,file,shot}){
+    await go('/customizer/?model=enclosure');await ready();await project();
+    await go('/customizer/?model=enclosure');await ready();await p.click('#hardware-inputs summary');
+    for(const [key,v] of Object.entries({width:95,depth:32,height:20}))await p.fill(`#hardware-${key}`,String(v));
+    await p.click('#projects');await p.getByRole('button',{name:/Open New project/}).click();await saved();await ready();
+    if(!await p.isVisible('#close-projects'))await p.click('#projects');
+    await p.waitForSelector('#recover-enclosure');await shot('recover-hardware');
+    await file('#backup','before-recovery.json');
+    assert(!JSON.parse(await readFile(`${out}/before-recovery.json`)).documents[0].hardware_mm);
+    await p.fill('#parked-2','');await p.click('#recover-enclosure');
+    await p.waitForSelector('#library:has-text("Complete all three measurements")');
+    assert.equal(await p.locator('#switch-document option').count(),1);
+    await p.fill('#parked-2','20');
+    await p.click('#recover-enclosure');await ready();await saved();
+    assert.equal(await p.inputValue('#hardware-width'),'95');
+    assert.match(await file('#export','recovered.step'),/fit-override/);
+  },
+  async copiedSource({p,ctx,go,ready,saved,click}){
+    await go('/customizer/?model=enclosure');await ready();await p.click('#hardware-inputs summary');
+    for(const [key,v] of Object.entries({width:60,depth:32,height:20}))await p.fill(`#hardware-${key}`,String(v));
+    await p.click('#prepare');await p.click('#arrange');await p.click('#save-plan');
+    await p.waitForSelector('.prepare-tools:has-text("Plan saved locally")');await click('← Design');
+    const b=await ctx.newPage();await b.goto(server.root+'/cad-studio/');
+    await b.waitForSelector('#copy-document');await b.waitForSelector('#prepare:enabled');
+    await p.bringToFront();if(!await p.isVisible('#hardware-width'))await p.click('#hardware-inputs summary');
+    await p.fill('#hardware-width','95');await click('Keep in document');await saved();
+    await b.bringToFront();await b.waitForSelector('#save-status:has-text("Saved version changed")');
+    const prompt=b.waitForEvent('dialog').then(async d=>{const message=d.message();await d.dismiss();assert.match(message,/60 × 32 × 20.*Open saved project/)});
+    await Promise.all([prompt,b.click('#copy-document')]);
+    const [tab]=await Promise.all([b.waitForEvent('popup'),b.getByRole('button',{name:/Open saved project in/}).click()]);
+    await tab.waitForSelector('#prepare:enabled');assert.equal(await tab.inputValue('#hardware-width'),'95');
+  },
+  async face({p,go,ready,file,shot}){
+    await p.setViewportSize({width:1280,height:720});await go('/cad-studio/?parts&new');
+    for(const id of ['new-sketch','draw-rectangle','draw-add','draw-finish','add-extrude'])await p.click('#'+id);
+    await p.waitForSelector('.proposed-stock');await shot('positive');
+    await p.selectOption('#direction','negative');await p.fill('#dim-depth','25');await shot('negative');
+    await p.selectOption('#direction','positive');await p.fill('#dim-depth','6');
+    await p.click('#part-apply');await ready();
+    for(const label of ['Box','Rounded box','Cylinder','Obround','Stepped','Tapered','Translate','Rotate','Mirror','Rectangular pattern','Union','Subtract','Intersection','Add parameter','Parameter table','Extrude','Revolve','Pocket','Additive','Fillet and chamfer','New sketch','Drill hole']){
+      await p.fill('#find-operation',label);
+      await p.locator('.operation-palette').getByRole('button',{name:label,exact:true}).waitFor();
+    }
+    await p.click('#add-hole');await p.waitForSelector('.trial-status');
+    assert(await p.isDisabled('#part-apply'));assert(await p.isDisabled('#export'));
+    assert.equal(parseFloat(await p.inputValue('#dim-x')),10);assert.equal(parseFloat(await p.inputValue('#dim-y')),5);
+    await p.waitForSelector('.hole-plan');await shot('first-drill');
+    await p.check('#hole-accept');await p.click('#part-apply');await ready();await file('#export','centred.step');
+  },
+  async scope({p,go,ready,file,shot}){
+    await go('/cad-studio/?model=assembly');await ready();
+    await p.getByLabel('Show Left spacer',{exact:true}).uncheck();
+    await p.waitForSelector('.manufacture:has-text("Left spacer")');
+    await file('#save','assembly-ids.json');
+    const design=JSON.parse(await readFile(`${out}/assembly-ids.json`));
+    const ids=['production-mount-version-2026-fitting-plate','production-mount-version-2026-fitting-washer'];
+    for(const [i,id] of ids.entries()){
+      const def=design.parameters.definitions[i];
+      for(const instance of design.parameters.instances)if(instance.definition===def.id)instance.definition=id;
+      def.id=id;
+    }
+    await p.setInputFiles('#import',{name:'named.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(design))});
+    await p.waitForSelector('#target:has-text("production")');await ready();
+    for(const [i,id] of ids.entries()){
+      await p.selectOption('#target',id);assert((await file('#export',`named-${i}.step`)).includes(id));await ready();
+    }
+    assert.match(await p.innerText('#bundle'),/Whole design ×3/);await shot('whole-design');
+  },
+  async snapshots({p,go,ready,project,saved,file,shot}){
+    await go('/customizer/?model=washer');await ready();await project();
+    const thin=await file('#save','thin.json');
+    assert.match(thin,/^Flat-washer---r1-[a-f0-9]{8}\.json$/);
+    const design=JSON.parse(await readFile(`${out}/thin.json`));design.parameters.thickness=6;
+    await p.setInputFiles('#import',{name:'thick.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(design))});
+    await p.waitForFunction(()=>document.querySelector('#switch-document')?.options.length===2);await ready();await saved();
+    const thick=await file('#save','thick.json');
+    assert.notEqual(thin,thick);
+    const token=thick.slice(-13,-5);
+    assert.equal(new Set(await p.locator('#switch-document option').allTextContents()).size,2);
+    assert((await p.locator('#switch-document option:checked').innerText()).includes(token));
+    await p.click('#create');await p.click('#create-assembly');await ready();await saved();
+    assert.match(await p.innerText('#insert-0'),/2 mm thick/);
+    assert.match(await p.innerText('#insert-1'),/6 mm thick/);
+    assert((await p.innerText('#insert-1')).includes(token));
+    await p.click('#insert-1');await p.fill('#insert-name','x'.repeat(65));await p.waitForSelector('#confirm-insert:disabled');
+    await p.fill('#insert-name','Lower spacer');await p.waitForSelector('#confirm-insert:enabled');await shot('instance');
+    await p.click('#confirm-insert');await ready();await saved();await file('#save','placed.json');
+    assert.equal(JSON.parse(await readFile(`${out}/placed.json`)).parameters.instances.at(-1).name,'Lower spacer');
+  },
+  async longTitle({p,go,ready,saved,click,shot}){
+    await go('/customizer/?model=washer');await ready();
+    await p.keyboard.press('Control+s');
+    await p.getByLabel('First document').fill('Laser enclosure standoff for left corner of main control board test fixture');
+    await click('Save locally');await saved();
+    await p.click('#create');await p.click('#create-assembly');await ready();await saved();
+    await p.click('#insert-0');await p.waitForSelector('#confirm-insert:enabled');
+    const name=await p.inputValue('#insert-name');
+    assert(name.length<=64 && name.includes('2 mm thick'));
+    await shot('long-title');await p.click('#confirm-insert');await ready();await saved();
+  },
   async branches({ctx,p,go,ready,project,saved,file,shot}){
     await go('/customizer/?model=washer');await ready();await project();
     const b=await ctx.newPage();
@@ -35,7 +216,7 @@ const cases={
     await p.getByLabel('Show Lid',{exact:true}).uncheck();
     await p.waitForSelector('.manufacture:has-text("Includes hidden parts: Lid")');
     await p.selectOption('#target','base');
-    assert.doesNotMatch(await p.innerText('.manufacture'),/Includes hidden parts/);
+    assert.match(await p.innerText('.manufacture'),/Whole design includes hidden parts: Lid/);
     await p.selectOption('#target','*');
     await p.click('#hardware-inputs summary');
     for (const [k,v] of Object.entries({width:95,depth:32,height:20}))await p.fill('#hardware-'+k,String(v));
@@ -196,7 +377,7 @@ const cases={
     await p.click('#part-apply');await p.waitForSelector('#part-error:has-text("misses")');
     assert.doesNotMatch(await p.innerText('#part-error'),/Link \{/);
     await click('Review drill position · X and Y');await p.waitForSelector('#dim-x:focus');
-    await click('Centre on X 0, Y 0');
+    await click('Centre on stock · X 0.00, Y 0.00');
     await p.click('#part-apply');await ready();
     await p.waitForSelector('#dim-diameter');
     await p.fill('[aria-label="Filter history"]','drill');
@@ -299,7 +480,7 @@ const cases={
     assert(await shared.evaluate(el=>{
       const box=el.getBoundingClientRect();return el.contains(document.elementFromPoint(box.x+10,box.y+10));
     }));
-    await shared.click();await click('Review');await p.waitForSelector('#review-edit:focus');
+    await shared.click();await click('Go to Apply');await p.waitForSelector('#review-edit:focus');
     assert.match(await p.innerText('.draft-impact'),/width, depth, height: 10.0mm → 24mm\s+Affects: Block/);
     for (const id of ['.draft-impact','#part-apply','#part-cancel']){
       assert(await p.locator(id).evaluate(el=>{
@@ -433,6 +614,9 @@ const cases={
     await p.click('#prepare');await click('Copies');await p.fill('#quantity','6');await click('Set quantity');await p.click('#arrange');
     await click('Zoom to copy');await shot('zoom');
     assert((await p.locator('.prep-copy').first().boundingBox()).width>=44);
+    await p.focus('#arrange');await p.keyboard.press('Tab');await p.waitForSelector('.skip-download:focus');
+    await p.keyboard.press('Enter');await p.waitForSelector('#export-plate:focus');
+    await shot('phone-download');
     await go('/cad-studio/?parts');await ready();await shot('history');
     await p.click('#show-inspector');await p.click('#measure');await shot('measure');
     assert(!await p.isVisible('.dimension-dock'));
@@ -446,7 +630,7 @@ const cases={
 try{
   for(const [name,run] of Object.entries(cases)){
     if(process.argv.length>3&&!process.argv.slice(3).includes(name))continue;
-    const ctx=await browser.newContext({viewport:{width:1440,height:900},hasTouch:name==='phone'});
+    const ctx=await browser.newContext({viewport:{width:1440,height:900},hasTouch:['phone','touch'].includes(name),isMobile:name==='touch'});
     ctx.setDefaultTimeout(12000);
     ctx.on('page',page=>page.on('pageerror',e=>errors.push(e.message)));
     const p=await ctx.newPage(),dialogs=[];

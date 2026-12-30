@@ -15,7 +15,7 @@ use daisy::components::{
     status::{Status, StatusColor},
     toggle::{Toggle, ToggleSize},
 };
-use dioxus::prelude::*;
+use dioxus::{prelude::*, web::WebEventExt};
 use dioxus_viewport::Geometry;
 use parameters::Diagnostic;
 use serde_json::Value;
@@ -161,9 +161,9 @@ fn EditorRoutes(desk: Desk, solid: bool) -> Element {
                 button{class:"btn btn-primary btn-sm",onclick:move |_|open(Some(id.clone())),"Open saved project in {editor}"}
             }
             if desk.library.active(){
-                button{id:"copy-document",class:"btn btn-sm",onclick:move |_|{
+                button{id:"copy-document",class:"btn btn-sm",onclick:move |_|async move{
                     let mut message=desk.message;
-                    match desk.library.document_copy(){
+                    match desk.library.document_copy().await{
                         Ok(data)=>if !services::edit_copy(&data,&format!("{base}model={}&copy&document",desk.design.peek().model)){
                             message.set("Allow a new tab to open the private copy.".into());
                         },
@@ -260,8 +260,9 @@ pub fn Frame(
     let settings: views::Settings = use_context();
     let preparing = prepare.active();
     let mut dark = use_signal(|| query().get("theme").as_deref() == Some("dark"));
-    let mut preferred_height = use_signal(|| None::<i32>);
+    let mut preferred_height = settings.preview_height;
     let size = preferred_height().unwrap_or(if modeling { 35 } else { 28 });
+    let mut resize = use_signal(|| None::<(i32, i32, i32)>);
     use_effect(use_reactive(
         &(choosing, blank),
         move |(choosing, blank)| {
@@ -446,7 +447,7 @@ pub fn Frame(
                         if current() && ready && !busy { onprepare.call(()); }
                     },{icon(Icon::Printer)}"Prepare"
                         if let Some(plan)=library.plan_summary(){
-                            small{class:"plan-state",if plan.starts_with("Placement"){"Review"}else{{plan.split('·').next().unwrap_or_default().trim_start_matches("Saved plan ")}}}
+                            small{class:"plan-state",if plan.starts_with("Placement")||plan.starts_with("Quantities"){"Review"}else{{plan.split('·').next().unwrap_or_default().trim_start_matches("Saved plan ")}}}
                         }
                     }
                     if !desk.in_template() { {create} }
@@ -505,7 +506,37 @@ pub fn Frame(
                     onmanipulate:move |(event,base)|if current() && assembling {editor.manipulate(event,&base)},
                     ondimension:move |id|if current() && ready {right.set(true);ondimension.call(id)},
                 }
-                input{class:"panel-splitter",r#type:"range",aria_label:"Preview height",min:22,max:55,value:"{size}",
+                input{id:"preview-size",class:"panel-splitter",r#type:"range",aria_label:"Preview height",aria_orientation:"vertical",aria_valuetext:"{size} percent",min:22,max:55,value:"{size}",
+                    // Pointer capture owns the drag. The native range gesture
+                    // can otherwise consume the next tap after a vertical swipe.
+                    ontouchstart:move |e|e.prevent_default(),
+                    onpointerdown:move |e|{
+                        let event=e.data().as_web_event();
+                        if !event.is_primary() || event.button()!=0{return;}
+                        e.prevent_default();
+                        if let Some(el)=focus::element("preview-size") && el.set_pointer_capture(event.pointer_id()).is_ok(){
+                            resize.set(Some((event.pointer_id(),event.client_y(),size)));
+                        }
+                    },
+                    onpointermove:move |e|{
+                        let event=e.data().as_web_event();
+                        if let Some((id,start,height))=resize() && id==event.pointer_id(){
+                            let pixels=web_sys::window().unwrap().inner_height().ok().and_then(|v|v.as_f64()).unwrap_or(640.);
+                            let delta=(100.*f64::from(event.client_y()-start)/pixels).round() as i32;
+                            preferred_height.set(Some((height+delta).clamp(22,55)));
+                        }
+                    },
+                    onpointerup:move |e|{
+                        let event=e.data().as_web_event();
+                        if let Some((id,start,height))=resize() && id==event.pointer_id(){
+                            if (event.client_y()-start).abs()<4{
+                                preferred_height.set(Some(if height<45{50}else{30}));
+                            }
+                            resize.set(None);
+                        }
+                    },
+                    onpointercancel:move |_|resize.set(None),
+                    onlostpointercapture:move |_|resize.set(None),
                     oninput:move |e|if let Ok(v)=e.value().parse(){preferred_height.set(Some(v))}}
             }
             if !modeling{

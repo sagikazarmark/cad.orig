@@ -151,7 +151,7 @@ pub const DOWNLOAD_DESIGN: &str = "Download design JSON";
 pub fn download_design(desk: crate::projects::Desk, design: &Design) {
     let title = (&*desk.design.peek() == design
         && (desk.library.active() || desk.filename.peek().is_some()))
-    .then(|| desk.title());
+    .then(|| desk.file_title());
     download_named(desk, design, title.as_deref());
 }
 

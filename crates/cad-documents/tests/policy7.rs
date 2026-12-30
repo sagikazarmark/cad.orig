@@ -114,6 +114,29 @@ fn transferred_stock(job: &Job) -> Stock {
 }
 
 #[test]
+fn worker_keeps_only_known_prototype_marks_and_rechecks_placements() {
+    let job = generate(&defaults("washer"));
+    let mut plan = placed(&transferred_stock(&job));
+    let request = |plan: &Plan, label: &str| {
+        let payload = format!("{label}\n{}", json!([plan, null]));
+        transfer(&job, "plates", Some(&payload))
+    };
+    for label in ["-fit-override", "-fit-unchecked"] {
+        let archive = request(&plan, label).unwrap();
+        let filename = format!("plate-001{label}.3mf");
+        assert!(
+            archive
+                .windows(filename.len())
+                .any(|w| w == filename.as_bytes())
+        );
+    }
+    assert!(request(&plan, "-custom").is_err());
+    assert!(transfer(&job, "zip", Some("-custom")).is_err());
+    plan.copies[0].plate = None;
+    assert!(request(&plan, "-fit-override").is_err());
+}
+
+#[test]
 fn approved_coupon_requires_the_complete_specimen() {
     let job = generate(&coupon());
     let measured = Material::measure(&job).unwrap();

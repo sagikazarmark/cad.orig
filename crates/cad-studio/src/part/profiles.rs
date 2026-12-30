@@ -15,9 +15,14 @@ pub(super) fn operation(kind: &str) -> bool {
 }
 
 pub(super) fn matches_search(kind: &str, query: &str) -> bool {
-    kind.to_lowercase().contains(query)
-        || (kind == "Additive" && "boss".contains(query))
-        || (kind == "Revolve" && "bushing".starts_with(query))
+    matches_command(
+        match kind {
+            "Additive" => "Additive boss",
+            "Revolve" => "Revolve bushing",
+            _ => kind,
+        },
+        query,
+    )
 }
 
 #[derive(Clone, Default)]
@@ -358,7 +363,8 @@ fn axes(plane: Plane) -> (&'static str, &'static str) {
 
 // Blank parts have no viewport or accepted document. Report the dimension
 // from the actual first-solid candidate, without publishing a temporary root.
-pub(super) fn first_preview(s: &State) -> Result<String, String> {
+type Diagram = (&'static str, [f64; 3], bool);
+pub(super) fn first_preview(s: &State) -> Result<(String, Option<Diagram>), String> {
     let (_, _, first) = s.prepare(true, None)?;
     let doc = first.ok_or("Choose a first solid.")?;
     let plan = doc.compile().map_err(explain)?;
@@ -380,9 +386,25 @@ pub(super) fn first_preview(s: &State) -> Result<String, String> {
             } else {
                 neg
             };
-            Ok(format!(
-                "{profile} · {} mm along {axis}",
-                plan.values[depth].1
+            let solved = &plan.solutions[&sketch.id];
+            let [w, h] = solved.extrusion_size(profile).map_err(explain)?;
+            let kind = if solved
+                .sketch
+                .profiles
+                .iter()
+                .any(|p| p.id == *profile && p.edges.len() == 1)
+            {
+                "Cylinder"
+            } else {
+                "Box"
+            };
+            Ok((
+                format!("{profile} · {} mm along {axis}", plan.values[depth].1),
+                Some((
+                    kind,
+                    [w, h, plan.values[depth].1],
+                    *direction == Normal::Negative,
+                )),
             ))
         }
         Some(Operation::Revolve {
@@ -397,9 +419,12 @@ pub(super) fn first_preview(s: &State) -> Result<String, String> {
             } else {
                 "−"
             };
-            Ok(format!(
-                "{profile} · {sign}{}° around +Z · axis {axis}",
-                plan.values[angle].1
+            Ok((
+                format!(
+                    "{profile} · {sign}{}° around +Z · axis {axis}",
+                    plan.values[angle].1
+                ),
+                None,
             ))
         }
         _ => Err("Choose a profile for the first solid.".into()),
@@ -513,11 +538,13 @@ pub(super) fn controls(
                     for p in &s.profiles{
                         option{value:"{p.id}",selected:p.id==f.profile.name,disabled:!compatible(&f.kind,s,p),
                             "{p.id} · " if !compatible(&f.kind,s,p) {"Unavailable"} else if p.edges.len()==1 {"Circle"} else if p.edges.len()==4 {"Rectangle"} else {"{p.edges.len()} edges"}
-                            if let Some([w,h])=solved.as_ref().and_then(|v|v.extrusion_size(&p.id).ok()){" · {w:.2} × {h:.2} mm"}
                         }
                     }
                 }
             }
+        }
+        if let Some([w,h])=solved.as_ref().and_then(|v|v.extrusion_size(&f.profile.name).ok()){
+            small{"Profile size · {w:.2} × {h:.2} mm"}
         }
         if revolve {
             {axis_control(ui,f,current,plan)}

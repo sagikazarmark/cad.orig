@@ -565,9 +565,14 @@ fn Insert(mut editor: Editor, probe: cad_runtime::CadEngine) -> Element {
     let mut doc = editor.session.read().insertion.clone().unwrap();
     let item = doc.instances.last_mut().unwrap();
     let name = item.name.clone();
+    let mut label = use_signal(|| name.clone());
+    item.name = label.read().trim().to_owned();
+    let name_valid = !item.name.is_empty()
+        && item.name.chars().count() <= 64
+        && !item.name.chars().any(char::is_control);
     let mut coords = use_signal(|| item.translation.map(|v| format!("{v:.4}")));
     let values = coords().map(|v| v.parse::<f64>().ok().filter(|v| v.abs() <= 1000.));
-    let valid = values.iter().all(Option::is_some);
+    let valid = name_valid && values.iter().all(Option::is_some);
     if let [Some(x), Some(y), Some(z)] = values {
         item.translation = [x, y, z];
     }
@@ -621,10 +626,12 @@ fn Insert(mut editor: Editor, probe: cad_runtime::CadEngine) -> Element {
         section{class:"grid gap-3",
             h2{class:"font-semibold","Place {name}"}
             p{"World position · mm. Check the amber component before adding it."}
+            label{"Instance name" input{id:"insert-name",class:"input w-full",value:"{label}",aria_invalid:!name_valid,oninput:move |e|label.set(e.value())}}
             for (i,key) in ["x","y","z"].into_iter().enumerate(){
                 label{{key.to_uppercase()} input{id:"insert-{key}",class:"input w-full",r#type:"number",step:"any",value:"{coords.read()[i]}",aria_invalid:values[i].is_none(),oninput:move |e|coords.write()[i]=e.value()}}
             }
-            if !valid {p{role:"alert","Use coordinates from −1000 to 1000 mm."}}
+            if !name_valid {p{role:"alert","Use 1–64 characters for the instance name."}}
+            else if !valid {p{role:"alert","Use coordinates from −1000 to 1000 mm."}}
             else if !ready {p{role:"status","{probe.status()}"}}
             else if let Some(reason)=conflict {p{class:"limit-warning",role:"status","{reason}"}}
             else{p{role:"status","No solid overlap detected."}}

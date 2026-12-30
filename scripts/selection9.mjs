@@ -193,7 +193,7 @@ async function backup(name,reopened=false) {
 async function output(name) {
   await ready();
   const {job,doc,manifest} = current, width = widthOf(doc);
-  const path = await download('save',name+'.json',`mount---r${project.documents[0].revision}.json`);
+  const path = await download('save',name+'.json',new RegExp(`^mount---r${project.documents[0].revision}-[a-f0-9]{8}\\.json$`));
   assert.deepEqual(read(path),doc);
   assert.equal(cli('validate',path).valid,true);
   const {plan,kernel_calls} = cli('solid','explain',path);

@@ -352,7 +352,7 @@ async function missing(ctx) {
     assert.deepEqual(await p.evaluate(() => probe.traffic), traffic);
     assert.deepEqual(await backup(p), project);
     await close(p);
-    assert.deepEqual(await download(p, '#save', 'Eight-vents---r2.json'), current);
+    assert.deepEqual(await download(p, '#save', /^Eight-vents---r2-[a-f0-9]{8}\.json$/), current);
     assert.deepEqual(await storage(p), snapshot);
   }
   await verifyReload(p, project, snapshot);

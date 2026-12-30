@@ -163,7 +163,7 @@ async function evidence(name) {
   await saved();
   await unchanged(false);
   const design = name+'.json';
-  assert.deepEqual(await download('save',design,`mount---r${project.documents[0].revision}.json`),committed.manifest.configuration);
+  assert.deepEqual(await download('save',design,new RegExp(`^mount---r${project.documents[0].revision}-[a-f0-9]{8}\\.json$`)),committed.manifest.configuration);
   assert.equal(JSON.parse(execFileSync(CAD,['--json','validate',file(design)],{timeout:30000})).valid,true);
   await click('projects');
   assert.deepEqual(await download('backup',name+'.cadproject.json',backupName),project);

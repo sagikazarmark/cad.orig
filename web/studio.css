@@ -430,6 +430,9 @@
 .modeling .draft-actions label { line-height:1.55; cursor:pointer; padding-block:.35rem; }
 .modeling #hole-accept { flex:none; width:1.25rem; height:1.25rem; }
 .modeling .hole-plan svg { flex:none; }
+.modeling #profile { padding-inline-end:2.25rem; text-overflow:ellipsis; }
+.modeling #dim-diameter { scroll-margin-block-start:6.5rem; }
+.modeling .drill-summary .btn { white-space:normal; overflow-wrap:anywhere; height:auto; min-height:2rem; }
 .modeling .jump-operations { display:none; }
 .modeling .dimension-row { scroll-margin-block:1rem; }
 .modeling .inspector:has(.draft-actions) .inspector-head { position:static; }
@@ -949,7 +952,13 @@
 .prepare .prepare-tools .btn { font-size:.8125rem; padding-inline:.75rem; }
 .prepare .placement-status { display:grid; gap:.3rem; }
 .prepare .placement-status #keep-plan { order:1; color:var(--muted); }
-.prepare .plate-export { margin-top:1rem; }
+.prepare .plate-export { margin:0; }
+.prepare .hardware-repair { display:grid; grid-template-columns:1fr repeat(3,7rem); align-items:center; gap:.5rem; }
+.prepare .hardware-repair label { min-width:0; }
+.prepare .hardware-repair input { display:block; font-size:1rem; }
+.prepare .download-receipt summary { cursor:pointer; padding-block:.25rem; }
+.prepare .plate-export .btn { white-space:normal; height:auto; min-height:2.5rem; padding-block:.45rem; }
+.prepare .skip-download:not(:focus) { position:absolute; width:1px; min-height:0; height:1px; overflow:hidden; clip-path:inset(50%); }
 .prepare .prep-grid > div { min-width:0; overflow-wrap:anywhere; }
 .prepare .prep-more { display:none; }
 .prepare :is(.prep-nav,.plate-tools) .btn { transition:none; }
@@ -960,8 +969,11 @@
   .prepare .prep-grid > div:nth-child(2) { position:sticky; top:.75rem; }
 }
 @media(max-width:980px){
+  .prepare .hardware-repair { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .prepare .hardware-repair p { grid-column:1/-1; }
+  .prepare .desktop-fit { display:none; }
   .prepare .prep-more { display:inline-flex; margin-left:auto; }
-  .prepare .prepare-tools[data-expanded=false] :is(.plan-actions, .printer-summary button, .arrangement-actions button:not(#arrange)) { display:none; }
+  .prepare .prepare-tools[data-expanded=false] :is(.plan-actions, .printer-summary button, .arrangement-actions button:not(#arrange,.skip-download)) { display:none; }
   .prepare .prepare-tools[data-expanded=false] > .btn:not(.btn-ghost,.prep-more,#save-plan) { display:none; }
   .prepare .prepare-tools[data-expanded=false] .printer-summary { flex:1 1 50%; }
   .prepare .prepare-tools[data-expanded=false] [role=status] { width:100%; }
@@ -1013,9 +1025,11 @@
   .studio .panel-title:focus { scroll-margin-block:1rem; }
   .studio:has(#handles[aria-pressed=true], .inputs [draggable=true]) #save-status { min-height:0; width:auto; }
   .studio #save-status { max-height:2.5em; overflow:auto; }
+  .studio button.fit-summary { padding-block:.125rem; line-height:1.25; text-wrap:balance; }
   .studio .panel-splitter {
-    display:block; flex:none; order:2; height:1.25rem; width:100%;
-    appearance:none; cursor:ew-resize; background:var(--color-base-200);
+    display:block; flex:none; order:2; height:2.75rem; width:100%;
+    box-sizing:border-box; padding-inline:calc(50% - 1.5rem);
+    appearance:none; cursor:ns-resize; touch-action:none; background:var(--color-base-200);
   }
   .studio .panel-splitter::-webkit-slider-thumb { appearance:none; width:3rem; height:.325rem; border-radius:.5rem; background:var(--muted); }
   .studio .panel-splitter::-moz-range-thumb { width:3rem; height:.325rem; border:0; background:var(--muted); }
@@ -1051,8 +1065,10 @@
   .studio.modeling .draft-actions { padding:.45rem 0 max(.45rem,env(safe-area-inset-bottom)); }
   .studio.modeling .jump-operations { display:inline-flex; }
   .studio.modeling .inputs .panel-title { display:flex; justify-content:space-between; }
-  .studio.modeling:has(#review-edit):not(:has(header.blank)) > article { height:min(22dvh,11rem); }
-  .studio.modeling:has(#review-edit) :is(.dimension-dock,.panel-splitter) { display:none; }
+  .studio.modeling:has(#review-edit) .dimension-dock { display:none; }
+  .studio .stage section:has(.trial-status) { display:flex; flex-direction:column; }
+  .studio .stage .trial-status { position:static; align-self:center; font-size:.75rem; order:1; }
+  .studio .stage section:has(.trial-status) .cad-viewport { flex:1; min-height:0; }
   .studio.modeling:has(#review-edit) .stage section:has(> .dimension-dock) .cad-viewport { height:100% !important; }
   .studio.modeling:has(#review-edit) header :is(.actions,.project-switcher,.document-strip) { display:none; }
   .studio.modeling:has(#review-edit) .draft-note { flex:1; }
@@ -1121,12 +1137,8 @@
   .prepare .prepare-tools .plan-name { grid-column:3; grid-row:2; justify-self:end; }
   .prepare .prepare-tools:has(.plan-name) [role=status] { grid-column:1/3; }
   .prepare .prep-grid > div:last-child { display:flex; flex-direction:column; gap:.625rem; }
-  .prepare .prep-grid > div:last-child .plate-export { display:contents; }
   .prepare .placement-fields { margin-block:.75rem; }
 }
-.prepare .plate-export #export-plate { order:-2; }
-.prepare .plate-export .limit-warning { order:-3; }
-.prepare .plate-export .download-receipt { order:-1; }
 @media(max-width:740px){
   .studio .dimension-dock { position:absolute; inset:auto .25rem .25rem; display:flex; z-index:1; justify-content:center; gap:2px; }
   .studio .stage section:has(> .dimension-dock) .cad-viewport { height:calc(100% - 48px) !important; }
@@ -1212,7 +1224,9 @@
   .studio .draft-note { font-size:.75rem; }
   .studio.modeling:not(:has(header.blank)) .inputs[data-active=true] { display:flex; flex-direction:column; }
   .studio.modeling .inputs[data-active=true] > * { flex-shrink:0; }
-  .studio.modeling:not(:has(header.blank)) .operation-palette { order:1; }
+  .studio.modeling .operation-palette:has(#all-operations[aria-expanded=true],#find-operation:not(:placeholder-shown)) { order:-1; margin-top:0; }
+  .studio.modeling .operation-palette:has(#new-sketch + #add-hole) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .studio.modeling .operation-palette > :not(#new-sketch,#add-hole) { grid-column:1/-1; }
   .studio.modeling .inputs .feature-tree { max-height:34dvh; overflow:auto; }
   .studio #part-output { scroll-padding-bottom:6rem; }
   :is(.studio,.prepare) input:not([type=checkbox],[type=range],[type=file]) { font-size:1rem; }

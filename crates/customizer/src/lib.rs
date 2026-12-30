@@ -338,7 +338,14 @@ fn BoardFit(desk: Desk, valid: bool) -> Element {
                                 let id=focus::element("workbench")
                                     .and_then(|el|el.query_selector(&format!(".inputs .parameter-form [name='/{field}']")).ok().flatten())
                                     .map_or_else(||"parameters".into(),|el|el.id());
-                                focus::reveal(id);
+                                focus::focus_then(id,|el|{
+                                    if let Ok(Some(panel))=el.closest(".inputs"){
+                                        let target=el.get_bounding_client_rect();
+                                        let area=panel.get_bounding_client_rect();
+                                        let delta=target.y()-area.y()+(target.height()-area.height())/2.;
+                                        panel.set_scroll_top(panel.scroll_top()+delta.round() as i32);
+                                    }
+                                });
                             },"Review dimensions"}}}
                         }
                     }

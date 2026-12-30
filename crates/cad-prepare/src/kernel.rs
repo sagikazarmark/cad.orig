@@ -173,6 +173,16 @@ impl<'job> Material<'job> {
         })
     }
     pub fn export(&self, job: &Job, plan: &Plan, only: Option<u32>) -> Result<Vec<u8>> {
+        self.export_marked(job, plan, only, cad_kit::ExportMark::None)
+    }
+
+    pub fn export_marked(
+        &self,
+        job: &Job,
+        plan: &Plan,
+        only: Option<u32>,
+        mark: cad_kit::ExportMark,
+    ) -> Result<Vec<u8>> {
         ensure!(std::ptr::eq(job, self.job), "Different manufacturing job");
         let errors = plan.errors(&self.stock, only);
         ensure!(errors.is_empty(), "{}", errors.join("; "));
@@ -226,6 +236,6 @@ impl<'job> Material<'job> {
             }
             files.push((plate, data));
         }
-        cad_kit::prepared_zip(&files)
+        cad_kit::prepared_zip_marked(&files, mark)
     }
 }

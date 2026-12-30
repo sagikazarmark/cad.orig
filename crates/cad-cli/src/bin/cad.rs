@@ -1,6 +1,7 @@
 use anyhow::{Context, Result, ensure};
+use cad_documents::fit::{self, Fit};
 use cad_input::DESIGN_BYTES;
-use cad_kit::{Job, Quality, interference::Finding};
+use cad_kit::{ExportMark, Job, Quality, interference::Finding};
 use cadrum::Solid;
 use clap::{Args, Parser, Subcommand};
 use parameters::{Design, Diagnostic, Spec};
@@ -88,6 +89,12 @@ enum Command {
         #[arg(long, value_delimiter = ',', default_value = "step,stl,glb,3mf,zip",
               value_parser = ["step", "stl", "glb", "3mf", "zip"])]
         format: Vec<String>,
+        /// Mark raw prototype files despite known assembly overlaps.
+        #[arg(long)]
+        accept_fit_conflict: bool,
+        /// Mark raw prototype files when assembly checks are inconclusive.
+        #[arg(long)]
+        accept_unchecked_fit: bool,
     },
     /// Measure the solids in a STEP file.
     Inspect { path: PathBuf },
@@ -146,6 +153,20 @@ fn print_diagnostics(diagnostics: &[Diagnostic]) {
     for d in diagnostics {
         let level = if d.warning { "warning" } else { "error" };
         eprintln!("{level} [{}] {}: {}", d.code, d.path, d.message);
+    }
+}
+
+fn prototype_mark(fit: &Fit, conflict: bool, unchecked: bool) -> Result<ExportMark, String> {
+    match fit {
+        Fit::Conflict(reason) if !conflict => Err(format!(
+            "{reason} Use --accept-fit-conflict only for a test prototype."
+        )),
+        Fit::Unchecked(reason) if !unchecked => Err(format!(
+            "{reason} Use --accept-unchecked-fit only for a test prototype."
+        )),
+        Fit::Conflict(_) => Ok(ExportMark::Override),
+        Fit::Unchecked(_) => Ok(ExportMark::Unchecked),
+        _ => Ok(ExportMark::None),
     }
 }
 
@@ -221,6 +242,8 @@ fn run(cli: Cli) -> Checked<()> {
             model,
             out,
             format,
+            accept_fit_conflict,
+            accept_unchecked_fit,
         } => {
             let design = match file.or(config) {
                 Some(path) => load(&path)?,
@@ -230,17 +253,40 @@ fn run(cli: Cli) -> Checked<()> {
             if !cli.json {
                 print_diagnostics(&diagnostics);
             }
-            let out = output_dir(&out).map_err(|e| error("output_dir", format!("{e:#}")))?;
             let start = Instant::now();
-            let job = cad_documents::generate(&design, 1, Quality::Manufacturing, || {
+            let mut job = cad_documents::generate(&design, 1, Quality::Manufacturing, || {
                 start.elapsed().as_secs_f64() * 1000.
             })?;
+            let fit = if design.model == "assembly" {
+                fit::assembly(&design, &json!(job.interference().pairs))
+            } else {
+                Fit::NotRequested
+            };
+            let mark = if format.iter().any(|f| f != "glb") {
+                prototype_mark(&fit, accept_fit_conflict, accept_unchecked_fit)
+                    .map_err(|e| error("fit", e))?
+            } else {
+                ExportMark::None
+            };
+            job.manifest["fit"] = json!(fit);
+            let out = output_dir(&out).map_err(|e| error("output_dir", format!("{e:#}")))?;
             let manifest =
-                export(&job, &out, &format).map_err(|e| error("export", format!("{e:#}")))?;
+                export(&job, &out, &format, mark).map_err(|e| error("export", format!("{e:#}")))?;
             if cli.json {
                 println!("{manifest}");
             } else {
-                println!("Wrote {}", out.display());
+                if let Some(reason) = fit.warning() {
+                    eprintln!("{reason}");
+                }
+                let info: Value = serde_json::from_str(&manifest).expect("generated manifest");
+                let layout = &info["export"];
+                if layout["layout"] == "unarranged_row" {
+                    eprintln!(
+                        "Unarranged print row: {} mm (XYZ). Use cad prepare arrange to check bed placement.",
+                        layout["print_size_mm"]
+                    );
+                }
+                println!("Wrote raw geometry to {}", out.display());
             }
         }
         Command::Materialize { file } => {
@@ -348,10 +394,11 @@ fn output_dir(out: &Path) -> Result<PathBuf> {
     Ok(dir)
 }
 
-fn export(job: &Job, out: &Path, formats: &[String]) -> Result<String> {
+fn export(job: &Job, out: &Path, formats: &[String], mark: ExportMark) -> Result<String> {
+    let suffix = mark.suffix();
     let save = |path: PathBuf, ext: &str, part: Option<&str>| -> Result<Vec<u8>> {
         let bytes = job
-            .export(ext, part)
+            .export_marked(ext, part, mark)
             .with_context(|| format!("exporting {}", path.display()))?;
         fs::File::create_new(&path)
             .and_then(|mut f| f.write_all(&bytes))
@@ -367,7 +414,7 @@ fn export(job: &Job, out: &Path, formats: &[String]) -> Result<String> {
             continue;
         }
         if ext == "zip" {
-            save(out.join("bundle.zip"), ext, None)?;
+            save(out.join(format!("bundle{suffix}.zip")), ext, None)?;
             if let Some(key) = job.report_key {
                 let text = job.manifest["bom_text"]
                     .as_str()
@@ -381,7 +428,7 @@ fn export(job: &Job, out: &Path, formats: &[String]) -> Result<String> {
             }
             continue;
         }
-        save(out.join(format!("assembly.{ext}")), ext, None)?;
+        save(out.join(format!("assembly{suffix}.{ext}")), ext, None)?;
         for part in job.assembly.parts.iter().filter(|p| !p.reference) {
             let id = part.id.as_str();
             ensure!(
@@ -391,7 +438,7 @@ fn export(job: &Job, out: &Path, formats: &[String]) -> Result<String> {
                         .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-'),
                 "unsafe part ID: {id}"
             );
-            save(parts.join(format!("{id}.{ext}")), ext, Some(id))?;
+            save(parts.join(format!("{id}{suffix}.{ext}")), ext, Some(id))?;
         }
     }
     save(out.join("config.json"), "json", None)?;

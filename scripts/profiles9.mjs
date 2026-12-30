@@ -103,7 +103,7 @@ async function download(id,name,suggested) {
 }
 async function save(name) {
   await ready();
-  const expected=project ? `mount---r${project.documents[0].revision}.json` :
+  const expected=project ? new RegExp(`^mount---r${project.documents[0].revision}-[a-f0-9]{8}\\.json$`) :
     name==='reopened' ? 'through-100.json' : 'solid-part.json';
   const path = await download('save',name+'.json',expected);
   assert.deepEqual(read(path),current.design);

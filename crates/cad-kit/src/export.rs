@@ -9,9 +9,46 @@ use std::{
 };
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
+/// Only fixed, non-private labels may be added to archive paths.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum ExportMark {
+    #[default]
+    None,
+    Override,
+    Unchecked,
+}
+
+impl ExportMark {
+    pub fn parse(label: &str) -> Result<Self> {
+        match label {
+            "" => Ok(Self::None),
+            "-fit-override" => Ok(Self::Override),
+            "-fit-unchecked" => Ok(Self::Unchecked),
+            _ => bail!("Unknown prototype mark"),
+        }
+    }
+
+    pub fn suffix(self) -> &'static str {
+        match self {
+            Self::None => "",
+            Self::Override => "-fit-override",
+            Self::Unchecked => "-fit-unchecked",
+        }
+    }
+}
+
 impl Job {
     /// `part` selects one copy of a printable definition by stable ID.
     pub fn export(&self, ext: &str, part: Option<&str>) -> Result<Vec<u8>> {
+        self.export_marked(ext, part, ExportMark::None)
+    }
+
+    pub fn export_marked(
+        &self,
+        ext: &str,
+        part: Option<&str>,
+        mark: ExportMark,
+    ) -> Result<Vec<u8>> {
         let selection = Selection::new(&self.assembly, part)?;
         match ext {
             "json" => Ok(serde_json::to_vec_pretty(&self.design)?),
@@ -28,8 +65,8 @@ impl Job {
                     })
                     .collect::<Result<Vec<_>>>()?;
                 match ext {
-                    "manifest" => selection.manifest(self, &meshes),
-                    "zip" => selection.bundle(self, &meshes),
+                    "manifest" => selection.manifest(self, &meshes, mark),
+                    "zip" => selection.bundle(self, &meshes, mark),
                     "prototype" => {
                         ensure!(part.is_none(), "Prototype requires the full specimen");
                         selection.prototype(self, &meshes)
@@ -175,16 +212,29 @@ impl<'a> Selection<'a> {
         out
     }
 
-    fn manifest(&self, job: &Job, meshes: &[Mesh]) -> Result<Vec<u8>> {
+    fn manifest(&self, job: &Job, meshes: &[Mesh], mark: ExportMark) -> Result<Vec<u8>> {
         let mut manifest = job.manifest.clone();
+        let mut min = V::splat(f64::INFINITY);
+        let mut max = -min;
         let items: Vec<_> = self.plate(meshes).into_iter().map(|(i, pose)| {
+            let rotation = pose.rotation();
+            for v in &meshes[i].vertices {
+                let p = rotation * *v + V::from(pose.translation);
+                min = min.min(p);
+                max = max.max(p);
+            }
             json!({"part":self.parts[i].id, "objectid":i+1, "triangles":meshes[i].indices.len()/3,
                    "transform":matrix(pose)})
         }).collect();
         manifest["export"] = json!({
             "units":{"step":"mm","stl":"mm","3mf":"mm","glb":"m"},
-            "glb_axes":["x","z","-y"], "build":items
+            "glb_axes":["x","z","-y"], "build":items,
+            "layout":if items.len()>1 {"unarranged_row"} else {"single"},
+            "print_size_mm":(max-min).to_array()
         });
+        if mark != ExportMark::None {
+            manifest["export"]["prototype"] = mark.suffix()[1..].into();
+        }
         Ok(serde_json::to_vec_pretty(&manifest)?)
     }
 
@@ -216,14 +266,19 @@ impl<'a> Selection<'a> {
         Ok(zip.finish()?.into_inner())
     }
 
-    fn bundle(&self, job: &Job, meshes: &[Mesh]) -> Result<Vec<u8>> {
+    fn bundle(&self, job: &Job, meshes: &[Mesh], mark: ExportMark) -> Result<Vec<u8>> {
+        let suffix = mark.suffix();
         let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
         entry(
             &mut zip,
             "config.json",
             &serde_json::to_vec_pretty(&job.design)?,
         )?;
-        entry(&mut zip, "manifest.json", &self.manifest(job, meshes)?)?;
+        entry(
+            &mut zip,
+            "manifest.json",
+            &self.manifest(job, meshes, mark)?,
+        )?;
         if let Some(key) = job.report_key {
             let text = job.manifest["bom_text"]
                 .as_str()
@@ -238,14 +293,14 @@ impl<'a> Selection<'a> {
         for ext in ["step", "glb", "3mf"] {
             entry(
                 &mut zip,
-                &format!("assembly.{ext}"),
+                &format!("assembly{suffix}.{ext}"),
                 &self.geometry(ext, meshes)?,
             )?;
         }
         for (&part, mesh) in self.parts.iter().zip(meshes) {
             let single = Self::single(part);
             for ext in ["step", "stl", "glb", "3mf"] {
-                let path = format!("parts/{}.{ext}", safe_id(part)?);
+                let path = format!("parts/{}{suffix}.{ext}", safe_id(part)?);
                 entry(
                     &mut zip,
                     &path,
@@ -351,10 +406,18 @@ pub fn prepared_plate(objects: &[(&Mesh, [f64; 12])]) -> Result<Vec<u8>> {
 }
 
 pub fn prepared_zip(files: &[(u32, Vec<u8>)]) -> Result<Vec<u8>> {
+    prepared_zip_marked(files, ExportMark::None)
+}
+
+pub fn prepared_zip_marked(files: &[(u32, Vec<u8>)], mark: ExportMark) -> Result<Vec<u8>> {
     ensure!(!files.is_empty(), "Empty plan");
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
     for (id, bytes) in files {
-        entry(&mut zip, &format!("plate-{id:03}.3mf"), bytes)?
+        entry(
+            &mut zip,
+            &format!("plate-{id:03}{}.3mf", mark.suffix()),
+            bytes,
+        )?
     }
     Ok(zip.finish()?.into_inner())
 }
@@ -642,6 +705,24 @@ mod tests {
         }
         assert_eq!(min, V::new(1., 1., 0.));
         assert_eq!(max, V::new(3., 5., 3.));
+        Ok(())
+    }
+
+    #[test]
+    fn prototype_bundle_identifies_each_geometry_file() -> Result<()> {
+        let job = sample()?;
+        let zip = job.export_marked("zip", None, ExportMark::Unchecked)?;
+        let manifest: serde_json::Value = serde_json::from_slice(&member(&zip, "manifest.json")?)?;
+        let info = &manifest["export"];
+        assert_eq!(info["layout"], "unarranged_row");
+        assert_eq!(info["prototype"], "fit-unchecked");
+        assert!(info["print_size_mm"][0].as_f64().unwrap() > 7.);
+        for id in ["assembly", "parts/bar", "parts/pin"] {
+            for ext in ["step", "glb", "3mf"] {
+                assert!(member(&zip, &format!("{id}.{ext}")).is_err());
+                assert!(!member(&zip, &format!("{id}-fit-unchecked.{ext}"))?.is_empty());
+            }
+        }
         Ok(())
     }
 

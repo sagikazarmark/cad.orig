@@ -133,7 +133,7 @@ async function backup(name) {
 async function save(name) {
   await ready();
   const {doc,radius,angle} = current;
-  const expected=project ? `bushing---r${project.documents[0].revision}.json` :
+  const expected=project ? new RegExp(`^bushing---r${project.documents[0].revision}-[a-f0-9]{8}\\.json$`) :
     name==='final' ? '8-90.json' : 'solid-part.json';
   const path = await download('save',name+'.json',expected);
   assert.deepEqual(read(path),doc);

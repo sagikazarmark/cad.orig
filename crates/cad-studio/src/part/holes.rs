@@ -69,7 +69,7 @@ pub(super) fn groups<'a>(doc: &'a Document, plan: &Explanation) -> Vec<Drill<'a>
 pub(super) struct Settings {
     pub advanced: bool,
     pub accepted: bool,
-    bottom: bool,
+    pub(super) bottom: bool,
     radial: bool,
     blind: bool,
     pub(super) profile: String,
@@ -149,9 +149,9 @@ impl Settings {
     }
 }
 
-pub(super) fn stock(doc: &Document, target: &str) -> String {
+fn stock(doc: &Document, target: &str) -> (String, bool) {
     let Some(feature) = doc.history.iter().find(|f| f.id == target) else {
-        return String::new();
+        return Default::default();
     };
     let id = match &feature.op {
         Operation::Difference { target, .. }
@@ -162,35 +162,60 @@ pub(super) fn stock(doc: &Document, target: &str) -> String {
         | Operation::RoundedBox { height, .. }
         | Operation::Cylinder { height, .. }
         | Operation::Obround { height, .. } => height,
-        Operation::Extrude {
-            sketch,
-            depth,
-            direction: Normal::Positive,
-            ..
-        } if doc.history.iter().any(|f| {
-            f.id == sketch.id && matches!(&f.op,Operation::Sketch(s) if s.plane==Plane::Xy)
-        }) =>
+        Operation::Extrude { sketch, depth, .. }
+            if doc.history.iter().any(|f| {
+                f.id == sketch.id && matches!(&f.op,Operation::Sketch(s) if s.plane==Plane::Xy)
+            }) =>
         {
             depth
         }
-        _ => return String::new(),
+        _ => return Default::default(),
     };
-    doc.parameters
-        .iter()
-        .find(|p| &p.id == id)
-        .map(|p| p.symbol.clone())
-        .unwrap_or_default()
+    let negative = matches!(
+        feature.op,
+        Operation::Extrude {
+            direction: Normal::Negative,
+            ..
+        }
+    );
+    (
+        doc.parameters
+            .iter()
+            .find(|p| &p.id == id)
+            .map(|p| p.symbol.clone())
+            .unwrap_or_default(),
+        negative,
+    )
 }
 
 /// Default to a face defined by the target's height parameter and base
 /// plane. Re-evaluating the height moves the entry face with the stock.
 pub(super) fn anchor(f: &mut Form, d: &Document) {
     let target = &f.options.ports[0];
-    let height = stock(d, target);
+    let (height, negative) = stock(d, target);
     f.hole.advanced = height.is_empty();
-    f.fields[0].1 = height;
     if let Some((_, z)) = f.fields.iter_mut().find(|(k, _)| k == "z") {
-        *z = "0mm".into();
+        *z = if negative {
+            format!("-{height}")
+        } else {
+            "0mm".into()
+        };
+    }
+    f.fields[0].1 = height;
+    if let Ok(plan) = d.compile()
+        && let Some(face) = face(f, d, &plan)
+    {
+        centre(f, face.centre);
+    }
+}
+
+fn centre(f: &mut Form, [x, y]: [f64; 2]) {
+    for (key, value) in &mut f.fields {
+        match key.as_str() {
+            "x" => *value = format!("{x}mm"),
+            "y" => *value = format!("{y}mm"),
+            _ => (),
+        }
     }
 }
 
@@ -234,8 +259,11 @@ fn update(f: &mut Form, edit: impl FnOnce(&mut Settings)) {
     }
 }
 
-pub(super) fn controls(ui: Ui, f: &Form) -> Element {
+pub(super) fn controls(ui: Ui, f: &Form, source: Option<(&Document, &Explanation)>) -> Element {
     let h = &f.hole;
+    let centre_point = source
+        .and_then(|(d, plan)| face(f, d, plan))
+        .map(|face| face.centre);
     rsx! {
         fieldset{class:"grid gap-1 text-xs",
             legend{"Entry face · parallel to XY"}
@@ -245,10 +273,8 @@ pub(super) fn controls(ui: Ui, f: &Form) -> Element {
                     option{value:"","Plain"} option{value:"bore","Counterbore"} option{value:"sink","Countersink · included angle"}
                 }
                 label{input{id:"hole-blind",r#type:"checkbox",checked:h.blind,onchange:move |e|ui.change(|f|update(f,|h|h.blind=e.checked()))}" Blind hole" if !h.blind {" · Through stock"}}
-            if !f.options.existing {
-                button{class:"btn btn-sm",onclick:move |_|ui.change(|f|{
-                    for (key,value) in &mut f.fields {if matches!(key.as_str(),"x"|"y"){*value="0mm".into();}}
-                }),"Centre on X 0, Y 0"}
+            if !f.options.existing && let Some([x,y])=centre_point {
+                button{class:"btn btn-sm",onclick:move |_|ui.change(|f|centre(f,[x,y])),"Centre on stock · X {x:.2}, Y {y:.2}"}
             }
             button{class:"btn btn-sm",aria_expanded:h.advanced,onclick:move |_|{
                 let mut state=ui.state;
@@ -270,20 +296,37 @@ pub(super) fn controls(ui: Ui, f: &Form) -> Element {
     }
 }
 
-// Show a true-scale plan for the first tool on known centred stock. Cuts,
-// rounds and patterns still need the kernel's final boundary check.
-fn footprint(
-    f: &Form,
-    d: &Document,
-    values: &std::collections::BTreeMap<String, (Unit, f64)>,
-    mouth: f64,
-) -> Option<Element> {
-    let x = values.get("x")?.1;
-    let y = values.get("y")?.1;
+struct Face {
+    centre: [f64; 2],
+    size: [f64; 2],
+    round: bool,
+}
+
+// Original stock envelope. Cuts, rounds and patterns still need the
+// kernel's final boundary check.
+fn face(f: &Form, d: &Document, plan: &Explanation) -> Option<Face> {
     let mut target = f.options.ports.first()?;
-    let plan = d.compile().ok()?;
     let (w, h, round) = loop {
         match &d.history.iter().find(|feature| feature.id == *target)?.op {
+            Operation::Extrude {
+                sketch, profile, ..
+            } => {
+                let solved = plan.solutions.get(&sketch.id)?;
+                if solved.sketch.plane != Plane::Xy {
+                    return None;
+                }
+                let [[a, b], [c, e]] = solved.extrusion_bounds(profile).ok()?;
+                let round = solved
+                    .sketch
+                    .profiles
+                    .iter()
+                    .any(|p| p.id == *profile && p.edges.len() == 1);
+                return Some(Face {
+                    centre: [(a + c) / 2., (b + e) / 2.],
+                    size: [c - a, e - b],
+                    round,
+                });
+            }
             Operation::Cylinder { diameter, .. } => {
                 let size = plan.values[diameter].1;
                 break (size, size, true);
@@ -298,6 +341,27 @@ fn footprint(
             _ => return None,
         }
     };
+    Some(Face {
+        centre: [0., 0.],
+        size: [w, h],
+        round,
+    })
+}
+
+fn footprint(
+    f: &Form,
+    d: &Document,
+    plan: &Explanation,
+    values: &std::collections::BTreeMap<String, (Unit, f64)>,
+    mouth: f64,
+) -> Option<Element> {
+    let Face {
+        centre: [cx, cy],
+        size: [w, h],
+        round,
+    } = face(f, d, plan)?;
+    let x = values.get("x")?.1 - cx;
+    let y = values.get("y")?.1 - cy;
     let r = mouth / 2.;
     let outside = if round {
         x.hypot(y) + r >= w / 2.
@@ -312,7 +376,7 @@ fn footprint(
                 path{d:"M-5 0H5 M0 -5V5",stroke:"currentColor"}
                 circle{cx:x*k,cy:-y*k,r:r*k,stroke:if outside{"var(--color-error)"}else{"var(--color-primary)"},stroke_width:"2",fill:"none"}
             }
-            div{"First entry · X {x:.2}, Y {y:.2} mm"
+            div{"First entry · X {x+cx:.2}, Y {y+cy:.2} mm"
                 if outside {p{class:"text-error","Entry reaches or crosses the stock edge."}}
                 button{class:"btn btn-sm",onclick:move |_|reveal("dim-x".into()),"Edit X and Y"}
             }
@@ -320,7 +384,7 @@ fn footprint(
     })
 }
 
-pub(super) fn section(f: &Form, d: &Document) -> Element {
+pub(super) fn section(f: &Form, d: &Document, plan: &Explanation) -> Element {
     let h = &f.hole;
     let ids: Vec<_> = f.fields.iter().map(|(k, _)| k.clone()).collect();
     let values = f
@@ -349,7 +413,7 @@ pub(super) fn section(f: &Form, d: &Document) -> Element {
                     let path=format!("M {} 0 H {b} V {r} H {a} V {y} H {} V {r} H {} V 0 Z", -b,-a,-b);
                     let profile=if h.profile=="sink"{format!("M {} 0 H {b} L {a} {r} V {y} H {} V {r} Z",-b,-a)}else{path};
                     rsx!{
-                        if let Some(top)=footprint(f,d,&values,s.mouth){{top}}
+                        if let Some(top)=footprint(f,d,plan,&values,s.mouth){{top}}
                         small{"Requested section · {s.thickness:.2} mm stock. Apply checks the cut."}
                         svg{view_box:"-72 -5 144 98",height:"98",role:"img","aria-label":"Tool in assumed stock",
                             g{transform:if h.bottom{format!("translate(0 {t}) scale(1 -1)")}else{"".into()},

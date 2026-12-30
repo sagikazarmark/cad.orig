@@ -29,8 +29,9 @@ backup before saving a plan**: older Studio versions refuse project v2.
    the same origin and profile. **Prepare** shows the stored poses.
    Download the edited plate. Returning to **Design** leaves the bins in
    their original cells. Change c's height in Design and revisit Prepare:
-   export stays blocked until source review. Reconciliation removes
-   superseded copies, including extras; the new recipe starts unplaced.
+   export stays blocked until source review. Reconciliation keeps matching
+   quantities and clears changed placements. Reset changed parts to one
+   only if you intend to discard the superseded copies.
 5. In Projects import [Two plates](../../examples/prepare-small.cadproject.json).
    The 150 × 150 × 256 mm test bed has 140² = 19,600 mm² usable;
    the five bounding rectangles total 20,959 mm² before spacing.
@@ -91,6 +92,8 @@ p=out/plan/project.cadproject.json
 
 Arrange can save an incomplete plan. Inspect `valid`, `diagnostics`,
 `excluded`, `unplaced` and `partial`. `--review` on arrange explicitly
-accepts reconciliation **and repacking**. Validation fails on incomplete
+accepts reconciliation **and repacking**. If reconciliation would discard
+copies, review in Prepare or use `--review --reset-changed` to reset changed
+parts to one. Validation fails on incomplete
 plans. The selected plate can be valid while the full plan is invalid.
 Keep geometry local under the [distribution hold](../m1/distribution.md).

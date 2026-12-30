@@ -9,7 +9,7 @@ use std::{collections::HashSet, sync::Arc};
 
 mod cache;
 mod export;
-pub use export::{prepared_plate, prepared_zip};
+pub use export::{ExportMark, prepared_plate, prepared_zip, prepared_zip_marked};
 pub mod features;
 pub mod interference;
 mod packet;

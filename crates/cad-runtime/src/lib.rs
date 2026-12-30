@@ -361,6 +361,8 @@ impl Scheduler {
         }
         if let Some(id) = &part
             && !matches!(ext, ExportFormat::Plate | ExportFormat::Plates)
+            && !(ext == ExportFormat::Zip
+                && matches!(id.as_str(), "-fit-override" | "-fit-unchecked"))
             && !self.manifest["parts"].as_array().is_some_and(|parts| {
                 parts
                     .iter()

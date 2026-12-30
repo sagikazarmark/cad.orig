@@ -50,8 +50,11 @@ async function inspect(p,row,job) {
   await p.waitForFunction(n=>probe.frames()[0].triangles===n,job.parts[1].triangles);
   assert.equal(await p.locator('.part input:checked').count(),1);
   assert.equal(await p.innerText('#print-quantity'),'Design: 2 parts');
+  await p.getByText('Preview bounds · approximate',{exact:true}).click();
   assert.match(await p.innerText('.output'),/preview bounds/);
   assert.match(await p.innerText('.output'),/Faceted preview sizes are approximate\. Use design dimensions for fit/);
+  assert.match(await p.innerText('.manufacture'),/Includes hidden parts: Base/);
+  assert.match(await p.innerText('#bundle'),/Whole design ×2/);
   if(custom) {
     assert.equal(await p.innerText('#nominal-fit'),'Design 96 × 64 × 32 mm · lid gap 0.25 mm per side');
     await p.click('#measure');
@@ -76,16 +79,15 @@ async function inspect(p,row,job) {
     await p.click('#explode');
     assert(await p.isEnabled('#measure'));
   } else {
-    assert.equal(await p.locator('#measure,.parameter-form,#nominal-fit').count(),0);
+    assert.equal(await p.locator('.parameter-form,#nominal-fit').count(),0);
+    assert(await p.isEnabled('#measure'));
   }
   const before=await canvas.screenshot();
-  if (row.name==='narrow') await p.click('#more-views');
   await p.click('summary[title="Display settings"]');
   await p.fill('#clip-height','28');
   await p.click('summary[title="Display settings"]');
-  if (row.name==='narrow') await p.keyboard.press('Escape');
   await p.locator('#clear-clip').waitFor();
-  if(custom) assert(await p.isDisabled('#measure'));
+  assert(await p.isDisabled('#measure'));
   await settle(p);
   const clipped=await canvas.screenshot();
   assert(!before.equals(clipped),'Clipping did not affect the rendered lid');
