@@ -227,7 +227,7 @@ impl Library {
                 format!("{} · r{}", p.current().name, p.current().revision),
             )
         };
-        let result = JsFuture::from(storage("current", &id, &head, "", "")).await;
+        let result = JsFuture::from(storage("load", &id, &head, "", "")).await;
         let s = self.0.peek();
         if s.serial != serial
             || s.head.as_ref() != Some(&head)
@@ -236,12 +236,33 @@ impl Library {
         {
             return false;
         }
-        let current = result.as_ref().is_ok_and(|v| v.as_bool() == Some(true));
+        let current = result.as_ref().is_ok_and(|row| {
+            let row = js_sys::Array::from(row);
+            let expected = js_sys::Array::from(&head);
+            row.get(0) == expected.get(0) && row.get(1) == expected.get(1)
+        });
+        // A different document can change the project head without changing
+        // the manufacturing source. Keep the stale head for the next save.
+        let matching_source = exporting
+            && !current
+            && result.as_ref().is_ok_and(|row| {
+                js_sys::Array::from(row)
+                    .get(0)
+                    .as_string()
+                    .and_then(|body| Project::parse(body.as_bytes()).ok())
+                    .is_some_and(|latest| {
+                        let doc = s.project.as_ref().unwrap().current();
+                        latest.id == id && latest.live(&doc.id) == Some(doc)
+                    })
+            });
         let newer = !current;
         let changed = s.newer != newer;
         drop(s);
         if changed {
             self.0.write().newer = newer;
+        }
+        if matching_source {
+            return true;
         }
         if !current && exporting {
             let reason = if result.is_err() {
@@ -278,6 +299,101 @@ impl Library {
         Some([a?, b?, c?])
     }
 
+    fn hardware_pending(self) -> bool {
+        let s = self.0.read();
+        let Some(p) = &s.project else { return false };
+        let doc = p.current();
+        doc.design.model == "enclosure"
+            && s.hardware.contains_key(&doc.id)
+            && (self.hardware_size() != doc.hardware_mm
+                || (doc.hardware_mm.is_none() && s.hardware[&doc.id].iter().any(|v| !v.is_empty())))
+    }
+
+    fn keep_edits(mut self) -> bool {
+        if !self.hardware_pending() {
+            return true;
+        }
+        let Some([a, b, c]) = self.hardware_size() else {
+            self.0.write().open = true;
+            self.0.write().notice =
+                "Complete the three hardware measurements or discard the changes.".into();
+            return false;
+        };
+        if !confirm(&format!(
+            "Keep the changed hardware ({a} × {b} × {c} mm) in this document and its backups? Cancel to leave it in this tab."
+        )) {
+            return false;
+        }
+        if let Err(e) = self.save_hardware(Some([a, b, c])) {
+            self.0.write().notice = e;
+            return false;
+        }
+        true
+    }
+
+    pub fn plan_summary(self) -> Option<String> {
+        let s = self.0.read();
+        let doc = s.project.as_ref()?.current();
+        let p = doc.plan.as_ref()?;
+        let count = p.copies.iter().filter(|c| c.included).count();
+        let state = if p.revision == doc.revision {
+            "Saved plan"
+        } else {
+            "Placement needs review"
+        };
+        Some(format!("{state} ×{count} · r{}", p.revision))
+    }
+
+    pub(crate) fn conflict(self, design: &Design, manifest: &serde_json::Value) -> Option<String> {
+        if design.model == "enclosure" {
+            let saved = self.hardware().1;
+            for (source, size) in [("Current", self.hardware_size()), ("Saved", saved)] {
+                if let Some([a, b, c]) = size
+                    && let Some(reason) = cad_documents::hardware_conflict(design, [a, b, c])
+                {
+                    return Some(format!(
+                        "{source} hardware ({a} × {b} × {c} mm) touches or crosses the {reason}. Review enclosure dimensions in Design."
+                    ));
+                }
+            }
+        }
+        if design.model == "assembly" {
+            let pairs = manifest["interference"].as_array()?;
+            if let Some(pair) = pairs.iter().find(|p| p["status"] == "overlap") {
+                let name = |i: usize| {
+                    let index = pair["instances"][i].as_u64().unwrap_or_default() as usize;
+                    design.parameters["instances"][index]["name"]
+                        .as_str()
+                        .unwrap_or("Component")
+                };
+                return Some(format!(
+                    "Assembly overlap: {} and {} share {:.2} mm³. Review positions in Design.",
+                    name(0),
+                    name(1),
+                    pair["volume_mm3"].as_f64().unwrap_or_default()
+                ));
+            }
+        }
+        None
+    }
+
+    pub(crate) fn check_fit(
+        self,
+        design: &Design,
+        manifest: &serde_json::Value,
+        name: &mut String,
+    ) -> bool {
+        if let Some(conflict) = self.conflict(design, manifest) {
+            if !confirm(&format!(
+                "{conflict}\n\nDownload a test prototype with this conflict? The filename will record the override."
+            )) {
+                return false;
+            }
+            name.push_str("-fit-override");
+        }
+        true
+    }
+
     pub fn edit_hardware(mut self, fields: [String; 3]) {
         let mut s = self.0.write();
         let key = s
@@ -285,6 +401,7 @@ impl Library {
             .as_ref()
             .map(|p| p.active.clone())
             .unwrap_or_default();
+        s.read_epoch += 1;
         s.hardware.insert(key, fields);
     }
 
@@ -298,6 +415,8 @@ impl Library {
                 .as_mut()
                 .ok_or("Create a project first")?
                 .set_hardware(dimensions)?;
+            let key = s.project.as_ref().unwrap().active.clone();
+            s.hardware.remove(&key);
         }
         self.changed(true);
         Ok(())
@@ -307,7 +426,13 @@ impl Library {
         let state = self.0.read();
         if let Some(p) = &state.project {
             let d = p.current();
-            format!("{}-{}-r{}", design.model, &d.id[..8], d.revision)
+            format!(
+                "{}-{}-{}-r{}",
+                design.model,
+                &p.id[..8],
+                &d.id[..8],
+                d.revision
+            )
         } else {
             format!("{}-standalone", design.model)
         }
@@ -429,6 +554,17 @@ impl Library {
         if fresh && local && !consent() {
             return Err("Save cancelled".into());
         }
+        let hardware = self
+            .hardware_size()
+            .filter(|_| fresh && design.model == "enclosure")
+            .filter(|[a, b, c]| {
+                confirm(&format!(
+                    "Include private hardware measurements ({a} × {b} × {c} mm) with the design and plan? Cancel saves only the design and plan."
+                ))
+            });
+        if !fresh && !self.keep_edits() {
+            return Err("Plan save cancelled. Review hardware in Design.".into());
+        }
         {
             let mut s = self.0.write();
             if !target.matches(&s, &design)
@@ -451,6 +587,9 @@ impl Library {
                     design_name(&design.model),
                     design,
                 )?;
+                if hardware.is_some() {
+                    p.set_hardware(hardware)?;
+                }
                 p.save_plan(plan)?;
                 if p.current().design.model == "enclosure"
                     && let Some(fields) = s.hardware.remove("")
@@ -476,7 +615,7 @@ impl Library {
             .iter()
             .flat_map(|p| &p.documents)
             .filter(|d| !d.trashed && models.contains(&d.design.model.as_str()))
-            .map(|d| (d.name.clone(), d.design.clone()))
+            .map(|d| (format!("{} · r{}", d.name, d.revision), d.design.clone()))
             .collect()
     }
     pub fn active(self) -> bool {
@@ -498,11 +637,12 @@ impl Library {
     pub fn deleting(self) -> bool {
         self.0.read().deleting
     }
-    pub(crate) fn final_change(self, next: &Design) -> bool {
-        self.0.peek().project.as_ref().is_some_and(|p| {
-            let current = p.current();
-            current.revision == u32::MAX - 1 && current.design != *next
-        })
+    pub(crate) fn awaiting_change(self, next: &Design) -> bool {
+        self.0
+            .peek()
+            .project
+            .as_ref()
+            .is_some_and(|p| p.current().design != *next)
     }
     pub(crate) fn finish_change(mut self, next: &Design) -> Result<(), String> {
         // A failed import may have reported an error while this preview was
@@ -635,6 +775,9 @@ impl Library {
         Ok(Some(body))
     }
     pub fn backup(mut self) {
+        if !self.keep_edits() {
+            return;
+        }
         self.1.set(String::new());
         let body = self.start_save().and_then(|submitted| {
             if let Some(body) = submitted {
@@ -685,7 +828,9 @@ impl Library {
         } else {
             "Saved locally".into()
         };
-        if draft {
+        if self.hardware_pending() {
+            format!("Hardware in this tab only · {text}")
+        } else if draft {
             format!("Draft pending · {text}")
         } else {
             text
@@ -869,6 +1014,13 @@ impl Desk {
                 "Discard unsaved project changes? Cancel to download a private rescue copy first.",
             )
     }
+    fn can_replace_project(self) -> bool {
+        self.can_leave()
+            && (!self.library.hardware_pending()
+                || confirm(
+                    "Discard the hardware changes in this tab? Cancel to finish the measurements or keep them in the current document.",
+                ))
+    }
     fn display(self) {
         let design = self
             .library
@@ -959,11 +1111,55 @@ impl Desk {
         if self.draft() || self.library.0.peek().writing || (local && !consent()) {
             return;
         }
+        if !self.library.keep_edits() {
+            return;
+        }
         let Some(mut p) = self.library.0.peek().project.clone() else {
             return;
         };
         p.id = new_id();
+        if local {
+            let name = format!(
+                "{} · copy {}",
+                p.name.chars().take(28).collect::<String>(),
+                &p.id[..4]
+            );
+            p.name = name;
+        }
         self.install(p, local, None);
+    }
+
+    fn archive_copy(self) {
+        if !self.can_leave() || self.draft() || !self.library.keep_edits() {
+            return;
+        }
+        let Some(mut p) = self.library.0.peek().project.clone() else {
+            return;
+        };
+        if !confirm(
+            "Create a session copy with only live documents? Links to trashed sources will be removed. The saved project stays unchanged.",
+        ) {
+            return;
+        }
+        p.documents.retain(|d| !d.trashed);
+        let live: Vec<_> = p.documents.iter().map(|d| d.id.clone()).collect();
+        for doc in &mut p.documents {
+            if doc
+                .origin
+                .as_ref()
+                .is_some_and(|o| !live.contains(&o.source))
+            {
+                doc.origin = None;
+            }
+        }
+        p.id = new_id();
+        p.name = format!("{} · compact", p.name.chars().take(28).collect::<String>());
+        if let Err(e) = p.set_hardware(p.current().hardware_mm) {
+            self.notice(e);
+            return;
+        }
+        self.install(p, false, None);
+        self.notice("Compact session copy. Save as copy or download a backup before leaving.");
     }
     fn ticket(mut self) -> (u64, u64) {
         self.import_id += 1;
@@ -1037,7 +1233,7 @@ impl Desk {
         startup: bool,
         expected: Option<(String, u32)>,
     ) {
-        if !startup && !self.can_leave() {
+        if !startup && !self.can_replace_project() {
             return;
         }
         if previous
@@ -1065,7 +1261,10 @@ impl Desk {
                     .get(0)
                     .as_string()
                     .ok_or("Malformed record")?;
-                let p = Project::parse(body.as_bytes())?;
+                let mut p = Project::parse(body.as_bytes())?;
+                if let Some(selected) = js_sys::Array::from(&row).get(2).as_string() {
+                    p.activate(&selected)?;
+                }
                 if p.id != id {
                     return Err("Wrong local identity".into());
                 }
@@ -1116,7 +1315,7 @@ impl Desk {
         });
     }
     pub(crate) fn import(self, file: web_sys::File, local: bool) {
-        if !self.can_leave() {
+        if !self.can_replace_project() {
             return;
         }
         let ticket = self.ticket();
@@ -1196,6 +1395,16 @@ impl Desk {
             self.notice("Apply or cancel the unfinished draft before changing documents.");
             return;
         }
+        if !self.library.keep_edits() {
+            // A native select changes before the event. Keep its label in
+            // sync with the still-active document when switching is cancelled.
+            if let Some(select) = element("switch-document")
+                && let Some(p) = &self.library.0.peek().project
+            {
+                let _ = js_sys::Reflect::set(&select, &"value".into(), &p.active.as_str().into());
+            }
+            return;
+        }
         let mut state = self.library.0;
         let mut s = state.write();
         if s.deleting {
@@ -1224,7 +1433,9 @@ impl Desk {
             self.notice("Apply or cancel the unfinished draft before changing documents.");
             return;
         }
-        if let Some(name) = prompt("Variant name", "Variant") {
+        if self.library.keep_edits()
+            && let Some(name) = prompt("Variant name", "Variant")
+        {
             self.edit(|p| p.derive(new_id(), &name, Kind::Variant));
         }
     }
@@ -1384,6 +1595,7 @@ fn NewProject(desk: Desk, local: bool, valid: bool) -> Element {
 #[component]
 pub fn Switcher(
     desk: Desk,
+    #[props(default)] choosing: bool,
     draft: bool,
     valid: bool,
     part_draft: bool,
@@ -1399,6 +1611,7 @@ pub fn Switcher(
     let valid = valid && !part_draft;
     let tabs = desk.tabs.read();
     let warn = s.deleting
+        || library.hardware_pending()
         || s.dirty
         || s.writing
         || draft
@@ -1411,39 +1624,54 @@ pub fn Switcher(
     }
     let waiting = s.writing || s.deleting;
     let current = s.project.as_ref().map(|p| p.name.clone());
+    let empty = choosing && current.is_none();
     rsx! {
         div {class:"project-switcher min-w-0 text-xs",
             button{id:"check-project-head",hidden:true,onclick:move |_|{spawn(async move{library.check_head(false).await;});},"Check saved revision"}
             button{id:"project-shortcut",hidden:true,onclick:move |_|{
                 if !valid || waiting || state.peek().creating.is_some() {return}
                 if !library.active(){desk.create(true);}
-                else if library.local(){library.save();}else{library.backup();}
+                else if library.local(){if library.keep_edits(){library.save();}}else{library.backup();}
             },"Save project"}
             button{id:"projects",class:"btn btn-sm max-w-full",aria_expanded:"{s.open}",aria_controls:"library",
                 onclick:move |_|{
                     let open=!state.peek().open;
                     if open{state.write().open=true;desk.list(false);}else{library.close_drawer();}
                 },
-                {crate::icon(crate::Icon::Projects)} "Save & projects"
+                {crate::icon(crate::Icon::Projects)} span{class:"project-label","Save & projects"}
                 if let Some(title)=current {span {class:"max-w-32 truncate",title:"{title}","{title}"}}
             }
             div{id:"save-status",role:"status",class:"wrap-anywhere","{status}"}
             if s.open {
-                div{id:"library",role:"region",aria_label:"Projects",class:"fixed top-16 left-2 z-50 grid max-h-[78dvh] w-[min(26rem,94vw)] gap-3 overflow-auto rounded-box border border-base-300 bg-base-100 p-4 shadow-xl wrap-anywhere",
+                div{id:"library",role:"region",aria_label:"Projects",class:"fixed top-16 left-2 z-50 grid max-h-[82dvh] w-[min(36rem,94vw)] gap-3 overflow-auto rounded-box border border-base-300 bg-base-100 p-4 shadow-xl wrap-anywhere",
                     div{class:"flex items-center justify-between",
-                        strong{class:"text-base",if s.creating.is_some(){"Create project"}else{{desk.title()}}}
+                        strong{class:"text-base",if empty{"Open a project"}else if s.creating.is_some(){"Create project"}else{{desk.title()}}}
                         button{class:"btn btn-sm",id:"close-projects",onclick:move |_|library.dismiss_and_return(),"Close"}
                     }
                     if !s.notice.is_empty(){p{role:"status",class:"font-bold","{s.notice}"}}
-                    if !library.active() && element("component-library").is_some(){
+                    if empty{
                         p{"Choose your first component in the library before creating a project."}
                     }
                     if let Some(local)=s.creating {
                         NewProject{desk,local,valid}
                     }else{
+                    if !empty{
                     section{class:"document-save grid gap-2",
                         if let Some(p)=&s.project {
                             strong{"{p.name} · {status}"}
+                            if library.hardware_pending(){
+                                div{class:"limit-warning",
+                                    p{"Hardware changes are excluded from autosave."}
+                                    button{class:"btn btn-sm",onclick:move |_|{library.keep_edits();},"Keep changes"}
+                                    button{class:"btn btn-sm",onclick:move |_|{
+                                        let mut s=state.write();
+                                        let key=s.project.as_ref().unwrap().active.clone();
+                                        s.hardware.remove(&key);
+                                    },"Discard hardware changes"}
+                                }
+                            }
+                            if let Some(plan)=library.plan_summary(){p{"{plan}"}}
+                            if let Some(reason)=library.conflict(&desk.design.read(),&desk.engine.manifest()){p{class:"limit-warning","{reason}"}}
                             p{if s.local{"Edits autosave in this browser."}else{"This session ends on reload. Download a backup to keep all documents."}}
                             button{class:"btn btn-sm",id:"save-variant",disabled:!valid||waiting,onclick:move |_|desk.duplicate(),"Duplicate document"}
                             p{"Name the new variant, edit it independently and compare both versions here."}
@@ -1452,7 +1680,7 @@ pub fn Switcher(
                             p{"Autosave this design and its variants in this browser."}
                         }
                         button{class:"btn btn-sm",id:"configuration-download",aria_describedby:"configuration-requires",disabled:!valid||s.deleting,onclick:move |_|crate::files::download_design(desk,&desk.design.peek()),{crate::files::DOWNLOAD_DESIGN}}
-                        p{id:"configuration-requires","One editable "{desk.design.read().model.clone()}" v{desk.design.read().model_version} design. Excludes hardware notes and plate layouts. Use Prepare for print files."}
+                        p{id:"configuration-requires","One editable "{design_name(&desk.design.read().model)}" v{desk.design.read().model_version} design. Excludes hardware notes and plate layouts. Use Prepare for print files."}
                         if cad_documents::supports_materialize(&desk.design.read().model){p{"Keep layout settings and notes private."}}
                     }
                     if s.project.is_none(){p{"Local to this browser profile and origin. Can be cleared. Keep private backups: names, trash and original STEP headers included."}}
@@ -1463,6 +1691,7 @@ pub fn Switcher(
                     }
                     if s.project.is_none(){
                         p{"Switch generators to resume designs in this tab. Reloading clears them. A new project saves only the current design."}
+                    }
                     }
                     if !tabs.is_empty(){
                         strong{"Designs kept in this tab"}
@@ -1477,23 +1706,10 @@ pub fn Switcher(
                     }
                     if let Some(p)=&s.project {
                         div{class:"grid gap-1 border-t border-base-300 pt-2",
-                            h2{class:"text-base font-semibold","Project and backups"}
-                            p{"Keep a private backup. Browser storage can be cleared. Backups include names, trash and original STEP headers."}
-                            div{class:"flex flex-wrap gap-1",
-                                if s.local {
-                                    button{id:"save-now",class:"btn btn-sm",onclick:move |_|library.save(),"Save now"}
-                                    {let id=p.id.clone();rsx!{button{class:"btn btn-sm",disabled:waiting,onclick:move |_|desk.load(id.clone(),false,false),"Reload saved"}}}
-                                }
-                                button{class:"btn btn-sm",id:if !s.local{"configuration-local"}else{"save-copy"},disabled:waiting,onclick:move |_|desk.copy(true),"Save as copy"}
-                                if s.local {
-                                    button{class:"btn btn-sm",disabled:waiting,onclick:move |_|desk.copy(false),"Continue in session"}
-                                }
-                                button{class:"btn btn-sm btn-primary",id:"backup",onclick:move |_|library.backup(),"Download private backup"}
-                                button{class:"btn btn-sm",onclick:move |_|desk.edit(|p|{
-                                    if let Some(n)=prompt("Rename project",&p.name){p.name=cad_project::label(&n)?;}Ok(())
-                                }),"Rename project"}
+                            h2{class:"font-semibold text-sm","Documents and variants · {p.documents.len()} of 8 including trash"}
+                            if p.documents.iter().any(|d|d.trashed) && s.local {
+                                button{class:"btn btn-sm",disabled:waiting||s.dirty,onclick:move |_|desk.archive_copy(),"Make compact copy without trash"}
                             }
-                            h3{class:"mt-3 font-semibold text-sm","Documents and variants"}
                             p{"Switching resets undo and selection."}
                             for d in &p.documents {
                                 {
@@ -1580,13 +1796,29 @@ pub fn Switcher(
                                 },"Trash document"}
                             }
                             p{"Open design JSON to add another document."}
+                            h3{class:"mt-3 font-semibold text-sm","Project and backups"}
+                            p{"Keep a private backup. Browser storage can be cleared. Backups include names, trash and original STEP headers."}
+                            div{class:"flex flex-wrap gap-1",
+                                if s.local {
+                                    button{id:"save-now",class:"btn btn-sm",disabled:!valid,onclick:move |_|if library.keep_edits(){library.save()},"Save now"}
+                                    {let id=p.id.clone();rsx!{button{class:"btn btn-sm",disabled:waiting,onclick:move |_|desk.load(id.clone(),false,false),"Reload saved"}}}
+                                }
+                                button{class:"btn btn-sm",id:if !s.local{"configuration-local"}else{"save-copy"},disabled:waiting,onclick:move |_|desk.copy(true),"Save as copy"}
+                                if s.local {
+                                    button{class:"btn btn-sm",disabled:waiting,onclick:move |_|desk.copy(false),"Continue in session"}
+                                }
+                                button{class:"btn btn-sm btn-primary",id:"backup",onclick:move |_|library.backup(),"Download private backup"}
+                                button{class:"btn btn-sm",onclick:move |_|desk.edit(|p|{
+                                    if let Some(n)=prompt("Rename project",&p.name){p.name=cad_project::label(&n)?;}Ok(())
+                                }),"Rename project"}
+                            }
                         }
                     }
                     details{class:"project-browser",open:s.project.is_none(),
                     summary{class:"text-sm font-semibold cursor-pointer","Open, import or recover projects"}
                     div{class:"flex flex-wrap gap-1",
                         for (local,title,import) in [(true,"New local project","Import project"),(false,"New session","Open in session")]{
-                            if !local || s.project.is_some(){
+                            if !empty && (!local || s.project.is_some()){
                             button{class:"btn btn-sm",disabled:waiting||!valid,onclick:move |_|desk.create(local),"{title}"}
                             }
                             label{class:"file btn btn-sm relative overflow-hidden focus-within:outline-2","{import}"

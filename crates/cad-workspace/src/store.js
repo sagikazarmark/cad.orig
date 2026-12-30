@@ -55,7 +55,7 @@ export class Library {
                 (!Number.isSafeInteger(row?.revision) || row.revision < 1))) {
                 throw previous ? 'No readable previous save' : 'Missing or damaged local record';
             }
-            return [body, row.revision];
+            return [body, row.revision, previous ? undefined : row.selected];
         }));
     }
 
@@ -73,7 +73,12 @@ export class Library {
             }
             // Merely opening a project updates the launcher, never evicts
             // the previous distinct body or invalidates other tabs.
-            if (row?.body === body) {
+            if (row && sameContents(row.body, body)) {
+                if (row.body !== body || row.selected) {
+                    // Keep the exact compare-and-swap token and recovery body.
+                    // Only the launch preference is shared across tabs.
+                    store.put({...row, selected: JSON.parse(body).active}, id);
+                }
                 index.put({last: id}, 'last');
                 return expected;
             }
@@ -85,6 +90,15 @@ export class Library {
             return [body, revision];
         }));
     }
+}
+
+function sameContents(before, after) {
+    if (before === after) return true;
+    // Rust writes a canonical project. Compare the original bytes except for
+    // the active ID (round-tripping via JS could round numeric fields).
+    const active = /"active"\s*:\s*"[0-9a-f]{32}"/;
+    return active.test(before) && active.test(after) &&
+        before.replace(active, '') === after.replace(active, '');
 }
 
 // A change notification is only a hint. Compare the saved record again
@@ -103,11 +117,8 @@ export async function storage(op, id, expected, body, name) {
     try {
         const db = new Library(indexedDB);
         if (op === 'list') return await db.list();
-        if (op === 'current') {
-            const [text, revision] = await db.load(id, false);
-            return revision === expected[1] && text === expected[0];
-        }
         if (op === 'load' || op === 'previous') return await db.load(id, op === 'previous');
+        if (op !== 'save' && op !== 'delete') throw 'Unknown storage operation';
         const head = await db.change(id, expected, body, name, op === 'delete');
         if (head !== expected) changes?.postMessage('changed');
         return head;

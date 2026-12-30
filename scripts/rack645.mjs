@@ -16,7 +16,13 @@ export async function run(ui){
   const box=(width,depth,height,name)=>make('Box',{width,depth,height},name);
   const move=(x,y,z,name)=>make('Translate',{x,y,z},name);
   const op=ui.operation;
-  const row=i=>press('row-f'+i);
+  const row=async i=>{
+    const button=loc('#row-f'+i);
+    if(!await button.isVisible() && await button.count()){
+      await button.locator('xpath=ancestor::details[1]/summary').click();
+    }
+    await press('row-f'+i);
+  };
   const join=async (a,b,name,type='Union')=>{
     await row(a);await op(type);await choose('port-1','f'+b);await apply(name);
   };
@@ -24,6 +30,7 @@ export async function run(ui){
     await row(target);await op('Subtract');await choose('cutter',tool);
     if(tool==='Surface hole'){
       await loc('#hole-accept').check();
+      if(repeat)await op('Construction settings');
       if(profile)await choose('hole-head',profile);
     }
     if(repeat)await loc('#repeat').check();
@@ -49,7 +56,7 @@ export async function run(ui){
     await box('40mm','30mm','6mm','stock');
     await row(1);await op('Subtract');await choose('cutter','Surface hole');
     await choose('hole-head','sink');await fill('dim-mouth','3mm');
-    await press('part-apply');await page().getByText(/Confirm the new reader/).waitFor();
+    assert(await loc('#part-apply').isDisabled());
     await loc('#hole-accept').check();await press('part-apply');
     await page().getByText(/shape.hole/).first().waitFor();
     assert(!(await engine()).can_export);
@@ -121,7 +128,7 @@ export async function run(ui){
     await join(5,7,'rail');
     await formula('p1','130mm','longer');await finish();
     await press('assembly-snapshot');await loc('#edit-component').waitFor();await ready();
-    await op('Duplicate');await ready();
+    await op('Duplicate');await fill('insert-x','20');await press('confirm-insert');await ready();
     await download('save','collision.json');
     await loc('input[name=y]').fill('70');await op('Apply');await ready();
     await loc('[data-instance]').first().click();await loc('input[name=y]').fill('-70');await op('Apply');await ready();
@@ -129,7 +136,8 @@ export async function run(ui){
       await loc('#import').setInputFiles(`${ui.root}/../${part}/part.json`);
       await loc('#row-f1').waitFor();await ready();await saved();
       await press('projects');await loc('[data-document]').nth(1).click();await press('close-projects');
-      await loc('#insert-'+index).waitFor();await ready();await press('insert-'+index);await ready();
+      await loc('#insert-'+index).waitFor();await ready();await press('insert-'+index);
+      await fill('insert-x','0');await press('confirm-insert');await ready();
       if(part==='ear'){
         await loc('input[name=x]').fill('110');await op('Apply');await ready();
       }

@@ -114,9 +114,7 @@ impl Editor {
                 }
             }
         }
-        self.desk
-            .message
-            .set("No space or recipe slot. Remove a bin or enlarge the plate.".into());
+        self.session.write().add_failed = true;
     }
     fn modify(self, shared: bool, change: impl Fn(&mut Bin)) {
         let mut l = self.grid();
@@ -294,6 +292,11 @@ pub(crate) fn Grid(mut editor: Editor, ready: bool, onfork: EventHandler<Design>
                 }
             }
             h3{"Add a bin"}
+            if state.add_failed{
+                div{class:"text-error",role:"alert","No space or recipe slot. Remove a bin or enlarge the plate."
+                    button{class:"btn btn-sm",onclick:move |_|editor.session.write().add_failed=false,"Dismiss"}
+                }
+            }
             div{class:"flex flex-wrap gap-1",
                 for (width,depth) in [(1,1),(2,1),(1,2)]{
                     button{class:"btn btn-sm",onclick:move |_|editor.add_bin(Bin{width,depth,..Bin::default()},0),"Add {width}×{depth}"}

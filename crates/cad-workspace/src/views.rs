@@ -706,39 +706,26 @@ pub fn ExportPanel(
         (ExportFormat::Manifest, "Manifest · JSON"),
     ]
     .map(|(ext, label)| NativeSelectOption::new(ext, label).form_value(ext.extension()));
-    let download = move |ext: ExportFormat, part: Option<String>| {
-        let mut name = desk.library.output_name(&desk.design.peek());
-        if !desk.library.active() {
-            name.push_str(&format!("-build-{}", engine.manifest()["revision"]));
-        }
-        if let Some(id) = &part {
-            name.push('-');
-            name.extend(
-                id.chars()
-                    .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
-                    .take(32),
-            );
-        }
-        if ext == ExportFormat::Manifest {
-            name.push_str("-manifest");
-        }
-        let job = engine.accepted_job(&desk.design.peek());
-        spawn(async move {
-            if desk.library.check_head(true).await
-                && job.is_some()
-                && job == engine.accepted_job(&desk.design.peek())
-                && engine.can_export()
-                && !desk.prepare.active()
-                && !desk.pending()
-            {
-                engine.export_named(ext, part, Some(name));
-            }
-        });
+    let download = move |ext, part| desk.download(ext, part);
+    let scope = if single || !full {
+        "Single part ×1"
+    } else {
+        "Whole design"
     };
+    let ext = format().extension().to_uppercase();
+    let conflict = desk.library.conflict(&desk.design.read(), &manifest);
     rsx! {
         div { class: "manufacture mt-5 grid min-w-0 content-start gap-2.5 border-t border-base-300 pt-4",
             h2 { id:"export-heading", tabindex:"-1", class: "panel-title", {icon(Icon::Export)} "Export" }
-            if onarrange.is_some(){p{class:"text-sm","Use Prepare for arranged print plates."}}
+            if let Some(arrange)=onarrange{
+                button{class:"btn btn-sm h-auto py-2",disabled:!ready,onclick:move |_|arrange.call(()),
+                    if let Some(plan)=desk.library.plan_summary(){"Prepare · {plan}"}else{"Prepare arranged plates"}
+                }
+            }
+            if let Some(reason)=conflict{p{class:"limit-warning",role:"status","{reason} Test prototypes require confirmation."}}
+            else if desk.design.read().model=="assembly" && manifest["interference"].as_array().is_none_or(|pairs|pairs.iter().any(|p|p["status"]=="unknown")){
+                p{"Assembly fit unverified. Run cad interference on the design JSON."}
+            }
             if single{p{class:"text-sm","Keep Design JSON for editing. Choose STEP for CAD or GLB for viewing."}}
             {children}
             div { class: "grid min-w-0 gap-1",hidden:single && full,
@@ -789,7 +776,7 @@ pub fn ExportPanel(
                     stroke: "currentColor", stroke_width: 2, stroke_linecap: "round", stroke_linejoin: "round",
                     path { d: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" }
                 }
-                "Download"
+                "Download {ext} · {scope}"
             }
             Button {
                 id: "bundle", size: ButtonSize::Sm, disabled: !ready,
@@ -801,6 +788,46 @@ pub fn ExportPanel(
                 "Full-quality exports ignore visibility."
             }
         }
+    }
+}
+
+impl crate::projects::Desk {
+    /// Direct files and specialist bundles share the same revision and fit gate.
+    pub fn download(self, ext: ExportFormat, part: Option<String>) {
+        let engine = self.engine;
+        let mut name = self.library.output_name(&self.design.peek());
+        if !self.library.active() {
+            name.push_str(&format!("-build-{}", engine.manifest()["revision"]));
+        }
+        if let Some(id) = &part {
+            name.push('-');
+            name.extend(
+                id.chars()
+                    .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
+                    .take(32),
+            );
+        }
+        match ext {
+            ExportFormat::Manifest => name.push_str("-manifest"),
+            ExportFormat::Prototype => name.push_str(".prototype"),
+            _ => (),
+        }
+        let job = engine.accepted_job(&self.design.peek());
+        spawn(async move {
+            if self.library.check_head(true).await
+                && job.is_some()
+                && job == engine.accepted_job(&self.design.peek())
+                && engine.can_export()
+                && !self.prepare.active()
+                && !self.pending()
+                && (matches!(ext, ExportFormat::Manifest | ExportFormat::Glb)
+                    || self
+                        .library
+                        .check_fit(&self.design.peek(), &engine.manifest(), &mut name))
+            {
+                engine.export_named(ext, part, Some(name));
+            }
+        });
     }
 }
 

@@ -208,10 +208,20 @@ fn dimension_unit(key: &str) -> Unit {
     }
 }
 
+// Only a single literal inherits the field unit. A scalar in a formula
+// (e.g. height / 2) keeps its normal dimensional meaning.
+fn dimension_text(key: &str, text: &str) -> String {
+    if dimension_unit(key) == Unit::Mm && text.trim().parse::<f64>().is_ok_and(f64::is_finite) {
+        format!("{}mm", text.trim())
+    } else {
+        text.to_owned()
+    }
+}
+
 fn dimension_help(form: &Form) -> String {
     let mut examples = vec![];
     for (unit, example) in [
-        (Unit::Mm, "lengths as 20mm"),
+        (Unit::Mm, "lengths in mm (20 or 20mm)"),
         (Unit::Deg, "angles as 90deg"),
         (Unit::Scalar, "counts as numbers"),
     ] {
@@ -246,6 +256,7 @@ fn changes(doc: &Document, plan: &Explanation, id: &str, form: &Form) -> Vec<Str
             .unwrap()
             .op
             .properties();
+        let mut summarized = std::collections::BTreeSet::new();
         for (i, ((key, before), (_, after))) in old.fields.iter().zip(&form.fields).enumerate() {
             if before != after || form.options.detached.contains(&i) {
                 let local = form.options.detached.contains(&i);
@@ -255,6 +266,26 @@ fn changes(doc: &Document, plan: &Explanation, id: &str, form: &Form) -> Vec<Str
                         "{} {key} will use its own formula ({after}) instead of sharing {symbol}.",
                         old.label
                     ));
+                } else if form.shared.contains(&i)
+                    && let Some(&(pid, _)) = bindings.get(i)
+                {
+                    if summarized.insert(pid) {
+                        let fields = form
+                            .fields
+                            .iter()
+                            .enumerate()
+                            .filter(|(j, _)| {
+                                form.shared.contains(j)
+                                    && bindings.get(*j).is_some_and(|b| b.0 == pid)
+                            })
+                            .map(|(_, (k, _))| k.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", ");
+                        result.push(format!(
+                            "{fields}: {before} → {}",
+                            dimension_text(key, after)
+                        ));
+                    }
                 } else {
                     result.push(format!("{key}: {before} → {after}"));
                 }
@@ -285,6 +316,7 @@ fn changes(doc: &Document, plan: &Explanation, id: &str, form: &Form) -> Vec<Str
 
 #[derive(Default, Clone)]
 struct Form {
+    grouped: bool,
     shared: std::collections::BTreeSet<usize>,
     invalid_cell: Option<String>,
     kind: String,
@@ -452,7 +484,11 @@ struct State {
 }
 
 impl State {
-    fn select(&mut self, mut id: String) {
+    fn select(&mut self, id: String) {
+        self.select_mode(id, true);
+    }
+
+    fn select_mode(&mut self, mut id: String, grouped: bool) {
         self.error.clear();
         self.reset += 1;
         if let Some(s) = &self.session {
@@ -461,7 +497,21 @@ impl State {
             {
                 id = doc.root.id.clone();
             }
+            let group = grouped
+                && doc.compile().ok().is_some_and(|p| {
+                    if let Some(g) = holes::groups(doc, &p)
+                        .iter()
+                        .find(|g| g.members.iter().any(|m| m.id == id))
+                    {
+                        if g.members.last().is_some_and(|cut| cut.id == id) {
+                            id = g.members[0].id.clone();
+                        }
+                        return true;
+                    }
+                    false
+                });
             self.form = Form::selected(doc, &id);
+            self.form.grouped = group;
             self.selected = id;
             self.revision = s.revision();
         } else {
@@ -583,6 +633,7 @@ impl State {
                     .transpose()
                     .map_err(explain)?;
                 for (i, (key, value)) in f.fields.iter().enumerate() {
+                    let value = &dimension_text(key, value);
                     if let Some(&(id, _)) = bindings.get(i)
                         && !opts.detached.contains(&i)
                     {
@@ -844,13 +895,26 @@ impl Ui {
     fn start(self, kind: &str) {
         let form = {
             let s = self.state.peek();
+            let result = s
+                .session
+                .as_ref()
+                .filter(|_| s.form.grouped)
+                .and_then(|session| {
+                    let d = session.document();
+                    holes::groups(d, &d.compile().ok()?)
+                        .into_iter()
+                        .find(|g| g.members.iter().any(|m| m.id == s.selected))?
+                        .members
+                        .last()
+                        .map(|m| m.id.clone())
+                });
             let mut form = Form::start(
                 kind,
                 s.session
                     .as_ref()
                     .filter(|_| !*self.blank.peek())
                     .map(Session::document),
-                &s.selected,
+                result.as_deref().unwrap_or(&s.selected),
                 s.staged.as_ref(),
             );
             if profiles::operation(kind) {
@@ -1233,7 +1297,14 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
     } else {
         vec![]
     };
-    let initial = blank().then(|| s.first_dimensions.readings(&f.fields));
+    let initial = blank().then(|| {
+        s.first_dimensions.readings(
+            &f.fields
+                .iter()
+                .map(|(k, v)| (k.clone(), dimension_text(k, v)))
+                .collect::<Vec<_>>(),
+        )
+    });
     if draft()
         && bound
         && !unresolved
@@ -1244,6 +1315,9 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
         let before = &plan.as_ref().unwrap().values;
         let after = &change.plan.values;
         for feature in &session.document().history {
+            if feature.id == s.selected {
+                continue;
+            }
             let fields = Form::selected(session.document(), &feature.id).fields;
             for (i, (key, unit)) in feature.op.properties().iter().enumerate() {
                 if let (Some((_, a)), Some((_, b))) = (before.get(*key), after.get(*key))
@@ -1281,6 +1355,10 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                 .is_some_and(|p| p.active.iter().any(|id| id == key))
         } else {
             text.to_lowercase().contains(query.as_str())
+                || drills.iter().any(|g| {
+                    g.members.last().is_some_and(|cut| cut.id == key)
+                        && g.title.to_lowercase().contains(query.as_str())
+                })
         }
     };
     let mut related = use_signal(String::new);
@@ -1593,8 +1671,8 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                             ui.change(|f|{
                                 f.options.cutter="Surface hole".into();f.options.ports.truncate(1);
                                 f.hole.profile=hole_profile.into();f.cutter_fields();
-                                f.fields[0].1=holes::stock(&stock,&f.options.ports[0]);
-                            });reveal("hole-accept".into());
+                                holes::anchor(f,&stock);
+                            });reveal("dim-diameter".into());
                         },"Drill hole" if hole_profile=="bore"{" · Counterbore"}else if hole_profile=="sink"{" · Countersink"}}
                     }}
                 }
@@ -1663,9 +1741,9 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         button{class:"btn btn-sm",onclick:move |_|filter.set(String::new()),"Clear filter"}
                     }
                     details{open:true,
-                    summary{class:"text-xs font-semibold cursor-pointer py-1","Operations · {doc.history.len()} features"}
+                    summary{class:"text-xs font-semibold cursor-pointer py-1","Operations · {doc.history.len()} " if doc.history.len()==1{"feature"}else{"features"}}
                     for feature in doc.history.iter().filter(|f|matches_history(&f.id,format!("{} {} {}",f.id,f.label,kind(&f.op)))){
-                        if filter.read().is_empty() && let Some(group)=drills.iter().find(|g|g.members.contains(&feature)){
+                        if let Some(group)=drills.iter().find(|g|g.members.contains(&feature) && (filter.read().is_empty() || (g.members.last()==Some(&feature) && g.title.to_lowercase().contains(filter.read().as_str())))){
                             if group.members.last()==Some(&feature){
                                 {let tool=group.members[0].id.clone();
                                 let position=group.members[1].id.clone();
@@ -1682,7 +1760,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                                         for member in &group.members {
                                             {let id=member.id.clone();rsx!{
                                                 button{id:"row-{id}",class:"part-row",aria_pressed:s.selected==id,
-                                                    onclick:move |_|{state.write().select(id.clone());panel.set("Inspector");focus_properties();},
+                                                    onclick:move |_|{state.write().select_mode(id.clone(),false);panel.set("Inspector");focus_properties();},
                                                     "{member.label} · {id}"}
                                             }}
                                         }
@@ -1843,9 +1921,16 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                     }
                 }else if !drawing && (!blank()||draft()){
                     div{key:"{s.reset}",class:"part-fields grid gap-2 min-w-0",
-                        if let Some(drill)=drills.iter().find(|g|g.members.iter().any(|m|m.id==s.selected)) && f.options.existing {
-                            strong{"{drill.title} · {f.kind}"}
+                        if let Some(drill)=drills.iter().find(|g|g.members.iter().any(|m|m.id==s.selected)) && f.options.existing && f.grouped {
+                            strong{"{drill.title}"}
                             small{"{drill.position}"}
+                            div{class:"flex gap-2",
+                                for (i,label) in [(0,"Hole"),(1,"Position")] {
+                                    {let member=drill.members[i].id.clone();rsx!{
+                                        button{class:"btn btn-sm",aria_pressed:member==s.selected,disabled:draft(),onclick:move |_|state.write().select(member.clone()),"{label}"}
+                                    }}
+                                }
+                            }
                         }else if f.options.cutter=="Surface hole"{strong{"Drill hole"}}else{strong{"{f.kind}"}}
                         if f.kind=="Selection" && let Some(feature)=selected && let Operation::Selection{target,reference}=&feature.op {
                             {selection::saved(reference,target,doc.is_some_and(|d| d.root==*target),
@@ -1857,7 +1942,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         if f.fields.is_empty() && !profile_form{
                             label{"Name" input{id:"part-label",class:"input input-sm w-full",value:"{f.label}",oninput:move |e|ui.change(|f|f.label=e.value())}}
                         }
-                        if let Some(d)=doc && bound{
+                        if let Some(d)=doc && bound && !f.grouped{
                             if d.root.id==id{small{"Printable output"}
                                 if !draft() && d.history.len()>1{
                                     button{id:"filter-output",class:"btn btn-sm",onclick:move |_|{
@@ -1900,12 +1985,12 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         if profile_form{
                             {profiles::controls(ui,f,features,plan.as_ref())}
                         } else if let Some(d)=doc{
-                            for (i,key) in f.options.ports.iter().enumerate(){
+                            for (i,key) in f.options.ports.iter().enumerate().filter(|_|!f.grouped){
                                 {let (_,title,collection)=port(&f.kind,i);rsx!{
                                     {let stock=d.clone();rsx!{label{"{title}"
                                         select{id:"port-{i}",class:"select select-sm w-full",onchange:move |e|ui.change(|f|{
                                             f.options.ports[i]=e.value();
-                                            if i==0 && f.options.cutter=="Surface hole"{f.fields[0].1=holes::stock(&stock,&e.value());}
+                                            if i==0 && f.options.cutter=="Surface hole"{holes::anchor(f,&stock);}
                                         }),
                                             option{value:"",selected:key.is_empty(),"Choose…"}
                                             for (j,feature) in operands(d){
@@ -1922,14 +2007,14 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                             }
                         }
                         if let Some(d)=doc{
-                            if f.kind=="Subtract"&&!f.options.existing{
+                            if f.kind=="Subtract"&&!f.options.existing && f.options.cutter!="Surface hole"{
                                 {let stock=d.clone();rsx!{label{"Cutter source"
                                     select{id:"cutter",class:"select select-sm w-full",value:"{f.options.cutter}",onchange:move |e|ui.change(|f|{
                                         f.options.cutter=e.value();
                                         f.options.ports.truncate(1);
                                         if f.options.cutter.is_empty(){f.options.ports.push(String::new());}
                                         f.cutter_fields();
-                                        if f.options.cutter=="Surface hole"{f.fields[0].1=holes::stock(&stock,&f.options.ports[0]);}
+                                        if f.options.cutter=="Surface hole"{holes::anchor(f,&stock);}
                                     }),
                                         option{value:"","Existing tools"}
                                         for kind in PRIMITIVES{option{value:"{kind}","New {kind} + placement"}}
@@ -1948,9 +2033,9 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                                 }
                             }
                             if f.options.cutter=="Surface hole"||f.kind=="Surface hole"{
-                                {holes::controls(ui,f,d)}
+                                {holes::controls(ui,f)}
                             }
-                            if choice{
+                            if choice && (f.options.cutter!="Surface hole"||f.hole.advanced){
                                 label{input{id:"publish",r#type:"checkbox",class:"checkbox checkbox-sm",checked:f.options.output,onchange:move |e|ui.change(|f|f.options.output=e.checked())}" Make printable output"}
                                 if !f.options.output{
                                     small{"Preview and downloads keep the current output. Use Set output later to switch."}
@@ -1963,12 +2048,12 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                             small{"Depth: 0.1–1000 mm. Enter a length such as 6mm or a formula."}
                         }
                         div{class:"dimensions-grid",
-                        for (i,(key,text)) in f.fields.iter().enumerate(){
+                        for (i,(key,text)) in f.fields.iter().enumerate().filter(|(_, (key,_))|holes::visible(f,key)){
                             {let unit=dimension_unit(key);
                             let linked:Vec<_>=bindings.iter().enumerate().filter(|(_,b)|bindings.get(i).is_some_and(|v|v.0==b.0)).map(|(j,_)|j).collect();
                             let siblings=linked.clone();
                             let value=if let Some(d)=doc{
-                                d.parse_expression(text).and_then(|e|d.evaluate_expression(&e)).map_err(explain)
+                                d.parse_expression(&dimension_text(key,text)).and_then(|e|d.evaluate_expression(&e)).map_err(explain)
                             }else{initial.as_ref().unwrap()[i].clone()};
                             let value=match value {
                                 Ok((Unit::Deg,angle)) if f.kind=="Revolve" && ![90.,180.,270.,360.].contains(&angle) =>
@@ -1987,14 +2072,15 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                                         }
                                     })}}
                                     div{id:"reading-{key}",{reading(unit,value,text)}}
-                                    if let Some(d)=doc{
+                                    if let Some(d)=doc && (!f.grouped||f.hole.advanced||shared(i)){
                                         if let Some(&(pid,_))=bindings.get(i){
                                             small{"Uses "{d.parameters.iter().find(|p|p.id==pid).unwrap().symbol.clone()}" → "{names(d,uses(pid).into_iter().take(2))}
                                                 if uses(pid).len()>2{" +{uses(pid).len()-2} more"}
                                             }
-                                            if shared(i) && (needs_scope(i)||f.shared.contains(&i)||f.options.detached.contains(&i)) {
-                                                if needs_scope(i){strong{role:"status","Choose which features to change"}}
-                                                button{class:"btn btn-sm",aria_pressed:f.shared.contains(&i),
+                                            if needs_scope(i){strong{role:"status","Choose which features to change"}}
+                                            div{class:"dimension-scope",role:"group",aria_label:"Scope for {key}",
+                                              if shared(i) {
+                                                button{class:"btn btn-sm text-xs scope-option",aria_pressed:f.shared.contains(&i),
                                                     onclick:move |_|ui.change(|f|{
                                                         f.options.detached.remove(&i);
                                                         for &j in &siblings{
@@ -2005,20 +2091,21 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                                                     }),
                                                     "Change shared "{d.parameters.iter().find(|p|p.id==pid).unwrap().symbol.clone()}
                                                 }
-                                            }
-                                            label{class:"text-xs",input{r#type:"checkbox",id:"detach-{key}",aria_label:"Local copy of {key}",class:"checkbox checkbox-xs",checked:f.options.detached.contains(&i),onchange:{
+                                              }
+                                              button{class:"btn btn-sm text-xs scope-option",id:"detach-{key}",aria_label:"Local copy of {key}",aria_pressed:f.options.detached.contains(&i),onclick:{
                                                 let control=format!("detach-{key}");
-                                                move |e|{
+                                                move |_|{
                                                     ui.change(|f|{
                                                         f.shared.remove(&i);
-                                                        if e.checked(){f.options.detached.insert(i);}else{f.options.detached.remove(&i);}
+                                                        if !f.options.detached.remove(&i){f.options.detached.insert(i);}
                                                     });
                                                     reveal(control.clone());
                                                 }
-                                            }}" Local copy"
-                                                if shared(i) && bindings.iter().filter(|b|b.0==pid).count()>1 {
-                                                    small{" · shared by "{bindings.iter().filter(|b|b.0==pid).count().to_string()}" dimensions"}
-                                                }
+                                              },"Local copy"}
+                                            }
+                                            if !f.options.detached.contains(&i) && linked.len()>1 {
+                                                {let count=linked.iter().filter(|j|!f.options.detached.contains(j)).count();
+                                                rsx!{small{if count>1{"Shared by {count} dimensions here"}else{"Used once here"}}}}
                                             }
                                         }
                                     }
@@ -2047,7 +2134,10 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                                 }
                             }
                         }
-                        if !f.fields.is_empty() || profile_form{
+                        if f.kind=="Surface hole" || f.options.cutter=="Surface hole" {
+                            {holes::section(ui,f,doc.unwrap())}
+                        }
+                        if !f.grouped && (!f.fields.is_empty() || profile_form){
                             label{"Name" input{id:"part-label",class:"input input-sm w-full",value:"{f.label}",oninput:move |e|ui.change(|f|f.label=e.value())}}
                         }
                         if s.error.is_empty() && let Some(Err(error))=&first_preview{
@@ -2055,7 +2145,19 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         }
                     }
                 }
-                if !draft() && !blank(){
+                if !draft() && !blank() && f.grouped{
+                    if let Some(cut)=drills.iter().find(|g|g.members.iter().any(|m|m.id==s.selected)).and_then(|g|g.members.last()){
+                        {let result=cut.id.clone();let suppressed=!cut.suppressed;rsx!{
+                            div{class:"flex flex-wrap gap-2",
+                                if cut.id!=doc.unwrap().root.id{
+                                    {let source=link(doc.unwrap(),&cut.id).unwrap();rsx!{button{class:"btn btn-sm",onclick:move |_|ui.edit(Edit::Root{source:source.clone()}),"Set output"}}}
+                                }
+                                button{class:"btn btn-sm",onclick:move |_|ui.edit(Edit::Suppress{id:result.clone(),suppressed}),if suppressed{"Suppress"}else{"Restore"}}
+                            }
+                            small{"Use Construction in History to edit individual tools."}
+                        }}
+                    }
+                }else if !draft() && !blank(){
                     if let (Some(d),Some(p))=(doc,plan.as_ref()){
                         {history::navigation(ui,d,p,&id,filter,collapsed)}
                         {selection::actions(ui,d,p,selected)}
@@ -2106,7 +2208,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         p{id:"capacity-error",class:"limit-warning",role:"status","{reason}"}
                     }
                     div{class:"draft-actions sticky bottom-0 flex flex-wrap items-center gap-2 bg-base-100 py-1 z-1",
-                        if consent {button{class:"btn btn-sm",onclick:move |_|reveal("hole-accept".into()),"Review file compatibility"}}
+                        if consent {button{class:"btn btn-sm",onclick:move |_|reveal("hole-accept".into()),"Review compatibility"}}
                         if draft(){button{id:"part-apply",class:"btn btn-primary btn-sm",disabled:consent||unresolved||needs_profile||!pick_ready||over_limit.is_some(),onclick:move |_|ui.submit(None),
                             if blank() && f.kind=="Parameter table"{"Stage dimensions"}else if choice && f.options.output{"Apply to output"}else if choice{"Keep as construction"}else{"Apply"}
                         }}
@@ -2143,7 +2245,7 @@ pub fn Workspace(desk: Desk, author: Author, debug: bool, children: Element) -> 
                         if profile_form && over_limit.is_none() && s.error.is_empty() && let Some(error)=preview_error.as_deref() {
                             small{role:"status","Draft preview unavailable: {error}"}
                         }
-                        if let Some((design,label))=trial{
+                        if let Some((design,label))=trial && s.error.is_empty(){
                             Trial{probe,design,label,fine:fine()}
                         }
                     }

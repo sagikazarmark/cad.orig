@@ -542,9 +542,9 @@ pub(super) fn controls(
             small{"The boss grows outward from the {outward} face by the depth you enter."}
         }
         if revolve {
-            small{"Requires an M9.5 reader or later. Keep a backup for older versions."}
+            small{"Saved revolves need a reader with revolve support (M9.5+). Keep the original JSON for older readers."}
         } else {
-            small{"Requires an M9.4 reader or later. Keep a backup for older versions."}
+            small{"Saved profile operations need a reader with sketch extrusion support (M9.4+). Keep the original JSON for older readers."}
         }
     }
 }

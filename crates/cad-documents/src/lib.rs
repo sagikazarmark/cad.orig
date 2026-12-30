@@ -1,5 +1,15 @@
 //! Compiled design catalog.
 use generators::{Expansion, enclosure, gauge, gridfinity, rack, subrack, washer};
+
+/// Both applications use the same nominal fit test as the section drawing.
+pub fn hardware_conflict(design: &parameters::Design, size: [f64; 3]) -> Option<&'static str> {
+    if design.model != "enclosure" {
+        return None;
+    }
+    parameters::decode::<enclosure::Enclosure>(&design.parameters)
+        .ok()?
+        .obstruction(size)
+}
 use parameters::{Design, Diagnostic, Spec};
 pub mod assembly;
 pub mod editing;

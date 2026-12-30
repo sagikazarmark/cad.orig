@@ -53,6 +53,7 @@ try{
   await p.setInputFiles('#import',part);await p.locator('#edit-component:enabled').waitFor();
   await p.click('[data-instance="item-1"]');await ready();
   await p.getByRole('button',{name:'Duplicate',exact:true}).click();
+  await p.click('#confirm-insert:enabled');
   await ready();await p.click('[data-instance="item-1"]');
   const before=await engine();
   const initial=await p.evaluate(()=>builds);

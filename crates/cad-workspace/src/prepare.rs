@@ -169,6 +169,21 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
         if let Some(label) = host.active.peek().as_ref()?.label {
             source = source.with_labels(label);
         }
+        let manifest = host.engine.manifest();
+        let design = host.design.peek();
+        if design.model == "assembly" {
+            source = source.with_labels(|part| {
+                let id = manifest["instances"][part.instance]["id"].as_str()?;
+                let item = design.parameters["instances"]
+                    .as_array()?
+                    .iter()
+                    .find(|i| i["id"] == id)?;
+                Some(item["name"].as_str()?.to_owned())
+            });
+        } else if design.model == "washer" || design.model == "solid-part" {
+            source =
+                source.with_labels(|_| Some(crate::projects::design_name(&design.model).into()));
+        }
         Some(Rc::new(source))
     });
     let engine = host.engine;
@@ -223,7 +238,7 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
                 let key = body.bytes().fold(0x811c9dc5u32, |h, b| {
                     (h ^ u32::from(b)).wrapping_mul(0x01000193)
                 });
-                let name = format!(
+                let mut name = format!(
                     "{}-{count}pcs-{key:08x}-{scope}",
                     library.output_name(&host.design.peek())
                 );
@@ -234,11 +249,13 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
                     let allowed = library.check_head(true).await;
                     checking.set(false);
                     if host.check(id).is_ok() && engine.can_export() {
-                        if allowed {
+                        if allowed
+                            && library.check_fit(&host.design.peek(), &engine.manifest(), &mut name)
+                        {
                             engine.export_named(ext, Some(body), Some(name));
                         } else {
                             feedback.set(
-                                "Download cancelled. Check the saved revision before continuing."
+                                "Download cancelled. Review the saved revision and fit before continuing."
                                     .into(),
                             );
                         }
@@ -267,6 +284,7 @@ fn Measured(host: Host, id: u64, data: Rc<str>, reserved_views: u32, budget_mib:
     let project_status = library.plan_status();
     let download_only = host.active.read().as_ref().is_some_and(|s| s.download_only);
     let identity = library.source_title(&host.design.read());
+    let conflict = library.conflict(&host.design.read(), &engine.manifest());
     let feedback = (library.1)();
-    rsx! { Workspace { source, actions, availability, project_status, persistence:library.persistence(),project_name, reserved_views, budget_mib,download_only,identity,feedback } }
+    rsx! { Workspace { source, actions, availability, project_status, persistence:library.persistence(),project_name, reserved_views, budget_mib,download_only,identity,feedback,conflict } }
 }

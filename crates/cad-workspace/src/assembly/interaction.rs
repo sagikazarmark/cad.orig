@@ -17,6 +17,7 @@ pub(super) enum Action {
     Align,
     Drag,
     Component,
+    Insert,
 }
 
 #[derive(Clone, Default, PartialEq)]
@@ -150,6 +151,7 @@ impl Editor {
             return;
         }
         self.trial.set(None);
+        self.session.write().insertion = None;
         self.session.write().action = Action::Idle;
         self.engine.set_draft(self.pending());
     }

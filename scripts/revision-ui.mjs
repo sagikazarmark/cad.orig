@@ -48,7 +48,9 @@ try {
   await p.waitForSelector('#component-search:focus');
   assert.equal(await p.inputValue('#component-search'),'');
   await p.click('#projects');
-  await click('New session');
+  assert.equal(await p.getByRole('button',{name:'New session'}).count(),0);
+  await p.click('#close-projects');
+  await p.focus('#component-search');
   await p.waitForSelector('#component-search:focus');
   assert.equal(await p.locator('#switch-document').count(),0);
   await p.click('#create-washer');
@@ -70,7 +72,7 @@ try {
   await p.click('#arrange');
   await p.waitForSelector('#export-plate:enabled');
   await p.setViewportSize({width:390,height:844});
-  await click('2×');
+  await click('Zoom to copy');
   await p.waitForFunction(()=>{
     const frame=document.querySelector('#bed-window').getBoundingClientRect();
     const copy=document.querySelector('#bed [aria-pressed=true]').getBoundingClientRect();
@@ -96,7 +98,7 @@ try {
   await p.waitForSelector('#export-plate:enabled');
   assert.equal(await p.locator('.prep-copy').count(),6);
   const plate=await download('#export-plate');
-  assert.match(plate.suggestedFilename(),/^washer-[a-f0-9]{8}-r2-6pcs-[a-f0-9]{8}-plate-1\.3mf$/);
+  assert.match(plate.suggestedFilename(),/^washer-[a-f0-9]{8}-[a-f0-9]{8}-r2-6pcs-[a-f0-9]{8}-plate-1\.3mf$/);
   const other=await p.context().newPage();
   accept(other);
   await other.goto(server.root+'/customizer/');
@@ -124,7 +126,6 @@ try {
   await open('/cad-studio/');
   await p.waitForSelector('#switch-document');
   await ready(p);
-  assert(await p.isVisible('a[href="?parts&new"]'));
   const [customizer]=await Promise.all([
     p.waitForEvent('popup'),click('Open saved project in Customizer')
   ]);
@@ -135,6 +136,7 @@ try {
   await customizer.close();
   await p.setInputFiles('#import','examples/solid/bracket.json');
   await p.waitForSelector('#open-editor');
+  assert(await p.isVisible('a[href="?parts&new"]'));
   const [editor]=await Promise.all([p.waitForEvent('popup'),p.click('#open-editor')]);
   accept(editor);
   await ready(editor);
@@ -195,7 +197,8 @@ try {
   assert(!cancelled.parameters.parameters.some(param=>param.symbol==='temporary'));
   await p.fill('#find-operation','hole');
   await p.click('#add-hole');
-  assert.equal(await p.inputValue('#cutter'),'Surface hole');
+  await p.waitForSelector('#dim-diameter:focus');
+  await click('Construction settings');
   assert(await p.inputValue('#dim-thickness'));
   await p.click('#part-cancel');
   await p.fill('#find-operation','subtract');

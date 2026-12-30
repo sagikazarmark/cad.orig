@@ -25,7 +25,7 @@ fn app() -> Element {
     rsx! {
         shell::Frame{
             desk,title:"Customizer",status:desk.engine.status(),debug,ready,valid,project,standalone_edited,
-            modeling:false,pending:false,blank:false,mesh,picking_current:false,
+            modeling:false,pending:false,blank:false,mesh,picking_current:false,choosing:app.choosing(),
             primary:rsx!{},
             create:rsx!{customizer::Create{app,project}},
             isolation:rsx!{customizer::Isolation{desk,ready}},

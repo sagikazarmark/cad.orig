@@ -30,6 +30,7 @@ struct Snapshot {
 
 #[derive(Default)]
 pub(crate) struct Session {
+    add_failed: bool,
     draft: Option<Design>,
     drag: Option<grid::Drag>,
     selected: String,
@@ -95,6 +96,7 @@ impl Editor {
         }
         self.cancel_layout();
         let mut state = self.session.write();
+        state.add_failed = false;
         if state.undo.len() == 64 {
             state.undo.remove(0);
         }
@@ -122,6 +124,7 @@ impl Editor {
             return;
         }
         let mut state = self.session.write();
+        state.add_failed = false;
         if redo {
             state.selected = state.redo.pop().unwrap().selected;
             state.undo.push(before);

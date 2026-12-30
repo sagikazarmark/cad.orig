@@ -35,7 +35,37 @@ colors:
   dark-muted: "#b2bfd2"
   dark-outline: "#48566c"
   dark-rail: "#0d1826"
+  rail-active: "#354b61"
+  rail-select: "#253b51"
+  rail-focus: "#a1cdff"
+  rail-action: "#2365d4"
+  rail-action-border: "#679ffe"
+  rail-action-hover: "#174fab"
+  view-active: "#dbe4ff"
+  view-active-ink: "#1e306d"
+  view-focus: "#b9c9ff"
+  view-waiting: "#cedaff"
+  view-warning: "#ffe29e"
+  field-error: "#a41632"
+  placement-success: "#086345"
+  dark-placement-success: "#78edc4"
+  dark-placement-error: "#ffa4ad"
+  bed-boundary: "#9cb4bf"
+  exclusion-stripe: "#d8764c"
+  exclusion-base: "#793e3b"
+  copy-border: "#bad5ec"
+  copy-selected-border: "#97ffeb"
+  copy-focus: "#facc15"
 typography:
+  mobile-input:
+    fontFamily: "system-ui, sans-serif"
+    fontSize: "1rem"
+  compact-brand:
+    fontFamily: "system-ui, sans-serif"
+    fontSize: "0.9375rem"
+  projection-axis:
+    fontFamily: "system-ui, sans-serif"
+    fontSize: "19px"
   library-heading:
     fontFamily: "system-ui, sans-serif"
     fontSize: "clamp(1.65rem, 3vw, 2.25rem)"
@@ -70,6 +100,8 @@ typography:
     fontSize: "0.75rem"
     lineHeight: 1.4
 rounded:
+  annotation: "0.25rem"
+  list-item: "0.5rem"
   selector: "0.32rem"
   field: "0.375rem"
   row: "0.4rem"
@@ -222,7 +254,7 @@ Use the Tailwind quarter-rem rhythm for related controls (0.25–0.5rem), groups
 | Editor | A 3.75rem minimum header, scrollable side panels and full-width status footer frame the model. At 1051px and above, either panel can collapse. | From 741 to 1050px, keep 310px for inputs and move output below the model. At 740px and below, show one task panel below the preview and status. |
 | Prepare | Flank the bed with printer and copy controls (14–18rem) and placement and export controls (15–18rem). Use 1.25rem gaps and insets. | At 980px and below, stack the bed, status, four panel buttons and active controls with 0.5rem gaps. Release the sticky bed at heights of 650px or less. |
 
-The standard editor reserves 296–360px on the left and 282–338px on the right. Solid editing uses 265–340px for history and 285–370px for the inspector. On phones, the preview height slider starts at 35dvh and spans 22–55dvh. Short screens allow the workspace to scroll. The library uses the whole area below the header.
+The standard editor reserves 296–360px on the left and 282–338px on the right. Solid editing uses 265–340px for history and 285–370px for the inspector. On phones, start at 35dvh for solid editing and 28dvh for configuration and preview. Preserve the user's slider setting (22–55dvh). Measurement temporarily expands the picking area to 50dvh, capped at 28rem, and hides the dimension dock. Short screens allow the workspace to scroll. The library uses the whole area below the header.
 
 ## Elevation & Depth
 
@@ -264,6 +296,8 @@ Keep numeric entry available beside slider or drag controls. Fields use the outl
 
 History rows show the feature name first, with operation or dependency details below. Hover and focus reveal related features. Selecting a row outlines it in blue (1px inset) and opens the inspector. A part’s visibility control acts independently of its selection.
 
+Group a drill only when its construction has one consumer. The row represents the subtraction result. Expose Hole and Position in the inspector and individual features under Construction. Keep the requested section below the primary dimensions. Distinguish the displayed draft and the applied build in the status bar.
+
 ### Viewport and navigation
 
 Keep the persistent camera toolbar outside the canvas picking area. Hover uses #465971; pressed toggles use #dbe4ff with #1e306d text. Above 740px screen width, show the view toggles inline. Adjust labels to the **viewport container**: reduce spacing at 630–720px, visually hide grouped button labels below 630px and the Display label at 510px or less. Preserve accessible names.
@@ -277,6 +311,8 @@ Phone panel buttons use `aria-pressed`. Customizer offers Design, Inspect and Ex
 Wrap plate actions above the bed with 0.25rem gaps. Show each plate’s ID and copy count. Selected plate controls and active Prepare panel buttons switch immediately to solid primary fill and border with primary-content text, including on hover. At 980px and below, allow the wrapped controls to scroll beyond 7rem in height and hide “Remove empty” when disabled.
 
 Match the bed aspect ratio to the printer. Use a dashed usable boundary, a 10% grid and diagonal hatching for excluded areas. Footprints carry copy IDs and orientation. Small footprints drop the secondary label first. Keep coordinate entry and keyboard movement alongside dragging. Show placement errors and slicer import warnings before export.
+
+Keep the plate download at the top of its panel in both enabled and disabled states. Zoom to the selected copy and recenter on list selection. Show design fit independently of placement; a known conflict requires explicit prototype confirmation. Show saved plan quantity and revision beside the single-part export path.
 
 ## Do's and Don'ts
 

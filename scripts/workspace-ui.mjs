@@ -107,8 +107,8 @@ try {
   await page.waitForSelector('#measure-hint');
   const view=page.locator('.cad-viewport canvas').first();
   const box=await view.boundingBox();
-  // Hit material inside the rim at the compact phone preview height.
-  for(const x of [.41,.59]){
+  // Hit material between the bore and the rim in the expanded picking view.
+  for(const x of [.32,.68]){
     await view.click({position:{x:box.width*x,y:box.height*.5}});
   }
   await page.waitForSelector('#measure-hint:has-text("mm")');

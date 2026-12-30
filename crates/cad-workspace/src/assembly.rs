@@ -53,6 +53,7 @@ pub struct Session {
     placing: bool,
     invalid: bool,
     action: Action,
+    insertion: Option<Document>,
     handles: bool,
     local: bool,
     snap: bool,
@@ -356,6 +357,7 @@ impl Editor {
             .unwrap();
         let mut id = selected.id.clone();
         let mut gesture = None;
+        let inserting = matches!(cmd, Change::Add(..) | Change::Duplicate);
         let param = matches!(cmd, Change::Parameters(_));
         let placement = matches!(cmd, Change::Apply(_));
         match cmd {
@@ -413,7 +415,12 @@ impl Editor {
                     item.rotation = [p.rotation_x, p.rotation_y, p.rotation];
                 }
             }
-            Change::Replace(next) => doc = next,
+            Change::Replace(next) => {
+                if next.instances.len() > doc.instances.len() {
+                    id = next.instances.last().unwrap().id.clone();
+                }
+                doc = next;
+            }
             Change::Add(component, name) => {
                 let definition = self.session.write().fresh(&doc);
                 id = self.session.write().fresh(&doc);
@@ -441,11 +448,6 @@ impl Editor {
                 }
                 copy.id = id.clone();
                 copy.name = format!("{} copy", copy.name.chars().take(59).collect::<String>());
-                copy.translation[0] += if copy.translation[0] <= 980. {
-                    20.
-                } else {
-                    -20.
-                };
                 doc.instances.push(copy);
             }
             Change::Independent => {
@@ -482,6 +484,21 @@ impl Editor {
                     id = first.id.clone();
                 }
             }
+        }
+        if inserting {
+            if let Some(scene) = self.engine.preview() {
+                let [lo, hi] = scene.bounds();
+                let item = doc.instances.last_mut().unwrap();
+                let step = f64::from(hi[0] - lo[0]) + 5.;
+                item.translation[0] = (item.translation[0] + step).clamp(-1000., 1000.);
+            }
+            let mut session = self.session.write();
+            session.action = Action::Insert;
+            session.insertion = Some(doc);
+            drop(session);
+            self.engine.set_draft(true);
+            crate::focus::reveal("insert-x".into());
+            return true;
         }
         let next = Design::new(&doc);
         let accepted = if serde_json::to_vec_pretty(&next).unwrap().len() > cad_input::DESIGN_BYTES
@@ -543,6 +560,88 @@ fn history_bytes(_session: &Session) -> Option<String> {
 }
 
 #[component]
+fn Insert(mut editor: Editor, probe: cad_runtime::CadEngine) -> Element {
+    let mut inspection = use_context::<crate::views::Settings>().inspection;
+    let mut doc = editor.session.read().insertion.clone().unwrap();
+    let item = doc.instances.last_mut().unwrap();
+    let name = item.name.clone();
+    let mut coords = use_signal(|| item.translation.map(|v| format!("{v:.4}")));
+    let values = coords().map(|v| v.parse::<f64>().ok().filter(|v| v.abs() <= 1000.));
+    let valid = values.iter().all(Option::is_some);
+    if let [Some(x), Some(y), Some(z)] = values {
+        item.translation = [x, y, z];
+    }
+    let design = Design::new(&doc);
+    use_drop(move || {
+        probe.clear_display();
+        inspection.set(None);
+    });
+    use_effect(use_reactive((&design, &valid), move |(d, valid)| {
+        inspection.set(None);
+        if valid {
+            probe.display(d, false);
+        }
+    }));
+    use_effect(use_reactive(
+        (&design, &valid, &name),
+        move |(d, valid, name)| {
+            if valid
+                && probe.showing(&d, false)
+                && let Some(scene) = crate::views::visible_geometry(
+                    probe,
+                    &[],
+                    &[],
+                    false,
+                    Some(
+                        |manifest: &serde_json::Value, bodies: &mut [preview::Body]| {
+                            let added = d.parameters["instances"]
+                                .as_array()
+                                .unwrap()
+                                .last()
+                                .unwrap();
+                            for body in bodies {
+                                if manifest["instances"][body.instance.0 as usize]["id"]
+                                    == added["id"]
+                                {
+                                    body.color = [0.99, 0.63, 0.14];
+                                }
+                            }
+                        },
+                    ),
+                )
+            {
+                inspection.set(Some((scene, format!("Placement · {name}"))));
+            }
+        },
+    ));
+    let ready = valid && probe.showing(&design, false);
+    let manifest = probe.manifest();
+    let conflict = editor.library.conflict(&design, &manifest);
+    rsx! {
+        section{class:"grid gap-3",
+            h2{class:"font-semibold","Place {name}"}
+            p{"World position · mm. Check the amber component before adding it."}
+            for (i,key) in ["x","y","z"].into_iter().enumerate(){
+                label{{key.to_uppercase()} input{id:"insert-{key}",class:"input w-full",r#type:"number",step:"any",value:"{coords.read()[i]}",aria_invalid:values[i].is_none(),oninput:move |e|coords.write()[i]=e.value()}}
+            }
+            if !valid {p{role:"alert","Use coordinates from −1000 to 1000 mm."}}
+            else if !ready {p{role:"status","{probe.status()}"}}
+            else if let Some(reason)=conflict {p{class:"limit-warning",role:"status","{reason}"}}
+            else if manifest["interference"].as_array().is_none_or(|pairs|pairs.iter().any(|p|p["status"]=="unknown")){
+                p{"Interference unverified. Check the assembly with cad interference."}
+            }else{p{role:"status","No solid overlap detected."}}
+            button{id:"confirm-insert",class:"btn btn-primary",disabled:!ready,onclick:move |_|{
+                if ready && probe.showing(&design,false) && editor.session.peek().action==Action::Insert {
+                    editor.cancel();
+                    editor.change(Change::Replace(doc.clone()));
+                }
+            },"Confirm placement"}
+            button{class:"btn",onclick:move |_|editor.cancel(),"Cancel"}
+        }
+    }
+}
+
+#[component]
 pub fn Inspector(desk: crate::projects::Desk) -> Element {
     let mut editor = desk.assembly();
     let probe = cad_runtime::use_cad_engine();
@@ -584,6 +683,9 @@ pub fn Inspector(desk: crate::projects::Desk) -> Element {
         ] = frame.rotation;
     }
     let blocked = state.placing || state.invalid || state.action != Action::Idle;
+    if state.action == Action::Insert {
+        return rsx! {Insert{editor,probe}};
+    }
     if state.action == Action::Component {
         return rsx! {component::EditComponent{probe,desk,occurrence:item.id.clone(),part:def.component.clone()}};
     }
@@ -603,10 +705,12 @@ pub fn Inspector(desk: crate::projects::Desk) -> Element {
             Tools {editor}
             fieldset {disabled:blocked,class:"flex flex-wrap gap-2",
                 legend {class:"mb-2 font-semibold","Add component"}
-                for (i,(name,part)) in editor.library.snapshots(&["solid-part"]).into_iter().enumerate(){
+                if editor.library.active(){strong{class:"w-full","From this project · independent snapshots"}}
+                for (i,(name,part)) in editor.library.snapshots(&choices.iter().map(|s|s.id).chain(["solid-part"]).collect::<Vec<_>>()).into_iter().enumerate(){
                     button{class:"btn btn-sm",id:"insert-{i}",onclick:move |_|editor.change(Change::Add(part.clone(),name.clone())),
-                        "+ Snapshot {i+1} · {name}"}
+                        "+ Snapshot {i+1} · {name}" if let Some(b)=part.parameters["bore"].as_f64(){" · bore Ø{b} mm"}}
                 }
+                strong{class:"w-full","New standard component"}
                 for s in &choices {
                     {let d=s.defaults.clone();let name=s.name.to_string();
                     rsx!{ Button {key:"{s.id}",size:ButtonSize::Sm,"data-add":s.id,
@@ -643,7 +747,7 @@ pub fn Inspector(desk: crate::projects::Desk) -> Element {
                         let mut s=editor.session.write();s.manual = !s.manual;s.epoch+=1;
                     }, if manual {"Edit placement"}else{"Edit manual anchor"}}
                 }
-                h2 {class:"font-semibold", if manual {"Manual anchor"} else if item.attachment.is_some() {"Anchor offset"} else {"World placement"} " · {item.id}"}
+                h2 {class:"font-semibold", if manual {"Manual anchor"} else if item.attachment.is_some() {"Anchor offset"} else {"World placement"} " · {item.name}"}
                 fieldset {disabled:state.invalid || state.action!=Action::Idle,class:"mt-2 min-w-0",
                     for version in [epoch] {
                         PlacementForm {key:"{item.id}:{version}", value:placement.clone(),frame_only:manual,

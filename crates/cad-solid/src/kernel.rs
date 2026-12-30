@@ -58,14 +58,15 @@ pub struct Trace {
     pub kernel_calls: usize,
 }
 
-/// Follow a through tool's axis through its placements. The stock reference
-/// describes the tool, not necessarily the material at this position.
+/// Carry the stock interval and section through the same transforms as the tool.
 #[derive(Clone, Copy)]
 struct Bore {
     origin: V,
     axis: V,
     radius: f64,
-    length: f64,
+    thickness: f64,
+    through: bool,
+    expected: f64,
 }
 
 impl Bore {
@@ -73,7 +74,7 @@ impl Bore {
         let [lo, hi] = body.bounding_box();
         let center = ((hi + lo) * 0.5 - self.origin).dot(self.axis);
         let half = (hi - lo).dot(self.axis.abs()) * 0.5;
-        if center - half >= 0. && center + half <= self.length {
+        if center - half >= -1e-6 && center + half <= self.thickness + 1e-6 {
             return Ok(true);
         }
         // A stepped or sloping part may extend past the tool elsewhere.
@@ -83,6 +84,23 @@ impl Bore {
         let shaft = Solid::cylinder(self.radius, self.axis * (2. * half + 2.)).translate(start);
         trace.kernel_calls += 3;
         Ok((&body.clone() * &shaft).build_vec()?.is_empty())
+    }
+
+    fn matches(
+        self,
+        stock: &Solid,
+        removed: f64,
+        trace: &mut Trace,
+    ) -> Result<bool, cadrum::Error> {
+        // The entire shaft footprint, including any blind floor, must start
+        // as solid stock. Check the local interval, even on stepped parts.
+        // Matching removed volume then verifies the wider mouth and recess.
+        if (removed - self.expected).abs() > 1e-6_f64.max(self.expected * 1e-8) {
+            return Ok(false);
+        }
+        let probe = Solid::cylinder(self.radius, self.axis * self.thickness).translate(self.origin);
+        trace.kernel_calls += 3;
+        Ok((&probe - &stock.clone()).build_vec()?.is_empty())
     }
 }
 
@@ -169,17 +187,26 @@ impl Document {
                         .section(&plan.values)
                         .map_err(|e| fail("shape.hole", e.into()))?;
                     let taper = matches!(h.head, HoleHead::Countersink { .. });
-                    if h.end == HoleEnd::Through {
-                        bores.insert(
-                            id.clone(),
-                            vec![Bore {
-                                origin: V::Z * s.start,
-                                axis: V::Z,
-                                radius: s.shaft / 2.,
-                                length: s.tool_height,
-                            }],
-                        );
-                    }
+                    let r = s.shaft / 2.;
+                    let mouth = s.mouth / 2.;
+                    let head_area = if taper {
+                        (mouth * mouth + mouth * r + r * r) / 3.
+                    } else {
+                        mouth * mouth
+                    };
+                    let expected = std::f64::consts::PI
+                        * (r * r * (s.depth - s.recess) + head_area * s.recess);
+                    bores.insert(
+                        id.clone(),
+                        vec![Bore {
+                            origin: V::ZERO,
+                            axis: V::Z,
+                            radius: r,
+                            thickness: s.thickness,
+                            through: h.end == HoleEnd::Through,
+                            expected,
+                        }],
+                    );
                     let tool = if h.head == HoleHead::Plain {
                         trace.kernel_calls += 1;
                         Solid::cylinder(s.shaft / 2., V::Z * s.tool_height)
@@ -315,12 +342,20 @@ impl Document {
                                     || removed <= 1e-7_f64.max(before * 1e-10)
                                     || removed > tool.volume() + 1e-5
                                 {
+                                    if bores.contains_key(&c.id) {
+                                        return Err(Diagnostic::error(
+                                            &path,
+                                            "build.cut",
+                                            "The hole misses solid material. Move X and Y onto the target face and check the stock height.",
+                                        ));
+                                    }
                                     return Err(fail(
                                         "build.cut",
                                         format!("{}[{index}] removed {removed} mm³", c.id),
                                     ));
                                 }
                                 if let Some(axes) = bores.get(&c.id)
+                                    && axes[index].through
                                     && !axes[index].clear(&next, trace).map_err(kernel)?
                                 {
                                     return Err(issue(
@@ -332,6 +367,17 @@ impl Document {
                                             c.id, index
                                         ),
                                         "link thickness to stock height and check placement Z, or choose a blind hole",
+                                    ));
+                                }
+                                if let Some(axes) = bores.get(&c.id)
+                                    && !axes[index]
+                                        .matches(&body, removed, trace)
+                                        .map_err(kernel)?
+                                {
+                                    return Err(Diagnostic::error(
+                                        &path,
+                                        "build.hole",
+                                        "The cut breaks an edge or misses the specified floor or recess. Move the entire hole onto the face and match Z and thickness to the stock. For a notch use a cylindrical cutter.",
                                     ));
                                 }
                                 body = next;

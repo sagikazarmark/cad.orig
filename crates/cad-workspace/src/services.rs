@@ -170,12 +170,12 @@ pub fn use_desk(
             }
         }
     });
-    // A project can't spend its last revision on an edit that can still
-    // be cancelled. Publish it only after this document's preview succeeds.
+    // A cancellable preview never owns a document revision or recovery slot.
     use_effect(move || {
         if (desk.pending)()
             && application == Application::Customizer
-            && desk.library.final_change(&design.read())
+            && desk.library.awaiting_change(&design.read())
+            && application.editor(&design.read().model) == Editor::Configure
             && !desk.transitioning()
             && engine.accepted_job(&design.read()).is_some()
         {
@@ -349,14 +349,21 @@ impl Desk {
             self.message.set(error.message);
             return false;
         }
-        self.publish_validated(next, committed)
-    }
-
-    fn publish_validated(mut self, next: Design, committed: bool) -> bool {
+        // Layout commands have already been applied to their undo history.
         if let Err(e) = self.library.accept(&next) {
             self.message.set(e);
             return false;
         }
+        self.build(next, committed);
+        true
+    }
+
+    fn publish_validated(mut self, next: Design, committed: bool) -> bool {
+        if let Err(e) = self.library.check_change(&next) {
+            self.message.set(e);
+            return false;
+        }
+        self.pending.set(self.library.awaiting_change(&next));
         self.build(next, committed);
         true
     }
@@ -400,20 +407,10 @@ impl Desk {
             self.target.set(Some(String::new()));
             self.engine.generate(None);
             self.design.set(next);
-        } else if next != *fallback && self.library.final_change(&next) {
-            self.pending.set(true);
-            if let Err(e) = self.library.check_change(&next) {
-                self.message.set(e);
-                self.engine.set_draft(true);
-                return;
-            }
-            self.build(next, committed);
-            self.engine.set_draft(false);
         } else if self.publish_validated(next, committed) {
             if !self.library.active() && *self.design.peek() == *fallback {
                 self.tabs.write().remove(&self.design.peek().model);
             }
-            self.pending.set(false);
             self.engine.set_draft(false);
         } else {
             // The form still holds unaccepted text. Block save and export until repaired.

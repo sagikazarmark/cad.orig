@@ -87,6 +87,57 @@ fn through_hole_must_clear_the_actual_stock() {
     assert_eq!(eval.evaluate(&d, true).1.unwrap_err().code, "build.through");
     set(&mut d, "t", 10.);
     assert!(eval.evaluate(&d, true).1.is_ok());
+    for (name, value) in [("z", 0.), ("rim", 8.), ("step", 2.)] {
+        d.parameters.push(Parameter {
+            id: name.into(),
+            symbol: name.into(),
+            label: name.into(),
+            expr: Expr::Literal {
+                unit: Unit::Mm,
+                value,
+            },
+        });
+    }
+    let Operation::Translate { z, .. } = &mut d.history[2].op else {
+        unreachable!()
+    };
+    *z = "z".into();
+    let Operation::SurfaceHole(h) = &mut d.history[1].op else {
+        unreachable!()
+    };
+    h.end = HoleEnd::Blind {
+        depth: "diam".into(),
+    };
+    for bottom in [false, true] {
+        let Operation::SurfaceHole(h) = &mut d.history[1].op else {
+            unreachable!()
+        };
+        h.bottom = bottom;
+        set(&mut d, "z", 0.);
+        assert!(eval.evaluate(&d, true).1.is_ok());
+        set(&mut d, "z", if bottom { 6. } else { -6. });
+        assert_eq!(eval.evaluate(&d, true).1.unwrap_err().code, "build.hole");
+    }
+    let Operation::SurfaceHole(h) = &mut d.history[1].op else {
+        unreachable!()
+    };
+    h.bottom = false;
+    h.end = HoleEnd::Through;
+    h.head = HoleHead::Counterbore {
+        mouth: "rim".into(),
+        recess: "step".into(),
+    };
+    set(&mut d, "over", 3.);
+    set(&mut d, "z", 0.);
+    assert!(eval.evaluate(&d, true).1.is_ok());
+    set(&mut d, "z", 2.);
+    assert_eq!(eval.evaluate(&d, true).1.unwrap_err().code, "build.hole");
+    set(&mut d, "z", 0.);
+    let Operation::Translate { x, .. } = &mut d.history[2].op else {
+        unreachable!()
+    };
+    *x = "diam".into();
+    assert_eq!(eval.evaluate(&d, true).1.unwrap_err().code, "build.hole");
 }
 
 #[test]

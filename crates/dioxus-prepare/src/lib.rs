@@ -70,8 +70,20 @@ impl Source {
             .part(item)
             .and_then(|part| self.labels.get(&part.occurrence))
             .cloned()
-            .unwrap_or_else(|| item.occurrence.replace('_', " "))
+            .unwrap_or_else(|| part_name(&item.occurrence))
     }
+}
+
+fn part_name(occurrence: &str) -> String {
+    let name = occurrence
+        .strip_suffix(":1")
+        .unwrap_or(occurrence)
+        .replace('_', " ");
+    let mut chars = name.chars();
+    chars
+        .next()
+        .map(|c| format!("{}{}", c.to_uppercase(), chars.as_str()))
+        .unwrap_or_default()
 }
 
 #[derive(Clone, PartialEq)]
@@ -477,6 +489,7 @@ pub fn Workspace(
     #[props(default)] persistence: Persistence,
     project_name: Option<Signal<String>>,
     #[props(default)] identity: String,
+    conflict: Option<String>,
     #[props(default)] feedback: String,
     #[props(default)] download_only: bool,
     reserved_views: u32,
@@ -485,7 +498,7 @@ pub fn Workspace(
     rsx! {
         for mount in [source.mount] {
             PlanEditor { key: "{mount}", source:source.clone(), actions, availability: availability.clone(),
-                project_status: project_status.clone(), persistence, project_name, reserved_views, budget_mib,download_only,identity:identity.clone(),feedback:feedback.clone() }
+                project_status: project_status.clone(), persistence, project_name, reserved_views, budget_mib,download_only,identity:identity.clone(),feedback:feedback.clone(),conflict:conflict.clone() }
         }
     }
 }
@@ -499,6 +512,7 @@ fn PlanEditor(
     persistence: Persistence,
     project_name: Option<Signal<String>>,
     identity: String,
+    conflict: Option<String>,
     feedback: String,
     download_only: bool,
     reserved_views: u32,
@@ -510,7 +524,9 @@ fn PlanEditor(
     let mut pane = use_signal(|| "Placement");
     let mut part_only = use_signal(|| false);
     let mut zoom = use_signal(|| false);
+    let mut follow = use_signal(|| 0u32);
     use_effect(move || {
+        follow();
         let enlarged = zoom();
         let Some(doc) = web_sys::window().and_then(|w| w.document()) else {
             return;
@@ -763,7 +779,7 @@ fn PlanEditor(
                         let sets=multi&&!part_only();
                         let counts=s.stock.parts.iter().map(|part|{
                             let count=p.copies.iter().filter(|copy|copy.included&&copy.occurrence==part.occurrence).count();
-                            (part.occurrence.replace('_'," "),count)
+                            (source.labels.get(&part.occurrence).cloned().unwrap_or_else(||part_name(&part.occurrence)),count)
                         }).collect::<Vec<_>>();
                         let mixed=sets && counts.iter().any(|(_,count)|*count!=requested);
                         rsx!{
@@ -786,7 +802,7 @@ fn PlanEditor(
                     div{class:"space-y-1",
                         for (k,item) in p.copies.iter().enumerate(){
                             button{key:"list-{item.id}",class:"prep-row",aria_pressed:"{!off_plate && i==k}",disabled:busy,
-                                onclick:move |_|{state.write().select(k);pane.set("Placement");},
+                                onclick:move |_|{state.write().select(k);pane.set("Placement");follow+=1;},
                                 span{"#{item.id} · "{copy_label(item)}}
                                 if item.locked{" ⚿"}
                                 span{class:"ml-auto text-xs",if let Some(id)=item.plate{"P{id} · {u16::from(item.turn)*90}°"}else if item.included{"Unplaced"}else{"Excluded"}}
@@ -814,7 +830,7 @@ fn PlanEditor(
                         button{class:"btn btn-sm remove-empty",disabled:disabled||placed!=0||p.plates.len()==1,onclick:move |_|state.write().edit(|s|{
                             s.plan.plates.retain(|&id|id!=plate);Ok(())
                         }),"Remove empty"}
-                        if !perspective(){button{class:"btn btn-sm",title:"Zoom bed",aria_pressed:zoom(),disabled:busy,onclick:move |_|zoom.toggle(),if zoom(){"Fit bed"}else{"2×"}}}
+                        if !perspective(){button{class:"btn btn-sm",title:"Zoom bed",aria_pressed:zoom(),disabled:busy,onclick:move |_|zoom.toggle(),if zoom(){"Fit bed"}else{"Zoom to copy"}}}
                         button{class:"btn btn-sm ml-auto",disabled:busy||preview,onclick:move |_|perspective.toggle(),if perspective(){"Bed view"}else{"Perspective"}}
                     }
                     if perspective(){
@@ -840,6 +856,7 @@ fn PlanEditor(
                     }else{
                         div{id:"bed-window",class:"bed-window","data-zoom":zoom(),
                         div{id:"bed",class:"prep-bed",style:"aspect-ratio:{width}/{depth};width:min(100%,{width/depth*57.}dvh);--mobile-bed:{width/depth*31.}dvh",
+                            min_width:if zoom(){format!("{}%",s.stock.part(c).map_or(200.,|part|(width/mm(part.extent(c.turn)[0])*24.).clamp(200.,1000.)))}else{"0".into()},
                             onpointermove:move |e|{if state.peek().drag.is_some(){state.write().motion(e,false)}},
                             onpointerup:move |e|state.write().motion(e,true),
                             onpointercancel:move |e|state.write().cancel_pointer(e),
@@ -887,6 +904,7 @@ fn PlanEditor(
                         }
                         if !s.notice.is_empty(){p{class:"font-semibold","{s.notice}"}}
                         if quantity_pending{"Set quantity or press Escape to cancel."}else if s.draft{"Finish or cancel the numeric draft."}
+                        if let Some(reason)=&conflict {p{class:"limit-warning","Fit conflict · {reason}"}}
                         if errors.is_empty()&&current&&!s.draft{p{class:"font-semibold text-success","Placement checked · {placed} on this plate"}}
                         if waiting{
                             p{if missing==1{"1 copy awaiting placement."}else{"{missing} copies awaiting placement."}" Choose Arrange all."}
@@ -962,6 +980,7 @@ fn PlanEditor(
                     }
                     }
                     div{class:"plate-export grid gap-2 border-t border-base-300 pt-4",
+                        if let Some(reason)=&conflict {p{class:"limit-warning","{reason} Download only as a test prototype."}}
                         button{class:"btn",disabled,onclick:move |_|{attempted.set(true);state.write().notice="Rechecked production bounds".into();},"Validate"}
                         if current && !check.plates.is_empty(){
                             div{id:"import-check",class:if risk{"rounded-box bg-warning p-3 text-warning-content text-sm"}else{"text-sm"},

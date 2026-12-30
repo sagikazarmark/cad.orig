@@ -281,6 +281,7 @@ async function assembly(t, parts) {
   }
 
   await upload(source);
+  await p.click('#confirm-insert:enabled');
   await ready(t, 'assembly', session, placed);
   await alert.filter({hasText:ascii}).waitFor({state:'hidden'});
   const embedded = json(await download(t, p.locator('#save'), `${t.result.name}-step.json`));

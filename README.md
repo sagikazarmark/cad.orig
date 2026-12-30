@@ -181,31 +181,54 @@ Back up the project before using a new format: older readers reject v3.
 Without hardware measurements, projects still use v1, or v2 with plans.
 Changed or unavailable local records prompt a check before manufacturing
 from an older tab. **Reload saved** replaces this tab's work; download a
-private backup first to retain both versions.
+private backup first to retain both versions. Switching documents preserves
+the previous saved contents. A pending configuration stays out of project
+backups until the worker accepts it. Save changed hardware with Ctrl/Cmd+S
+and confirm the measurements, or discard the changes in **Save & projects**.
+The first plan save also offers to keep a complete hardware measurement.
 
 In Prepare, enter **Complete sets** to repeat every source occurrence or
 choose **Selected part only** to override a single quantity. Press Enter or
 **Set quantity** before arranging, saving or downloading. Escape cancels the
 draft. **Placement checked** covers rectangular bounds; check the imported
 plate, brim and tool clearance in the slicer. Plate filenames include the
-copy count and a short layout identifier.
+copy count and a short layout identifier. Project downloads identify the
+project, document and revision. A direct single-part 3MF contains one piece;
+use **Prepare** for saved quantities. **Zoom to copy** follows the selected
+copy on the bed.
 
-In CAD Studio, **Drill hole** follows the stock height through compatible
-cuts. Select the drill in History to edit its dimensions, **Edit position**
-to move it, or **Construction** for individual features. The section uses
-the entered thickness. Apply checks the through shaft against the stock
-at the cut. Later operations can add material back.
+When adding an assembly component, choose a project snapshot to reuse
+configured dimensions or a standard part for defaults. Check the amber
+preview and confirm its position in millimetres. The browser checks up to
+eight assembly instances for interference. For larger assemblies run
+`cad interference DESIGN.json`. In both browser apps, a known overlap or
+enclosure fit conflict requires confirmation to download a test prototype.
+The filename records `-fit-override`. The CLI's `cad prepare validate` checks
+placement. Check hardware fit separately before printing.
+
+In CAD Studio, enter a length as `40` or `40mm`. Formulas still require
+consistent units. **Drill hole** starts on the top or bottom XY face of
+supported stock and follows the height through compatible cuts. For other
+stock, check thickness and underside Z in **Construction settings**.
+Apply checks the actual shaft, remaining floor and recess at subtraction.
+Later operations can add material back. For an intentional notch, subtract
+a cylinder. Select the drill in History for its dimensions, **Edit position**
+to move it, or **Construction** for individual features. Group commands
+operate on the cut result.
 
 On phones, use the slider beneath the model to change preview height.
 Open **Views** for perspective, edges or three views. In Customizer,
 switch between **Design**, **Inspect** and **Export**. In Prepare, **Save plan**
 keeps placements locally. Open **Plan tools** for undo and session projects. In CAD Studio
 use `/` for the operation search, arrow keys in history, and F6 for the
-viewport. For linked dimensions choose the shared parameter or a local
+viewport. **Measure → Enter a point** accepts world coordinates from the
+keyboard. For linked dimensions choose the shared parameter or a local
 copy before applying. Escape leaves the drawing tool first. Confirming
 discard loses the sketch changes.
 
-After building both apps and their worker, run `node scripts/manufacture-ui.mjs RESULTS_DIR`
+After building both apps and their worker, run `node scripts/checked-output.mjs RESULTS_DIR`
+and `python scripts/verify_checked_output.py RESULTS_DIR` (requires OCP)
+for the drill, assembly, coupon and hardware checks. Run `node scripts/manufacture-ui.mjs RESULTS_DIR`
 for output and project checks, `node scripts/workspace-ui.mjs`
 and `node scripts/revision-ui.mjs` to check the [editing and manufacturing
 workflows](docs/roadmap/workspace-review.md) in Chromium. Set `CHROME` to the browser

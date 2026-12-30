@@ -36,6 +36,9 @@ pub fn use_customizer() -> Customizer {
 }
 
 impl Customizer {
+    pub fn choosing(self) -> bool {
+        (self.creating)()
+    }
     pub fn reset(mut self) {
         self.close_menu();
         self.session.set(Default::default());
@@ -307,8 +310,31 @@ fn BoardFit(desk: Desk, valid: bool) -> Element {
                         values[i]=e.value(); library.edit_hardware(values);issue.set(String::new());
                     }}}
                 }}
-                p{role:"status",
-                    if let Some(reason)=collision{strong{class:"text-error","Touches or crosses {reason}."}}
+                div{role:"status",
+                    if let Some(reason)=collision{
+                        strong{class:"text-error","Touches or crosses {reason}."}
+                        if let Some([a,b,c])=board{
+                            if reason=="lid"||reason=="lid lip"{
+                                p{"Allow more than {c+2.*t:.2} mm outside height, plus room for the lid lip."}
+                            }else{
+                                p{"Allow more than {a+2.*t:.2} × {b+2.*t:.2} mm outside for straight walls. Check corners and posts separately."}
+                            }
+                            if reason=="screw posts"{p{"Increase the case width or depth, or disable screw posts under Boss pattern."}}
+                            {let field=match reason{
+                                "screw posts"=>"boss_pattern",
+                                "lid"|"lid lip"=>"height",
+                                "rounded corner"=>"corner_radius",
+                                _ if b>=y && a<x=>"depth",
+                                _=>"width",
+                            };
+                            rsx!{button{class:"btn btn-sm",onclick:move |_|{
+                                let id=focus::element("workbench")
+                                    .and_then(|el|el.query_selector(&format!(".inputs .parameter-form [name='/{field}']")).ok().flatten())
+                                    .map_or_else(||"parameters".into(),|el|el.id());
+                                focus::reveal(id);
+                            },"Review dimensions"}}}
+                        }
+                    }
                     else if let Some([a,b,_])=board{"Nominal wall gaps per side: {(x-a)/2.:.2} × {(y-b)/2.:.2} mm. No interference detected."}
                     else{"Enter three positive dimensions up to 2000 mm."}
                 }
@@ -418,12 +444,11 @@ pub fn ExportOptions(desk: Desk, ready: bool) -> Element {
     let current = desk.design.read();
     let rack = custom(&current.model) == Some(Custom::Rack);
     let coupon = current.parameters["coupon"] == true;
-    let engine = desk.engine;
     rsx! {
             if rack && cad_documents::supports_materialize(&current.model) {
                 if coupon {
                     button {id:"prototype",class:"btn btn-primary btn-sm h-auto py-2",disabled:!ready,
-                        onclick:move |_| engine.export(ExportFormat::Prototype,None),
+                        onclick:move |_| desk.download(ExportFormat::Prototype,None),
                         "Coupon ZIP · 3MF + STLs"
                     }
                 } else {

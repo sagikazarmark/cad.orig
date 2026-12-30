@@ -1,7 +1,7 @@
 # Part Studio workspace review
 
-The December 30 review covered both applications at `7c6ccf6`. The earlier
-December 28 findings for `bcf9223` have a separate register below. Both apps
+The latest December 30 review covered both applications at `841d44d`.
+Earlier reviews have separate registers below. Both apps
 remain independently installable and support local projects, editable JSON
 and the CLI. Solid editing remains a private evaluation behind `?parts`.
 
@@ -23,6 +23,71 @@ and the CLI. Solid editing remains a private evaluation behind `?parts`.
    dimension and add the constraint. Finish the sketch and extrude it.
    Search for **drill** to cut the stock. Check the stock thickness, entry
    face and tool position before applying.
+
+## December 30 · `841d44d` · fourth review
+
+The review recorded 18 major, 31 moderate and five minor findings. The
+following register covers all 54. The original 22/40 is the design assessment
+of the reviewed commit. The technical audit scored the revised implementation
+16/20: 3/4 each for accessibility, performance, theming and responsive design,
+and 4/4 for implementation integrity.
+
+| Findings | Changes and checks |
+|---|---|
+| F1, F2, F12, F50 | The first plan save offers to keep complete measurements. Save and backup prompt for changed measurements. Incomplete edits stay visible with a discard action. Enclosure guidance leads to the relevant field. Both apps show hardware conflicts independently of bed placement. A conflicting manufacturing download requires prototype confirmation and gets `-fit-override`. |
+| F3, F7, F51 | Project snapshots preserve configured dimensions. Standard components have a separate list. Adding or duplicating previews the proposed position in amber and requires confirmation. The browser checks up to eight instances. For larger assemblies or inconclusive pairs, run `cad interference DESIGN.json`. |
+| F4, F5, F9, F25 | Choose the top or bottom XY face. Position and size come first; construction settings expose the stock reference and offsets. Misses explain how to move or centre the hole. The editor identifies reader compatibility and the original JSON backup. Apply returns to the drill. |
+| F39, F40, F41 | At subtraction, the kernel checks the shaft footprint through the declared stock interval and the volume removed, including the recess. A through cut must clear the bore. Use a cylinder for an intentional edge notch. These checks apply at that history step. Later operations may change the result. |
+| F42, F43 | History searches grouped labels and member names. Group commands act on the cut. Expanding Construction allows individual feature edits. The browser test restores the first group as output after a second cut and checks the downloaded STEP. |
+| F6, F13, F15, F16, F32 | Draft status identifies the visible preview and applied build. Unsafe actions look disabled; theme remains available. Bare length literals use mm. Shared and local controls show the selected scope, recalculate counts and consolidate repeated changes. |
+| F8, F20, F29, F36 | Initial preview height is 35dvh for solid editing and 28dvh for configuration, subject to manual adjustment. Measurement expands the view and accepts numeric points. Zoom follows the selected bed copy. |
+| F10, F26, F27, F37, F38 | The first visit has a library title, short search hint, plural matching and open/recover options. Saving requires a chosen design. Studio identifies the sample cube and groups New, Open and Edit choices. |
+| F11, F17, F18, F34, F35, F53 | Direct output names the artifact and scope. The saved plan shows count, revision and any placement review. Prepare groups secondary tools, keeps the desktop plate action stationary and uses readable part and instance names. |
+| F14, F23 | Invalid numeric fields report the allowed bound. Gridfinity space errors stay beside Add. Import errors remain available at workspace level. |
+| F19, F21, F22, F24, F28, F31, F33 | The phone header compacts file commands. History precedes the full command list. Draft actions stay together. The workbench accepts initial shortcuts, keeps collapsed panes and reveals hidden fields for dimension edits. Counts use singular and plural forms. |
+| F30, F46, F52 | Documents and comparisons precede storage controls. Copies get distinct names. Capacity includes trash. A compact session copy drops trash and links to removed sources while retaining the original saved project. |
+| F44, F45, F54 | Direct exports, coupon ZIPs and prepared downloads recheck the saved source. Project output names include project ID, document ID and document revision. Standalone build numbers are labelled separately. |
+| F47, F48, F49 | IndexedDB stores navigation in `selected` separately from the project body. Switching preserves the previous save and the write token. Other document edits still protect against conflicting writes. A pending configuration stays out of project backups until its preview succeeds. |
+
+### Verification
+
+Run `node scripts/checked-output.mjs RESULTS` and
+`python scripts/verify_checked_output.py RESULTS` with an OCP installation.
+Use `manufacture-ui.mjs` and `verify_manufacture.py` with a separate directory
+for complete sets and the taller plate. The release browser and independent
+file checks established:
+
+- The blind Ø4 mm shaft spans Z 1–5 mm in a 5 mm plate. Restoring that group
+  reproduced the same 5,949.73452 mm³ plate. The second hole had an Ø8 mm
+  counterbore at Z 3–5 mm and an Ø4 mm shaft at Z 0–3 mm.
+- Two linked Ø4 mm shafts went through 10 mm stock. The 3MF jobs contained
+  one and six washer placements and four enclosure placements after a spare
+  override. The acknowledged fit-conflict file contained both case pieces.
+- Two project copies produced different STEP names and volumes for Ø6.6 and
+  Ø7.7 mm bores. Both stale tabs prompted before sending a coupon ZIP. The
+  current ZIP contained the Ø3.8 mm bore.
+- The default duplicated mounting plate moved to X 77 mm. At X 20 mm the
+  preview reported 5,876.78 mm³ of overlap. All six production pairs in the
+  exported STEP were clear at the proposed position. The CLI checked ten
+  pairs including the reference ring.
+
+The kernel-enabled native suite passed 400 tests. Chromium passed 36 route
+cases and 13 isolated installation cases. Browser checks included emulated
+phone and tablet sizes, both themes, keyboard paths and synthetic touch
+resize, cancellation and dragging. The changed-source detector and six
+rendered scans were clear. Alignment and optical checks reported no findings
+in 203 and 64 comparisons respectively.
+
+Physical phones and keyboards, screen readers, other browser engines,
+slicer import and printed tolerances remain unverified. A clear fit check
+only covers the modelled obstructions. Keep backups before testing new
+readers or changing the output of a part.
+
+The audit left three follow-ups: measure cold loading on a slower phone
+(3.5–3.7 MiB per compressed UI plus the 6.8 MiB worker), test targeting
+very small copies on a physical screen, and consolidate repeated accent
+colors in the document bar and printer bed. Use the copy list or zoom
+when a footprint is too small to select at full-bed scale.
 
 ## December 30 · `7c6ccf6`
 

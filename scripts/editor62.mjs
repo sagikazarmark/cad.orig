@@ -84,8 +84,9 @@ async function download(id,file){
 async function saveLocal(){
   await press('projects');
   await click(button('New local project'));
+  await click(button('Save locally'));
   await saved();
-  await press('close-projects');
+  if(await loc('#close-projects').isVisible())await press('close-projects');
   await ready();
 }
 async function backup(name){
@@ -108,7 +109,8 @@ async function make(kind,fields,name){
 }
 async function files(name){
   if(narrow)await press('show-export');
-  await choose('target','root');
+  if(await loc('#target').isVisible())await choose('target','root');
+  else assert.equal(await loc('#target').inputValue(),'*');
   for(const ext of ['step','stl','3mf']){
     await choose('format',ext);
     await download('export',name+'.'+ext);
@@ -307,6 +309,8 @@ async function snapshots(){
     await choose('format',ext);await download('export','assembly.'+ext);await ready();
   }
   await click(button('Duplicate'));
+  await fill('insert-x','20');
+  await press('confirm-insert');
   const shared=await state('shared');
   assert.equal(shared.parts.length,1);
   assert.equal(shared.instances.length,2);
@@ -579,14 +583,14 @@ async function faults(){
   await loc('#repeat').check();await press('part-cancel');await ready();
   assert.equal((await engine()).manifest.configuration.parameters.history.length,5);
   await fixture('common');await saveLocal();
-  await press('row-a');await loc('#detach-width').check();
+  await press('row-a');await press('detach-width');
   await fill('dim-width','1mm / 0');await fill('dim-height','12mm');
   await press('part-apply');await loc('[role=alert]').first().waitFor();
   assert.equal(await loc('.inputs').getAttribute('data-revision'),'0');
   await press('part-cancel');await ready();
   await press('row-a');await fill('dim-width','11mm');await press('part-apply');
   await p.getByText(/uses shared/).waitFor();
-  await loc('#detach-width').check();await apply();
+  await press('detach-width');await apply();
   let doc=(await engine()).manifest.configuration.parameters;
   assert.equal(doc.parameters.length,4);assert.equal(doc.history[0].op.box.depth,'side');
   await fill('dim-width','12mm');await apply();

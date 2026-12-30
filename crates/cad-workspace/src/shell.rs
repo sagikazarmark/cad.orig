@@ -150,6 +150,13 @@ fn EditorRoutes(desk: Desk, solid: bool) -> Element {
     rsx! {
         div{class:"grid gap-2 mt-4",
             strong{if solid && desk.application()!=services::Application::Customizer{"Solid part preview"}else{"Edit in {editor}"}}
+            if solid && desk.application()!=services::Application::Customizer {
+                if !desk.library.active() && desk.design.read().parameters==cad_documents::catalog().iter().find(|s|s.id=="solid-part").unwrap().defaults.parameters{
+                    p{"Sample cube · 10 mm on each side"}
+                }
+                a{class:"btn btn-sm btn-primary",href:"?parts&new",target:"_blank",rel:"noopener","Start a new part"}
+                button{class:"btn btn-sm",onclick:move |_|if let Some(input)=focus::element("import"){input.click()},"Open design JSON"}
+            }
             if solid{p{"Private evaluation. Opening the editor enables solid editing."}}
             if let Some(id)=desk.library.saved_id(){
                 button{class:"btn btn-primary btn-sm",onclick:move |_|open(Some(id.clone())),"Open saved project in {editor}"}
@@ -210,6 +217,7 @@ pub fn Frame(
     pending: bool,
     picking_current: bool,
     blank: bool,
+    #[props(default)] choosing: bool,
     mesh: Memo<Option<Geometry>>,
     primary: Element,
     create: Element,
@@ -241,20 +249,32 @@ pub fn Frame(
     let settings: views::Settings = use_context();
     let preparing = prepare.active();
     let mut dark = use_signal(|| query().get("theme").as_deref() == Some("dark"));
-    let mut size = use_signal(|| 28_i32);
-    use_effect(move || {
-        let mode =
-            if desk.application().editor(&desk.design.read().model) == services::Editor::Inspect {
+    let mut preferred_height = use_signal(|| None::<i32>);
+    let size = preferred_height().unwrap_or(if modeling { 35 } else { 28 });
+    use_effect(use_reactive(
+        &(choosing, blank),
+        move |(choosing, blank)| {
+            let mode = if desk.application().editor(&desk.design.read().model)
+                == services::Editor::Inspect
+            {
                 "Preview"
             } else if desk.library.active() {
                 "Project"
             } else {
                 "Editable copy"
             };
-        if let Some(d) = web_sys::window().and_then(|w| w.document()) {
-            d.set_title(&format!("{} · {mode} · {title}", desk.title()));
-        }
-    });
+            if let Some(d) = web_sys::window().and_then(|w| w.document()) {
+                let name = if choosing {
+                    "Component library".into()
+                } else if blank {
+                    "New solid part".into()
+                } else {
+                    format!("{} · {mode}", desk.title())
+                };
+                d.set_title(&format!("{name} · {title}"));
+            }
+        },
+    ));
     let mut left = use_signal(|| true);
     let mut right = use_signal(|| true);
     let dark_value = use_memo(move || Some(dark()));
@@ -263,9 +283,14 @@ pub fn Frame(
     let removing = use_memo(move || library.deleting());
 
     let mount = (desk.revision_key)();
-    use_effect(use_reactive(&(mount, blank, pending), move |_| {
+    use_effect(use_reactive(&(mount, blank), move |_| {
         left.set(true);
         right.set(true);
+    }));
+    use_effect(use_reactive(&pending, move |active| {
+        if active {
+            right.set(true)
+        }
     }));
     let assembling = design.read().model == "assembly";
     let configuring = desk.in_template()
@@ -338,10 +363,29 @@ pub fn Frame(
         String::new()
     };
     let theme = if dark() { "dark" } else { "light" };
+    let measuring = if assembling {
+        editor.measurement.read().active
+    } else {
+        desk.measurement.read().active
+    };
+    let status = if let Some((_, label)) = &*settings.inspection.read() {
+        format!(
+            "Preview: {label} · applied build {}",
+            engine.manifest()["revision"]
+        )
+    } else {
+        status
+    };
     let current =
         move || mount == *desk.revision_key.peek() && !prepare.active() && !library.deleting();
     rsx! {
         main {
+            id:"workbench",tabindex:"-1","data-measuring":measuring,
+            onmounted:move |_|{
+                if !choosing && web_sys::window().and_then(|w|w.document()).and_then(|d|d.active_element()).is_some_and(|e|e.tag_name()=="BODY"){
+                    focus::focus("workbench".into());
+                }
+            },
             "data-left":left(),"data-right":right(),style:"--preview-height:{size}dvh",
             inert:(removing()||preparing).then_some(""),
             class: "studio bg-base-100 text-base-content text-sm",
@@ -360,7 +404,7 @@ pub fn Frame(
                 onkey.call(event);
             },
             header {
-                inert:(busy||pending).then_some(""),
+                "data-locked":busy||pending,
                 class:if blank{"blank"},
                 class: "col-span-full flex flex-wrap items-center gap-2 border-b border-base-300 px-4 py-2.5 md:gap-5 md:px-5",
                 div { class: "brand flex items-center gap-2 text-base font-bold tracking-tight md:text-xl",
@@ -373,7 +417,7 @@ pub fn Frame(
                 }
                 if blank {strong{"New solid part"}}
                 if !blank{
-                    div{class:"document-strip",
+                    div{class:"document-strip",inert:(busy||pending).then_some(""),
                         if desk.in_template() {strong{"Template"}}
                         else if project{projects::Documents{desk}}
                         else {
@@ -381,17 +425,22 @@ pub fn Frame(
                         }
                     }
                 }
-                projects::Switcher{desk,draft:!valid,valid:save_valid,part_draft:pending,standalone_edited}
+                div{class:"project-access",inert:(busy||pending).then_some(""),
+                    projects::Switcher{desk,choosing,draft:!valid,valid:save_valid,part_draft:pending,standalone_edited}
+                }
                 div { class: "actions ml-auto flex w-full items-center gap-2 md:w-auto",
+                    div{class:"file-actions",inert:(busy||pending).then_some(""),
                     {primary}
-                    if matches!(desk.application(),services::Application::Studio{parts:false}){
-                        a{class:"btn btn-sm",href:"?parts&new",target:"_blank",rel:"noopener",title:"Enable private evaluation in a new tab","Start a new part"}
-                    }
                     button{id:"prepare",class:"btn btn-sm btn-primary",disabled:!ready||busy,onclick:move |_|{
                         if current() && ready && !busy { onprepare.call(()); }
-                    },{icon(Icon::Printer)}"Prepare"}
+                    },{icon(Icon::Printer)}"Prepare"
+                        if let Some(plan)=library.plan_summary(){
+                            small{class:"plan-state",if plan.starts_with("Placement"){"Review"}else{{plan.split('·').next().unwrap_or_default().trim_start_matches("Saved plan ")}}}
+                        }
+                    }
                     if !desk.in_template() { {create} }
                     files::Actions {desk, valid:save_valid, embedded, onimport:move |d|{desk.open(Intent::Import(d));} }
+                    }
                     Toggle {
                         id: "theme", class: "btn-square ml-auto", size: ToggleSize::Sm,
                         title: "Switch theme", aria_label: "Switch theme",
@@ -407,6 +456,7 @@ pub fn Frame(
                         }
                     }
                 }
+                if pending && !blank{small{class:"draft-note","Apply or cancel to switch documents."}}
                 if embedded {
                     p { id:"source-save", role:"status", class:"w-full rounded-field bg-warning text-warning-content px-2 py-1 text-xs",
                         "Design JSON includes original STEP text and private headers, even for hidden or reference-only parts."
@@ -442,10 +492,10 @@ pub fn Frame(
                         }
                     },
                     onmanipulate:move |(event,base)|if current() && assembling {editor.manipulate(event,&base)},
-                    ondimension:move |id|if current() && ready {ondimension.call(id)},
+                    ondimension:move |id|if current() && ready {right.set(true);ondimension.call(id)},
                 }
                 input{class:"panel-splitter",r#type:"range",aria_label:"Preview height",min:22,max:55,value:"{size}",
-                    oninput:move |e|if let Ok(v)=e.value().parse(){size.set(v)}}
+                    oninput:move |e|if let Ok(v)=e.value().parse(){preferred_height.set(Some(v))}}
             }
             if !modeling{
             aside { class: "output border-l border-base-300 p-4", aria_label: "Assembly and export",

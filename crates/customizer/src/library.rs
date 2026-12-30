@@ -147,7 +147,12 @@ pub(super) fn Library(app: Customizer, desk: Desk, project: bool) -> Element {
             )
             .to_lowercase();
             (filter() == "All" || filter() == category(s.id))
-                && query.split_whitespace().all(|word| text.contains(word))
+                && query.split_whitespace().all(|word| {
+                    text.contains(word)
+                        || word
+                            .strip_suffix('s')
+                            .is_some_and(|stem| stem.len() > 2 && text.contains(stem))
+                })
         })
         .collect::<Vec<_>>();
     results.sort_by_key(|s| {
@@ -180,7 +185,7 @@ pub(super) fn Library(app: Customizer, desk: Desk, project: bool) -> Element {
             label { r#for:"component-search", class:"sr-only", "Search components" }
             div { class:"library-search flex gap-2 min-w-0",
                 input { id:"component-search", r#type:"search", class:"input input-sm min-w-0 flex-1",
-                    placeholder:"Search parts, cases, spacers…",value:"{search}", oninput:move |e| search.set(e.value()),
+                    placeholder:"Cases, spacers…",value:"{search}", oninput:move |e| search.set(e.value()),
                     onkeydown:move |e|{
                         if e.key()==Key::Enter && !e.is_composing() && count==1 && let Some(id)=first {
                             e.prevent_default();

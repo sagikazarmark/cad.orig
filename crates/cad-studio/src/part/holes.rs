@@ -67,6 +67,7 @@ pub(super) fn groups<'a>(doc: &'a Document, plan: &Explanation) -> Vec<Drill<'a>
 
 #[derive(Clone, Default)]
 pub(super) struct Settings {
+    pub advanced: bool,
     pub accepted: bool,
     bottom: bool,
     radial: bool,
@@ -77,6 +78,7 @@ pub(super) struct Settings {
 impl From<&Hole> for Settings {
     fn from(h: &Hole) -> Self {
         Self {
+            advanced: false,
             accepted: true,
             bottom: h.bottom,
             radial: h.radial,
@@ -177,6 +179,23 @@ pub(super) fn stock(doc: &Document, target: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Default to a face defined by the target's height parameter and base
+/// plane. Re-evaluating the height moves the entry face with the stock.
+pub(super) fn anchor(f: &mut Form, d: &Document) {
+    let target = &f.options.ports[0];
+    let height = stock(d, target);
+    f.hole.advanced = height.is_empty();
+    f.fields[0].1 = height;
+    if let Some((_, z)) = f.fields.iter_mut().find(|(k, _)| k == "z") {
+        *z = "0mm".into();
+    }
+}
+
+pub(super) fn visible(f: &Form, key: &str) -> bool {
+    let drill = f.options.cutter == "Surface hole" || f.kind == "Surface hole" && f.grouped;
+    !drill || f.hole.advanced || !matches!(key, "z" | "thickness" | "overrun" | "clearance")
+}
+
 fn update(f: &mut Form, edit: impl FnOnce(&mut Settings)) {
     let old = std::mem::take(&mut f.fields);
     edit(&mut f.hole);
@@ -188,14 +207,50 @@ fn update(f: &mut Form, edit: impl FnOnce(&mut Settings)) {
     }
 }
 
-pub(super) fn controls(ui: Ui, f: &Form, d: &Document) -> Element {
+pub(super) fn controls(ui: Ui, f: &Form) -> Element {
+    let h = &f.hole;
+    rsx! {
+        fieldset{class:"grid gap-1 text-xs",
+            legend{"Entry face · parallel to XY"}
+            label{input{id:"hole-bottom",r#type:"checkbox",checked:h.bottom,onchange:move |e|ui.change(|f|f.hole.bottom=e.checked())}
+                if h.bottom{" Bottom face · drill upward"}else{" Use bottom face · currently drilling from top"}}
+            if !f.options.existing {
+                select{id:"hole-head",aria_label:"Recess type",class:"select select-sm w-full",value:"{h.profile}",onchange:move |e|ui.change(|f|update(f,|h|h.profile=e.value())),
+                    option{value:"","Plain"} option{value:"bore","Counterbore"} option{value:"sink","Countersink · included angle"}
+                }
+                label{input{id:"hole-blind",r#type:"checkbox",checked:h.blind,onchange:move |e|ui.change(|f|update(f,|h|h.blind=e.checked()))}" Blind hole" if !h.blind {" · Through stock"}}
+                button{class:"btn btn-sm",onclick:move |_|ui.change(|f|{
+                    for (key,value) in &mut f.fields {if matches!(key.as_str(),"x"|"y"){*value="0mm".into();}}
+                }),"Centre on X 0, Y 0"}
+            }
+            button{class:"btn btn-sm",aria_expanded:h.advanced,onclick:move |_|{
+                let mut state=ui.state;
+                let mut s=state.write();
+                s.form.hole.advanced= !s.form.hole.advanced;
+            },
+                if h.advanced{"Hide construction settings"}else{"Construction settings"}
+            }
+            if h.advanced || f.options.existing && !f.grouped {
+                small{"Z is the underside. Link thickness to stock height. For free cuts and notches, use Subtract with a cylinder."}
+                label{input{id:"hole-radial",r#type:"checkbox",checked:h.radial,onchange:move |e|ui.change(|f|f.hole.radial=e.checked())}" Radial clearance (off: diametral), mm"}
+                if !f.options.existing{
+                    label{input{id:"repeat",r#type:"checkbox",checked:f.options.pattern,onchange:move |e|ui.change(|f|{
+                        f.options.pattern=e.checked();update(f,|_|{});
+                    })}" Pattern this tool"}
+                }
+            }
+        }
+    }
+}
+
+pub(super) fn section(ui: Ui, f: &Form, d: &Document) -> Element {
     let h = &f.hole;
     let ids: Vec<_> = f.fields.iter().map(|(k, _)| k.clone()).collect();
     let values = f
         .fields
         .iter()
         .filter_map(|(k, v)| {
-            d.parse_expression(v)
+            d.parse_expression(&dimension_text(k, v))
                 .and_then(|e| d.evaluate_expression(&e))
                 .ok()
                 .map(|v| (k.clone(), v))
@@ -203,18 +258,11 @@ pub(super) fn controls(ui: Ui, f: &Form, d: &Document) -> Element {
         .collect();
     let section = h.bind(&ids).section(&values);
     rsx! {
-        fieldset{class:"grid gap-1 text-xs",
-            legend{"Z starts at the underside. Link thickness to the stock height so it follows edits."}
+        div{class:"grid gap-1 text-xs",
             if !f.options.existing {
                 label{input{id:"hole-accept",r#type:"checkbox",checked:h.accepted,onchange:move |e|ui.change(|f|f.hole.accepted=e.checked())}
-                    " Use the new hole tool (M6.45). Older readers cannot open this file. Keep a backup."}
-                select{id:"hole-head",aria_label:"Recess type",class:"select select-sm w-full",value:"{h.profile}",onchange:move |e|ui.change(|f|update(f,|h|h.profile=e.value())),
-                    option{value:"","Plain"} option{value:"bore","Counterbore"} option{value:"sink","Countersink · included angle"}
-                }
-                label{input{id:"hole-blind",r#type:"checkbox",checked:h.blind,onchange:move |e|ui.change(|f|update(f,|h|h.blind=e.checked()))}" Blind hole" if !h.blind {" · Through stock"}}
+                    " Save a parametric hole. Readers before M6.45 cannot open it. Keep the original JSON for older versions."}
             }
-            label{input{id:"hole-bottom",r#type:"checkbox",checked:h.bottom,onchange:move |e|ui.change(|f|f.hole.bottom=e.checked())}" Bottom entry (off: top)"}
-            label{input{id:"hole-radial",r#type:"checkbox",checked:h.radial,onchange:move |e|ui.change(|f|f.hole.radial=e.checked())}" Radial clearance (off: diametral), mm"}
             if f.fields[0].1.is_empty(){p{"Enter a stock parameter or a fixed thickness and check Z."}}
             else {match section{
                 Err(e)=>rsx!{p{role:"alert","{e}"}},
@@ -228,7 +276,7 @@ pub(super) fn controls(ui: Ui, f: &Form, d: &Document) -> Element {
                     let path=format!("M {} 0 H {b} V {r} H {a} V {y} H {} V {r} H {} V 0 Z", -b,-a,-b);
                     let profile=if h.profile=="sink"{format!("M {} 0 H {b} L {a} {r} V {y} H {} V {r} Z",-b,-a)}else{path};
                     rsx!{
-                        small{"Tool section · assumes {s.thickness:.2} mm stock. Check the finished part."}
+                        small{"Requested section · {s.thickness:.2} mm stock. Apply checks the cut."}
                         svg{view_box:"-72 -5 144 98",height:"98",role:"img","aria-label":"Tool in assumed stock",
                             g{transform:if h.bottom{format!("translate(0 {t}) scale(1 -1)")}else{"".into()},
                                 rect{x:"-70",width:"140",height:"{t}",fill:"currentColor",opacity:"0.3"}
@@ -236,7 +284,7 @@ pub(super) fn controls(ui: Ui, f: &Form, d: &Document) -> Element {
                             }
                         }
                         p{"Entry Ø{s.mouth:.3} → Ø{s.shaft:.3} · recess {s.recess:.3} mm"
-                            if h.blind{" · assumed floor {s.thickness-s.depth:.3} mm"}else{" · through cut checked on Apply"}}
+                            if h.blind{" · required floor {s.thickness-s.depth:.3} mm"}else{" · through"}}
                     }
                 }
             }}

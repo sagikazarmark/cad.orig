@@ -174,7 +174,8 @@ try{
   await p.goto(server.root+'/cad-studio/?parts&new');
   await click('Box');await p.click('#part-apply');await ready();
   for(const x of [0,10]){
-    await p.click('#add-hole');await p.waitForSelector('#hole-accept:focus');await visible('#hole-accept');
+    await p.click('#add-hole');await p.waitForSelector('#dim-diameter:focus');await visible('#dim-diameter');
+    await click('Construction settings');
     assert.equal(await p.inputValue('#dim-thickness'),'height');
     await p.check('#hole-accept');await p.fill('#dim-x',`${x}mm`);await p.click('#part-apply');await ready();
   }

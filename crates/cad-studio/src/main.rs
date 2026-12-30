@@ -79,7 +79,7 @@ fn export_options(desk: cad_workspace::projects::Desk, ready: bool) -> Element {
         }
         if manifest["formats"].as_array().is_some_and(|formats|formats.iter().any(|f|f=="prototype")){
             button{id:"prototype",class:"btn btn-sm",disabled:!ready,
-                onclick:move |_|desk.engine.export(cad_runtime::ExportFormat::Prototype,None),
+                onclick:move |_|desk.download(cad_runtime::ExportFormat::Prototype,None),
                 "Prototype ZIP · 3MF + STLs only"
             }
         }

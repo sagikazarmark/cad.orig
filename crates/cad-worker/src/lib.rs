@@ -111,7 +111,18 @@ impl Job {
         Ok(body.encode_legacy_packet())
     }
     pub fn manifest(&self) -> String {
-        self.0.manifest.to_string()
+        let job = &self.0;
+        if job.manifest["configuration"]["model"] != "assembly" {
+            return job.manifest.to_string();
+        }
+        // Bound pairwise kernel work on the preview path. Larger assemblies
+        // remain available to the explicit, unbounded CLI interference check.
+        let mut manifest = job.manifest.clone();
+        if job.assembly.instances.len() <= 8 {
+            let report = job.interference();
+            manifest["interference"] = serde_json::json!(report.pairs);
+        }
+        manifest.to_string()
     }
     pub fn export(&self, ext: &str, part: Option<String>) -> Result<Vec<u8>, String> {
         cad_documents::manufacturing::transfer(&self.0, ext, part.as_deref())

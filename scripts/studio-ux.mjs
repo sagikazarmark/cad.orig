@@ -87,7 +87,7 @@ try {
   });
   await editor.locator('footer output').filter({hasText:'Ready · build 2'}).waitFor();
   // The example cube uses one shared size. Detach just its width.
-  await editor.check('#detach-width');
+  await editor.click('#detach-width');
   await editor.fill('#dim-width','25mm');
   await editor.click('#part-apply');
   await editor.locator('#export:enabled').waitFor();
@@ -221,7 +221,7 @@ try {
   await contrast('.placement-status .text-success');
   await loc('#bed').scrollIntoViewIfNeeded();
   await loc('#bed [aria-label*="Bin a"]').first().waitFor();
-  await button('2×').click();
+  await button('Zoom to copy').click();
   assert.match(await loc('#bed').innerText(),/Bin a/);
   await button('Fit bed').click();
   await check('phone-prepare');
@@ -240,21 +240,19 @@ try {
   await button('Box').click();
   assert.doesNotMatch(await loc('.inspector').innerText(), /90deg|Counts/);
   await loc('#dim-width').fill('55');
-  await loc('#part-apply').click();
-  await loc('#dim-width:focus').waitFor();
-  await page.getByText('Enter 55mm for a length.',{exact:true}).waitFor();
+  await page.locator('.stock-readings').getByText('55 mm',{exact:true}).waitFor();
   await check('phone-units');
-  await loc('#dim-width').fill('55mm');
   await loc('#part-apply').click();
   await ready();
+  assert.equal(parseFloat(await loc('#dim-width').inputValue()),55);
   assert(await button('Delete').isDisabled());
   for (const name of ['Move up','Move down','Rewire and delete…']) assert.equal(await button(name).count(),0);
   for (const key of ['width','depth','height']) {
-    const detach = page.getByRole('checkbox',{name:`Local copy of ${key}`,exact:true});
-    await detach.check();
+    const detach = page.getByRole('button',{name:`Local copy of ${key}`,exact:true});
+    await detach.click();
     await page.waitForFunction(key=>{
       const el=document.querySelector(`#detach-${key}`), box=el.getBoundingClientRect();
-      return el.checked && document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)===el;
+      return el.getAttribute('aria-pressed')==='true' && document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)===el;
     },key);
     assert.match(await loc('.draft-impact').innerText(),new RegExp(`own formula .*sharing ${key}`));
     await check(`phone-detach-${key}`);

@@ -215,6 +215,11 @@ impl ShellRenderer for Live {
 }
 impl Localizer for Live {
     fn localize(&self, message: &MessageDescriptor) -> String {
+        if message.key.as_deref() == Some("schemaform.validation.maximum")
+            && let Some(bound) = message.parameters.get("limit")
+        {
+            return format!("Enter at most {bound}.");
+        }
         if message.key.as_deref() == Some("schemaform.finding.summary-entry")
             && let Some(label) = message.parameters["label"].as_str()
             && let Some(text) = message.parameters["message"].as_str()

@@ -162,7 +162,7 @@ async function blank(p, underlying) {
   assert.deepEqual(await controls(p), {custom:false, parts:true});
   assert.equal(await p.getAttribute('main','data-model'), underlying);
   assert.equal(await p.textContent('footer output'), 'New part · nothing saved yet');
-  assert.equal(await p.locator('header[inert]').count(), 1);
+  assert.equal(await p.locator('header .file-actions[inert],header .project-access[inert]').count(), 2);
   assert.equal(await p.locator('#export, .stage, #restart, #switch-document').count(), 0);
   assert(await p.isDisabled('#prepare'));
   assert.equal(p.workers().length, 0);

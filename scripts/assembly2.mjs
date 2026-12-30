@@ -154,13 +154,15 @@ try {
   await select('spacer-left');
   assert.equal(await field('/thickness').inputValue(),'3.15');
   await p.click('[data-add=washer]');
+  await p.click('#confirm-insert:enabled');
   const added=await ready();
   assert.equal(added.instances.length,5);
-  const duplicate=await commit(()=>action('Duplicate'));
+  const duplicate=await commit(async()=>{await action('Duplicate');await p.click('#confirm-insert:enabled')});
   assert.equal(duplicate.instances.length,6);
   assert.equal(duplicate.instances.at(-1).part,duplicate.instances.at(-2).part);
-  const reference=await commit(()=>action('Reference only'));
+  const reference=await commit(()=>action('All 2 linked copies'));
   assert.equal(reference.parts[reference.instances.at(-1).part].reference,true);
+  assert.equal(reference.parts[reference.instances.at(-2).part].reference,true);
   assert.equal(reference.cache.solid_builds,0);
   await commit(()=>action('Undo'));
   await commit(()=>action('Remove'));
@@ -205,7 +207,7 @@ try {
   await p.setViewportSize({width:1280,height:800});
   await p.setInputFiles('#import',{name:'future.json',mimeType:'application/json',
     buffer:Buffer.from(JSON.stringify({...edited,model_version:99}))});
-  await p.waitForSelector('.inputs [role=alert]');
+  await p.waitForSelector('.workspace-error [role=alert]:has-text("requires version 2")');
   assert.deepEqual((await engine()).manifest.configuration,edited);
   const cold=await commit(()=>p.click('#restart'));
   assert.equal(cold.cache.solid_builds,3);
